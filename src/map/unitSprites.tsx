@@ -11,12 +11,24 @@ export function getTechEraYear(level: number): TechEraYear {
   return 2000;
 }
 
-/** Maps a military officer to one of the 4 sliced offline WebP portraits. */
+const NATO_TUR_GENERAL_IDS = new Set([
+  'TUR', 'GBR', 'FRA', 'DEU', 'ITA', 'ESP', 'POL', 'NLD', 'BEL', 'GRC', 'NOR', 'DNK', 'CAN', 'PRT', 'CZE', 'ROU', 'HUN',
+]);
+
+/** Maps a military officer to one of the sliced offline WebP portraits (including major powers). */
 export function getGeneralPortraitSrc(
   isFieldMarshal: boolean,
   generalId: number,
   traits: readonly string[] = [],
+  countryId?: string,
 ): string {
+  if (countryId) {
+    const cid = countryId.toUpperCase();
+    if (cid === 'USA') return '/assets/generals/gen_usa.webp';
+    if (cid === 'RUS') return '/assets/generals/gen_rus.webp';
+    if (cid === 'CHN') return '/assets/generals/gen_chn.webp';
+    if (NATO_TUR_GENERAL_IDS.has(cid)) return '/assets/generals/gen_tur.webp';
+  }
   if (isFieldMarshal) return '/assets/generals/gen_marshal.webp';
   if (traits.includes('logistics_wizard') || traits.includes('supply')) {
     return '/assets/generals/gen_logistics.webp';

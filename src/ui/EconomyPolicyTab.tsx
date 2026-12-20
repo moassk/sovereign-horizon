@@ -39,6 +39,7 @@ import {
   type CompanySectorId,
   type StrategicResourceId,
 } from '../sim-core';
+import { UnitSprite } from '../map/unitSprites';
 import { useSimStore } from './store';
 
 interface EconomyPolicyTabProps {
@@ -58,6 +59,24 @@ interface HoverTooltipInfo {
   pros: string[];
   cons: string[];
 }
+
+const BUILDING_IMAGE_MAP: Record<BuildingType, string> = {
+  civilianFactory: '/assets/buildings/civilian_factory.webp',
+  militaryFactory: '/assets/buildings/military_factory.webp',
+  navalDockyard: '/assets/buildings/dockyard.webp',
+  refinery: '/assets/buildings/oil_refinery.webp',
+  extractionSite: '/assets/buildings/oil_refinery.webp',
+  railwayLevel: '/assets/buildings/railway_hub.webp',
+  supplyHub: '/assets/buildings/railway_hub.webp',
+  powerPlant: '/assets/buildings/power_station.webp',
+  fuelMunitionsSilo: '/assets/buildings/oil_refinery.webp',
+  airbase: '/assets/buildings/radar_station.webp',
+  navalBase: '/assets/buildings/dockyard.webp',
+  landFort: '/assets/buildings/fortification.webp',
+  coastalFort: '/assets/buildings/fortification.webp',
+  radar: '/assets/buildings/radar_station.webp',
+  antiAir: '/assets/buildings/anti_air.webp',
+};
 
 const BUILDING_CATEGORIES: Array<{
   id: string;
@@ -962,26 +981,40 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       key={item.id}
                       className="rounded border border-slate-800 bg-slate-950/75 p-2 text-[10px]"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-200">{def.nameAr}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sky-300">{pct}% (~{remDays} يوم)</span>
-                          {isPlayer && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                sendCommand({ type: 'cancelBuilding', country: countryIndex, itemId: item.id })
-                              }
-                              className="text-rose-400 hover:text-rose-300"
-                              title="إلغاء المشروع (استرداد 70%)"
-                            >
-                              <Trash2 size={11} />
-                            </button>
-                          )}
+                      <div className="flex items-center gap-2">
+                        <UnitSprite
+                          src={BUILDING_IMAGE_MAP[item.type]}
+                          alt={def.nameAr}
+                          className="h-8 w-10 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
+                          fallback={
+                            <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded border border-slate-700/80 bg-slate-900 text-slate-400">
+                              <Building2 size={14} />
+                            </div>
+                          }
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="truncate font-bold text-slate-200">{def.nameAr}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sky-300">{pct}% (~{remDays} يوم)</span>
+                              {isPlayer && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    sendCommand({ type: 'cancelBuilding', country: countryIndex, itemId: item.id })
+                                  }
+                                  className="text-rose-400 hover:text-rose-300"
+                                  title="إلغاء المشروع (استرداد 70%)"
+                                >
+                                  <Trash2 size={11} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                            <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${pct}%` }} />
+                          </div>
                         </div>
-                      </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                        <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -1035,15 +1068,27 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         sendCommand({ type: 'queueBuilding', country: countryIndex, buildingType: bType });
                         showToast(`تمت إضافة ${def.nameAr} إلى طابور البناء`);
                       }}
-                      className="flex flex-col items-start rounded-md border border-slate-800 bg-slate-950/75 px-2 py-1.5 text-right text-[10px] transition hover:border-emerald-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-950/75 px-1.5 py-1.5 text-right text-[10px] transition hover:border-emerald-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <div className="flex w-full items-center justify-between gap-1 font-bold text-slate-200">
-                        <span className="truncate">{def.nameAr}</span>
-                        <span className="text-sky-300">{count}</span>
-                      </div>
-                      <div className="mt-0.5 flex w-full items-center justify-between text-[9px] text-slate-400">
-                        <span>${def.treasuryCostB.toFixed(1)}B</span>
-                        <span>~{estDays}ي</span>
+                      <UnitSprite
+                        src={BUILDING_IMAGE_MAP[bType]}
+                        alt={def.nameAr}
+                        className="h-9 w-9 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
+                        fallback={
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-slate-700/80 bg-slate-900 text-slate-400">
+                            <Building2 size={14} />
+                          </div>
+                        }
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex w-full items-center justify-between gap-1 font-bold text-slate-200">
+                          <span className="truncate">{def.nameAr}</span>
+                          <span className="text-sky-300">{count}</span>
+                        </div>
+                        <div className="mt-0.5 flex w-full items-center justify-between text-[9px] text-slate-400">
+                          <span>${def.treasuryCostB.toFixed(1)}B</span>
+                          <span>~{estDays}ي</span>
+                        </div>
                       </div>
                     </button>
                   );

@@ -170,27 +170,44 @@ const CANVAS_PAD_X = 48;
 
 function getFocusEmblemSrc(node: UnifiedTreeNode): string {
   const key = `${node.id} ${node.nameAr} ${node.descriptionAr}`.toLowerCase();
-  if (node.unlockSatellite || /sat|فضاء|قمر|اتصال|رادار|سيبر/.test(key)) return '/assets/focus/focus_01.webp';
+  if (/nuclear|nuke|atomic|warhead|نووي|ذري|يورانيوم/.test(key)) return '/assets/focus/focus_17.webp';
+  if (/anti.?air|missile.?def|iron.?dome|patriot|دفاع جوي|اعتراض|مضاد.*صاروخ|درع صاروخ/.test(key)) return '/assets/focus/focus_18.webp';
+  if (/cyber|hack|electronic|ew|سيبر|إلكترون|اختراق|تشفير/.test(key)) return '/assets/focus/focus_19.webp';
+  if (/special.?force|commando|paratroop|marine|mountain|قوات خاص|صاعق|مظل|إنزال|مغاوير/.test(key)) return '/assets/focus/focus_20.webp';
+  if (/summit|un\b|treaty|embassy|coalition|قمة|أممي|معاهد|سفار|تحالف|مجلس/.test(key)) return '/assets/focus/focus_21.webp';
+  if (/conscript|mobiliz|draft|reserve|تجنيد|تعبئ|احتياط|نفر/.test(key)) return '/assets/focus/focus_22.webp';
+  if (/mercenar|pmc|contractor|مرتزق|متعاقد|شركات عسكر/.test(key)) return '/assets/focus/focus_23.webp';
+  if (/heavy.?tank|mbt|brigade|mechaniz|مدرع ثقيل|لواء مدرع|دبابات/.test(key)) return '/assets/focus/focus_24.webp';
+  if (/submarin|stealth|torpedo|غواص|تخفي|طوربيد/.test(key)) return '/assets/focus/focus_25.webp';
+  if (/airbase|hangar|runway|squadron|قاعدة جو|مدرج|سرب|حظير/.test(key)) return '/assets/focus/focus_26.webp';
+  if (node.unlockSatellite || /orbit|space|sat|فضاء|قمر اصطناعي|مدار|قمر/.test(key)) return '/assets/focus/focus_27.webp';
+  if (/supply.?hub|logistics|cargo|rail.?hub|لوجست|إمداد|تموين|سكة حديد/.test(key)) return '/assets/focus/focus_28.webp';
+  if (/central.?bank|sovereign.?fund|monetary|reserve.?bank|بنك مركزي|صندوق سيادي|نقدي|سيولة/.test(key)) return '/assets/focus/focus_29.webp';
+  if (/patriot|morale|cohesion|unity|تماسك|وحدة وطني|معنوي|تعبئة شعب/.test(key)) return '/assets/focus/focus_30.webp';
+  if (/scorch|fortif|bunker|trench|تحصين|خندق|أرض محروق|حزام أمن/.test(key)) return '/assets/focus/focus_31.webp';
+  if (/canal|strait|maritime.?trade|chokepoint|قناة|مضيق|ممر بحري|ملاحة/.test(key)) return '/assets/focus/focus_32.webp';
+
+  if (/radar|comms|signal|اتصال|رادار|إشارة/.test(key)) return '/assets/focus/focus_01.webp';
   if (/oil|gas|energy|نفط|غاز|طاقة|بترول/.test(key)) return '/assets/focus/focus_02.webp';
   if (/nav|sea|port|ship|بحر|ميناء|أسطول|سفن/.test(key)) return '/assets/focus/focus_03.webp';
   if (/air|jet|plane|جو|طيران|مقاتل/.test(key)) return '/assets/focus/focus_04.webp';
-  if (/missile|nuke|deter|صاروخ|نووي|ردع/.test(key)) return '/assets/focus/focus_05.webp';
+  if (/missile|deter|صاروخ|ردع/.test(key)) return '/assets/focus/focus_05.webp';
   if (/intel|spy|sigint|استخبار|أمن|مخابرات/.test(key)) return '/assets/focus/focus_06.webp';
   if (/tank|armor|army|ground|مدرع|دباب|جيش|بري|عسكر/.test(key)) return '/assets/focus/focus_07.webp';
   if (/indus|factory|steel|صناع|مصنع|إنتاج|توطين/.test(key)) return '/assets/focus/focus_08.webp';
-  if (/rail|infra|road|port|بنية|طرق|سكة|نقل/.test(key)) return '/assets/focus/focus_09.webp';
+  if (/rail|infra|road|بنية|طرق|سكة|نقل/.test(key)) return '/assets/focus/focus_09.webp';
   if (/research|tech|sci|بحث|تقن|علم|تطوير/.test(key)) return '/assets/focus/focus_10.webp';
   if (/trade|export|market|تجار|سوق|تصدير|اقتصاد/.test(key)) return '/assets/focus/focus_11.webp';
   if (/bank|tax|treasury|بنك|مال|ضريب|استثمار|تمويل/.test(key)) return '/assets/focus/focus_12.webp';
-  if (/diplo|ally|treaty|دبلوم|حلف|معاهد|شراك|سلم/.test(key)) return '/assets/focus/focus_13.webp';
+  if (/diplo|ally|دبلوم|حلف|شراك|سلم/.test(key)) return '/assets/focus/focus_13.webp';
   if (/agri|water|food|زراع|مياه|غذاء|سد/.test(key)) return '/assets/focus/focus_14.webp';
   if (/reform|law|constit|إصلاح|قانون|دستور|إدار|حكم/.test(key)) return '/assets/focus/focus_15.webp';
-  if (/stab|unity|cult|استقرار|وحدة|ثقاف|وطن/.test(key)) return '/assets/focus/focus_16.webp';
+  if (/stab|cult|استقرار|ثقاف|وطن/.test(key)) return '/assets/focus/focus_16.webp';
 
-  // Deterministic spread by branch + id hash so every node gets a crisp emblem
+  // Deterministic spread across all 32 emblems by branch + id hash
   let hash = node.era;
   for (let i = 0; i < node.id.length; i++) hash = (hash * 31 + node.id.charCodeAt(i)) >>> 0;
-  const idx = (hash % 16) + 1;
+  const idx = (hash % 32) + 1;
   return `/assets/focus/focus_${String(idx).padStart(2, '0')}.webp`;
 }
 

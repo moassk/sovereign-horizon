@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
-import { getGeneralPortraitSrc, getTechEraYear, UnitSprite, WarshipSvg } from '../map/unitSprites';
+import { FighterJetSvg, getGeneralPortraitSrc, getTechEraYear, UnitSprite, WarshipSvg } from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
 import { countryNameAr } from '../i18n/ar';
 import {
@@ -148,19 +148,21 @@ function GeneralPortrait({
   generalId,
   nameAr,
   traits = [],
+  countryId,
   isFieldMarshal = false,
   size = 'md',
 }: {
   generalId: number;
   nameAr: string;
   traits?: readonly string[];
+  countryId?: string;
   isFieldMarshal?: boolean;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const portraitMode = useSimStore((s) => s.portraitMode);
   const [imgFailed, setImgFailed] = useState(false);
 
-  const src = getGeneralPortraitSrc(isFieldMarshal, generalId, traits);
+  const src = getGeneralPortraitSrc(isFieldMarshal, generalId, traits, countryId);
   const publicPath = `/public${src}`;
   const hasAsset = DISCOVERED_GENERAL_FILES.includes(publicPath);
 
@@ -844,6 +846,54 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     </>
                   )}
                 </div>
+
+                {group.id === 'land' && (
+                  <div className="flex items-center gap-2.5 rounded-lg border border-amber-500/30 bg-[#070f1d] p-2">
+                    <UnitSprite
+                      src={`/assets/tech/tank_${techEraYear}.webp`}
+                      alt={`الدبابة القتالية جيل ${techEraYear}`}
+                      className="h-14 w-24 shrink-0 rounded-md border border-amber-500/30 object-cover"
+                      fallback={<TankSvg config={activeTank} className="h-12 w-20 shrink-0" />}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold text-amber-200">
+                          المدرعات الرئيسية (L{industryLevel})
+                        </span>
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                          {techEraYear}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[9px] text-slate-400">
+                        يتطور طراز الدبابة القتالية تلقائياً مع ترقية الصناعة الدفاعية.
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {group.id === 'air' && (
+                  <div className="flex items-center gap-2.5 rounded-lg border border-sky-500/30 bg-[#070f1d] p-2">
+                    <UnitSprite
+                      src={`/assets/tech/fighter_${techEraYear}.webp`}
+                      alt={`المقاتلات الجوية جيل ${techEraYear}`}
+                      className="h-14 w-24 shrink-0 rounded-md border border-sky-500/30 object-cover"
+                      fallback={<FighterJetSvg className="h-10 w-20 shrink-0" />}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold text-sky-200">
+                          أسطول المقاتلات (L{industryLevel})
+                        </span>
+                        <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">
+                          {techEraYear}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[9px] text-slate-400">
+                        يتطور الجيل الجوي تلقائياً عبر 4 حقب (2000–2026) مع الصناعة الدفاعية.
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </section>
@@ -1304,33 +1354,44 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       onMouseEnter={() => setHoverInfo(buildSupportTooltip(sType))}
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => handleToggleSupport(sType)}
-                      className={`flex items-center justify-between rounded-lg border px-2 py-1.5 text-[10px] font-bold transition ${
+                      className={`flex items-center justify-between gap-1.5 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition ${
                         active
                           ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
                           : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-600'
                       }`}
                     >
-                      <span className="flex items-center gap-1.5">
-                        <SupportIcon type={sType} size={12} />
-                        <span>{SUPPORT_SHORT_AR[sType]}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <UnitSprite
+                          src={`/assets/support/support_${sType}.webp`}
+                          alt={SUPPORT_SHORT_AR[sType]}
+                          className="h-7 w-7 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
+                          fallback={<SupportIcon type={sType} size={13} />}
+                        />
+                        <span className="truncate">{SUPPORT_SHORT_AR[sType]}</span>
                       </span>
-                      <span className="text-[9px]">{active ? '✓' : '+'}</span>
+                      <span className="shrink-0 text-[9px]">{active ? '✓' : '+'}</span>
                     </button>
                   );
                 })}
               </div>
-              {/* Era-evolving Support Tech Cards (Medical & Radio/Comms) */}
+              {/* Era-evolving Support & Combat Tech Cards */}
               <div className="grid grid-cols-2 gap-1.5 pt-1">
                 {(
                   [
-                    ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`],
-                    ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`],
+                    ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`, true],
+                    ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`, true],
+                    ['armor', 'الدبابة الرئيسية', `/assets/tech/tank_${techEraYear}.webp`, false],
+                    ['air', 'المقاتلة الجوية', `/assets/tech/fighter_${techEraYear}.webp`, false],
                   ] as const
-                ).map(([kind, label, src]) => (
+                ).map(([kind, label, src, isSupport]) => (
                   <div
                     key={kind}
                     className={`overflow-hidden rounded-lg border bg-slate-950/80 ${
-                      draftSupport.includes(kind) ? 'border-emerald-400/50' : 'border-slate-800'
+                      isSupport && draftSupport.includes(kind)
+                        ? 'border-emerald-400/50'
+                        : kind === 'armor' && hasArmorInDraft
+                          ? 'border-amber-400/50'
+                          : 'border-slate-800'
                     }`}
                   >
                     <UnitSprite
@@ -1339,7 +1400,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       className="h-14 w-full object-cover"
                       fallback={
                         <div className="flex h-14 w-full items-center justify-center bg-slate-900">
-                          <SupportIcon type={kind} size={20} />
+                          {isSupport ? (
+                            <SupportIcon type={kind} size={20} />
+                          ) : kind === 'armor' ? (
+                            <TankSvg config={activeTank} className="h-12 w-20" />
+                          ) : (
+                            <FighterJetSvg className="h-8 w-8" />
+                          )}
                         </div>
                       }
                     />
@@ -1544,6 +1611,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   generalId={fieldMarshal.id}
                   nameAr={fieldMarshal.nameAr}
                   traits={fieldMarshal.traits}
+                  countryId={def.countryId}
                   isFieldMarshal
                   size="lg"
                 />
@@ -1633,7 +1701,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   className="rounded-xl border border-slate-800 bg-slate-900/85 p-2.5"
                 >
                   <div className="flex items-start gap-2.5">
-                    <GeneralPortrait generalId={gen.id} nameAr={gen.nameAr} traits={gen.traits} size="md" />
+                    <GeneralPortrait generalId={gen.id} nameAr={gen.nameAr} traits={gen.traits} countryId={def.countryId} size="md" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-bold text-slate-100">{gen.nameAr}</span>

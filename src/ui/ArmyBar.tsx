@@ -27,6 +27,7 @@ export function ArmyBar() {
   const fieldMarshal = playerDetail.fieldMarshal;
   const generals = playerDetail.generals ?? [];
   const allDivisions = playerDetail.divisions ?? [];
+  const playerCountryId = COUNTRIES[playerCountry]?.countryId;
 
   if (!fieldMarshal && generals.length === 0) return null;
 
@@ -134,7 +135,7 @@ export function ArmyBar() {
               className="relative h-9 w-9 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
             >
               <UnitSprite
-                src={getGeneralPortraitSrc(true, fieldMarshal.id, fieldMarshal.traits)}
+                src={getGeneralPortraitSrc(true, fieldMarshal.id, fieldMarshal.traits, playerCountryId)}
                 alt={fieldMarshal.nameAr}
                 className="h-full w-full object-cover"
                 fallback={<OfficerPortraitSvg isMarshal />}
@@ -180,7 +181,7 @@ export function ArmyBar() {
                 className="relative h-9 w-9 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
               >
                 <UnitSprite
-                  src={getGeneralPortraitSrc(false, gen.id, gen.traits)}
+                  src={getGeneralPortraitSrc(false, gen.id, gen.traits, playerCountryId)}
                   alt={gen.nameAr}
                   className="h-full w-full object-cover"
                   fallback={<OfficerPortraitSvg />}
