@@ -1,0 +1,586 @@
+/**
+ * Pure Headless World Pulse Engine (Milestone M2.5-A):
+ *  1) Global Economic Cycles (BOOM -> STABLE -> SLOWDOWN -> RECESSION)
+ *  2) Major Newspaper / Breaking News Events («الجريدة العالمية»)
+ *  3) First-5-Minutes Tailored Strategic Dilemma Hook (Months 3–6)
+ *  4) Quarterly World Ledger Rank Snapshots
+ *
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import { COUNTRIES } from '../data/countries';
+import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
+import { emitEvent, setCause } from './causality';
+import { chance, nextFloat } from './rng';
+import {
+  CAUSE_SLOT,
+  type EconomicCyclePhase,
+  type NewspaperCategory,
+  type NewspaperChoice,
+  type NewspaperEvent,
+  type WorldState,
+} from './types';
+import { computeArmsLeverage } from './unsc';
+import { addRelation, clamp } from './util';
+
+export interface EconomicCycleModifiers {
+  phase: EconomicCyclePhase;
+  labelAr: string;
+  shortLabelAr: string;
+  growthDelta: number;
+  inflationDelta: number;
+  taxYieldMul: number;
+}
+
+export const ECONOMIC_CYCLE_MODIFIERS: Record<EconomicCyclePhase, EconomicCycleModifiers> = {
+  BOOM: {
+    phase: 'BOOM',
+    labelAr: 'ازدهار اقتصادي عالمي',
+    shortLabelAr: 'ازدهار',
+    growthDelta: 1.15,
+    inflationDelta: 0.55,
+    taxYieldMul: 1.07,
+  },
+  STABLE: {
+    phase: 'STABLE',
+    labelAr: 'استقرار اقتصادي عالمي',
+    shortLabelAr: 'استقرار',
+    growthDelta: 0,
+    inflationDelta: 0,
+    taxYieldMul: 1.0,
+  },
+  SLOWDOWN: {
+    phase: 'SLOWDOWN',
+    labelAr: 'تباطؤ اقتصادي عالمي',
+    shortLabelAr: 'تباطؤ',
+    growthDelta: -0.95,
+    inflationDelta: -0.35,
+    taxYieldMul: 0.94,
+  },
+  RECESSION: {
+    phase: 'RECESSION',
+    labelAr: 'ركود اقتصادي عالمي',
+    shortLabelAr: 'ركود',
+    growthDelta: -2.25,
+    inflationDelta: -0.65,
+    taxYieldMul: 0.86,
+  },
+};
+
+export function getEconomicCycleModifiers(phase: EconomicCyclePhase): EconomicCycleModifiers {
+  return ECONOMIC_CYCLE_MODIFIERS[phase];
+}
+
+export function computeGdpRanks(w: WorldState): Int16Array {
+  const n = w.n;
+  const order = new Array<number>(n);
+  for (let i = 0; i < n; i++) order[i] = i;
+  order.sort((a, b) => w.gdpBillions[b] - w.gdpBillions[a] || a - b);
+  const ranks = new Int16Array(n);
+  for (let r = 0; r < n; r++) {
+    ranks[order[r]] = r + 1;
+  }
+  return ranks;
+}
+
+function enqueueNewspaper(
+  w: WorldState,
+  payload: {
+    key: string;
+    category: NewspaperCategory;
+    headlineAr: string;
+    subheadlineAr: string;
+    bodyAr: string;
+    countryIndex: number;
+    targetIndex?: number;
+    choices: NewspaperChoice[];
+    allowRepeat?: boolean;
+  },
+): boolean {
+  if (w.player < 0 || w.player >= w.n) return false;
+  if (!payload.allowRepeat && w.triggeredNewspaperKeys.includes(payload.key)) return false;
+  if (w.activeNewspaper !== null) return false;
+
+  if (!w.triggeredNewspaperKeys.includes(payload.key)) {
+    w.triggeredNewspaperKeys.push(payload.key);
+  }
+  const ev: NewspaperEvent = {
+    id: w.nextNewspaperId++,
+    key: payload.key,
+    day: w.day,
+    category: payload.category,
+    headlineAr: payload.headlineAr,
+    subheadlineAr: payload.subheadlineAr,
+    bodyAr: payload.bodyAr,
+    countryIndex: payload.countryIndex,
+    targetIndex: payload.targetIndex ?? -1,
+    choices: payload.choices,
+  };
+  w.activeNewspaper = ev;
+  return true;
+}
+
+export function shiftEconomicCycle(
+  w: WorldState,
+  nextPhase: EconomicCyclePhase,
+  reasonAr: string,
+): void {
+  if (w.economicCycle === nextPhase) return;
+  w.economicCycle = nextPhase;
+  w.economicCycleDaysInPhase = 0;
+  w.economicCycleNextShiftDay = w.day + 420 + Math.floor(nextFloat(w.rng) * 480);
+
+  const mod = ECONOMIC_CYCLE_MODIFIERS[nextPhase];
+  const cycleCode =
+    nextPhase === 'BOOM' ? 2 : nextPhase === 'STABLE' ? 1 : nextPhase === 'SLOWDOWN' ? -1 : -2;
+  emitEvent(
+    w,
+    'economic_cycle_shift',
+    -1,
+    -1,
+    w.lastGlobalEnergyEventId > 0 ? [w.lastGlobalEnergyEventId] : [],
+    cycleCode,
+    `${mod.labelAr} (${reasonAr})`,
+  );
+
+  if (nextPhase === 'RECESSION' && w.day - w.lastRecessionNewsDay >= 730) {
+    const shown = enqueueNewspaper(w, {
+      key: `recession_${Math.floor(w.day / 730)}`,
+      category: 'economy',
+      headlineAr: 'صدمة ركود اقتصادي عالمي تهز الأسواق الدولية',
+      subheadlineAr: 'انكماش الطلب العالمي وتراجع الإيرادات الضريبية يضعان الحكومات أمام اختبار مالي صعب',
+      bodyAr: `دخل الاقتصاد العالمي مرحلة «الركود» (${reasonAr})، مما يخفض النمو السنوي بنحو 2.25% ويقلّص حصيلة الضرائب بنحو 14%. كيف ستواجه قيادتك هذه الموجة؟`,
+      countryIndex: w.player,
+      choices: [
+        {
+          id: 'recession_stimulus',
+          labelAr: 'إطلاق حزمة تحفيز اقتصادي طارئة',
+          descAr: 'ضخ سيولة لحماية النمو ومنع تراجع الاستقرار الداخلي.',
+          effectsSummaryAr: '+1.6 تحفيز نمو · +3 استقرار · +2.4% دين عام',
+        },
+        {
+          id: 'recession_austerity',
+          labelAr: 'انضباط مالي ومكافحة الهدر والفساد',
+          descAr: 'حماية الملاءة المالية وتقليص الفساد الإداري على حساب ضغط شعبي محدود.',
+          effectsSummaryAr: '-2.2% دين عام · -4 فساد إداري · -2.5 استقرار',
+        },
+      ],
+    });
+    if (shown) w.lastRecessionNewsDay = w.day;
+  }
+}
+
+function buildEarlyDilemmaForPlayer(w: WorldState): {
+  headlineAr: string;
+  subheadlineAr: string;
+  bodyAr: string;
+  choices: NewspaperChoice[];
+} {
+  const p = w.player;
+  const cid = w.ids[p];
+  const nameAr = COUNTRIES[p].nameAr;
+  const lev = computeArmsLeverage(w, p);
+
+  // Variant 1: Major Oil & Energy Exporters (SAU, ARE, IRQ, IRN, RUS, etc.)
+  if (
+    cid === 'SAU' ||
+    cid === 'ARE' ||
+    cid === 'IRQ' ||
+    cid === 'IRN' ||
+    cid === 'RUS' ||
+    w.energyBalance[p] >= 45
+  ) {
+    return {
+      headlineAr: `ضغوط أوبك وأسواق الطاقة العالمية على طاولة ${nameAr}`,
+      subheadlineAr: 'المستهلكون الكبار يطالبون بزيادة الإمدادات بينما يضغط المنتجون لتثبيت الأسعار',
+      bodyAr:
+        'مع مطلع الألفية الجديدة، تتصاعد الضغوط الدولية حول حصص الإنتاج النفطي وعوائد الطاقة. القرار الذي تتخذه اليوم سيرسم علاقاتك مع القوى الكبرى ومسار ميزانيتك للسنوات القادمة.',
+      choices: [
+        {
+          id: 'dilemma_opec_stabilize',
+          labelAr: 'قيادة استقرار السوق وتهدئة الأسعار',
+          descAr: 'تأمين إمدادات منتظمة لتعزيز الثقة الدولية والنفوذ الدبلوماسي.',
+          effectsSummaryAr: '+10 علاقات مع القوى الكبرى · +3 استقرار · +1.4% دين مؤقت',
+        },
+        {
+          id: 'dilemma_opec_cut',
+          labelAr: 'تشديد الحصص لتعظيم العائد المالي',
+          descAr: 'رفع الفائض السيادي وتقليص الدين العام مع تحمّل توتر دبلوماسي مع المستوردين.',
+          effectsSummaryAr: '-3.5% دين عام · +1.1 تحفيز · +1.0% تضخم · -8 علاقات مع الغرب',
+        },
+        {
+          id: 'dilemma_opec_diversify',
+          labelAr: 'توجيه الفوائض للصناعة ومكافحة الفساد',
+          descAr: 'استثمار هيكلي طويل الأمد لتقليل الاعتماد على النفط ورفع كفاءة الدولة.',
+          effectsSummaryAr: '+0.35% نمو أساسي · -4 فساد إداري · +2.0% دين عام',
+        },
+      ],
+    };
+  }
+
+  // Variant 2: Arms-Dependent Regional Powers (EGY, TUR, or >40% single foreign supplier)
+  if (cid === 'EGY' || cid === 'TUR' || lev.isVulnerable) {
+    const supName =
+      lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined
+        ? COUNTRIES[w.index[lev.dominantSupplierId]].nameAr
+        : 'المورّد الرئيسي';
+    return {
+      headlineAr: `شروط مورّد السلاح وصفقة التحديث العسكري في ${nameAr}`,
+      subheadlineAr: `مفاوضات حساسة مع ${supName} حول قطع الغيار والمنظومات الدفاعية`,
+      bodyAr: `تعتمد ترسانتك العسكرية بشكل ملموس على إمدادات ${supName}. يطرح المورّد حزمة تحديث مشروطة بمواءمة سياسية، بينما يدفع قادة الصناعة نحو البدء الفوري بالتوطين.`,
+      choices: [
+        {
+          id: 'dilemma_arms_accept',
+          labelAr: 'إبرام الصفقة وضمان تدفق قطع الغيار',
+          descAr: 'تعزيز الدفاع الجوي الفوري وتوطيد العلاقة مع المورّد الرئيسي.',
+          effectsSummaryAr: `+12 علاقات مع ${supName} · +28 صواريخ اعتراضية · -2.5 استقرار`,
+        },
+        {
+          id: 'dilemma_arms_localize',
+          labelAr: 'رفض الشروط وتمويل التوطين الدفاعي',
+          descAr: 'تقليص التبعية العسكرية ورفع حصة التصنيع المحلي على حساب توتر دبلوماسي مؤقت.',
+          effectsSummaryAr: `+9% تصنيع محلي · +2.2% دين عام · -8 علاقات مع ${supName}`,
+        },
+        {
+          id: 'dilemma_arms_audit',
+          labelAr: 'مفاوضات متوازنة مع رقابة صارمة على العقود',
+          descAr: 'تحديث محدود بتكلفة منضبطة وإغلاق ثغرات الهدر في المشتريات.',
+          effectsSummaryAr: '+5 علاقات · -5 فساد إداري · +20 مسيّرات',
+        },
+      ],
+    };
+  }
+
+  // Variant 3: Superpowers & General Strategic Dilemma
+  return {
+    headlineAr: `اختبار النفوذ الإقليمي ومفترق طرق الألفية أمام ${nameAr}`,
+    subheadlineAr: 'توتر حدودي وتجاذب استراتيجي يفرضان اختيار العقيدة الحاكمة للعقد القادم',
+    bodyAr:
+      'تراقب العواصم الكبرى توجهات قيادتك في مطلع عام 2000: هل تعطي الأولوية للردع العسكري المبكر، أم لقيادة مبادرة دبلوماسية وتكتل إقليمي، أم للإصلاح الاقتصادي العميق؟',
+    choices: [
+      {
+        id: 'dilemma_geo_diplomacy',
+        labelAr: 'مبادرة دبلوماسية وبناء جسور الثقة',
+        descAr: 'تهدئة الإقليم وتوسيع شبكة العلاقات الاستراتيجية مع الجيران والقوى الرئيسية.',
+        effectsSummaryAr: '+9 علاقات مع الجيران · -6 توتر عالمي · +3 استقرار',
+      },
+      {
+        id: 'dilemma_geo_deterrence',
+        labelAr: 'تعزيز الردع العسكري والجاهزية الصاروخية',
+        descAr: 'إرسال رسالة قوة حازمة وتحديث القوات المدرعة والذخائر الدقيقة.',
+        effectsSummaryAr: '+2 وحدات مدرعة · +35 صواريخ دقيقة · +5 توتر · +1.8% دين',
+      },
+      {
+        id: 'dilemma_geo_reform',
+        labelAr: 'برنامج إصلاح داخلي ومكافحة الفساد',
+        descAr: 'تحديث البنية الإدارية وتعزيز النمو المستدام على المدى الطويل.',
+        effectsSummaryAr: '+0.40% نمو أساسي · -5 فساد إداري · +2.0% دين مؤقت',
+      },
+    ],
+  };
+}
+
+export function triggerWarNewspaper(w: WorldState, attacker: number, defender: number): void {
+  if (w.player < 0) return;
+  const involvesPlayer = attacker === w.player || defender === w.player;
+  const involvesMajor = w.aiTier[attacker] === 1 || w.aiTier[defender] === 1;
+  if (!involvesPlayer && !involvesMajor) return;
+  // Let the player's tailored First-5-Minutes strategic dilemma lead unless the player is directly at war
+  if (!involvesPlayer && !w.triggeredNewspaperKeys.includes('early_dilemma')) return;
+
+  const attName = COUNTRIES[attacker].nameAr;
+  const defName = COUNTRIES[defender].nameAr;
+  enqueueNewspaper(w, {
+    key: `war_${Math.min(attacker, defender)}_${Math.max(attacker, defender)}_${Math.floor(w.day / 180)}`,
+    category: 'war',
+    headlineAr: `اندلاع مواجهة عسكرية كبرى بين ${attName} و${defName}!`,
+    subheadlineAr: 'استنفار إقليمي وارتفاع حاد في التوتر الدولي ومخاوف على خطوط الإمداد',
+    bodyAr: `تحولت التوترات إلى اشتباك عسكري مفتوح بين ${attName} و${defName}. تتابع غرف العمليات تطورات الجبهة ومخزون الصواريخ والاعتراضيات وسط ترقب دولي.`,
+    countryIndex: attacker,
+    targetIndex: defender,
+    choices: [
+      {
+        id: 'ack_readiness',
+        labelAr: 'رفع الجاهزية الدفاعية ومراقبة الجبهة',
+        descAr: 'تأمين مخزون الدفاع الجوي دون الانجرار المباشر.',
+        effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
+      },
+      {
+        id: 'ack_diplomatic_note',
+        labelAr: 'متابعة التطورات وإبقاء القنوات الدبلوماسية مفتوحة',
+        descAr: 'الإبقاء على الاستقرار المالي والهدوء الدبلوماسي.',
+        effectsSummaryAr: '-2 توتر عالمي · +1 استقرار',
+      },
+    ],
+  });
+}
+
+export function triggerUnscSanctionNewspaper(w: WorldState, target: number, labelAr: string): void {
+  if (w.player < 0) return;
+  const targetName = COUNTRIES[target].nameAr;
+  enqueueNewspaper(w, {
+    key: `unsc_${target}_${Math.floor(w.day / 365)}`,
+    category: 'unsc',
+    headlineAr: `مجلس الأمن الدولي يقرّ «${labelAr}» ضد ${targetName}`,
+    subheadlineAr: 'توافق الأعضاء الدائمين يفرض ضغوطاً اقتصادية وتسليحية صارمة',
+    bodyAr: `مرّر مجلس الأمن قراراً ملزماً (${labelAr}) بحق ${targetName} دون استخدام حق النقض (الفيتو)، مما يقيّد سلاسل التوريد العسكري ويرفع الضغوط التضخمية.`,
+    countryIndex: target,
+    choices: [
+      {
+        id: 'ack_neutral',
+        labelAr: 'الإحاطة بالقرار الدولي ومتابعة آثاره',
+        descAr: 'توثيق القرار في غرفة العمليات ومراقبة توازن القوى.',
+        effectsSummaryAr: 'توثيق في سجل السببية',
+      },
+    ],
+  });
+}
+
+export function triggerIndustryL3Newspaper(w: WorldState, c: number): void {
+  if (w.player < 0 || w.day < 5) return;
+  const nameAr = COUNTRIES[c].nameAr;
+  enqueueNewspaper(w, {
+    key: `ind_l3_${c}`,
+    category: 'industry',
+    headlineAr: `إنجاز تقني تاريخي: ${nameAr} تبلغ السيادة الصناعية الدفاعية (L3)!`,
+    subheadlineAr: 'قدرة كاملة على التصميم الوطني وتصدير المنظومات وكسر التبعية للمورّدين',
+    bodyAr: `نجحت ${nameAr} في تدشين مجمعها الصناعي الدفاعي من المستوى الثالث (L3)، ما يفتح الباب لتطوير منظومات مدرعة سيادية ويعزز مسار السيادة العسكرية والتقنية.`,
+    countryIndex: c,
+    choices: [
+      {
+        id: 'ack_industry_l3',
+        labelAr: c === w.player ? 'إعلان الإنجاز الوطني والاستعداد لتصميم الدبابة' : 'تقييم التوازن التقني الجديد',
+        descAr: c === w.player ? 'يرفع المعنويات الوطنية والاستقرار الداخلي.' : 'تحديث تقديرات الردع الإقليمي.',
+        effectsSummaryAr: c === w.player ? '+3 استقرار داخلي' : 'توثيق في سجل السببية',
+      },
+    ],
+  });
+}
+
+export function dailyPulseTick(w: WorldState): void {
+  w.economicCycleDaysInPhase++;
+
+  // Update World Ledger baseline ranks every 90 days (quarterly) so arrows reflect real movement
+  if (w.day > 0 && w.day % 90 === 0) {
+    w.prevGdpRank.set(computeGdpRanks(w));
+  }
+
+  if (w.player < 0 || w.player >= w.n) return;
+
+  // First-5-Minutes Hook: Early strategic dilemma within months 3–6 (days 95–165)
+  if (
+    w.day >= w.earlyDilemmaDay &&
+    w.activeNewspaper === null &&
+    !w.triggeredNewspaperKeys.includes('early_dilemma')
+  ) {
+    const d = buildEarlyDilemmaForPlayer(w);
+    enqueueNewspaper(w, {
+      key: 'early_dilemma',
+      category: 'dilemma',
+      headlineAr: d.headlineAr,
+      subheadlineAr: d.subheadlineAr,
+      bodyAr: d.bodyAr,
+      countryIndex: w.player,
+      choices: d.choices,
+    });
+    return;
+  }
+
+  // Superpower GDP #1 shift check (monthly-ish cadence via day % 30)
+  if (w.day > 180 && w.day % 30 === 0 && w.activeNewspaper === null) {
+    let topIdx = 0;
+    for (let i = 1; i < w.n; i++) {
+      if (w.gdpBillions[i] > w.gdpBillions[topIdx]) topIdx = i;
+    }
+    const usaIdx = w.index['USA'] ?? 0;
+    if (topIdx !== usaIdx && !w.triggeredNewspaperKeys.includes(`superpower_gdp_${topIdx}`)) {
+      const leaderName = COUNTRIES[topIdx].nameAr;
+      enqueueNewspaper(w, {
+        key: `superpower_gdp_${topIdx}`,
+        category: 'geopolitics',
+        headlineAr: `تحوّل تاريخي في الاقتصاد العالمي: ${leaderName} تتصدر الناتج المحلي عالمياً!`,
+        subheadlineAr: 'إعادة رسم خريطة القوى العظمى والنفوذ التجاري الدولي',
+        bodyAr: `تجاوزت ${leaderName} كافة الاقتصادات الكبرى لتصبح أكبر اقتصاد في العالم، في لحظة مفصلية تعيد تشكيل التحالفات وموازين سباق القطب الاقتصادي.`,
+        countryIndex: topIdx,
+        choices: [
+          {
+            id: 'ack_neutral',
+            labelAr: 'إعادة تقييم التوازنات الاستراتيجية',
+            descAr: 'متابعة الترتيب الجديد في سجل الدول.',
+            effectsSummaryAr: 'توثيق التحوّل الدولي',
+          },
+        ],
+      });
+    }
+  }
+}
+
+export function monthlyPulseTick(w: WorldState): void {
+  // Crisis shock check -> sudden Recession
+  const severeShock = w.globalEnergyCycle > 0.65 || w.tension >= 64 || w.wars.length >= 3;
+  if (
+    w.economicCycle !== 'RECESSION' &&
+    w.economicCycleDaysInPhase >= 120 &&
+    severeShock &&
+    chance(w.rng, 0.35)
+  ) {
+    const reason =
+      w.wars.length >= 3 || w.tension >= 64
+        ? 'تصاعد الحروب والتوتر الجيوسياسي'
+        : 'صدمة حادة في أسواق الطاقة العالمية';
+    shiftEconomicCycle(w, 'RECESSION', reason);
+    return;
+  }
+
+  // Scheduled multi-year wave transition
+  if (w.day >= w.economicCycleNextShiftDay) {
+    let next: EconomicCyclePhase = 'STABLE';
+    let reason = 'موجة دورية للأسواق العالمية';
+    if (w.economicCycle === 'BOOM') {
+      next = 'STABLE';
+      reason = 'تهدئة تدريجية بعد طفرة النمو';
+    } else if (w.economicCycle === 'STABLE') {
+      next = chance(w.rng, 0.48) ? 'BOOM' : 'SLOWDOWN';
+      reason = next === 'BOOM' ? 'انتعاش التجارة والاستثمار العالمي' : 'تباطؤ الطلب الصناعي الدولي';
+    } else if (w.economicCycle === 'SLOWDOWN') {
+      next = chance(w.rng, 0.45) || w.tension > 48 ? 'RECESSION' : 'STABLE';
+      reason = next === 'RECESSION' ? 'تفاقم التباطؤ وتراجع الثقة المالية' : 'امتصاص الضغوط وعودة التوازن';
+    } else {
+      next = 'STABLE';
+      reason = 'بداية تعافي الاقتصاد العالمي من الركود';
+    }
+    shiftEconomicCycle(w, next, reason);
+  }
+}
+
+export function resolveNewspaperChoice(
+  w: WorldState,
+  c: number,
+  eventId: number,
+  choiceId: string,
+): boolean {
+  const ev = w.activeNewspaper;
+  if (!ev || ev.id !== eventId) return false;
+  if (w.player >= 0 && c !== w.player) return false;
+  const choice = ev.choices.find((ch) => ch.id === choiceId);
+  if (!choice) return false;
+
+  // Apply concrete deterministic effects
+  switch (choiceId) {
+    case 'dilemma_opec_stabilize': {
+      for (let o = 0; o < w.n; o++) {
+        if (o !== c && w.aiTier[o] === 1) addRelation(w, c, o, 10);
+      }
+      w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.4, 0, 300);
+      break;
+    }
+    case 'dilemma_opec_cut': {
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] - 3.5, 0, 300);
+      w.stimulus[c] = clamp(w.stimulus[c] + 1.1, 0, 5);
+      w.inflation[c] = clamp(w.inflation[c] + 1.0, -2, 120);
+      for (let o = 0; o < w.n; o++) {
+        if (o !== c && COUNTRIES[o].bloc === 'west') addRelation(w, c, o, -8);
+      }
+      break;
+    }
+    case 'dilemma_opec_diversify': {
+      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.35, -4, 10);
+      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
+      break;
+    }
+    case 'dilemma_arms_accept': {
+      const lev = computeArmsLeverage(w, c);
+      if (lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined) {
+        addRelation(w, c, w.index[lev.dominantSupplierId], 12);
+      }
+      w.interceptors[c] += 28;
+      w.stability[c] = clamp(w.stability[c] - 2.5, 0, 100);
+      break;
+    }
+    case 'dilemma_arms_localize': {
+      const lev = computeArmsLeverage(w, c);
+      if (lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined) {
+        addRelation(w, c, w.index[lev.dominantSupplierId], -8);
+      }
+      w.domesticEquipmentShare[c] = clamp(w.domesticEquipmentShare[c] + 0.09, 0, 0.98);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.2, 0, 300);
+      break;
+    }
+    case 'dilemma_arms_audit': {
+      const lev = computeArmsLeverage(w, c);
+      if (lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined) {
+        addRelation(w, c, w.index[lev.dominantSupplierId], 5);
+      }
+      w.corruption[c] = clamp(w.corruption[c] - 5, 0, 100);
+      w.drones[c] += 20;
+      break;
+    }
+    case 'dilemma_geo_diplomacy': {
+      for (const nb of w.adjacency[c]) addRelation(w, c, nb, 9);
+      w.tension = clamp(w.tension - 6, 5, 100);
+      w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
+      break;
+    }
+    case 'dilemma_geo_deterrence': {
+      w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += 2;
+      w.missiles[c] += 35;
+      w.tension = clamp(w.tension + 5, 5, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.8, 0, 300);
+      break;
+    }
+    case 'dilemma_geo_reform': {
+      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.4, -4, 10);
+      w.corruption[c] = clamp(w.corruption[c] - 5, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
+      break;
+    }
+    case 'recession_stimulus': {
+      w.stimulus[c] = clamp(w.stimulus[c] + 1.6, 0, 5);
+      w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.4, 0, 300);
+      break;
+    }
+    case 'recession_austerity': {
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] - 2.2, 0, 300);
+      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      w.stability[c] = clamp(w.stability[c] - 2.5, 0, 100);
+      break;
+    }
+    case 'ack_readiness': {
+      w.interceptors[c] += 12;
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 0.6, 0, 300);
+      break;
+    }
+    case 'ack_diplomatic_note': {
+      w.tension = clamp(w.tension - 2, 5, 100);
+      w.stability[c] = clamp(w.stability[c] + 1, 0, 100);
+      break;
+    }
+    case 'ack_industry_l3': {
+      if (ev.countryIndex === c) {
+        w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
+      }
+      break;
+    }
+    default:
+      break;
+  }
+
+  w.newspaperHistory.push({
+    id: ev.id,
+    day: ev.day,
+    category: ev.category,
+    headlineAr: ev.headlineAr,
+    chosenLabelAr: choice.labelAr,
+  });
+  if (w.newspaperHistory.length > 30) {
+    w.newspaperHistory.splice(0, w.newspaperHistory.length - 30);
+  }
+  w.activeNewspaper = null;
+
+  const id = emitEvent(w, 'newspaper_decision', c, ev.targetIndex, [], ev.id, choice.labelAr);
+  setCause(w, c, CAUSE_SLOT.gdp, id);
+  setCause(w, c, CAUSE_SLOT.stability, id);
+  return true;
+}

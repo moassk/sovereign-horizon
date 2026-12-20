@@ -6,6 +6,7 @@ import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
 import { getFocusNode, type DefenseIndustryLevel } from '../../data/profiles';
 import type { ForcePackageId } from '../../data/types';
 import { emitEvent, setCause } from '../causality';
+import { educationResearchSpeedMul } from '../economy';
 import { promoteIndustryLevel } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, clamp } from '../util';
@@ -14,7 +15,7 @@ export function dailyFocusTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const active = w.activeFocus[c];
     if (!active) continue;
-    active.daysDone++;
+    active.daysDone += educationResearchSpeedMul(w, c);
     if (active.daysDone < active.durationDays) continue;
 
     // Focus completed!

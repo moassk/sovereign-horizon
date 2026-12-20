@@ -8,6 +8,7 @@ import { emitEvent, setCause } from '../causality';
 import { nextGaussian } from '../rng';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
 import { hasActiveUnscMeasure } from '../unsc';
+import { computeVictoryStatus } from '../victory';
 import {
   clamp,
   commanderBonuses,
@@ -101,8 +102,13 @@ function resolveWar(w: WorldState, war: War): void {
   }
   war.lastMilestone = Math.max(war.lastMilestone, milestone);
 
-  if (war.front >= 100) endWar(w, war, 'attacker', []);
-  else if (war.front <= -75) endWar(w, war, 'defender', []);
+  if (war.front >= 100 || (w.warWeariness[d] >= 100 && war.front >= 35)) {
+    endWar(w, war, 'attacker', []);
+    if (d === w.player) w.victory = computeVictoryStatus(w);
+  } else if (war.front <= -75 || (w.warWeariness[a] >= 100 && war.front <= -35)) {
+    endWar(w, war, 'defender', []);
+    if (a === w.player) w.victory = computeVictoryStatus(w);
+  }
 }
 
 export function dailyWarTick(w: WorldState): void {

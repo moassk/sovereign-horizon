@@ -5,8 +5,10 @@
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT } from '../data/forcePackages';
 import { getCountryProfile, getFocusNode } from '../data/profiles';
 import { emitEvent, getCause, setCause } from './causality';
+import { computeBudget, PILLAR_LEVEL_LABELS_AR } from './economy';
+import { triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
-import { CAUSE_SLOT, type War, type WorldState } from './types';
+import { CAUSE_SLOT, type BudgetPillarLevel, type War, type WorldState } from './types';
 import {
   addRelation,
   clamp,
@@ -27,10 +29,14 @@ export function setPolicies(
     milSpendPct?: number;
     infraInvestment?: number;
     debtRepayment?: number;
+    eduBudget?: BudgetPillarLevel;
+    secBudget?: BudgetPillarLevel;
+    welfareBudget?: BudgetPillarLevel;
   },
   emitLog = true,
 ): void {
   let changed = false;
+  const pillarChanges: string[] = [];
   if (patch.taxLevel !== undefined) {
     const v = clamp(patch.taxLevel, 10, 38);
     if (Math.abs(v - w.taxLevel[c]) > 1e-4) {
@@ -59,16 +65,64 @@ export function setPolicies(
       changed = true;
     }
   }
+  if (patch.eduBudget !== undefined) {
+    const v = Math.round(clamp(patch.eduBudget, 0, 2)) as BudgetPillarLevel;
+    if (Math.round(w.eduBudget[c]) !== v) {
+      w.eduBudget[c] = v;
+      changed = true;
+      pillarChanges.push(`التعليم والأبحاث: ${PILLAR_LEVEL_LABELS_AR[v]}`);
+    }
+  }
+  if (patch.secBudget !== undefined) {
+    const v = Math.round(clamp(patch.secBudget, 0, 2)) as BudgetPillarLevel;
+    const prev = Math.round(w.secBudget[c]);
+    if (prev !== v) {
+      w.secBudget[c] = v;
+      changed = true;
+      // Short-term stability/elite friction when escalating anti-corruption while corruption is elevated
+      if (v === 2 && prev < 2 && w.corruption[c] >= 45) {
+        w.stability[c] = clamp(w.stability[c] - 1.8, 0, 100);
+        pillarChanges.push(`الأمن ومكافحة الفساد: ${PILLAR_LEVEL_LABELS_AR[v]} (احتكاك نخبوي مؤقت -1.8 استقرار)`);
+      } else {
+        pillarChanges.push(`الأمن ومكافحة الفساد: ${PILLAR_LEVEL_LABELS_AR[v]}`);
+      }
+    }
+  }
+  if (patch.welfareBudget !== undefined) {
+    const v = Math.round(clamp(patch.welfareBudget, 0, 2)) as BudgetPillarLevel;
+    if (Math.round(w.welfareBudget[c]) !== v) {
+      w.welfareBudget[c] = v;
+      changed = true;
+      pillarChanges.push(`الرعاية الاجتماعية: ${PILLAR_LEVEL_LABELS_AR[v]}`);
+    }
+  }
+  if (changed) {
+    w.budgetBalance[c] = computeBudget(w, c);
+  }
   if (changed && emitLog) {
-    const id = emitEvent(
-      w,
-      'policy_change',
-      c,
-      -1,
-      [getCause(w, c, CAUSE_SLOT.debt), getCause(w, c, CAUSE_SLOT.gdp)],
-      w.taxLevel[c],
-    );
-    setCause(w, c, CAUSE_SLOT.gdp, id);
+    if (pillarChanges.length > 0) {
+      const pid = emitEvent(
+        w,
+        'budget_pillar_shift',
+        c,
+        -1,
+        [getCause(w, c, CAUSE_SLOT.debt), getCause(w, c, CAUSE_SLOT.stability)],
+        w.budgetBalance[c],
+        pillarChanges.join(' · '),
+      );
+      setCause(w, c, CAUSE_SLOT.gdp, pid);
+      setCause(w, c, CAUSE_SLOT.stability, pid);
+    } else {
+      const id = emitEvent(
+        w,
+        'policy_change',
+        c,
+        -1,
+        [getCause(w, c, CAUSE_SLOT.debt), getCause(w, c, CAUSE_SLOT.gdp)],
+        w.taxLevel[c],
+      );
+      setCause(w, c, CAUSE_SLOT.gdp, id);
+    }
   }
 }
 
@@ -312,6 +366,7 @@ export function startWar(
   const tensionCool = 1 - clamp(leaderBonuses(w, a).tensionReduction + leaderBonuses(w, d).tensionReduction, 0, 0.35);
   w.tension = clamp(w.tension + 8 * tensionCool, 0, 100);
   w.stats.warsStarted++;
+  triggerWarNewspaper(w, a, d);
   return war;
 }
 
@@ -334,10 +389,14 @@ export function endWar(
   const winner = outcome === 'attacker' ? a : outcome === 'defender' ? d : -1;
   const loser = outcome === 'attacker' ? d : outcome === 'defender' ? a : -1;
   if (winner >= 0) {
+    w.warsWon[winner] = Math.min(60000, w.warsWon[winner] + 1);
     w.stability[winner] = clamp(w.stability[winner] + 5, 0, 100);
     w.stability[loser] = clamp(w.stability[loser] - 11, 0, 100);
     w.warDamage[loser] = clamp(w.warDamage[loser] + 0.03, 0, 0.45);
     setCause(w, loser, CAUSE_SLOT.stability, eventId);
+    if (loser === w.player) {
+      w.playerMilitaryDefeat = true;
+    }
   }
   setCause(w, a, CAUSE_SLOT.war, eventId);
   setCause(w, d, CAUSE_SLOT.war, eventId);

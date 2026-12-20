@@ -5,10 +5,17 @@ import { getCountryProfile } from '../data/profiles';
 import { RESOURCES } from '../data/resources';
 import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scenario2000';
 import type { CountryMetadata, ScenarioDef } from '../data/types';
+import {
+  computeBudget,
+  corruptionInfraCostMul,
+  corruptionTaxSkimRate,
+  initialCorruptionForCountry,
+  interestCost,
+} from './economy';
 import { calculateTankStats } from './industry';
-import { createRng } from './rng';
-import { computeBudget, interestCost } from './systems/economy';
-import { computeVictoryStatus } from './systems/victory';
+import { computeGdpRanks } from './pulse';
+import { createRng, nextFloat } from './rng';
+import { computeVictoryStatus, createEmptyVictoryStatus } from './victory';
 import {
   BLOCS,
   CAUSE_SLOT_COUNT,
@@ -138,6 +145,11 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     infraInvestment: Float64Array.from(defs.map((d) => (d.aiTier === 1 ? 2.2 : 1.6))),
     debtRepayment: Float64Array.from(defs.map((d) => (d.debtToGdp > 80 ? 1.0 : 0.4))),
 
+    corruption: Float64Array.from(defs.map(initialCorruptionForCountry)),
+    eduBudget: new Float64Array(n).fill(1),
+    secBudget: new Float64Array(n).fill(1),
+    welfareBudget: new Float64Array(n).fill(1),
+
     baseEnergyBalance,
     baseGrowthPct,
     baseSpending: f64(n),
@@ -167,6 +179,13 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     customTankStats: profiles.map((p) =>
       p.initialIndustryLevel >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
     ),
+    customTankDesigned: new Uint8Array(n),
+    warsWon: new Uint16Array(n),
+    lowStabilityDays: new Uint16Array(n),
+    playerMilitaryDefeat: false,
+    freeplayMode: false,
+    prevGdpRank: new Int16Array(n),
+    initialHighRelCount: new Uint8Array(n),
 
     relations: new Float32Array(n * n),
     baseRelations: new Float32Array(n * n),
@@ -187,22 +206,21 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     globalEnergyCycle: 0,
     lastGlobalEnergyEventId: -1,
     tension: 26,
+    economicCycle: 'STABLE',
+    economicCycleDaysInPhase: 0,
+    economicCycleNextShiftDay: 540,
+    activeNewspaper: null,
+    newspaperHistory: [],
+    triggeredNewspaperKeys: [],
+    nextNewspaperId: 1,
+    earlyDilemmaDay: 110,
+    lastRecessionNewsDay: -999,
 
     flags: new Uint16Array(n),
     lastCause: new Int32Array(n * CAUSE_SLOT_COUNT),
     events: [],
     nextEventId: 1,
-    victory: {
-      achieved: false,
-      path: 'none',
-      economicPct: 0,
-      regionalPct: 0,
-      gdpRank: 1,
-      gdpMultiple: 1,
-      regionalMilRank: 1,
-      allianceCount: 0,
-      completedFocusCount: 0,
-    },
+    victory: createEmptyVictoryStatus(),
     commands: [],
     stats: {
       warsStarted: 0,
@@ -219,20 +237,27 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     monthlyTicks: 0,
   };
 
+  // Initialize deterministic pulse timers
+  w.economicCycleNextShiftDay = 420 + Math.floor(nextFloat(w.rng) * 360);
+  w.earlyDilemmaDay = 95 + Math.floor(nextFloat(w.rng) * 65);
+
   // Initialize fiscal baselines, hysteresis flags, and starting forces/ammo
   defs.forEach((d, i) => {
     const perCapK = d.gdpBillions / Math.max(0.1, d.populationM);
     w.taxLevel[i] = clamp(15 + 7.5 * Math.log10(perCapK + 1), 13, 32);
     const energyRev = Math.max(0, d.energyBalance / 100) * 3.5;
+    const netTaxRev = w.taxLevel[i] * (1 - corruptionTaxSkimRate(w.corruption[i]));
+    const effInfra = w.infraInvestment[i] * corruptionInfraCostMul(w.corruption[i]);
     w.baseSpending[i] = Math.max(
       4,
-      w.taxLevel[i] + energyRev + 1.2 - w.milSpendPct[i] - w.infraInvestment[i] - interestCost(w, i),
+      netTaxRev + energyRev + 1.2 - w.milSpendPct[i] - effInfra - interestCost(w, i),
     );
     w.budgetBalance[i] = computeBudget(w, i);
 
     if (d.inflation >= 12) w.flags[i] |= FLAG.highInflation;
     if (d.debtToGdp >= 120) w.flags[i] |= FLAG.debtStress;
     if (d.stability <= 40) w.flags[i] |= FLAG.lowStability;
+    if (w.corruption[i] >= 60) w.flags[i] |= FLAG.highCorruption;
 
     const effBudget = ((d.gdpBillions * d.milSpendPct) / 100) * w.ppp[i];
     const units = 3.2 * Math.pow(Math.max(effBudget, 0.05), 0.72);
@@ -299,6 +324,17 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
         expiresDay: 1460,
       },
     );
+  }
+
+  // Snapshot Day-0 GDP ranks (for World Ledger rank change arrows) & initial high-relation counts
+  w.prevGdpRank.set(computeGdpRanks(w));
+  for (let a = 0; a < n; a++) {
+    let high = 0;
+    const row = a * n;
+    for (let b = 0; b < n; b++) {
+      if (b !== a && w.aiTier[b] <= 2 && w.relations[row + b] >= 75) high++;
+    }
+    w.initialHighRelCount[a] = high;
   }
 
   w.victory = computeVictoryStatus(w);

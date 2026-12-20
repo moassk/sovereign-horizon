@@ -1,6 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
+  BarChart3,
   Download,
   GitBranch,
   Globe,
@@ -15,6 +17,11 @@ import {
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import { formatSimDateAr, UI_AR } from '../i18n/ar';
+import {
+  getEconomicCycleModifiers,
+  INTERNAL_COLLAPSE_DAYS,
+  VICTORY_PATH_LABELS_AR,
+} from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlot } from './saveLoad';
 import { useSimStore } from './store';
@@ -28,7 +35,9 @@ export function TopBar() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const victory = useSimStore((s) => s.victory);
+  const economicCycle = useSimStore((s) => s.economicCycle);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
+  const ledgerOpen = useSimStore((s) => s.ledgerOpen);
   const unscOpen = useSimStore((s) => s.unscOpen);
   const unscActiveMeasures = useSimStore((s) => s.unscActiveMeasures);
   const causalityOpen = useSimStore((s) => s.causalityOpen);
@@ -39,6 +48,7 @@ export function TopBar() {
   const stepDay = useSimStore((s) => s.stepDay);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
+  const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
   const setUnscOpen = useSimStore((s) => s.setUnscOpen);
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
   const setSaveMenuOpen = useSimStore((s) => s.setSaveMenuOpen);
@@ -46,11 +56,22 @@ export function TopBar() {
   const loadSave = useSimStore((s) => s.loadSave);
   const showToast = useSimStore((s) => s.showToast);
 
+  const [victoryPopoverOpen, setVictoryPopoverOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const playerDef = COUNTRIES[playerCountry];
-  const bestVictoryPct = Math.max(victory.economicPct, victory.regionalPct);
+  const bestVictoryPct = Math.max(victory.economicPct, victory.blocPct, victory.militaryPct);
   const activeFocus = playerDetail?.activeFocus;
   const focusPct = activeFocus ? Math.round((activeFocus.daysDone / activeFocus.durationDays) * 100) : 0;
+  const cycleMod = getEconomicCycleModifiers(economicCycle);
+
+  const cycleTone =
+    economicCycle === 'BOOM'
+      ? 'border-emerald-400/45 bg-emerald-500/12 text-emerald-300'
+      : economicCycle === 'STABLE'
+        ? 'border-sky-400/35 bg-sky-500/10 text-sky-300'
+        : economicCycle === 'SLOWDOWN'
+          ? 'border-amber-400/45 bg-amber-500/12 text-amber-300'
+          : 'border-rose-500/50 bg-rose-500/15 text-rose-300';
 
   const slots = saveMenuOpen ? listSaveSlots() : [];
 
@@ -88,23 +109,30 @@ export function TopBar() {
     }
   };
 
+  const topRivalName =
+    victory.topAiRival && victory.topAiRival.countryIndex >= 0
+      ? COUNTRIES[victory.topAiRival.countryIndex]?.nameAr
+      : null;
+
   return (
-    <header className="fixed top-3 right-3 left-3 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/60 bg-[#0b1120]/90 px-3 py-1.5 shadow-2xl backdrop-blur-md sm:px-4">
-      {/* Brand + Player Country Quick Button */}
-      <div className="flex items-center gap-2.5">
+    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-2 rounded-xl border border-slate-700/65 bg-[#0b1120]/92 px-3 shadow-2xl backdrop-blur-md">
+      {/* Right: Brand + Player Country */}
+      <div className="flex shrink-0 items-center gap-2">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/12 text-amber-300">
-          <Shield size={17} />
+          <Shield size={16} />
         </div>
-        <div>
-          <h1 className="text-sm font-bold tracking-tight text-slate-100">{UI_AR.title}</h1>
-          <p className="hidden text-[10px] text-slate-400 sm:block">2000 – 2040 · غرفة العمليات</p>
+        <div className="hidden xl:block">
+          <h1 className="whitespace-nowrap text-xs font-extrabold tracking-tight text-slate-100">
+            {UI_AR.title}
+          </h1>
+          <p className="whitespace-nowrap text-[9px] text-slate-400">2000 – 2040 · غرفة العمليات</p>
         </div>
 
         {playerDef && (
           <button
             type="button"
             onClick={() => selectCountry(playerCountry)}
-            className="mr-1 flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/45 bg-amber-500/12 px-2.5 py-1.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/20"
             title="عرض لوحة دولتك"
           >
             <span>{playerDef.nameAr}</span>
@@ -112,165 +140,268 @@ export function TopBar() {
         )}
       </div>
 
-      {/* Action Buttons: Focus Tree, Causality Lens, Victory Tracker, Save/Load */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* Center: Primary Actions + World Pulse + Grouped Secondary Tools */}
+      <div className="flex min-w-0 items-center gap-1.5">
+        {/* Focus Tree */}
         <button
           type="button"
           onClick={() => setFocusTreeOpen(!focusTreeOpen)}
-          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
             focusTreeOpen
               ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-sky-400/50 hover:text-sky-300'
           }`}
         >
-          <Landmark size={14} className="text-sky-400" />
+          <Landmark size={13} className="shrink-0 text-sky-400" />
           <span>{UI_AR.focusTree}</span>
           {activeFocus ? (
             <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] text-sky-200">{focusPct}%</span>
           ) : (
-            <span className="h-2 w-2 rounded-full bg-amber-400" title="لا يوجد قرار نشط" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" title="لا يوجد قرار نشط" />
           )}
         </button>
 
+        {/* World Ledger */}
         <button
           type="button"
-          onClick={() => setUnscOpen(!unscOpen)}
-          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-            unscOpen
-              ? 'border-indigo-400/70 bg-indigo-500/20 text-indigo-200'
-              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-indigo-400/50 hover:text-indigo-300'
+          onClick={() => setLedgerOpen(!ledgerOpen)}
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+            ledgerOpen
+              ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
+              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
           }`}
+          title={UI_AR.worldLedger}
         >
-          <Globe size={14} className="text-indigo-400" />
-          <span className="hidden md:inline">{UI_AR.unscCouncil}</span>
-          {unscActiveMeasures.length > 0 && (
-            <span className="rounded bg-indigo-500/25 px-1.5 py-0.5 text-[10px] text-indigo-200">
-              {unscActiveMeasures.length}
-            </span>
-          )}
+          <BarChart3 size={13} className="shrink-0 text-amber-400" />
+          <span>سجل الدول</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setCausalityOpen(!causalityOpen)}
-          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-            causalityOpen
-              ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200'
-              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-cyan-400/50 hover:text-cyan-300'
-          }`}
-        >
-          <GitBranch size={14} className="text-cyan-400" />
-          <span className="hidden sm:inline">{UI_AR.whyHappened}</span>
-        </button>
-
-        {/* Victory Tracker Pill */}
+        {/* Economic Cycle Compact Badge */}
         <div
-          className="hidden items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/85 px-2.5 py-1.5 text-xs xl:flex"
-          title={`الهيمنة الاقتصادية: ${victory.economicPct}% | القوة الإقليمية: ${victory.regionalPct}%`}
+          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[11px] font-bold lg:flex ${cycleTone}`}
+          title={`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`}
         >
-          <Trophy size={14} className={victory.achieved ? 'text-amber-300' : 'text-emerald-400'} />
-          <span className="text-[11px] text-slate-300">النصر:</span>
-          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all"
-              style={{ width: `${Math.min(100, bestVictoryPct)}%` }}
-            />
-          </div>
-          <span className="text-[11px] font-bold text-emerald-300">{bestVictoryPct}%</span>
+          <Activity size={12} className="shrink-0" />
+          <span>{cycleMod.shortLabelAr}</span>
         </div>
 
-        {/* Save / Load Popover */}
-        <div className="relative">
+        {/* Victory Progress Pill with 3-Path Popover */}
+        <div className="relative shrink-0">
           <button
             type="button"
-            onClick={() => setSaveMenuOpen(!saveMenuOpen)}
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
-              saveMenuOpen
-                ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
-                : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-400/50'
-            }`}
+            onClick={() => {
+              setVictoryPopoverOpen((v) => !v);
+              setSaveMenuOpen(false);
+            }}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-xs transition hover:border-emerald-400/50"
+            title="تقدم مسارات النصر الثلاثة وسباق المنافسين"
           >
-            <Save size={14} className="text-emerald-400" />
-            <span className="hidden md:inline">{UI_AR.saveLoad}</span>
+            <Trophy size={13} className={victory.achieved ? 'text-amber-300' : 'text-emerald-400'} />
+            <span className="hidden text-[11px] font-semibold text-slate-300 xl:inline">النصر</span>
+            <div className="h-1.5 w-12 overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all"
+                style={{ width: `${Math.min(100, bestVictoryPct)}%` }}
+              />
+            </div>
+            <span className="text-[11px] font-extrabold text-emerald-300">{bestVictoryPct}%</span>
+            {victory.lowStabilityDays > 0 && (
+              <AlertTriangle size={12} className="text-rose-400" />
+            )}
           </button>
 
-          {saveMenuOpen && (
-            <div className="absolute left-0 mt-2 w-72 rounded-xl border border-slate-700 bg-[#0b1120]/96 p-3 shadow-2xl backdrop-blur-md">
-              <div className="mb-2 text-xs font-bold text-slate-200">خانات الحفظ المحلية</div>
-              <div className="space-y-1.5">
-                {[1, 2, 3].map((slot, idx) => {
-                  const meta = slots[idx];
-                  return (
-                    <div
-                      key={slot}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-2 text-[11px]"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-200">خانة {slot}</div>
-                        <div className="truncate text-[10px] text-slate-400">
-                          {meta ? `${meta.countryNameAr} · ${meta.dateAr}` : 'فارغة'}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleSlotSave(slot)}
-                          className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
-                        >
-                          حفظ
-                        </button>
-                        {meta && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const s = loadFromSlot(slot);
-                              if (s) loadSave(s);
-                            }}
-                            className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25"
-                          >
-                            تحميل
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+          {victoryPopoverOpen && (
+            <div className="absolute left-0 mt-2 w-76 rounded-xl border border-slate-700 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md">
+              <div className="mb-2 flex items-center justify-between text-xs font-extrabold text-amber-200">
+                <span>مسارات النصر الاستراتيجي (3)</span>
+                <span className="text-[10px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
+              </div>
+              <div className="space-y-2 text-[11px]">
+                <div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-200">1. القطب الاقتصادي</span>
+                    <strong className="text-emerald-300">{victory.economicPct}%</strong>
+                  </div>
+                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    حصة الناتج: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-200">2. زعيم التكتل والنفوذ</span>
+                    <strong className="text-sky-300">{victory.blocPct}%</strong>
+                  </div>
+                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-200">3. السيادة العسكرية والتقنية</span>
+                    <strong className="text-amber-300">{victory.militaryPct}%</strong>
+                  </div>
+                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    صناعة L3 + دبابة وطنية ({victory.hasCustomTank ? 'نعم' : 'لا'}) · ترتيب عسكري #{victory.milRank}
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-2.5 flex gap-1.5 border-t border-slate-800 pt-2.5">
-                <button
-                  type="button"
-                  onClick={handleExportJson}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
-                >
-                  <Download size={13} />
-                  <span>تصدير JSON</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
-                >
-                  <Upload size={13} />
-                  <span>استيراد JSON</span>
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  onChange={handleImportJson}
-                />
-              </div>
+              {victory.topAiRival && topRivalName && (
+                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10px] text-rose-200">
+                  أقرب منافس دولي: <strong>{topRivalName}</strong> — {VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} ({victory.topAiRival.pct}%)
+                </div>
+              )}
+
+              {victory.lowStabilityDays > 0 && (
+                <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2.5 py-1.5 text-[10px] font-bold text-rose-200">
+                  تحذير انهيار داخلي: الاستقرار أقل من 10 منذ {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً!
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        {/* Grouped Secondary Tools Pill */}
+        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-slate-700/80 bg-slate-950/70 p-0.5">
+          <button
+            type="button"
+            onClick={() => setUnscOpen(!unscOpen)}
+            title={UI_AR.unscCouncil}
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+              unscOpen
+                ? 'bg-indigo-500/25 text-indigo-200'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-indigo-200'
+            }`}
+          >
+            <Globe size={13} className="shrink-0 text-indigo-400" />
+            <span className="hidden 2xl:inline">مجلس الأمن</span>
+            {unscActiveMeasures.length > 0 && (
+              <span className="rounded bg-indigo-500/30 px-1 text-[9px] text-indigo-200">
+                {unscActiveMeasures.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCausalityOpen(!causalityOpen)}
+            title={UI_AR.whyHappened}
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+              causalityOpen
+                ? 'bg-cyan-500/25 text-cyan-200'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-cyan-200'
+            }`}
+          >
+            <GitBranch size={13} className="shrink-0 text-cyan-400" />
+            <span className="hidden 2xl:inline">السببية</span>
+          </button>
+
+          {/* Save / Load Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setSaveMenuOpen(!saveMenuOpen);
+                setVictoryPopoverOpen(false);
+              }}
+              title={UI_AR.saveLoad}
+              className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+                saveMenuOpen
+                  ? 'bg-emerald-500/25 text-emerald-200'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-200'
+              }`}
+            >
+              <Save size={13} className="shrink-0 text-emerald-400" />
+              <span className="hidden 2xl:inline">حفظ</span>
+            </button>
+
+            {saveMenuOpen && (
+              <div className="absolute left-0 mt-2 w-72 rounded-xl border border-slate-700 bg-[#0b1120]/96 p-3 shadow-2xl backdrop-blur-md">
+                <div className="mb-2 text-xs font-bold text-slate-200">خانات الحفظ المحلية</div>
+                <div className="space-y-1.5">
+                  {[1, 2, 3].map((slot, idx) => {
+                    const meta = slots[idx];
+                    return (
+                      <div
+                        key={slot}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-2 text-[11px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-200">خانة {slot}</div>
+                          <div className="truncate text-[10px] text-slate-400">
+                            {meta ? `${meta.countryNameAr} · ${meta.dateAr}` : 'فارغة'}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleSlotSave(slot)}
+                            className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                          >
+                            حفظ
+                          </button>
+                          {meta && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const s = loadFromSlot(slot);
+                                if (s) loadSave(s);
+                              }}
+                              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25"
+                            >
+                              تحميل
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2.5 flex gap-1.5 border-t border-slate-800 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={handleExportJson}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
+                  >
+                    <Download size={13} />
+                    <span>تصدير JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
+                  >
+                    <Upload size={13} />
+                    <span>استيراد JSON</span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={handleImportJson}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Clock & Speed Controls */}
-      <div className="flex items-center gap-1.5">
-        <div className="flex min-w-[126px] items-center justify-center gap-2 rounded-lg border border-slate-700/60 bg-slate-900/90 px-2.5 py-1.5 text-xs font-bold text-slate-100">
-          <Activity size={13} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
+      {/* Left: Clock & Speed Controls */}
+      <div className="flex shrink-0 items-center gap-1">
+        <div className="flex min-w-[118px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2.5 py-1.5 text-xs font-bold text-slate-100">
+          <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
           <span>{formatSimDateAr(day)}</span>
         </div>
 
@@ -279,13 +410,13 @@ export function TopBar() {
           onClick={togglePause}
           title={paused ? UI_AR.play : UI_AR.pause}
           aria-label={paused ? UI_AR.play : UI_AR.pause}
-          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
             paused
               ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
               : 'border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
           }`}
         >
-          {paused ? <Play size={15} /> : <Pause size={15} />}
+          {paused ? <Play size={14} /> : <Pause size={14} />}
         </button>
 
         <button
@@ -293,13 +424,13 @@ export function TopBar() {
           onClick={stepDay}
           title={UI_AR.stepDay}
           aria-label={UI_AR.stepDay}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
         >
-          <StepForward size={15} />
+          <StepForward size={14} />
         </button>
 
         <div
-          className="flex overflow-hidden rounded-lg border border-slate-700 bg-slate-900/90"
+          className="flex shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-900/90"
           role="group"
           aria-label="سرعة المحاكاة"
         >

@@ -59,6 +59,49 @@ export interface ArmsLeverageReport {
   reliabilityPenalty: number;
 }
 
+export type BudgetPillarLevel = 0 | 1 | 2;
+
+export type EconomicCyclePhase = 'BOOM' | 'STABLE' | 'SLOWDOWN' | 'RECESSION';
+
+export type NewspaperCategory = 'dilemma' | 'economy' | 'war' | 'unsc' | 'industry' | 'geopolitics';
+
+export interface NewspaperChoice {
+  id: string;
+  labelAr: string;
+  descAr: string;
+  effectsSummaryAr: string;
+}
+
+export interface NewspaperEvent {
+  id: number;
+  key: string;
+  day: number;
+  category: NewspaperCategory;
+  headlineAr: string;
+  subheadlineAr: string;
+  bodyAr: string;
+  countryIndex: number;
+  targetIndex: number;
+  choices: NewspaperChoice[];
+}
+
+export interface NewspaperHistoryEntry {
+  id: number;
+  day: number;
+  category: NewspaperCategory;
+  headlineAr: string;
+  chosenLabelAr?: string;
+}
+
+export type VictoryPath = 'none' | 'economic' | 'bloc' | 'military';
+export type DefeatReason = 'none' | 'internal_collapse' | 'military_collapse' | 'ai_victory';
+
+export interface AiRivalProgress {
+  countryIndex: number;
+  path: Exclude<VictoryPath, 'none'>;
+  pct: number;
+}
+
 export type CausalEventKind =
   | 'energy_shock'
   | 'price_shock'
@@ -85,13 +128,18 @@ export type CausalEventKind =
   | 'interceptors_depleted'
   | 'ai_policy_stabilize'
   | 'victory_achieved'
+  | 'campaign_defeat'
   | 'industry_upgraded'
   | 'tank_designed'
   | 'unsc_resolution_passed'
   | 'unsc_resolution_vetoed'
   | 'unsc_lobby_success'
   | 'arms_leverage_cutoff'
-  | 'leader_trait_impact';
+  | 'leader_trait_impact'
+  | 'economic_cycle_shift'
+  | 'corruption_drain'
+  | 'budget_pillar_shift'
+  | 'newspaper_decision';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -118,6 +166,7 @@ export const FLAG = {
   contraction: 8,
   expansion: 16,
   armsCutoff: 32,
+  highCorruption: 64,
 } as const;
 
 export const CAUSE_SLOT = {
@@ -166,14 +215,30 @@ export interface MarketState {
 
 export interface VictoryStatus {
   achieved: boolean;
-  path: 'none' | 'economic' | 'regional';
+  outcome: 'ongoing' | 'victory' | 'defeat';
+  path: VictoryPath;
+  defeatReason: DefeatReason;
+  winnerCountryIndex: number;
   economicPct: number;
+  blocPct: number;
+  militaryPct: number;
+  /** Backwards-compatible alias tracking best non-economic path progress. */
   regionalPct: number;
   gdpRank: number;
+  gdpSharePct: number;
+  targetGdpSharePct: number;
   gdpMultiple: number;
+  milRank: number;
   regionalMilRank: number;
   allianceCount: number;
+  inStrongestAlliance: boolean;
+  highRelKeyNations: number;
+  targetKeyNations: number;
+  hasCustomTank: boolean;
+  warsWon: number;
   completedFocusCount: number;
+  lowStabilityDays: number;
+  topAiRival: AiRivalProgress | null;
 }
 
 export type PlayerCommand =
@@ -185,6 +250,9 @@ export type PlayerCommand =
       milSpendPct?: number;
       infraInvestment?: number;
       debtRepayment?: number;
+      eduBudget?: BudgetPillarLevel;
+      secBudget?: BudgetPillarLevel;
+      welfareBudget?: BudgetPillarLevel;
     }
   | { type: 'startFocus'; country: number; focusId: string }
   | { type: 'assignCommander'; country: number; commanderId: string }
@@ -200,7 +268,9 @@ export type PlayerCommand =
   | { type: 'upgradeIndustry'; country: number }
   | { type: 'saveTankDesign'; country: number; design: TankDesignConfig }
   | { type: 'proposeUnscResolution'; country: number; target: number; resolutionType: UnscResolutionType }
-  | { type: 'lobbyP5Veto'; country: number; p5Country: number };
+  | { type: 'lobbyP5Veto'; country: number; p5Country: number }
+  | { type: 'resolveNewspaperChoice'; country: number; eventId: number; choiceId: string }
+  | { type: 'enableFreeplay'; country: number };
 
 export interface SimStats {
   warsStarted: number;
@@ -259,6 +329,12 @@ export interface WorldState {
   infraInvestment: Float64Array; // % of GDP (0..6)
   debtRepayment: Float64Array; // % of GDP (0..5)
 
+  // Merged Domestic Finance: Corruption + 3-Pillar Budget (M2.5-A)
+  corruption: Float64Array; // 0..100 administrative corruption index
+  eduBudget: Float64Array; // 0 (low) | 1 (balanced) | 2 (high)
+  secBudget: Float64Array; // 0 (low) | 1 (balanced) | 2 (high)
+  welfareBudget: Float64Array; // 0 (low) | 1 (balanced) | 2 (high)
+
   // Structural anchors, baselines & per-tick trends
   baseEnergyBalance: Float64Array;
   baseGrowthPct: Float64Array;
@@ -289,6 +365,20 @@ export interface WorldState {
   domesticEquipmentShare: Float32Array;
   customTank: (TankDesignConfig | null)[];
   customTankStats: (TankCalculatedStats | null)[];
+  /** 1 if the country explicitly designed/modernized a national tank during the campaign. */
+  customTankDesigned: Uint8Array;
+  /** Number of decisive major wars won by each country. */
+  warsWon: Uint16Array;
+  /** Consecutive days with stability < 10 (180 days = Internal Collapse loss). */
+  lowStabilityDays: Uint16Array;
+  /** True if player suffered a decisive military defeat / capital fall. */
+  playerMilitaryDefeat: boolean;
+  /** True after player opts into Freeplay past campaign end. */
+  freeplayMode: boolean;
+  /** Previous quarterly GDP ranks (1-based) for World Ledger rank-change indicators. */
+  prevGdpRank: Int16Array;
+  /** Baseline count of key nations with relations >= 75 at Day 0 (prevents Day-0 instant bloc victory). */
+  initialHighRelCount: Uint8Array;
 
   // Diplomacy & Conflicts
   relations: Float32Array; // n * n (-100..+100)
@@ -308,11 +398,20 @@ export interface WorldState {
   activeFocus: (ActiveFocusState | null)[];
   completedFocuses: string[][];
 
-  // Global market & energy cycle
+  // Global market, energy & World Pulse economic cycles / newspaper (M2.5-A)
   market: MarketState;
   globalEnergyCycle: number;
   lastGlobalEnergyEventId: number;
   tension: number;
+  economicCycle: EconomicCyclePhase;
+  economicCycleDaysInPhase: number;
+  economicCycleNextShiftDay: number;
+  activeNewspaper: NewspaperEvent | null;
+  newspaperHistory: NewspaperHistoryEntry[];
+  triggeredNewspaperKeys: string[];
+  nextNewspaperId: number;
+  earlyDilemmaDay: number;
+  lastRecessionNewsDay: number;
 
   // Hysteresis, causality & victory
   flags: Uint16Array;

@@ -29,24 +29,49 @@ export function monthlyPoliticsTick(w: WorldState): void {
       w.warWeariness[i] = Math.max(0, w.warWeariness[i] - 2.4);
     }
 
+    const secLevel = Math.round(clamp(w.secBudget[i], 0, 2));
+    const welLevel = Math.round(clamp(w.welfareBudget[i], 0, 2));
+
+    // Security & Anti-Corruption pillar governs monthly administrative corruption drift
+    const corruptionDelta = secLevel === 2 ? -0.75 : secLevel === 0 ? 0.45 : -0.05;
+    w.corruption[i] = clamp(w.corruption[i] + corruptionDelta, 0, 100);
+
     const prevStab = w.stability[i];
-    const inflPenalty = Math.max(0, w.inflation[i] - 4.5) * 0.8;
+    const inflPainMul = welLevel === 2 ? 0.65 : welLevel === 0 ? 1.2 : 1.0;
+    const inflPenalty = Math.max(0, w.inflation[i] - 4.5) * 0.8 * inflPainMul;
     const debtPenalty = Math.max(0, w.debtToGdp[i] - 105) * 0.13;
     const taxPenalty = Math.max(0, w.taxLevel[i] - 26) * 0.9;
     const infraBonus = w.infraInvestment[i] * 1.15;
     const growthBonus = clamp(w.gdpTrendPct[i] - 1.5, -5, 5) * 2.2;
     const energyBonus = (w.energyBalance[i] / 100) * 3.5;
     const warPenalty = w.warWeariness[i] * 0.35 + w.warExposure[i] * 4.0 + sanctionWeight * 2.5;
+    const secStabBonus = secLevel === 2 ? 2.0 : secLevel === 0 ? -1.5 : 0;
+    const welStabBonus = welLevel === 2 ? 3.5 : welLevel === 0 ? -2.5 : 0;
+    const welMonthlyBoost = welLevel === 2 ? 0.4 : welLevel === 0 ? -0.35 : 0;
 
     const intelStabBoost = leader.intelBonus * 14;
     const targetStab = clamp(
-      68 + growthBonus + energyBonus + infraBonus + intelStabBoost - inflPenalty - debtPenalty - taxPenalty - warPenalty,
-      10,
+      68 +
+        growthBonus +
+        energyBonus +
+        infraBonus +
+        intelStabBoost +
+        secStabBonus +
+        welStabBonus -
+        inflPenalty -
+        debtPenalty -
+        taxPenalty -
+        warPenalty,
+      0,
       95,
     );
 
     w.stability[i] = clamp(
-      prevStab + (targetStab - prevStab) * 0.12 + leader.stabilityMonthly + nextGaussian(w.rng) * 0.75,
+      prevStab +
+        (targetStab - prevStab) * 0.12 +
+        leader.stabilityMonthly +
+        welMonthlyBoost +
+        nextGaussian(w.rng) * 0.75,
       0,
       100,
     );

@@ -2,9 +2,13 @@ import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
 import type { MapLens } from '../i18n/ar';
 import {
+  createEmptyVictoryStatus,
   SYNC_FIELDS,
   type CausalEvent,
   type CountryDetailView,
+  type EconomicCyclePhase,
+  type NewspaperEvent,
+  type NewspaperHistoryEntry,
   type PlayerCommand,
   type SerializedWorldState,
   type SyncField,
@@ -21,6 +25,14 @@ const DEFAULT_SEED = 20000101;
 const DEFAULT_PLAYER = COUNTRY_INDEX_BY_ID['SAU'] ?? 0;
 
 export type CampaignPhase = 'select' | 'playing';
+export type InspectorTab = 'overview' | 'economy' | 'military' | 'diplomacy';
+
+export interface QuickGuideProgress {
+  pickedFocus: boolean;
+  adjustedBudget: boolean;
+  answeredNews: boolean;
+  checkedLedger: boolean;
+}
 
 interface SimStore {
   ready: boolean;
@@ -40,14 +52,19 @@ interface SimStore {
   selectedRegionId: string | null;
 
   /** UI panel toggles */
+  inspectorTab: InspectorTab;
   focusTreeOpen: boolean;
   warsOpen: boolean;
   causalityOpen: boolean;
   unscOpen: boolean;
+  ledgerOpen: boolean;
   tankCustomizerOpen: boolean;
   saveMenuOpen: boolean;
   victoryDismissed: boolean;
   selectedEventId: number | null;
+  autoPauseNewspaper: boolean;
+  quickGuideDismissed: boolean;
+  guideProgress: QuickGuideProgress;
 
   /** Incremented whenever a diff patches the TypedArrays in-place. */
   dataVersion: number;
@@ -58,6 +75,13 @@ interface SimStore {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  economicCycle: EconomicCyclePhase;
+  activeNewspaper: NewspaperEvent | null;
+  newspaperHistory: NewspaperHistoryEntry[];
+  freeplayMode: boolean;
+  ledgerMilPower: number[];
+  ledgerIndustryLevel: number[];
+  ledgerPrevGdpRank: number[];
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
@@ -66,6 +90,7 @@ interface SimStore {
   boot: (seed?: number) => void;
   setPreviewPlayer: (countryIndex: number) => void;
   startCampaign: (countryIndex?: number) => void;
+  startNewCampaign: () => void;
   togglePause: () => void;
   setSpeed: (speed: SimSpeed) => void;
   stepDay: () => void;
@@ -73,14 +98,19 @@ interface SimStore {
   selectCountry: (countryIndex: number | null, regionId?: string | null) => void;
   sendCommand: (command: PlayerCommand) => void;
 
+  setInspectorTab: (tab: InspectorTab) => void;
   setFocusTreeOpen: (open: boolean) => void;
   setWarsOpen: (open: boolean) => void;
   setCausalityOpen: (open: boolean) => void;
   setUnscOpen: (open: boolean) => void;
+  setLedgerOpen: (open: boolean) => void;
   setTankCustomizerOpen: (open: boolean) => void;
   setSaveMenuOpen: (open: boolean) => void;
+  setAutoPauseNewspaper: (enabled: boolean) => void;
+  dismissQuickGuide: () => void;
   selectEvent: (eventId: number | null) => void;
   dismissVictory: () => void;
+  continueFreeplay: () => void;
   showToast: (msg: string) => void;
 
   exportSave: () => Promise<SerializedWorldState>;
@@ -97,16 +127,11 @@ function emptyFields(): Record<SyncField, Float64Array> {
   return out;
 }
 
-const EMPTY_VICTORY: VictoryStatus = {
-  achieved: false,
-  path: 'none',
-  economicPct: 0,
-  regionalPct: 0,
-  gdpRank: 1,
-  gdpMultiple: 1,
-  regionalMilRank: 1,
-  allianceCount: 0,
-  completedFocusCount: 0,
+const INITIAL_GUIDE: QuickGuideProgress = {
+  pickedFocus: false,
+  adjustedBudget: false,
+  answeredNews: false,
+  checkedLedger: false,
 };
 
 export const useSimStore = create<SimStore>((set, get) => ({
@@ -124,14 +149,19 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedCountry: DEFAULT_PLAYER,
   selectedRegionId: COUNTRIES[DEFAULT_PLAYER]?.regionId ?? null,
 
+  inspectorTab: 'overview',
   focusTreeOpen: false,
   warsOpen: false,
   causalityOpen: false,
   unscOpen: false,
+  ledgerOpen: false,
   tankCustomizerOpen: false,
   saveMenuOpen: false,
   victoryDismissed: false,
   selectedEventId: null,
+  autoPauseNewspaper: true,
+  quickGuideDismissed: false,
+  guideProgress: { ...INITIAL_GUIDE },
 
   dataVersion: 0,
   fields: emptyFields(),
@@ -141,7 +171,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedDetail: null,
   marketPrices: [28, 4.2, 115, 100, 100],
   tension: 26,
-  victory: EMPTY_VICTORY,
+  economicCycle: 'STABLE',
+  activeNewspaper: null,
+  newspaperHistory: [],
+  freeplayMode: false,
+  ledgerMilPower: new Array<number>(COUNTRIES.length).fill(0),
+  ledgerIndustryLevel: new Array<number>(COUNTRIES.length).fill(0),
+  ledgerPrevGdpRank: new Array<number>(COUNTRIES.length).fill(1),
+  victory: createEmptyVictoryStatus(),
   unscActiveMeasures: [],
   unscResolutions: [],
   events: [],
@@ -167,6 +204,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
             selectedDetail: snap.selectedDetail,
             marketPrices: snap.marketPrices,
             tension: snap.tension,
+            economicCycle: snap.economicCycle,
+            activeNewspaper: snap.activeNewspaper,
+            newspaperHistory: snap.newspaperHistory,
+            freeplayMode: snap.freeplayMode,
+            ledgerMilPower: snap.ledgerMilPower,
+            ledgerIndustryLevel: snap.ledgerIndustryLevel,
+            ledgerPrevGdpRank: snap.ledgerPrevGdpRank,
             victory: snap.victory,
             unscActiveMeasures: snap.unscActiveMeasures,
             unscResolutions: snap.unscResolutions,
@@ -177,6 +221,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
         }
         case 'DELTA': {
           const st = get();
+          const prevNewsId = st.activeNewspaper?.id ?? 0;
+          const nextNews = msg.delta.activeNewspaper;
           for (const fd of msg.delta.fields) {
             const dst = st.fields[fd.field];
             if (!dst) continue;
@@ -191,6 +237,12 @@ export const useSimStore = create<SimStore>((set, get) => ({
               nextEvents = nextEvents.slice(nextEvents.length - MAX_UI_EVENTS);
             }
           }
+
+          // Auto-pause when a new breaking newspaper headline arrives
+          if (nextNews && nextNews.id !== prevNewsId && st.autoPauseNewspaper && !st.paused) {
+            client?.pause();
+          }
+
           set({
             day: msg.delta.day,
             playerCountry: msg.delta.player >= 0 ? msg.delta.player : st.playerCountry,
@@ -200,6 +252,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
             selectedDetail: msg.delta.selectedDetail,
             marketPrices: msg.delta.marketPrices,
             tension: msg.delta.tension,
+            economicCycle: msg.delta.economicCycle,
+            activeNewspaper: nextNews,
+            newspaperHistory: msg.delta.newspaperHistory,
+            freeplayMode: msg.delta.freeplayMode,
+            ledgerMilPower: msg.delta.ledgerMilPower,
+            ledgerIndustryLevel: msg.delta.ledgerIndustryLevel,
+            ledgerPrevGdpRank: msg.delta.ledgerPrevGdpRank,
             victory: msg.delta.victory,
             unscActiveMeasures: msg.delta.unscActiveMeasures,
             unscResolutions: msg.delta.unscResolutions,
@@ -240,8 +299,30 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedCountry: target,
       selectedRegionId: COUNTRIES[target].regionId,
       victoryDismissed: false,
+      quickGuideDismissed: false,
+      guideProgress: { ...INITIAL_GUIDE },
     });
     client?.startCampaign(target);
+  },
+
+  startNewCampaign() {
+    const nextSeed = DEFAULT_SEED + ((get().seed + 101) % 9000);
+    set({
+      phase: 'select',
+      seed: nextSeed,
+      victoryDismissed: false,
+      inspectorTab: 'overview',
+  focusTreeOpen: false,
+      warsOpen: false,
+      causalityOpen: false,
+      unscOpen: false,
+      ledgerOpen: false,
+      tankCustomizerOpen: false,
+      saveMenuOpen: false,
+      quickGuideDismissed: false,
+      guideProgress: { ...INITIAL_GUIDE },
+    });
+    client?.init(nextSeed, get().playerCountry);
   },
 
   togglePause() {
@@ -284,7 +365,24 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   sendCommand(command) {
+    // Automatically check off matching First-5-Minutes Guide steps
+    if (command.type === 'startFocus') {
+      set((st) => ({ guideProgress: { ...st.guideProgress, pickedFocus: true } }));
+    } else if (
+      command.type === 'setPolicy' &&
+      (command.eduBudget !== undefined ||
+        command.secBudget !== undefined ||
+        command.welfareBudget !== undefined)
+    ) {
+      set((st) => ({ guideProgress: { ...st.guideProgress, adjustedBudget: true } }));
+    } else if (command.type === 'resolveNewspaperChoice') {
+      set((st) => ({ guideProgress: { ...st.guideProgress, answeredNews: true } }));
+    }
     client?.sendCommand(command);
+  },
+
+  setInspectorTab(tab) {
+    set({ inspectorTab: tab });
   },
 
   setFocusTreeOpen(open) {
@@ -303,6 +401,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({ unscOpen: open });
   },
 
+  setLedgerOpen(open) {
+    set((st) => ({
+      ledgerOpen: open,
+      guideProgress: open ? { ...st.guideProgress, checkedLedger: true } : st.guideProgress,
+    }));
+  },
+
   setTankCustomizerOpen(open) {
     set({ tankCustomizerOpen: open });
   },
@@ -311,12 +416,27 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({ saveMenuOpen: open });
   },
 
+  setAutoPauseNewspaper(enabled) {
+    set({ autoPauseNewspaper: enabled });
+  },
+
+  dismissQuickGuide() {
+    set({ quickGuideDismissed: true });
+  },
+
   selectEvent(eventId) {
     set({ selectedEventId: eventId, causalityOpen: eventId !== null ? true : get().causalityOpen });
   },
 
   dismissVictory() {
     set({ victoryDismissed: true });
+  },
+
+  continueFreeplay() {
+    const p = get().playerCountry;
+    client?.sendCommand({ type: 'enableFreeplay', country: p });
+    set({ victoryDismissed: true });
+    client?.resume();
   },
 
   showToast(msg) {

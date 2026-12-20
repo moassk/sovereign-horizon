@@ -1,5 +1,6 @@
 import * as act from './actions';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
+import { resolveNewspaperChoice } from './pulse';
 import type { WorldState } from './types';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 
@@ -26,6 +27,9 @@ export function applyCommands(w: WorldState): void {
           milSpendPct: cmd.milSpendPct,
           infraInvestment: cmd.infraInvestment,
           debtRepayment: cmd.debtRepayment,
+          eduBudget: cmd.eduBudget,
+          secBudget: cmd.secBudget,
+          welfareBudget: cmd.welfareBudget,
         });
         break;
       case 'startFocus':
@@ -72,6 +76,12 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'lobbyP5Veto':
         if (valid(w, cmd.p5Country)) lobbyP5Veto(w, c, cmd.p5Country);
+        break;
+      case 'resolveNewspaperChoice':
+        resolveNewspaperChoice(w, c, cmd.eventId, cmd.choiceId);
+        break;
+      case 'enableFreeplay':
+        w.freeplayMode = true;
         break;
     }
   }

@@ -67,13 +67,25 @@ function loop(): void {
   const steps = Math.min(Math.floor(dayAccumulator), 14);
   if (steps > 0) {
     dayAccumulator -= steps;
+    const prevNewsId = world.activeNewspaper?.id ?? 0;
+    const prevOutcome = world.victory.outcome;
     for (let i = 0; i < steps && !isCampaignOver(world); i++) {
       stepDay(world);
+      // Immediately flush if a breaking newspaper event or campaign end occurs mid-batch
+      if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) break;
+      if (world.victory.outcome !== prevOutcome && !world.freeplayMode) break;
     }
     dirty = true;
-    if (isCampaignOver(world)) {
+    if (
+      isCampaignOver(world) ||
+      (world.victory.outcome !== 'ongoing' && prevOutcome === 'ongoing' && !world.freeplayMode)
+    ) {
       paused = true;
       post({ type: 'STATUS', paused, speed });
+      flush(true);
+      return;
+    }
+    if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) {
       flush(true);
       return;
     }

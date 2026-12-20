@@ -5,12 +5,14 @@ import type {
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
 import { getIndustryUpgradeQuote } from './industry';
-import { computeVictoryStatus } from './systems/victory';
 import type {
   ActiveFocusState,
   ArmsLeverageReport,
   CausalEvent,
+  EconomicCyclePhase,
   IndustryUpgradeQuote,
+  NewspaperEvent,
+  NewspaperHistoryEntry,
   UnscActiveMeasure,
   UnscResolution,
   VetoProtection,
@@ -20,6 +22,7 @@ import type {
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower } from './util';
+import { computeVictoryStatus } from './victory';
 
 export const SYNC_FIELDS = [
   'gdpBillions',
@@ -37,6 +40,10 @@ export const SYNC_FIELDS = [
   'milSpendPct',
   'infraInvestment',
   'debtRepayment',
+  'corruption',
+  'eduBudget',
+  'secBudget',
+  'welfareBudget',
   'warExposure',
   'warWeariness',
   'missiles',
@@ -83,6 +90,13 @@ export interface WorldSnapshot {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  economicCycle: EconomicCyclePhase;
+  activeNewspaper: NewspaperEvent | null;
+  newspaperHistory: NewspaperHistoryEntry[];
+  freeplayMode: boolean;
+  ledgerMilPower: number[];
+  ledgerIndustryLevel: number[];
+  ledgerPrevGdpRank: number[];
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
@@ -99,6 +113,13 @@ export interface WorldDelta {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  economicCycle: EconomicCyclePhase;
+  activeNewspaper: NewspaperEvent | null;
+  newspaperHistory: NewspaperHistoryEntry[];
+  freeplayMode: boolean;
+  ledgerMilPower: number[];
+  ledgerIndustryLevel: number[];
+  ledgerPrevGdpRank: number[];
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
@@ -160,6 +181,27 @@ function buildPlayerRelations(w: WorldState): number[] {
   return out;
 }
 
+function buildLedgerArrays(w: WorldState): {
+  ledgerMilPower: number[];
+  ledgerIndustryLevel: number[];
+  ledgerPrevGdpRank: number[];
+} {
+  const ledgerMilPower = new Array<number>(w.n);
+  const ledgerIndustryLevel = new Array<number>(w.n);
+  const ledgerPrevGdpRank = new Array<number>(w.n);
+  for (let i = 0; i < w.n; i++) {
+    ledgerMilPower[i] = Math.round(militaryPower(w, i) * 10) / 10;
+    ledgerIndustryLevel[i] = w.industryLevel[i];
+    ledgerPrevGdpRank[i] = w.prevGdpRank[i];
+  }
+  return { ledgerMilPower, ledgerIndustryLevel, ledgerPrevGdpRank };
+}
+
+function cloneNewspaper(ev: NewspaperEvent | null): NewspaperEvent | null {
+  if (!ev) return null;
+  return { ...ev, choices: ev.choices.map((c) => ({ ...c })) };
+}
+
 /**
  * Tracks compact per-country numeric deltas so the Web Worker never
  * structuredClones the entire world state or n*n matrices on every tick.
@@ -178,6 +220,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
       }
       lastEventId = w.nextEventId - 1;
       w.victory = computeVictoryStatus(w);
+      const ledger = buildLedgerArrays(w);
       return {
         day: w.day,
         n: w.n,
@@ -190,7 +233,12 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
-        victory: { ...w.victory },
+        economicCycle: w.economicCycle,
+        activeNewspaper: cloneNewspaper(w.activeNewspaper),
+        newspaperHistory: w.newspaperHistory.map((h) => ({ ...h })),
+        freeplayMode: w.freeplayMode,
+        ...ledger,
+        victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
         unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
         unscResolutions: w.unscResolutions.slice(-15).map((r) => ({ ...r, votes: { ...r.votes } })),
         events: w.events.slice(-250),
@@ -226,6 +274,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
       events.reverse();
       lastEventId = w.nextEventId - 1;
 
+      const ledger = buildLedgerArrays(w);
       return {
         day: w.day,
         player: w.player,
@@ -236,7 +285,12 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
-        victory: { ...w.victory },
+        economicCycle: w.economicCycle,
+        activeNewspaper: cloneNewspaper(w.activeNewspaper),
+        newspaperHistory: w.newspaperHistory.map((h) => ({ ...h })),
+        freeplayMode: w.freeplayMode,
+        ...ledger,
+        victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
         unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
         unscResolutions: w.unscResolutions.slice(-15).map((r) => ({ ...r, votes: { ...r.votes } })),
         events,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PortraitFallbackStyle } from '../../data/profiles/extendedTypes';
 
 /**
@@ -198,6 +198,10 @@ export function LeaderPortrait({
 }: LeaderPortraitProps) {
   const candidates = useMemo(() => candidatePortraitUrls(portraitId), [portraitId]);
   const [attemptIdx, setAttemptIdx] = useState(0);
+
+  useEffect(() => {
+    setAttemptIdx(0);
+  }, [portraitId]);
 
   const activeUrl = attemptIdx < candidates.length ? candidates[attemptIdx] : null;
 

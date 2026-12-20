@@ -5,12 +5,15 @@ import { CountrySelectOverlay } from './ui/CountrySelectOverlay';
 import { FocusTreeModal } from './ui/FocusTreeModal';
 import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
+import { NewspaperModal } from './ui/NewspaperModal';
+import { QuickGuideCard } from './ui/QuickGuideCard';
 import { useSimStore } from './ui/store';
 import { TankCustomizerModal } from './ui/TankCustomizerModal';
 import { TopBar } from './ui/TopBar';
 import { UnscPanel } from './ui/UnscPanel';
 import { VictoryModal } from './ui/VictoryModal';
 import { WarsDrawer } from './ui/WarsDrawer';
+import { WorldLedgerModal } from './ui/WorldLedgerModal';
 
 export function App() {
   const boot = useSimStore((s) => s.boot);
@@ -51,6 +54,7 @@ export function App() {
       ) : (
         <>
           <TopBar />
+          <QuickGuideCard />
           <InspectorDrawer />
           <CausalityPanel />
           <WarsDrawer />
@@ -58,6 +62,8 @@ export function App() {
           <FocusTreeModal />
           <TankCustomizerModal />
           <UnscPanel />
+          <WorldLedgerModal />
+          <NewspaperModal />
           <VictoryModal />
         </>
       )}

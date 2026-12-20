@@ -36,6 +36,10 @@ export function validateWorld(w: WorldState): string[] {
   check('inflation', w.inflation, -5, 120);
   check('debtToGdp', w.debtToGdp, 0, 300);
   check('stability', w.stability, 0, 100);
+  check('corruption', w.corruption, 0, 100);
+  check('eduBudget', w.eduBudget, 0, 2);
+  check('secBudget', w.secBudget, 0, 2);
+  check('welfareBudget', w.welfareBudget, 0, 2);
   check('energyBalance', w.energyBalance, -100, 100);
   check('forces', w.forces, 0);
   check('missiles', w.missiles, 0);

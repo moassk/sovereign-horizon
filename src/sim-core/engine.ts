@@ -7,16 +7,17 @@
 import { runMonthlyAiTick } from './ai';
 import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
 import { applyCommands } from './commands';
+import { weeklyEconomyTick } from './economy';
 import { dailyIndustryTick } from './industry';
-import { weeklyEconomyTick } from './systems/economy';
+import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
 import { militaryProductionTick } from './systems/military';
 import { monthlyPoliticsTick } from './systems/politics';
-import { computeVictoryStatus } from './systems/victory';
 import { dailyWarTick } from './systems/war';
 import type { PlayerCommand, WorldState } from './types';
 import { monthlyUnscTick } from './unsc';
+import { computeVictoryStatus, dailyVictoryLossTick } from './victory';
 
 export const CAMPAIGN_DAYS = totalCampaignDays();
 
@@ -42,6 +43,8 @@ export function stepDay(w: WorldState): void {
   dailyFocusTick(w);
   dailyIndustryTick(w);
   dailyWarTick(w);
+  dailyVictoryLossTick(w);
+  dailyPulseTick(w);
 
   if (isWeekBoundary(w.day)) {
     marketTick(w);
@@ -51,6 +54,7 @@ export function stepDay(w: WorldState): void {
   if (isMonthBoundary(w.day)) {
     monthlyPoliticsTick(w);
     monthlyUnscTick(w);
+    monthlyPulseTick(w);
     runMonthlyAiTick(w);
     w.victory = computeVictoryStatus(w);
   }

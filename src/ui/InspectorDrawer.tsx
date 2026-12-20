@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -23,13 +23,12 @@ import {
   TIER_LABEL_AR,
   UI_AR,
 } from '../i18n/ar';
+import { INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { MilitaryTab } from './MilitaryTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { useSimStore } from './store';
-
-type InspectorTab = 'overview' | 'economy' | 'military' | 'diplomacy';
 
 function TrendBadge({
   delta,
@@ -64,7 +63,8 @@ function TrendBadge({
 }
 
 export function InspectorDrawer() {
-  const [tab, setTab] = useState<InspectorTab>('overview');
+  const tab = useSimStore((s) => s.inspectorTab);
+  const setTab = useSimStore((s) => s.setInspectorTab);
   const selected = useSimStore((s) => s.selectedCountry);
   const selectedRegionId = useSimStore((s) => s.selectedRegionId);
   const playerCountry = useSimStore((s) => s.playerCountry);
@@ -346,46 +346,67 @@ export function InspectorDrawer() {
               </div>
             </section>
 
-            {/* Victory Progress (for player) */}
+            {/* Victory Progress (3 Paths + AI Rival) */}
             {isPlayer && (
               <section className="space-y-2 border-t border-slate-800 pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                  <Trophy size={14} />
-                  <span>تقدم شروط النصر</span>
+                <div className="flex items-center justify-between text-xs font-bold text-amber-300">
+                  <span className="flex items-center gap-1.5">
+                    <Trophy size={14} />
+                    <span>مسارات النصر وسباق السيادة</span>
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
                 </div>
-                <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 text-[11px]">
+                <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 text-[11px]">
                   <div>
                     <div className="flex justify-between">
-                      <span className="text-slate-300">الهيمنة الاقتصادية (أفضل 5 عالمياً أو 3× الناتج)</span>
+                      <span className="font-semibold text-slate-200">1. القطب الاقتصادي</span>
                       <strong className="text-emerald-300">{victory.economicPct}%</strong>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full bg-emerald-400"
-                        style={{ width: `${victory.economicPct}%` }}
-                      />
+                      <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">
-                      الترتيب العالمي: #{victory.gdpRank} · مضاعفة الناتج: {victory.gdpMultiple.toFixed(2)}×
+                    <div className="mt-0.5 text-[10px] text-slate-400">
+                      الحصة: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
                     </div>
                   </div>
 
                   <div>
                     <div className="flex justify-between">
-                      <span className="text-slate-300">القوة الإقليمية (#1 عسكرياً + حليفان + 6 قرارات)</span>
-                      <strong className="text-amber-300">{victory.regionalPct}%</strong>
+                      <span className="font-semibold text-slate-200">2. زعيم التكتل والنفوذ</span>
+                      <strong className="text-sky-300">{victory.blocPct}%</strong>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full bg-amber-400"
-                        style={{ width: `${victory.regionalPct}%` }}
-                      />
+                      <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">
-                      الترتيب الإقليمي: #{victory.regionalMilRank} · التحالفات: {victory.allianceCount}/2 · القرارات:{' '}
-                      {victory.completedFocusCount}/6
+                    <div className="mt-0.5 text-[10px] text-slate-400">
+                      أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations} دول
                     </div>
                   </div>
+
+                  <div>
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-slate-200">3. السيادة العسكرية والتقنية</span>
+                      <strong className="text-amber-300">{victory.militaryPct}%</strong>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">
+                      L{detail?.industryLevel ?? 0}/3 · دبابة وطنية: {victory.hasCustomTank ? 'جاهزة' : 'لا'} · عسكرياً #{victory.milRank}
+                    </div>
+                  </div>
+
+                  {victory.topAiRival && COUNTRIES[victory.topAiRival.countryIndex] && (
+                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-200">
+                      أقرب منافس: <strong>{COUNTRIES[victory.topAiRival.countryIndex].nameAr}</strong> ({VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} · {victory.topAiRival.pct}%)
+                    </div>
+                  )}
+
+                  {victory.lowStabilityDays > 0 && (
+                    <div className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-200">
+                      خطر الانهيار الداخلي: {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً تحت 10 استقرار!
+                    </div>
+                  )}
                 </div>
               </section>
             )}

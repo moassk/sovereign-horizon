@@ -119,6 +119,8 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `إجراءات استقرار اقتصادي ودفاعي للقيادة في ${actor}`;
     case 'victory_achieved':
       return `تحقيق النصر الاستراتيجي لـ ${actor}: مسار ${ev.label ?? 'الهيمنة'}!`;
+    case 'campaign_defeat':
+      return `نهاية الحملة — هزيمة ${actor}: ${ev.label ?? 'سقوط استراتيجي'}${target ? ` (${target})` : ''}`;
     case 'industry_upgraded':
       return `ترقية الصناعة الدفاعية في ${actor} إلى المستوى L${Math.round(ev.value)}${ev.label ? ` (${ev.label})` : ''}`;
     case 'tank_designed':
@@ -133,6 +135,14 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `ضغط مورّد السلاح: ${actor} يعلّق قطع الغيار عن ${target} (اعتماد ${Math.round(ev.value)}% · -25% اعتمادية)`;
     case 'leader_trait_impact':
       return `أثر سمات القيادة في ${actor}: ${ev.label ?? 'تحسين الأداء الاستراتيجي'}`;
+    case 'economic_cycle_shift':
+      return `تحوّل الدورة الاقتصادية العالمية: ${ev.label ?? 'تبدّل في الأسواق الدولية'}`;
+    case 'corruption_drain':
+      return `نزيف الفساد الإداري في ${actor}: ${ev.label ?? `استنزاف ${Math.round(ev.value)}% من الإيرادات الضريبية`}`;
+    case 'budget_pillar_shift':
+      return `تعديل الميزانية الثلاثية في ${actor}: ${ev.label ?? 'إعادة توزيع الإنفاق العام'}`;
+    case 'newspaper_decision':
+      return `قرار عاجل في ${actor} (الجريدة العالمية): «${ev.label ?? 'استجابة استراتيجية'}»`;
   }
 }
 
@@ -163,6 +173,10 @@ export const UI_AR = {
   noActiveWars: 'لا توجد حروب نشطة حالياً — العالم في حالة سلام نسبي.',
   focusTree: 'شجرة القرارات',
   unscCouncil: 'مجلس الأمن والضغوط',
+  worldLedger: 'سجل ترتيب الدول',
+  worldNewspaper: 'الجريدة العالمية',
+  campaignEnd: 'نهاية الحملة',
+  quickGuide: 'دليل أول 5 دقائق',
   tankCustomizer: 'مُصمّم الدبابة الوطنية',
   startCampaign: 'ابدأ الحملة',
   saveLoad: 'حفظ / تحميل',

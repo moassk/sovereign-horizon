@@ -13,6 +13,8 @@ import type {
   TankTurret,
 } from '../data/profiles/extendedTypes';
 import { emitEvent, getCause, setCause } from './causality';
+import { corruptionIndustryCostMul } from './economy';
+import { triggerIndustryL3Newspaper } from './pulse';
 import { CAUSE_SLOT, type IndustryUpgradeQuote, type WorldState } from './types';
 import { isUnderAnySanctions } from './unsc';
 import { clamp, commanderBonuses, leaderBonuses } from './util';
@@ -132,7 +134,9 @@ export function getIndustryUpgradeQuote(w: WorldState, c: number): IndustryUpgra
     0.35,
   );
 
-  const debtCostPct = Math.round(baseCost * gdpFactor * sanctionCostMul * (1 - discount) * 10) / 10;
+  const corruptionMul = corruptionIndustryCostMul(w.corruption[c]);
+  const debtCostPct =
+    Math.round(baseCost * gdpFactor * sanctionCostMul * corruptionMul * (1 - discount) * 10) / 10;
   const durationDays = Math.round(baseDays * sanctionTimeMul * (1 - discount * 0.7));
 
   if (daysLeft > 0) {
@@ -232,6 +236,9 @@ export function promoteIndustryLevel(
     INDUSTRY_LEVEL_LABELS_AR[clamped],
   );
   setCause(w, c, CAUSE_SLOT.focus, id);
+  if (clamped === 3) {
+    triggerIndustryL3Newspaper(w, c);
+  }
   return true;
 }
 
@@ -239,8 +246,13 @@ export function dailyIndustryTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const left = w.industryUpgradeDaysLeft[c];
     if (left <= 0) continue;
-    w.industryUpgradeDaysLeft[c] = left - 1;
-    if (left - 1 === 0) {
+    const edu = Math.round(clamp(w.eduBudget[c], 0, 2));
+    let step = 1;
+    if (edu === 2 && (w.day + c) % 5 === 0) step = 2;
+    else if (edu === 0 && (w.day + c) % 6 === 0) step = 0;
+    const nextLeft = Math.max(0, left - step);
+    w.industryUpgradeDaysLeft[c] = nextLeft;
+    if (nextLeft === 0) {
       const next = Math.min(3, w.industryLevel[c] + 1) as DefenseIndustryLevel;
       promoteIndustryLevel(w, c, next, [getCause(w, c, CAUSE_SLOT.debt)]);
     }
@@ -265,6 +277,7 @@ export function saveCustomTankDesign(w: WorldState, c: number, design: TankDesig
 
   w.customTank[c] = sanitized;
   w.customTankStats[c] = stats;
+  w.customTankDesigned[c] = 1;
   // Deploying a national tank design increases domestic equipment share (+20%, up to 95%)
   w.domesticEquipmentShare[c] = clamp(w.domesticEquipmentShare[c] + 0.2, 0, 0.95);
 

@@ -6,6 +6,7 @@
 import { getCountryProfile } from '../data/profiles';
 import { endWar } from './actions';
 import { emitEvent, getCause, setCause } from './causality';
+import { triggerUnscSanctionNewspaper } from './pulse';
 import {
   CAUSE_SLOT,
   FLAG,
@@ -198,12 +199,14 @@ export function proposeUnscResolution(
       w.inflation[target] = clamp(w.inflation[target] + 2.2, -2, 120);
       w.stability[target] = clamp(w.stability[target] - 3.5, 0, 100);
       w.tension = clamp(w.tension + 4, 0, 100);
+      triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type]);
     } else if (type === 'NO_FLY_ZONE') {
       w.stability[target] = clamp(w.stability[target] - 4, 0, 100);
       w.tension = clamp(w.tension + 5, 0, 100);
     } else if (type === 'INTERVENTION_MANDATE') {
       w.stability[target] = clamp(w.stability[target] - 6, 0, 100);
       w.tension = clamp(w.tension + 7, 0, 100);
+      triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type]);
     } else if (type === 'CEASEFIRE_PEACEKEEPERS') {
       const targetWars = w.wars.filter((war) => war.attacker === target || war.defender === target);
       for (const war of targetWars) {

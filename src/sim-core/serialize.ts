@@ -6,6 +6,9 @@ import type { TankCalculatedStats, TankDesignConfig } from '../data/profiles/ext
 import type {
   ActiveFocusState,
   CausalEvent,
+  EconomicCyclePhase,
+  NewspaperEvent,
+  NewspaperHistoryEntry,
   SimStats,
   UnscActiveMeasure,
   UnscResolution,
@@ -14,9 +17,10 @@ import type {
   War,
   WorldState,
 } from './types';
+import { createEmptyVictoryStatus } from './victory';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SerializedWorldState {
   version: number;
@@ -28,6 +32,17 @@ export interface SerializedWorldState {
   globalEnergyCycle: number;
   lastGlobalEnergyEventId: number;
   tension: number;
+  economicCycle?: EconomicCyclePhase;
+  economicCycleDaysInPhase?: number;
+  economicCycleNextShiftDay?: number;
+  activeNewspaper?: NewspaperEvent | null;
+  newspaperHistory?: NewspaperHistoryEntry[];
+  triggeredNewspaperKeys?: string[];
+  nextNewspaperId?: number;
+  earlyDilemmaDay?: number;
+  lastRecessionNewsDay?: number;
+  playerMilitaryDefeat?: boolean;
+  freeplayMode?: boolean;
   nextWarId: number;
   nextEventId: number;
   nextResolutionId: number;
@@ -46,6 +61,10 @@ export interface SerializedWorldState {
   milSpendPct: number[];
   infraInvestment: number[];
   debtRepayment: number[];
+  corruption?: number[];
+  eduBudget?: number[];
+  secBudget?: number[];
+  welfareBudget?: number[];
   baseEnergyBalance: number[];
   baseGrowthPct: number[];
   baseSpending: number[];
@@ -69,6 +88,11 @@ export interface SerializedWorldState {
   domesticEquipmentShare: number[];
   customTank: (TankDesignConfig | null)[];
   customTankStats: (TankCalculatedStats | null)[];
+  customTankDesigned?: number[];
+  warsWon?: number[];
+  lowStabilityDays?: number[];
+  prevGdpRank?: number[];
+  initialHighRelCount?: number[];
   relations: number[];
   alliances: number[];
   sanctions: number[];
@@ -99,6 +123,19 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     globalEnergyCycle: w.globalEnergyCycle,
     lastGlobalEnergyEventId: w.lastGlobalEnergyEventId,
     tension: w.tension,
+    economicCycle: w.economicCycle,
+    economicCycleDaysInPhase: w.economicCycleDaysInPhase,
+    economicCycleNextShiftDay: w.economicCycleNextShiftDay,
+    activeNewspaper: w.activeNewspaper
+      ? { ...w.activeNewspaper, choices: w.activeNewspaper.choices.map((c) => ({ ...c })) }
+      : null,
+    newspaperHistory: w.newspaperHistory.map((h) => ({ ...h })),
+    triggeredNewspaperKeys: w.triggeredNewspaperKeys.slice(),
+    nextNewspaperId: w.nextNewspaperId,
+    earlyDilemmaDay: w.earlyDilemmaDay,
+    lastRecessionNewsDay: w.lastRecessionNewsDay,
+    playerMilitaryDefeat: w.playerMilitaryDefeat,
+    freeplayMode: w.freeplayMode,
     nextWarId: w.nextWarId,
     nextEventId: w.nextEventId,
     nextResolutionId: w.nextResolutionId,
@@ -117,6 +154,10 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     milSpendPct: Array.from(w.milSpendPct),
     infraInvestment: Array.from(w.infraInvestment),
     debtRepayment: Array.from(w.debtRepayment),
+    corruption: Array.from(w.corruption),
+    eduBudget: Array.from(w.eduBudget),
+    secBudget: Array.from(w.secBudget),
+    welfareBudget: Array.from(w.welfareBudget),
     baseEnergyBalance: Array.from(w.baseEnergyBalance),
     baseGrowthPct: Array.from(w.baseGrowthPct),
     baseSpending: Array.from(w.baseSpending),
@@ -142,6 +183,11 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     customTankStats: w.customTankStats.map((s) =>
       s ? { ...s, restrictedParts: s.restrictedParts.slice() } : null,
     ),
+    customTankDesigned: Array.from(w.customTankDesigned),
+    warsWon: Array.from(w.warsWon),
+    lowStabilityDays: Array.from(w.lowStabilityDays),
+    prevGdpRank: Array.from(w.prevGdpRank),
+    initialHighRelCount: Array.from(w.initialHighRelCount),
     relations: Array.from(w.relations),
     alliances: Array.from(w.alliances),
     sanctions: Array.from(w.sanctions),
@@ -158,13 +204,13 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     flags: Array.from(w.flags),
     lastCause: Array.from(w.lastCause),
     events: w.events.slice(-600).map((e) => ({ ...e, causes: e.causes.slice() })),
-    victory: { ...w.victory },
+    victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
     stats: { ...w.stats },
   };
 }
 
 export function importWorldState(data: SerializedWorldState): WorldState {
-  if (!data || data.version !== SAVE_VERSION) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 2)) {
     throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed);
@@ -178,6 +224,19 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.globalEnergyCycle = data.globalEnergyCycle;
   w.lastGlobalEnergyEventId = data.lastGlobalEnergyEventId;
   w.tension = data.tension;
+  w.economicCycle = data.economicCycle ?? 'STABLE';
+  w.economicCycleDaysInPhase = data.economicCycleDaysInPhase ?? 0;
+  w.economicCycleNextShiftDay = data.economicCycleNextShiftDay ?? w.day + 540;
+  w.activeNewspaper = data.activeNewspaper
+    ? { ...data.activeNewspaper, choices: data.activeNewspaper.choices.map((c) => ({ ...c })) }
+    : null;
+  w.newspaperHistory = (data.newspaperHistory ?? []).map((h) => ({ ...h }));
+  w.triggeredNewspaperKeys = (data.triggeredNewspaperKeys ?? []).slice();
+  w.nextNewspaperId = data.nextNewspaperId ?? 1;
+  w.earlyDilemmaDay = data.earlyDilemmaDay ?? 110;
+  w.lastRecessionNewsDay = data.lastRecessionNewsDay ?? -999;
+  w.playerMilitaryDefeat = Boolean(data.playerMilitaryDefeat);
+  w.freeplayMode = Boolean(data.freeplayMode);
   w.nextWarId = data.nextWarId;
   w.nextEventId = data.nextEventId;
   w.nextResolutionId = data.nextResolutionId ?? 1;
@@ -196,6 +255,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.milSpendPct.set(data.milSpendPct);
   w.infraInvestment.set(data.infraInvestment);
   w.debtRepayment.set(data.debtRepayment);
+  if (data.corruption) w.corruption.set(data.corruption);
+  if (data.eduBudget) w.eduBudget.set(data.eduBudget);
+  if (data.secBudget) w.secBudget.set(data.secBudget);
+  if (data.welfareBudget) w.welfareBudget.set(data.welfareBudget);
   w.baseEnergyBalance.set(data.baseEnergyBalance);
   w.baseGrowthPct.set(data.baseGrowthPct);
   w.baseSpending.set(data.baseSpending);
@@ -223,6 +286,11 @@ export function importWorldState(data: SerializedWorldState): WorldState {
       s ? { ...s, restrictedParts: s.restrictedParts.slice() } : null,
     );
   }
+  if (data.customTankDesigned) w.customTankDesigned.set(data.customTankDesigned);
+  if (data.warsWon) w.warsWon.set(data.warsWon);
+  if (data.lowStabilityDays) w.lowStabilityDays.set(data.lowStabilityDays);
+  if (data.prevGdpRank) w.prevGdpRank.set(data.prevGdpRank);
+  if (data.initialHighRelCount) w.initialHighRelCount.set(data.initialHighRelCount);
   w.relations.set(data.relations);
   w.alliances.set(data.alliances);
   w.sanctions.set(data.sanctions);
@@ -241,7 +309,11 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.flags.set(data.flags);
   w.lastCause.set(data.lastCause);
   w.events = data.events.map((e) => ({ ...e, causes: e.causes.slice() }));
-  w.victory = { ...data.victory };
+  w.victory = {
+    ...createEmptyVictoryStatus(),
+    ...data.victory,
+    topAiRival: data.victory?.topAiRival ? { ...data.victory.topAiRival } : null,
+  };
   w.stats = { ...data.stats };
   w.commands = [];
   return w;
