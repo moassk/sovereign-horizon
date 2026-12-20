@@ -60,7 +60,7 @@ export const IRQ_PROFILE: CountryProfile = {
   politicalLeaders: [
     {
       id: 'irq_saddam_hussein',
-      portraitId: 'irq_saddam_hussein',
+      portraitId: 'irq_saddam',
       fallbackStyle: 'military_uniform',
       nameAr: 'صدام حسين',
       roleAr: 'رئيس الجمهورية والقائد الأعلى',

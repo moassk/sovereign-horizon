@@ -59,7 +59,7 @@ export const SAU_PROFILE: CountryProfile = {
   politicalLeaders: [
     {
       id: 'sau_king_fahd',
-      portraitId: 'sau_king_fahd',
+      portraitId: 'sau_fahd',
       fallbackStyle: 'gulf_bisht',
       nameAr: 'الملك فهد بن عبدالعزيز آل سعود',
       roleAr: 'خادم الحرمين الشريفين (رأس الدولة)',

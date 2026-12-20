@@ -52,7 +52,7 @@ export const EGY_PROFILE: CountryProfile = {
   politicalLeaders: [
     {
       id: 'egy_hosni_mubarak',
-      portraitId: 'egy_hosni_mubarak',
+      portraitId: 'egy_mubarak',
       fallbackStyle: 'western_suit',
       nameAr: 'محمد حسني مبارك',
       roleAr: 'رئيس جمهورية مصر العربية',
