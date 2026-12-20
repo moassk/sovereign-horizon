@@ -3,7 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { CountryLabelAnchor } from './worldGeoJson';
 
 interface MapLabelsCanvasProps {
-  mapRef: React.MutableRefObject<MapLibreMap | null>;
+  map: MapLibreMap | null;
   anchors: CountryLabelAnchor[];
   selectedCountry: number | null;
   playerCountry: number;
@@ -16,7 +16,7 @@ interface MapLabelsCanvasProps {
  * zoom-based LOD, and 2D bounding-box collision culling.
  */
 export function MapLabelsCanvas({
-  mapRef,
+  map,
   anchors,
   selectedCountry,
   playerCountry,
@@ -28,7 +28,6 @@ export function MapLabelsCanvas({
 
   useEffect(() => {
     const draw = () => {
-      const map = mapRef.current;
       const canvas = canvasRef.current;
       if (!map || !canvas) return;
 
@@ -140,11 +139,25 @@ export function MapLabelsCanvas({
       ctx.restore();
     };
 
-    const map = mapRef.current;
     draw();
     if (!map) return;
 
+    let lastSig = '';
+    const onRender = () => {
+      const c = map.getCenter();
+      const z = map.getZoom();
+      const canvas = map.getCanvas();
+      const sig = `${c.lng.toFixed(5)}|${c.lat.toFixed(5)}|${z.toFixed(5)}|${canvas.clientWidth}|${canvas.clientHeight}`;
+      if (sig === lastSig) return;
+      lastSig = sig;
+      draw();
+    };
+
     map.on('move', draw);
+    map.on('zoom', draw);
+    map.on('moveend', draw);
+    map.on('zoomend', draw);
+    map.on('render', onRender);
     map.on('resize', draw);
     map.on('load', draw);
     const onResize = () => draw();
@@ -155,11 +168,15 @@ export function MapLabelsCanvas({
 
     return () => {
       map.off('move', draw);
+      map.off('zoom', draw);
+      map.off('moveend', draw);
+      map.off('zoomend', draw);
+      map.off('render', onRender);
       map.off('resize', draw);
       map.off('load', draw);
       window.removeEventListener('resize', onResize);
     };
-  }, [mapRef, anchors, selectedCountry, playerCountry, warCountries]);
+  }, [map, anchors, selectedCountry, playerCountry, warCountries]);
 
   return (
     <canvas

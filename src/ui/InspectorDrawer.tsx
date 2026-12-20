@@ -24,7 +24,7 @@ import {
   TIER_LABEL_AR,
   UI_AR,
 } from '../i18n/ar';
-import { dayToDate, INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
+import { dayToDate, getNationContentPack, INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { MilitaryTab } from './MilitaryTab';
@@ -82,13 +82,21 @@ export function InspectorDrawer() {
   void dataVersion;
   const def = selected !== null ? COUNTRIES[selected] : null;
   const profile = useMemo(() => (def ? getCountryProfile(def.countryId) : null), [def]);
+  const contentPack = useMemo(() => (def ? getNationContentPack(def.countryId) : null), [def]);
 
   if (selected === null || !def || !profile) return null;
 
   const isPlayer = selected === playerCountry;
   const detail = isPlayer ? playerDetail : selectedDetail;
   const activeFocus = detail?.activeFocus;
-  const activeFocusNode = activeFocus ? getFocusNode(def.countryId, activeFocus.focusId) : undefined;
+  const activeFocusNameAr = activeFocus
+    ? contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
+      getFocusNode(def.countryId, activeFocus.focusId)?.nameAr
+    : undefined;
+  const totalFocusNodes =
+    contentPack && contentPack.decisionTree.length > 0
+      ? contentPack.decisionTree.length
+      : profile.focusTree.length;
 
   const gdp = fields.gdpBillions[selected];
   const gdpTrend = fields.gdpTrendPct[selected];
@@ -189,13 +197,13 @@ export function InspectorDrawer() {
                 <div className="flex items-center justify-between text-xs font-bold text-sky-200">
                   <span>{UI_AR.focusTree}</span>
                   <span className="text-[10px] text-sky-300">
-                    {detail?.completedFocuses.length ?? 0} / {profile.focusTree.length} منجز
+                    {detail?.completedFocuses.length ?? 0} / {totalFocusNodes} منجز
                   </span>
                 </div>
-                {activeFocus && activeFocusNode ? (
+                {activeFocus && activeFocusNameAr ? (
                   <div className="mt-1.5">
                     <div className="flex items-center justify-between text-[11px] text-slate-100">
-                      <span>{activeFocusNode.nameAr}</span>
+                      <span>{activeFocusNameAr}</span>
                       <span className="font-mono text-[10px] text-sky-300">
                         {activeFocus.daysDone}/{activeFocus.durationDays} يوم
                       </span>

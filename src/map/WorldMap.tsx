@@ -55,6 +55,7 @@ function conflictHeatColor(rel: number, isAllied: boolean, atWar: boolean, isPla
 export function WorldMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const [mapInstance, setMapInstance] = useState<MapLibreMap | null>(null);
   const loadedRef = useRef(false);
   const hoveredIdRef = useRef<number | null>(null);
   const prevSelectedRef = useRef<number | null>(null);
@@ -324,10 +325,12 @@ export function WorldMap() {
     });
 
     mapRef.current = map;
+    setMapInstance(map);
     return () => {
       loadedRef.current = false;
       map.remove();
       mapRef.current = null;
+      setMapInstance(null);
     };
   }, [geo, graticule, countryToFeatures, selectCountry]);
 
@@ -474,13 +477,13 @@ export function WorldMap() {
     <div className="absolute inset-0 h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
       <MapLabelsCanvas
-        mapRef={mapRef}
+        map={mapInstance}
         anchors={labelAnchors}
         selectedCountry={selectedCountry}
         playerCountry={playerCountry}
         warCountries={warCountries}
       />
-      <TacticalMapOverlay mapRef={mapRef} />
+      <TacticalMapOverlay map={mapInstance} />
       {hover && hover.props.countryIndex >= 0 && hoverLive && (
         <div
           className="pointer-events-none fixed z-40 min-w-[215px] rounded-lg border border-sky-400/40 bg-[#0b1120]/94 px-3 py-2 shadow-2xl backdrop-blur-md"

@@ -227,7 +227,7 @@ export function openPeaceConference(
     loserIndex,
     [],
     victors[0].totalWarScore,
-    `مؤتمر سلام بعد استسلام ${w.ids[loserIndex]} (${victors.length} منتصرين)`,
+    `${victors.length} منتصرين`,
   );
   setCause(w, leadVictor, CAUSE_SLOT.diplomacy, evId);
   setCause(w, loserIndex, CAUSE_SLOT.war, evId);

@@ -114,7 +114,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
                   <Crosshair size={13} className="text-rose-400" />
-                  <span>الخصم الرئيسي المتكيّف (Nemesis)</span>
+                  <span>الخصم الرئيسي المتكيّف</span>
                 </div>
                 <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200">
                   تهديد {nemesis.threatScore}%
@@ -187,7 +187,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
               )}
               {isNemesisCountry && (
                 <span className="rounded-full border border-rose-400/60 bg-rose-500/25 px-2 py-0.5 font-bold text-rose-200">
-                  الخصم الرئيسي (Nemesis)
+                  الخصم الرئيسي
                 </span>
               )}
               {adjacent && (

@@ -187,11 +187,11 @@ export function TopBar() {
       : null;
 
   return (
-    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-2.5 rounded-xl border border-slate-700/65 bg-[#0b1120]/92 px-3 shadow-2xl backdrop-blur-md">
+    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-1.5 rounded-xl border border-slate-700/65 bg-[#0b1120]/92 px-2.5 shadow-2xl backdrop-blur-md 2xl:gap-2.5 2xl:px-3">
       {/* Right: Brand + Player Country */}
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/12 text-amber-300">
-          <Shield size={16} />
+      <div className="flex shrink-0 items-center gap-1.5 2xl:gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/12 text-amber-300 2xl:h-8 2xl:w-8">
+          <Shield size={15} />
         </div>
         <div className="hidden 2xl:block">
           <h1 className="whitespace-nowrap text-xs font-extrabold tracking-tight text-slate-100">
@@ -204,7 +204,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => selectCountry(playerCountry)}
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/45 bg-amber-500/12 px-2.5 py-1.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/20"
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-amber-400/45 bg-amber-500/12 px-2 py-1 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/20 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs"
             title={
               campaignMode === 'sandbox'
                 ? 'عرض لوحة دولتك · نمط فوضى مفتوحة / ساندبوكس'
@@ -222,7 +222,7 @@ export function TopBar() {
 
         {/* Treasury Indicator with Instant Hover Breakdown */}
         <div className="group relative shrink-0">
-          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-slate-900/90 px-2 py-1 text-[11px] font-bold text-slate-100 transition hover:border-emerald-400/60">
+          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-slate-900/90 px-1.5 py-1 text-[10px] font-bold text-slate-100 transition hover:border-emerald-400/60 2xl:px-2 2xl:text-[11px]">
             <Coins size={12} className="shrink-0 text-emerald-400" />
             <span>{fmtMoney(treasury)}</span>
             <span
@@ -275,7 +275,7 @@ export function TopBar() {
 
         {/* Political Power Indicator with Instant Hover Breakdown */}
         <div className="group relative shrink-0">
-          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-violet-500/35 bg-slate-900/90 px-2 py-1 text-[11px] font-bold text-slate-100 transition hover:border-violet-400/60">
+          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-violet-500/35 bg-slate-900/90 px-1.5 py-1 text-[10px] font-bold text-slate-100 transition hover:border-violet-400/60 2xl:px-2 2xl:text-[11px]">
             <Crown size={12} className="shrink-0 text-violet-300" />
             <span>{Math.floor(politicalPower)}</span>
             <span className="rounded bg-violet-500/20 px-1 py-0.5 text-[9px] font-extrabold text-violet-200">
@@ -327,16 +327,17 @@ export function TopBar() {
             setFocusTreeOpen(!focusTreeOpen);
           }}
           title={`${UI_AR.focusTree} (1)`}
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition 2xl:gap-1.5 2xl:px-2.5 ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs ${
             focusTreeOpen
               ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-sky-400/50 hover:text-sky-300'
           }`}
         >
           <Landmark size={13} className="shrink-0 text-sky-400" />
-          <span>{UI_AR.focusTree}</span>
+          <span className="hidden 2xl:inline">{UI_AR.focusTree}</span>
+          <span className="2xl:hidden">القرارات</span>
           {activeFocus ? (
-            <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] text-sky-200">{focusPct}%</span>
+            <span className="rounded bg-sky-500/25 px-1 py-0.5 text-[10px] text-sky-200 2xl:px-1.5">{focusPct}%</span>
           ) : (
             <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" title="لا يوجد قرار نشط" />
           )}
@@ -350,7 +351,7 @@ export function TopBar() {
             setSaveMenuOpen(false);
             setLedgerOpen(!ledgerOpen);
           }}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
             ledgerOpen
               ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
@@ -358,14 +359,15 @@ export function TopBar() {
           title={`${UI_AR.worldLedger} (5)`}
         >
           <BarChart3 size={13} className="shrink-0 text-amber-400" />
-          <span>سجل الدول</span>
+          <span className="hidden 2xl:inline">سجل الدول</span>
+          <span className="2xl:hidden">الدول</span>
         </button>
 
         {/* Influence & Global Arms Market Hub */}
         <button
           type="button"
           onClick={() => setInfluenceMarketOpen(!influenceMarketOpen)}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
             influenceMarketOpen
               ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-400/50 hover:text-emerald-300'
@@ -373,14 +375,15 @@ export function TopBar() {
           title={UI_AR.influenceMarket}
         >
           <Briefcase size={13} className="shrink-0 text-emerald-400" />
-          <span>النفوذ والسلاح</span>
+          <span className="hidden 2xl:inline">النفوذ والسلاح</span>
+          <span className="2xl:hidden">النفوذ</span>
         </button>
 
         {/* Unified Blocs & OPEC+ Council */}
         <button
           type="button"
           onClick={() => setBlocsOpen(!blocsOpen)}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
             blocsOpen
               ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
@@ -389,7 +392,7 @@ export function TopBar() {
         >
           <Droplets size={13} className="shrink-0 text-amber-400" />
           <span>التكتلات</span>
-          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200">
+          <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[10px] font-extrabold text-amber-200 2xl:px-1.5">
             ${Math.round(oilPrice)}
           </span>
         </button>
@@ -411,12 +414,12 @@ export function TopBar() {
               setVictoryPopoverOpen((v) => !v);
               setSaveMenuOpen(false);
             }}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1.5 text-xs transition hover:border-emerald-400/50"
+            className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/80 bg-slate-900/90 px-1.5 py-1 text-[11px] transition hover:border-emerald-400/50 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs"
             title="تقدم مسارات النصر الثلاثة وسباق المنافسين"
           >
             <Trophy size={13} className={victory.achieved ? 'text-amber-300' : 'text-emerald-400'} />
             <span className="hidden text-[11px] font-semibold text-slate-300 2xl:inline">النصر</span>
-            <div className="h-1.5 w-12 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-1.5 w-8 overflow-hidden rounded-full bg-slate-800 2xl:w-12">
               <div
                 className="h-full rounded-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all"
                 style={{ width: `${Math.min(100, bestVictoryPct)}%` }}
@@ -638,8 +641,8 @@ export function TopBar() {
       </div>
 
       {/* Left: Clock & Speed Controls */}
-      <div className="flex shrink-0 items-center gap-1.5 border-r border-slate-700/60 pr-2.5">
-        <div className="flex min-w-[100px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2 py-1.5 text-xs font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5">
+      <div className="flex shrink-0 items-center gap-1 border-r border-slate-700/60 pr-2 2xl:gap-1.5 2xl:pr-2.5">
+        <div className="flex min-w-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-1.5 py-1 text-[11px] font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs">
           <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
           <span>{formatSimDateAr(day)}</span>
         </div>
@@ -649,13 +652,13 @@ export function TopBar() {
           onClick={togglePause}
           title={`${paused ? UI_AR.play : UI_AR.pause} (Space)`}
           aria-label={paused ? UI_AR.play : UI_AR.pause}
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition 2xl:h-8 2xl:w-8 ${
             paused
               ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
               : 'border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
           }`}
         >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
+          {paused ? <Play size={13} /> : <Pause size={13} />}
         </button>
 
         <button
@@ -663,9 +666,9 @@ export function TopBar() {
           onClick={stepDay}
           title={UI_AR.stepDay}
           aria-label={UI_AR.stepDay}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300 2xl:h-8 2xl:w-8"
         >
-          <StepForward size={14} />
+          <StepForward size={13} />
         </button>
 
         <div
@@ -681,7 +684,7 @@ export function TopBar() {
                 type="button"
                 onClick={() => setSpeed(s)}
                 title={`سرعة ${s}x (+ / -)`}
-                className={`border-l border-slate-700/80 px-2 py-1.5 text-[11px] font-bold transition last:border-l-0 ${
+                className={`border-l border-slate-700/80 px-1.5 py-1 text-[10px] font-bold transition last:border-l-0 2xl:px-2 2xl:py-1.5 2xl:text-[11px] ${
                   active
                     ? 'bg-sky-500/25 text-sky-300'
                     : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'

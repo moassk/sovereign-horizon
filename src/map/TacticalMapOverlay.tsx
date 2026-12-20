@@ -27,7 +27,7 @@ import {
 } from './unitSprites';
 
 interface TacticalMapOverlayProps {
-  mapRef: React.MutableRefObject<MapLibreMap | null>;
+  map: MapLibreMap | null;
 }
 
 const NAVAL_MISSION_AR: Record<NavalMissionType, string> = {
@@ -63,9 +63,9 @@ function project(map: MapLibreMap | null, lng: number, lat: number): { x: number
   return { x: pt.x, y: pt.y };
 }
 
-export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
+export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const [, setTick] = useState(0);
-  const rafRef = useRef<number | null>(null);
+  const lastCamSigRef = useRef<string>('');
   const [hoveredBattleId, setHoveredBattleId] = useState<number | null>(null);
   const [activeFleetPopoverId, setActiveFleetPopoverId] = useState<number | null>(null);
   const [airPopoverZoneId, setAirPopoverZoneId] = useState<string | null>(null);
@@ -88,36 +88,44 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
   const sendCommand = useSimStore((s) => s.sendCommand);
   const showToast = useSimStore((s) => s.showToast);
 
-  // Sync overlay coordinates smoothly with MapLibre camera movement
+  // Sync overlay coordinates synchronously with MapLibre camera movement (pan, wheel zoom, inertia, resize)
   useEffect(() => {
-    const map = mapRef.current;
     if (!map) return;
 
-    const scheduleRedraw = () => {
-      if (rafRef.current !== null) return;
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = null;
-        setTick((t) => t + 1);
-      });
+    const syncCamera = (force = false) => {
+      const c = map.getCenter();
+      const z = map.getZoom();
+      const canvas = map.getCanvas();
+      const sig = `${c.lng.toFixed(5)}|${c.lat.toFixed(5)}|${z.toFixed(5)}|${canvas.clientWidth}|${canvas.clientHeight}`;
+      if (!force && sig === lastCamSigRef.current) return;
+      lastCamSigRef.current = sig;
+      setTick((t) => t + 1);
     };
 
-    scheduleRedraw();
-    map.on('move', scheduleRedraw);
-    map.on('resize', scheduleRedraw);
-    map.on('load', scheduleRedraw);
-    window.addEventListener('resize', scheduleRedraw);
+    const onCameraEvent = () => syncCamera(false);
+    const onResizeEvent = () => syncCamera(true);
+
+    syncCamera(true);
+    map.on('move', onCameraEvent);
+    map.on('zoom', onCameraEvent);
+    map.on('moveend', onCameraEvent);
+    map.on('zoomend', onCameraEvent);
+    map.on('render', onCameraEvent);
+    map.on('resize', onResizeEvent);
+    map.on('load', onResizeEvent);
+    window.addEventListener('resize', onResizeEvent);
 
     return () => {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      map.off('move', scheduleRedraw);
-      map.off('resize', scheduleRedraw);
-      map.off('load', scheduleRedraw);
-      window.removeEventListener('resize', scheduleRedraw);
+      map.off('move', onCameraEvent);
+      map.off('zoom', onCameraEvent);
+      map.off('moveend', onCameraEvent);
+      map.off('zoomend', onCameraEvent);
+      map.off('render', onCameraEvent);
+      map.off('resize', onResizeEvent);
+      map.off('load', onResizeEvent);
+      window.removeEventListener('resize', onResizeEvent);
     };
-  }, [mapRef]);
+  }, [map]);
 
   // Divisions shown on map: player divisions + inspected foreign country divisions (if different)
   const visibleDivisions = useMemo(() => {
@@ -275,7 +283,6 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
 
   if (phase !== 'playing') return null;
 
-  const map = mapRef.current;
   if (!map) return null;
 
   const handleIssueMove = (targetZoneId: string) => {
@@ -455,10 +462,10 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
             style={{ left: pt.x, top: pt.y - 6 }}
             className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded border bg-[#0f172a]/92 px-1 py-0.5 shadow-xl transition hover:scale-105 ${
               anySelected
-                ? 'z-20 border-amber-400 ring-2 ring-amber-400/60'
+                ? 'z-30 border-amber-400 ring-2 ring-amber-400/60'
                 : isPlayer
-                  ? 'border-slate-500/90 hover:border-sky-400'
-                  : 'border-rose-500/70'
+                  ? 'z-20 border-slate-500/90 hover:border-sky-400'
+                  : 'z-20 border-rose-500/70'
             }`}
           >
             <div className="flex items-center gap-1">
@@ -512,7 +519,7 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
           <div
             key={`flt-${fleet.id}`}
             style={{ left: pt.x - 16, top: pt.y - 12 }}
-            className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
+            className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2"
           >
             <button
               type="button"
@@ -577,7 +584,7 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
             key={`cnv-${route.id}`}
             style={{ left: pt.x + offsetX, top: pt.y + offsetY }}
             title={`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${route.count} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`}
-            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded border bg-[#0f172a]/88 px-1 py-0.5 shadow-md ${statusClass}`}
+            className={`pointer-events-auto absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded border bg-[#0f172a]/88 px-1 py-0.5 shadow-md ${statusClass}`}
           >
             <UnitSprite
               src={isTrade ? '/assets/units/oil_tanker.webp' : '/assets/units/container_ship.webp'}
@@ -644,7 +651,7 @@ export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
             onMouseLeave={() => setHoveredBattleId((prev) => (prev === battle.id ? null : prev))}
             onClick={() => selectBattle(selectedBattleId === battle.id ? null : battle.id)}
             style={{ left: pt.x, top: pt.y + 18 }}
-            className={`pointer-events-auto absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-extrabold shadow-xl transition hover:scale-110 ${colorClass}`}
+            className={`pointer-events-auto absolute z-25 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-extrabold shadow-xl transition hover:scale-110 ${colorClass}`}
           >
             {rounded}
           </button>

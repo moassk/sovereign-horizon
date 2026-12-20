@@ -182,7 +182,7 @@ export function formatCausalEventAr(ev: CausalEvent): string {
     case 'crisis_deescalated':
       return `خفض التصعيد الدبلوماسي من ${actor}${target ? ` مع ${target}` : ''} (${ev.label ?? 'تهدئة'})`;
     case 'nemesis_identified':
-      return `رصد الخصم الرئيسي المتكيّف (Nemesis): ${ev.label ?? actor}`;
+      return `رصد الخصم الرئيسي المتكيّف: ${ev.label ?? actor}`;
     case 'nemesis_counter_move':
       return `تحرّك مضاد من الخصم الرئيسي (${actor}) ضد ${target || 'دولتك'}: ${ev.label ?? 'تصعيد موجّه'}`;
     case 'leader_succession':
