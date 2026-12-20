@@ -9,6 +9,7 @@ import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
 import { deterrence, enemiesAtWar, myFront, powerRatio, threat, warTargets } from './assess';
+import { getNemesisAiModifiers } from './nemesis';
 
 interface Option {
   score: number;
@@ -29,12 +30,13 @@ export function tier1Decide(w: WorldState, c: number): void {
   const options: Option[] = [];
   const debtPressure = Math.max(0, w.debtToGdp[c] - 90) / 55 + Math.max(0, -w.budgetBalance[c] - 3) / 6;
   const th = threat(w, c);
+  const nemSelf = getNemesisAiModifiers(w, c, w.player);
   const noise = () => nextGaussian(w.rng) * 0.06;
   const enemies = enemiesAtWar(w, c);
 
   // 1. Rearm / defense spending adjustment
   options.push({
-    score: th * 0.55 + (enemies.length > 0 ? 0.45 : 0) - debtPressure * 0.4 - 0.12 + noise(),
+    score: th * 0.55 + nemSelf.defenseBias + (enemies.length > 0 ? 0.45 : 0) - debtPressure * 0.4 - 0.12 + noise(),
     run: () => {
       act.setPolicies(w, c, { milSpendPct: w.milSpendPct[c] + 0.35 }, false);
       emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.war)], w.milSpendPct[c]);
@@ -121,7 +123,8 @@ export function tier1Decide(w: WorldState, c: number): void {
       if (s > bestAllyScore) [bestAllyScore, bestAlly] = [s, o];
     }
     if (r < -55 && !hasSanctions(w, c, o) && !isAllied(w, c, o)) {
-      const s = 0.12 + (-r - 55) / 140 + (w.warExposure[o] > 0 ? 0.18 : 0);
+      const nemMod = getNemesisAiModifiers(w, c, o);
+      const s = 0.12 + (-r - 55) / 140 + (w.warExposure[o] > 0 ? 0.18 : 0) + nemMod.sanctionBias;
       if (s > bestSanctionScore) [bestSanctionScore, bestSanction] = [s, o];
     }
   }
@@ -143,6 +146,7 @@ export function tier1Decide(w: WorldState, c: number): void {
   if (enemies.length === 0 && w.stability[c] > 45 && !(w.flags[c] & FLAG.debtStress)) {
     for (const t of warTargets(w, c, -62)) {
       if (!act.canDeclareWar(w, c, t)) continue;
+      const nemMod = getNemesisAiModifiers(w, c, t);
       const score =
         -0.98 +
         (powerRatio(w, c, t) - 1.85) * 0.28 +
@@ -151,6 +155,7 @@ export function tier1Decide(w: WorldState, c: number): void {
         w.warWeariness[c] / 75 -
         (w.gov[c] === GOV.dem ? 0.38 : 0) -
         (deterrence(w, c, t) > 1 ? 0.65 : 0) +
+        nemMod.warBias +
         noise();
       options.push({
         score,

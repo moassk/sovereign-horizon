@@ -51,6 +51,9 @@ export function validateWorld(w: WorldState): string[] {
   check('investmentIncomePct', w.investmentIncomePct, 0, 10);
   check('industryLevel', w.industryLevel, 0, 3);
   check('domesticEquipmentShare', w.domesticEquipmentShare, 0, 1);
+  check('strategicMunitions', w.strategicMunitions, 0, 100);
+  check('deterrenceDoctrine', w.deterrenceDoctrine, 0, 2);
+  check('escalationLevel', w.escalationLevel, 0, 4);
   check('marketPrice', w.market.price, 0);
   if (!Number.isFinite(w.oilPrice) || w.oilPrice < 5 || w.oilPrice > 200) {
     bad.push(`oilPrice=${w.oilPrice}`);

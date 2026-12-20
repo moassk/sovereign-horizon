@@ -63,7 +63,15 @@ export type BudgetPillarLevel = 0 | 1 | 2;
 
 export type EconomicCyclePhase = 'BOOM' | 'STABLE' | 'SLOWDOWN' | 'RECESSION';
 
-export type NewspaperCategory = 'dilemma' | 'economy' | 'war' | 'unsc' | 'industry' | 'geopolitics';
+export type NewspaperCategory =
+  | 'dilemma'
+  | 'economy'
+  | 'war'
+  | 'unsc'
+  | 'industry'
+  | 'geopolitics'
+  | 'deterrence'
+  | 'crisis';
 
 export interface NewspaperChoice {
   id: string;
@@ -243,6 +251,59 @@ export interface ShadowWarOperation {
   active: boolean;
 }
 
+export const DETERRENCE_DOCTRINES = [
+  'CONVENTIONAL_ONLY',
+  'THRESHOLD_AMBIGUITY',
+  'SECOND_STRIKE_DOCTRINE',
+] as const;
+
+export type DeterrenceDoctrine = (typeof DETERRENCE_DOCTRINES)[number];
+
+export type EscalationLevel = 0 | 1 | 2 | 3 | 4;
+
+export interface NemesisState {
+  rivalIndex: number;
+  threatScore: number;
+  reasonAr: string;
+  retaliationLevel: number;
+  counterMovesCount: number;
+  lastActionDay: number;
+  lastActionAr: string;
+}
+
+export type CrisisChapterId =
+  | 'chapter_1_millennium_shock'
+  | 'chapter_2_financial_upheaval'
+  | 'chapter_3_multipolar_deterrence';
+
+export interface CrisisChapterStatus {
+  id: CrisisChapterId;
+  chapterNumber: 1 | 2 | 3;
+  titleAr: string;
+  eraLabelAr: string;
+  triggerYear: number;
+  sourceEventId: string;
+  state: 'upcoming' | 'active' | 'resolved';
+  chosenLabelAr?: string;
+}
+
+export interface ActiveLeaderSummary {
+  id: string;
+  nameAr: string;
+  titleAr: string;
+  portraitId: string;
+  startYear: number;
+  endYear: number | null;
+  traitNamesAr: string[];
+}
+
+export interface ActiveMinisterSummary {
+  id: string;
+  nameAr: string;
+  roleAr: string;
+  portraitId: string;
+}
+
 export type CausalEventKind =
   | 'energy_shock'
   | 'price_shock'
@@ -293,7 +354,16 @@ export type CausalEventKind =
   | 'cyber_op_detected'
   | 'shadow_false_flag_misattributed'
   | 'shadow_false_flag_exposed'
-  | 'satellite_unlocked';
+  | 'satellite_unlocked'
+  | 'deterrence_doctrine_changed'
+  | 'strategic_munitions_produced'
+  | 'escalation_alert'
+  | 'deterrence_standoff'
+  | 'crisis_deescalated'
+  | 'nemesis_identified'
+  | 'nemesis_counter_move'
+  | 'leader_succession'
+  | 'crisis_chapter_triggered';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -436,7 +506,11 @@ export type PlayerCommand =
       target: number;
       opType: CyberOpType;
       falseFlagTarget?: number;
-    };
+    }
+  | { type: 'setDeterrenceDoctrine'; country: number; doctrine: DeterrenceDoctrine }
+  | { type: 'stockpileStrategicMunitions'; country: number }
+  | { type: 'signalDeterrence'; country: number; target: number }
+  | { type: 'deescalateCrisis'; country: number; target: number };
 
 export interface SimStats {
   warsStarted: number;
@@ -454,6 +528,10 @@ export interface SimStats {
   cyberOpsLaunched: number;
   falseFlagsExposed: number;
   satellitesUnlocked: number;
+  deterrenceAlerts: number;
+  nemesisCounterMoves: number;
+  leaderTransitions: number;
+  crisisChaptersResolved: number;
 }
 
 export interface IndustryUpgradeQuote {
@@ -595,6 +673,17 @@ export interface WorldState {
   nextShadowOpId: number;
   /** Directed threat bias from attributed/misattributed shadow ops (target * n + perceivedActor: 0..100). */
   shadowThreatBias: Float32Array;
+
+  // Advanced Munitions Economy, Nuclear Deterrence, Nemesis AI & Historical Succession (M3-B)
+  strategicMunitions: Float64Array; // 0..100 strategic munitions reserve index
+  deterrenceDoctrine: Uint8Array; // 0 = CONVENTIONAL_ONLY, 1 = THRESHOLD_AMBIGUITY, 2 = SECOND_STRIKE_DOCTRINE
+  escalationLevel: Uint8Array; // 0..4 escalation ladder stage per country
+  lastDeterrenceNewsDay: number;
+  nemesis: NemesisState;
+  activeLeaderIds: string[];
+  lastSuccessionYear: number;
+  crisisChaptersTriggered: string[];
+  crisisChaptersResolved: Record<string, string>;
 
   // Global market, energy & World Pulse economic cycles / newspaper (M2.5-A)
   market: MarketState;

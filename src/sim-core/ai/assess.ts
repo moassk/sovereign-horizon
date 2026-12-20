@@ -1,4 +1,5 @@
 import { defenseBlocDeterrence } from '../blocs';
+import { nuclearDeterrenceScore } from '../deterrence';
 import { getShadowThreatBias } from '../shadowWar';
 import { influenceDeterrenceAgainstAttack } from '../tradeInfluence';
 import type { WorldState } from '../types';
@@ -35,6 +36,7 @@ export function deterrence(w: WorldState, attacker: number, target: number): num
   }
   det += defenseBlocDeterrence(w, attacker, target);
   det += influenceDeterrenceAgainstAttack(w, attacker, target);
+  det += nuclearDeterrenceScore(w, attacker, target);
   return det;
 }
 

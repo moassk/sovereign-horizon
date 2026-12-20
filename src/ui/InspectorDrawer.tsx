@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  BookOpen,
   Crown,
   Flame,
   Handshake,
@@ -23,7 +24,7 @@ import {
   TIER_LABEL_AR,
   UI_AR,
 } from '../i18n/ar';
-import { INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
+import { dayToDate, INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { MilitaryTab } from './MilitaryTab';
@@ -70,6 +71,8 @@ export function InspectorDrawer() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
+  const day = useSimStore((s) => s.day);
+  const crisisChapters = useSimStore((s) => s.crisisChapters);
   const victory = useSimStore((s) => s.victory);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const fields = useSimStore((s) => s.fields);
@@ -302,49 +305,158 @@ export function InspectorDrawer() {
               </div>
             </section>
 
-            {/* Political Leaders with LeaderPortrait & Trait Badges */}
+            {/* Political Leaders with Dynamic Succession (2000–2026+) & LeaderPortrait SVG Fallback */}
             <section className="space-y-1.5 border-t border-slate-800 pt-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <Crown size={14} className="text-amber-300" />
-                <span>القيادة السياسية ومجلس الوزراء (2000)</span>
+              <div className="flex items-center justify-between gap-1.5 text-xs font-bold text-slate-200">
+                <span className="flex items-center gap-1.5">
+                  <Crown size={14} className="text-amber-300" />
+                  <span>القيادة السياسية ومجلس الوزراء ({dayToDate(day).year})</span>
+                </span>
+                {detail?.activeLeader && (
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] text-amber-200">
+                    تعاقب تاريخي
+                  </span>
+                )}
               </div>
               <div className="space-y-1.5">
-                {profile.politicalLeaders.map((leader) => (
-                  <div
-                    key={leader.id}
-                    className="flex items-start gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/70 px-2.5 py-2 text-xs"
-                  >
-                    <LeaderPortrait
-                      portraitId={leader.portraitId ?? leader.id}
-                      nameAr={leader.nameAr}
-                      fallbackStyle={leader.fallbackStyle ?? 'western_suit'}
-                      size="sm"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-slate-100">{leader.nameAr}</div>
-                      <div className="text-[10px] text-sky-300/90">{leader.roleAr}</div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">{leader.traitAr}</div>
-                      {leader.traitBadgesAr && leader.traitBadgesAr.length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {leader.traitBadgesAr.map((badge, i) => (
-                            <span
-                              key={i}
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                                badge.startsWith('-') && !badge.includes('كلفة') && !badge.includes('صيانة') && !badge.includes('توتر')
-                                  ? 'bg-rose-500/15 text-rose-300'
-                                  : 'bg-emerald-500/15 text-emerald-300'
-                              }`}
-                            >
-                              {badge}
-                            </span>
-                          ))}
+                {detail?.activeLeader ? (
+                  <>
+                    <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/35 bg-slate-900/80 px-2.5 py-2 text-xs">
+                      <LeaderPortrait
+                        portraitId={detail.activeLeader.portraitId}
+                        nameAr={detail.activeLeader.nameAr}
+                        fallbackStyle={profile.politicalLeaders[0]?.fallbackStyle ?? 'western_suit'}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-slate-100">{detail.activeLeader.nameAr}</div>
+                        <div className="text-[10px] text-sky-300/90">
+                          {detail.activeLeader.titleAr} ({detail.activeLeader.startYear}–
+                          {detail.activeLeader.endYear ?? 'حالياً'})
+                        </div>
+                        {detail.activeLeader.traitNamesAr.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {detail.activeLeader.traitNamesAr.map((tr, i) => (
+                              <span
+                                key={i}
+                                className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300"
+                              >
+                                {tr}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {detail.activeMinisters.slice(0, 2).map((min) => (
+                      <div
+                        key={min.id}
+                        className="flex items-center gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/65 px-2.5 py-1.5 text-xs"
+                      >
+                        <LeaderPortrait
+                          portraitId={min.portraitId}
+                          nameAr={min.nameAr}
+                          fallbackStyle={profile.politicalLeaders[1]?.fallbackStyle ?? profile.politicalLeaders[0]?.fallbackStyle ?? 'western_suit'}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-bold text-slate-200">{min.nameAr}</div>
+                          <div className="truncate text-[10px] text-slate-400">{min.roleAr}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  profile.politicalLeaders.map((leader) => (
+                    <div
+                      key={leader.id}
+                      className="flex items-start gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/70 px-2.5 py-2 text-xs"
+                    >
+                      <LeaderPortrait
+                        portraitId={leader.portraitId ?? leader.id}
+                        nameAr={leader.nameAr}
+                        fallbackStyle={leader.fallbackStyle ?? 'western_suit'}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-slate-100">{leader.nameAr}</div>
+                        <div className="text-[10px] text-sky-300/90">{leader.roleAr}</div>
+                        <div className="mt-0.5 text-[10px] text-slate-400">{leader.traitAr}</div>
+                        {leader.traitBadgesAr && leader.traitBadgesAr.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {leader.traitBadgesAr.map((badge, i) => (
+                              <span
+                                key={i}
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                  badge.startsWith('-') && !badge.includes('كلفة') && !badge.includes('صيانة') && !badge.includes('توتر')
+                                    ? 'bg-rose-500/15 text-rose-300'
+                                    : 'bg-emerald-500/15 text-emerald-300'
+                                }`}
+                              >
+                                {badge}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+
+            {/* 3 Historical Crisis Chapters Timeline (Player only) */}
+            {isPlayer && crisisChapters.length > 0 && (
+              <section className="space-y-1.5 border-t border-slate-800 pt-3">
+                <div className="flex items-center justify-between text-xs font-bold text-amber-200">
+                  <span className="flex items-center gap-1.5">
+                    <BookOpen size={13} className="text-amber-400" />
+                    <span>فصول الأزمات الكبرى (3)</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {crisisChapters.filter((ch) => ch.state === 'resolved').length} / {crisisChapters.length} منجز
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {crisisChapters.map((ch) => (
+                    <div
+                      key={ch.id}
+                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                        ch.state === 'resolved'
+                          ? 'border-emerald-500/35 bg-emerald-500/10'
+                          : ch.state === 'active'
+                            ? 'border-amber-400/60 bg-amber-500/15'
+                            : 'border-slate-800 bg-slate-900/65'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-bold text-slate-100">{ch.titleAr}</span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            ch.state === 'resolved'
+                              ? 'bg-emerald-500/20 text-emerald-200'
+                              : ch.state === 'active'
+                                ? 'bg-amber-500/25 text-amber-200'
+                                : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {ch.state === 'resolved'
+                            ? 'منجز'
+                            : ch.state === 'active'
+                              ? 'نشط الآن'
+                              : ch.eraLabelAr}
+                        </span>
+                      </div>
+                      {ch.chosenLabelAr && (
+                        <div className="mt-0.5 truncate text-[10px] text-emerald-300/90">
+                          القرار: {ch.chosenLabelAr}
                         </div>
                       )}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Victory Progress (3 Paths + AI Rival) */}
             {isPlayer && (

@@ -3,6 +3,7 @@
  * Restoring a save preserves PRNG state, TypedArrays, Industry/Tank & UNSC state for byte-identical continuation.
  */
 import type { TankCalculatedStats, TankDesignConfig } from '../data/profiles/extendedTypes';
+import { createInitialNemesisState } from './ai/nemesis';
 import type {
   ActiveFocusState,
   ArmsMarketDeal,
@@ -12,6 +13,7 @@ import type {
   CustomTankExportListing,
   EconomicCyclePhase,
   ForeignInvestment,
+  NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
   ShadowWarOperation,
@@ -26,7 +28,7 @@ import type {
 import { createEmptyVictoryStatus } from './victory';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SerializedWorldState {
   version: number;
@@ -126,6 +128,15 @@ export interface SerializedWorldState {
   shadowOps?: ShadowWarOperation[];
   nextShadowOpId?: number;
   shadowThreatBias?: number[];
+  strategicMunitions?: number[];
+  deterrenceDoctrine?: number[];
+  escalationLevel?: number[];
+  lastDeterrenceNewsDay?: number;
+  nemesis?: NemesisState;
+  activeLeaderIds?: string[];
+  lastSuccessionYear?: number;
+  crisisChaptersTriggered?: string[];
+  crisisChaptersResolved?: Record<string, string>;
   marketPrice: number[];
   marketSupplyShock: number[];
   marketShockFlag: number[];
@@ -243,6 +254,15 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     shadowOps: w.shadowOps.map((op) => ({ ...op })),
     nextShadowOpId: w.nextShadowOpId,
     shadowThreatBias: Array.from(w.shadowThreatBias),
+    strategicMunitions: Array.from(w.strategicMunitions),
+    deterrenceDoctrine: Array.from(w.deterrenceDoctrine),
+    escalationLevel: Array.from(w.escalationLevel),
+    lastDeterrenceNewsDay: w.lastDeterrenceNewsDay,
+    nemesis: { ...w.nemesis },
+    activeLeaderIds: w.activeLeaderIds.slice(),
+    lastSuccessionYear: w.lastSuccessionYear,
+    crisisChaptersTriggered: w.crisisChaptersTriggered.slice(),
+    crisisChaptersResolved: { ...w.crisisChaptersResolved },
     marketPrice: Array.from(w.market.price),
     marketSupplyShock: Array.from(w.market.supplyShock),
     marketShockFlag: Array.from(w.market.shockFlag),
@@ -256,7 +276,14 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
 }
 
 export function importWorldState(data: SerializedWorldState): WorldState {
-  if (!data || (data.version !== SAVE_VERSION && data.version !== 4 && data.version !== 3 && data.version !== 2)) {
+  if (
+    !data ||
+    (data.version !== SAVE_VERSION &&
+      data.version !== 5 &&
+      data.version !== 4 &&
+      data.version !== 3 &&
+      data.version !== 2)
+  ) {
     throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed);
@@ -372,6 +399,17 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.shadowOps) w.shadowOps = data.shadowOps.map((op) => ({ ...op }));
   if (data.nextShadowOpId !== undefined) w.nextShadowOpId = data.nextShadowOpId;
   if (data.shadowThreatBias) w.shadowThreatBias.set(data.shadowThreatBias);
+  if (data.strategicMunitions) w.strategicMunitions.set(data.strategicMunitions);
+  if (data.deterrenceDoctrine) w.deterrenceDoctrine.set(data.deterrenceDoctrine);
+  if (data.escalationLevel) w.escalationLevel.set(data.escalationLevel);
+  if (data.lastDeterrenceNewsDay !== undefined) w.lastDeterrenceNewsDay = data.lastDeterrenceNewsDay;
+  w.nemesis = data.nemesis ? { ...createInitialNemesisState(), ...data.nemesis } : createInitialNemesisState();
+  if (data.activeLeaderIds && data.activeLeaderIds.length === w.n) {
+    w.activeLeaderIds = data.activeLeaderIds.slice();
+  }
+  if (data.lastSuccessionYear !== undefined) w.lastSuccessionYear = data.lastSuccessionYear;
+  if (data.crisisChaptersTriggered) w.crisisChaptersTriggered = data.crisisChaptersTriggered.slice();
+  if (data.crisisChaptersResolved) w.crisisChaptersResolved = { ...data.crisisChaptersResolved };
   w.market.price.set(data.marketPrice);
   w.market.supplyShock.set(data.marketSupplyShock);
   w.market.shockFlag.set(data.marketShockFlag);
@@ -401,6 +439,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     cyberOpsLaunched: st?.cyberOpsLaunched ?? 0,
     falseFlagsExposed: st?.falseFlagsExposed ?? 0,
     satellitesUnlocked: st?.satellitesUnlocked ?? 0,
+    deterrenceAlerts: st?.deterrenceAlerts ?? 0,
+    nemesisCounterMoves: st?.nemesisCounterMoves ?? 0,
+    leaderTransitions: st?.leaderTransitions ?? 0,
+    crisisChaptersResolved: st?.crisisChaptersResolved ?? 0,
   };
   w.commands = [];
   return w;

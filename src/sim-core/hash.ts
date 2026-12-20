@@ -44,6 +44,9 @@ export function hashWorld(w: WorldState): string {
     w.investmentIncomePct,
     w.satellites,
     w.shadowThreatBias,
+    w.strategicMunitions,
+    w.deterrenceDoctrine,
+    w.escalationLevel,
     w.market.price,
   ];
   for (const arr of arrays) {
@@ -51,6 +54,13 @@ export function hashWorld(w: WorldState): string {
   }
   const cycleNum =
     w.economicCycle === 'BOOM' ? 2 : w.economicCycle === 'STABLE' ? 1 : w.economicCycle === 'SLOWDOWN' ? -1 : -2;
+  let leaderIdChecksum = 0;
+  for (let i = 0; i < w.activeLeaderIds.length; i++) {
+    const s = w.activeLeaderIds[i];
+    for (let k = 0; k < s.length; k++) {
+      leaderIdChecksum = (Math.imul(leaderIdChecksum, 31) + s.charCodeAt(k) + i) >>> 0;
+    }
+  }
   const meta = Float64Array.from([
     w.day,
     w.player,
@@ -87,6 +97,20 @@ export function hashWorld(w: WorldState): string {
     w.stats.cyberOpsLaunched,
     w.stats.falseFlagsExposed,
     w.stats.satellitesUnlocked,
+    w.stats.deterrenceAlerts,
+    w.stats.nemesisCounterMoves,
+    w.stats.leaderTransitions,
+    w.stats.crisisChaptersResolved,
+    w.lastDeterrenceNewsDay,
+    w.nemesis.rivalIndex,
+    w.nemesis.threatScore,
+    w.nemesis.retaliationLevel,
+    w.nemesis.counterMovesCount,
+    w.nemesis.lastActionDay,
+    w.lastSuccessionYear,
+    leaderIdChecksum,
+    w.crisisChaptersTriggered.length,
+    Object.keys(w.crisisChaptersResolved).length,
     w.nextShadowOpId,
     w.shadowOps.length,
     w.shadowOps.reduce(

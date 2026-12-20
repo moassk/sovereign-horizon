@@ -6,6 +6,11 @@ import { RESOURCES } from '../data/resources';
 import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scenario2000';
 import type { CountryMetadata, ScenarioDef } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, createInitialBlocs } from './blocs';
+import { createInitialNemesisState, evaluateNemesis } from './ai/nemesis';
+import {
+  initialDoctrineForCountry,
+  initialStrategicMunitionsForCountry,
+} from './deterrence';
 import {
   computeBudget,
   corruptionInfraCostMul,
@@ -16,6 +21,7 @@ import {
 import { calculateTankStats } from './industry';
 import { computeGdpRanks } from './pulse';
 import { createRng, nextFloat } from './rng';
+import { createInitialActiveLeaderIds } from './succession';
 import { computeVictoryStatus, createEmptyVictoryStatus } from './victory';
 import {
   BLOCS,
@@ -224,6 +230,18 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     nextShadowOpId: 1,
     shadowThreatBias: new Float32Array(n * n),
 
+    strategicMunitions: Float64Array.from(
+      defs.map((d, i) => initialStrategicMunitionsForCountry(d.countryId, d.aiTier, industryLevel[i])),
+    ),
+    deterrenceDoctrine: Uint8Array.from(defs.map((d) => initialDoctrineForCountry(d.countryId))),
+    escalationLevel: new Uint8Array(n),
+    lastDeterrenceNewsDay: -999,
+    nemesis: createInitialNemesisState(),
+    activeLeaderIds: createInitialActiveLeaderIds(ids),
+    lastSuccessionYear: 2000,
+    crisisChaptersTriggered: [],
+    crisisChaptersResolved: {},
+
     market: createMarket(defs, index),
     globalEnergyCycle: 0,
     lastGlobalEnergyEventId: -1,
@@ -260,6 +278,10 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
       cyberOpsLaunched: 0,
       falseFlagsExposed: 0,
       satellitesUnlocked: 0,
+      deterrenceAlerts: 0,
+      nemesisCounterMoves: 0,
+      leaderTransitions: 0,
+      crisisChaptersResolved: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,
@@ -367,5 +389,8 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
   }
 
   w.victory = computeVictoryStatus(w);
+  if (w.player >= 0) {
+    w.nemesis = evaluateNemesis(w);
+  }
   return w;
 }

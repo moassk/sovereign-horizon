@@ -4,15 +4,18 @@ import type { MapLens } from '../i18n/ar';
 import {
   BASELINE_OIL_PRICE_2000,
   createEmptyVictoryStatus,
+  createInitialNemesisState,
   SYNC_FIELDS,
   type ArmsMarketDeal,
   type BlocState,
   type BlocVoteRecord,
   type CausalEvent,
   type CountryDetailView,
+  type CrisisChapterStatus,
   type CustomTankExportListing,
   type EconomicCyclePhase,
   type ForeignInvestment,
+  type NemesisState,
   type NewspaperEvent,
   type NewspaperHistoryEntry,
   type PlayerCommand,
@@ -103,6 +106,8 @@ interface SimStore {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  nemesis: NemesisState;
+  crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
 
   boot: (seed?: number) => void;
@@ -212,6 +217,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   armsDeals: [],
   customTankListings: [],
   shadowOps: [],
+  nemesis: createInitialNemesisState(),
+  crisisChapters: [],
   events: [],
 
   boot(seed = DEFAULT_SEED) {
@@ -254,6 +261,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
             armsDeals: snap.armsDeals,
             customTankListings: snap.customTankListings,
             shadowOps: snap.shadowOps,
+            nemesis: snap.nemesis,
+            crisisChapters: snap.crisisChapters,
             events: snap.events,
             dataVersion: st.dataVersion + 1,
           }));
@@ -311,6 +320,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
             armsDeals: msg.delta.armsDeals,
             customTankListings: msg.delta.customTankListings,
             shadowOps: msg.delta.shadowOps,
+            nemesis: msg.delta.nemesis,
+            crisisChapters: msg.delta.crisisChapters,
             events: nextEvents,
             dataVersion: st.dataVersion + 1,
           });

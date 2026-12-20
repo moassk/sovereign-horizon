@@ -1,7 +1,9 @@
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { getCommander, getCountryProfile } from '../data/profiles';
 import { getDefenseBlocReadinessBonus } from './blocs';
+import { getDeterrenceCombatModifiers } from './deterrence';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
+import { getSuccessionTraitDeltas } from './succession';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
 
@@ -150,6 +152,15 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     out.mobilizationBonus += b.mobilizationBonus ?? 0;
     out.intelBonus += b.intelBonus ?? 0;
   }
+  if (w.activeLeaderIds && w.activeLeaderIds.length > c) {
+    const succ = getSuccessionTraitDeltas(w, c);
+    out.stabilityMonthly += succ.stabilityMonthly;
+    out.gdpGrowthPct += succ.gdpGrowthPct;
+    out.diplomacyBonus += succ.diplomacyBonus;
+    out.defenseEfficiency += succ.defenseEfficiency;
+    out.domesticIndustryBonus += succ.domesticIndustryBonus;
+    out.intelBonus += succ.intelBonus;
+  }
   return out;
 }
 
@@ -172,7 +183,8 @@ export function groundAttack(w: WorldState, c: number): number {
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
   const sat = getSatelliteBonuses(w, c);
   const satMul = 1 + sat.reconAttackBonus + sat.commsTempoBonus;
-  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul;
+  const detMul = w.strategicMunitions ? getDeterrenceCombatModifiers(w, c).munitionsCombatMul : 1;
+  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul;
 }
 
 export function groundDefense(w: WorldState, c: number): number {
@@ -194,7 +206,11 @@ export function groundDefense(w: WorldState, c: number): number {
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
   const sat = getSatelliteBonuses(w, c);
   const satMul = 1 + sat.commsTempoBonus;
-  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul;
+  const detMod = w.strategicMunitions
+    ? getDeterrenceCombatModifiers(w, c)
+    : { munitionsCombatMul: 1, homelandDefenseBonus: 0 };
+  const detDefMul = detMod.munitionsCombatMul * (1 + detMod.homelandDefenseBonus);
+  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul;
 }
 
 export function interceptPower(w: WorldState, c: number): number {

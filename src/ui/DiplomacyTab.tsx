@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, EyeOff, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
+import { Ban, Crosshair, EyeOff, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
 import { countryNameAr } from '../i18n/ar';
 import { ShadowWarPanel } from './ShadowWarPanel';
@@ -16,12 +16,14 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const playerRelations = useSimStore((s) => s.playerRelations);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
+  const nemesis = useSimStore((s) => s.nemesis);
   const wars = useSimStore((s) => s.wars);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const showToast = useSimStore((s) => s.showToast);
 
   const detail = isPlayer ? playerDetail : selectedDetail;
+  const isNemesisCountry = nemesis.rivalIndex >= 0 && nemesis.rivalIndex === countryIndex;
   const rel = playerRelations[countryIndex] ?? 0;
   const isAlliedWithPlayer = Boolean(playerDetail?.allies.includes(countryIndex));
   const playerSanctionsTarget = Boolean(playerDetail?.sanctionsImposedOn.includes(countryIndex));
@@ -69,6 +71,39 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
         <ShadowWarPanel countryIndex={countryIndex} isPlayer={isPlayer} />
       ) : (
         <>
+          {/* Nemesis AI Rival Tracker (Compact Card inside DiplomacyTab) */}
+          {nemesis.rivalIndex >= 0 && (
+            <div className="rounded-lg border border-rose-500/40 bg-rose-950/25 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
+                  <Crosshair size={13} className="text-rose-400" />
+                  <span>الخصم الرئيسي المتكيّف (Nemesis)</span>
+                </div>
+                <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                  تهديد {nemesis.threatScore}%
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => selectCountry(nemesis.rivalIndex)}
+                  className="font-extrabold text-slate-100 underline decoration-rose-400/60 underline-offset-2 hover:text-rose-200"
+                >
+                  {countryNameAr(nemesis.rivalIndex)}
+                </button>
+                <span className="text-[10px] text-rose-300">
+                  مستوى الرد {nemesis.retaliationLevel}/3 · تحركات {nemesis.counterMovesCount}
+                </span>
+              </div>
+              <div className="mt-1 text-[10px] text-slate-300">{nemesis.reasonAr}</div>
+              {nemesis.lastActionAr && (
+                <div className="mt-1 rounded border border-rose-500/25 bg-slate-950/60 px-2 py-1 text-[10px] text-amber-200">
+                  آخر تحرّك مضاد: {nemesis.lastActionAr}
+                </div>
+              )}
+            </div>
+          )}
+
           {!isPlayer && (
         <>
           {/* Relations Meter with Player */}
@@ -111,6 +146,11 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
               {activeWarWithPlayer && (
                 <span className="rounded-full border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 font-bold text-rose-300">
                   في حالة حرب نشطة
+                </span>
+              )}
+              {isNemesisCountry && (
+                <span className="rounded-full border border-rose-400/60 bg-rose-500/25 px-2 py-0.5 font-bold text-rose-200">
+                  الخصم الرئيسي (Nemesis)
                 </span>
               )}
               {adjacent && (

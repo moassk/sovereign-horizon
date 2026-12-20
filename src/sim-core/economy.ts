@@ -11,6 +11,7 @@ import { RESOURCES } from '../data/resources';
 import type { CountryMetadata } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, getDefenseBlocAirUpkeepDiscount } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
+import { getDeterrenceCombatModifiers } from './deterrence';
 import { getEconomicCycleModifiers } from './pulse';
 import { getCyberEconomicModifiers } from './shadowWar';
 import { nextGaussian } from './rng';
@@ -121,6 +122,7 @@ export function computeBudget(w: WorldState, c: number): number {
   const effInfraSpend = w.infraInvestment[c] * infraMul;
   const pillarDelta = pillarBudgetCostDelta(w, c);
   const cyber = getCyberEconomicModifiers(w, c);
+  const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
 
   const spending =
     effBaseSpend +
@@ -128,6 +130,7 @@ export function computeBudget(w: WorldState, c: number): number {
     effInfraSpend +
     pillarDelta +
     cyber.budgetDrag +
+    detUpkeep +
     w.stimulus[c] +
     w.warExposure[c] * 1.6 +
     interestCost(w, c);

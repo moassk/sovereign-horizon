@@ -1,5 +1,12 @@
 import * as act from './actions';
+import { evaluateNemesis } from './ai/nemesis';
 import { proposeBlocMotion } from './blocs';
+import {
+  deescalateCrisis,
+  setDeterrenceDoctrine,
+  signalDeterrence,
+  stockpileStrategicMunitions,
+} from './deterrence';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { resolveNewspaperChoice } from './pulse';
 import { launchCyberOperation } from './shadowWar';
@@ -23,6 +30,7 @@ export function applyCommands(w: WorldState): void {
     if (!valid(w, cmd.country)) continue;
     if (cmd.type === 'setPlayer') {
       w.player = cmd.country;
+      w.nemesis = evaluateNemesis(w);
       continue;
     }
     if (w.player >= 0 && cmd.country !== w.player) continue;
@@ -110,6 +118,18 @@ export function applyCommands(w: WorldState): void {
         if (valid(w, cmd.target)) {
           launchCyberOperation(w, c, cmd.target, cmd.opType, cmd.falseFlagTarget ?? -1);
         }
+        break;
+      case 'setDeterrenceDoctrine':
+        setDeterrenceDoctrine(w, c, cmd.doctrine);
+        break;
+      case 'stockpileStrategicMunitions':
+        stockpileStrategicMunitions(w, c);
+        break;
+      case 'signalDeterrence':
+        if (valid(w, cmd.target)) signalDeterrence(w, c, cmd.target);
+        break;
+      case 'deescalateCrisis':
+        deescalateCrisis(w, c, valid(w, cmd.target) ? cmd.target : -1);
         break;
     }
   }

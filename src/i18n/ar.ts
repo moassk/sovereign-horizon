@@ -171,6 +171,24 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `انكشاف عملية راية كاذبة! فضيحة استخباراتية ضد ${actor} بعد استهداف ${target} — ${ev.label ?? ''}`;
     case 'satellite_unlocked':
       return `إطلاق قمر صناعي استراتيجي في ${actor}: «${ev.label ?? 'منظومة فضائية'}» (${Math.round(ev.value)}/3)`;
+    case 'deterrence_doctrine_changed':
+      return `تحديث عقيدة الردع الاستراتيجي في ${actor}: «${ev.label ?? 'عقيدة جديدة'}»`;
+    case 'strategic_munitions_produced':
+      return `تعزيز مخزون الذخائر الاستراتيجية في ${actor} (${ev.label ?? `${Math.round(ev.value)}%`})`;
+    case 'escalation_alert':
+      return `رفع مستوى الاستنفار الردعي في ${actor}${target ? ` أمام ${target}` : ''}: «${ev.label ?? `المرحلة ${Math.round(ev.value)}`}»`;
+    case 'deterrence_standoff':
+      return `مواجهة ردع استراتيجي حادة بين ${actor}${target ? ` و${target}` : ''}: «${ev.label ?? 'حافة الهاوية'}»`;
+    case 'crisis_deescalated':
+      return `خفض التصعيد الدبلوماسي من ${actor}${target ? ` مع ${target}` : ''} (${ev.label ?? 'تهدئة'})`;
+    case 'nemesis_identified':
+      return `رصد الخصم الرئيسي المتكيّف (Nemesis): ${ev.label ?? actor}`;
+    case 'nemesis_counter_move':
+      return `تحرّك مضاد من الخصم الرئيسي (${actor}) ضد ${target || 'دولتك'}: ${ev.label ?? 'تصعيد موجّه'}`;
+    case 'leader_succession':
+      return `انتقال قيادي تاريخي في ${actor} (${Math.round(ev.value)}): تولّي ${ev.label ?? 'قيادة جديدة'}`;
+    case 'crisis_chapter_triggered':
+      return `انطلاق فصل أزمة تاريخي (${Math.round(ev.value)}/3): ${ev.label ?? 'تحوّل دولي كبير'}`;
   }
 }
 

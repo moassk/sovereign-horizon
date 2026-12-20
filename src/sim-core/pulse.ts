@@ -10,10 +10,13 @@
 import { COUNTRIES } from '../data/countries';
 import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { emitEvent, setCause } from './causality';
+import { applyDeterrenceNewspaperChoice } from './deterrence';
 import { chance, nextFloat } from './rng';
+import { applyCrisisChapterChoice } from './succession';
 import {
   CAUSE_SLOT,
   type EconomicCyclePhase,
+  type EscalationLevel,
   type NewspaperCategory,
   type NewspaperChoice,
   type NewspaperEvent,
@@ -458,6 +461,69 @@ export function triggerShadowWarNewspaper(
   });
 }
 
+export function triggerDeterrenceNewspaper(
+  w: WorldState,
+  actor: number,
+  target: number,
+  stage: EscalationLevel,
+  stageLabelAr: string,
+): boolean {
+  if (w.player < 0) return false;
+  const actorName = actor >= 0 && actor < w.n ? COUNTRIES[actor].nameAr : 'قوة استراتيجية';
+  const targetName = target >= 0 && target < w.n ? COUNTRIES[target].nameAr : 'الخصوم الإقليميين';
+  const isStandoff = stage >= 3;
+
+  return enqueueNewspaper(w, {
+    key: `det_esc_${actor}_${stage}_${Math.floor(w.day / 120)}`,
+    category: 'deterrence',
+    headlineAr: isStandoff
+      ? `إنذار استراتيجي أحمر: ${actorName} ترفع الردع إلى «${stageLabelAr}» أمام ${targetName}!`
+      : `تصعيد في سلّم الردع: ${actorName} تعلن «${stageLabelAr}» وسط توتر حاد`,
+    subheadlineAr: isStandoff
+      ? 'تحرّك منصات الردع الاستراتيجي يضع المنطقة والعالم على حافة المواجهة النووية'
+      : 'استنزاف تقليدي متصاعد وإشارات ردع متبادلة ترفع منسوب الخطر الدولي',
+    bodyAr: `وصلت أزمة التصعيد بين ${actorName} و${targetName} إلى المرحلة ${stage}/4 («${stageLabelAr}»). يمكنك فتح قناة تهدئة دبلوماسية فورية لخفض سلّم التصعيد، أو التمسك بردع حازم لتعزيز مخزونك الاستراتيجي.`,
+    countryIndex: actor,
+    targetIndex: target,
+    choices: [
+      {
+        id: 'deterrence_backchannel_deescalate',
+        labelAr: 'فتح قناة تهدئة دبلوماسية وخفض سلّم التصعيد',
+        descAr: 'احتواء حافة الهاوية وتبريد التوتر الدولي واستعادة الاستقرار.',
+        effectsSummaryAr: '-2 مستوى تصعيد · -8 توتر عالمي · +10 علاقات · +2.5 استقرار',
+      },
+      {
+        id: 'deterrence_hold_firm',
+        labelAr: 'التمسك بخط الردع وتعزيز الجاهزية الصاروخية',
+        descAr: 'رفع الاحتياطي الاستراتيجي والاعتراضيات والضغط على إنهاك الخصم.',
+        effectsSummaryAr: '+8 ذخائر استراتيجية · +20 اعتراضية · +4 توتر · +1.2% دين',
+      },
+    ],
+  });
+}
+
+export function triggerCrisisChapterNewspaper(
+  w: WorldState,
+  payload: {
+    key: string;
+    headlineAr: string;
+    subheadlineAr: string;
+    bodyAr: string;
+    countryIndex: number;
+    choices: NewspaperChoice[];
+  },
+): boolean {
+  return enqueueNewspaper(w, {
+    key: payload.key,
+    category: 'crisis',
+    headlineAr: payload.headlineAr,
+    subheadlineAr: payload.subheadlineAr,
+    bodyAr: payload.bodyAr,
+    countryIndex: payload.countryIndex,
+    choices: payload.choices,
+  });
+}
+
 export function dailyPulseTick(w: WorldState): void {
   w.economicCycleDaysInPhase++;
 
@@ -676,8 +742,15 @@ export function resolveNewspaperChoice(
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.0, 0, 300);
       break;
     }
-    default:
+    default: {
+      if (choiceId.startsWith('deterrence_')) {
+        const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
+        applyDeterrenceNewspaperChoice(w, c, opp, choiceId);
+      } else if (choiceId.startsWith('crisis_')) {
+        applyCrisisChapterChoice(w, c, ev.key, choiceId, choice.labelAr);
+      }
       break;
+    }
   }
 
   w.newspaperHistory.push({

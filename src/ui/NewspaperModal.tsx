@@ -11,6 +11,8 @@ const CATEGORY_META: Record<NewspaperCategory, { badgeAr: string; tone: string }
   unsc: { badgeAr: 'مجلس الأمن الدولي', tone: 'border-indigo-400/50 bg-indigo-500/15 text-indigo-200' },
   industry: { badgeAr: 'اختراق صناعي وتقني', tone: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' },
   geopolitics: { badgeAr: 'تحوّل موازين القوى', tone: 'border-sky-400/50 bg-sky-500/15 text-sky-200' },
+  deterrence: { badgeAr: 'إنذار الردع الاستراتيجي', tone: 'border-rose-500/60 bg-rose-500/20 text-rose-200' },
+  crisis: { badgeAr: 'فصل أزمة تاريخي', tone: 'border-amber-400/60 bg-amber-500/20 text-amber-200' },
 };
 
 export function NewspaperModal() {
@@ -84,11 +86,11 @@ export function NewspaperModal() {
         <div className="px-5 py-4">
           <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-4">
             <div className="flex items-start gap-2.5">
-              {activeNewspaper.category === 'war' ? (
+              {activeNewspaper.category === 'war' || activeNewspaper.category === 'deterrence' ? (
                 <ShieldAlert size={20} className="mt-0.5 shrink-0 text-rose-400" />
               ) : activeNewspaper.category === 'economy' ? (
                 <TrendingDown size={20} className="mt-0.5 shrink-0 text-rose-400" />
-              ) : activeNewspaper.category === 'dilemma' ? (
+              ) : activeNewspaper.category === 'dilemma' || activeNewspaper.category === 'crisis' ? (
                 <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-400" />
               ) : (
                 <Globe2 size={20} className="mt-0.5 shrink-0 text-sky-400" />

@@ -3,6 +3,7 @@ import {
   createDiffTracker,
   createWorld,
   enqueueCommand,
+  evaluateNemesis,
   exportWorldState,
   flushCommands,
   importWorldState,
@@ -103,6 +104,7 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         world = createWorld(cmd.seed);
         if (cmd.playerCountry !== undefined) {
           world.player = cmd.playerCountry;
+          world.nemesis = evaluateNemesis(world);
           selectedCountry = cmd.playerCountry;
         } else {
           selectedCountry = world.player;
@@ -121,6 +123,7 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
       case 'START_CAMPAIGN': {
         if (!world || !tracker) return;
         world.player = cmd.playerCountry;
+        world.nemesis = evaluateNemesis(world);
         selectedCountry = cmd.playerCountry;
         flushCommands(world);
         paused = false;

@@ -5,13 +5,16 @@
  * - Monthly tick: stability & war weariness, UNSC/Arms Leverage upkeep, 3-Tier AI, Victory tracking.
  */
 import { runMonthlyAiTick } from './ai';
+import { monthlyNemesisTick } from './ai/nemesis';
 import { monthlyBlocsTick, weeklyOilPriceSync } from './blocs';
 import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
 import { applyCommands } from './commands';
+import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
 import { weeklyEconomyTick } from './economy';
 import { dailyIndustryTick } from './industry';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
+import { monthlySuccessionTick } from './succession';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
 import { militaryProductionTick } from './systems/military';
@@ -55,6 +58,7 @@ export function stepDay(w: WorldState): void {
     weeklyOilPriceSync(w);
     weeklyEconomyTick(w);
     militaryProductionTick(w);
+    weeklyDeterrenceTick(w);
   }
   if (isMonthBoundary(w.day)) {
     monthlyPoliticsTick(w);
@@ -62,7 +66,10 @@ export function stepDay(w: WorldState): void {
     monthlyTradeInfluenceTick(w);
     monthlyBlocsTick(w);
     monthlyShadowWarTick(w);
+    monthlyDeterrenceTick(w);
+    monthlySuccessionTick(w);
     monthlyPulseTick(w);
+    monthlyNemesisTick(w);
     runMonthlyAiTick(w);
     w.victory = computeVictoryStatus(w);
   }

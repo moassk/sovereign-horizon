@@ -4,18 +4,26 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { getDeterrenceCountrySummary } from './deterrence';
 import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
+import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
 import type {
   ActiveFocusState,
+  ActiveLeaderSummary,
+  ActiveMinisterSummary,
   ArmsLeverageReport,
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
   CausalEvent,
+  CrisisChapterStatus,
   CustomTankExportListing,
+  DeterrenceDoctrine,
   EconomicCyclePhase,
+  EscalationLevel,
   ForeignInvestment,
   IndustryUpgradeQuote,
+  NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
   SatelliteId,
@@ -57,6 +65,7 @@ export const SYNC_FIELDS = [
   'missiles',
   'drones',
   'interceptors',
+  'strategicMunitions',
 ] as const;
 
 export type SyncField = (typeof SYNC_FIELDS)[number];
@@ -85,6 +94,13 @@ export interface CountryDetailView {
   armsLeverage: ArmsLeverageReport;
   vetoProtection: VetoProtection | null;
   satellites: SatelliteId[];
+  deterrenceDoctrine: DeterrenceDoctrine;
+  escalationLevel: EscalationLevel;
+  canAdoptThreshold: boolean;
+  canAdoptSecondStrike: boolean;
+  secondStrikeReasonAr?: string;
+  activeLeader: ActiveLeaderSummary | null;
+  activeMinisters: ActiveMinisterSummary[];
 }
 
 export interface WorldSnapshot {
@@ -118,6 +134,8 @@ export interface WorldSnapshot {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  nemesis: NemesisState;
+  crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
 }
 
@@ -150,6 +168,8 @@ export interface WorldDelta {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  nemesis: NemesisState;
+  crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
 }
 
@@ -179,6 +199,8 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
   const shield = w.vetoProtection[c];
   const ct = w.customTank[c];
   const cts = w.customTankStats[c];
+  const det = getDeterrenceCountrySummary(w, c);
+  const leadership = getActiveLeadershipView(w, c);
 
   return {
     countryIndex: c,
@@ -198,6 +220,13 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     armsLeverage: computeArmsLeverage(w, c),
     vetoProtection: shield && shield.expiresDay > w.day ? { ...shield } : null,
     satellites: getUnlockedSatellites(w, c),
+    deterrenceDoctrine: det.doctrine,
+    escalationLevel: det.escalationLevel,
+    canAdoptThreshold: det.canThreshold,
+    canAdoptSecondStrike: det.canSecondStrike,
+    secondStrikeReasonAr: det.secondStrikeReasonAr,
+    activeLeader: leadership.leader,
+    activeMinisters: leadership.ministers,
   };
 }
 
@@ -294,6 +323,8 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
+        nemesis: { ...w.nemesis },
+        crisisChapters: getCrisisChapterStatuses(w),
         events: w.events.slice(-250),
       };
     },
@@ -355,6 +386,8 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
+        nemesis: { ...w.nemesis },
+        crisisChapters: getCrisisChapterStatuses(w),
         events,
       };
     },

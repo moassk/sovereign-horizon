@@ -7,6 +7,7 @@ import { chance } from '../rng';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { hasSanctions, rel } from '../util';
 import { deterrence, enemiesAtWar, myFront, powerRatio, threat } from './assess';
+import { getNemesisAiModifiers } from './nemesis';
 
 export function tier2Decide(w: WorldState, c: number): void {
   const enemies = enemiesAtWar(w, c);
@@ -35,8 +36,9 @@ export function tier2Decide(w: WorldState, c: number): void {
     }
   }
 
-  // Rearm if threatened
-  if (threat(w, c) > 0.75 && w.milSpendPct[c] < 8 && chance(w.rng, 0.28)) {
+  // Rearm if threatened or designated Nemesis
+  const nemSelf = getNemesisAiModifiers(w, c, w.player);
+  if ((threat(w, c) > 0.75 || nemSelf.isNemesis) && w.milSpendPct[c] < 8 && chance(w.rng, 0.28 + nemSelf.defenseBias * 0.4)) {
     act.setPolicies(w, c, { milSpendPct: w.milSpendPct[c] + 0.25 }, false);
   }
 
