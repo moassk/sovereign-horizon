@@ -1,0 +1,424 @@
+/**
+ * Pure Headless 5 Strategic Resources Engine & 2000 Historical Baseline (Phase 2-A).
+ * Resources: oil, steel, aluminum, chromium, rareEarths.
+ * Includes deficit tracking, stockpile caps, and monthly trade contracts
+ * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
+import type { CountryMetadata } from '../data/types';
+import { emitEvent, getCause, setCause } from './causality';
+import { getCompanyBonuses } from './companies';
+import { getAvailableCivilianFactories, getBuildingCount, getPowerEfficiency } from './construction';
+import {
+  CAUSE_SLOT,
+  STRATEGIC_RESOURCES,
+  STRATEGIC_RESOURCE_COUNT,
+  STRATEGIC_RESOURCE_INDEX,
+  type ResourceTradeContract,
+  type StrategicResourceId,
+  type StrategicResourceSummary,
+  type WorldState,
+} from './types';
+import { hasActiveUnscMeasure } from './unsc';
+import { clamp, findWar, hasSanctions } from './util';
+
+export interface CoreResourceBaseline {
+  oil: number;
+  steel: number;
+  aluminum: number;
+  chromium: number;
+  rareEarths: number;
+  startTier: DefenseIndustryLevel;
+  sanctionedOilCap?: number;
+}
+
+/** Exact Year-2000 historical baseline production & starting industrial tier (L0–L3) for the 9 core nations. */
+export const CORE_RESOURCE_BASELINES_2000: Readonly<Record<string, CoreResourceBaseline>> = {
+  SAU: { oil: 95, steel: 22, aluminum: 2, chromium: 3, rareEarths: 0, startTier: 0 },
+  ARE: { oil: 55, steel: 8, aluminum: 48, chromium: 0, rareEarths: 0, startTier: 0 },
+  IRN: { oil: 72, steel: 30, aluminum: 10, chromium: 22, rareEarths: 2, startTier: 1 },
+  IRQ: { oil: 45, steel: 3, aluminum: 0, chromium: 0, rareEarths: 0, startTier: 0, sanctionedOilCap: 45 },
+  EGY: { oil: 20, steel: 24, aluminum: 18, chromium: 2, rareEarths: 0, startTier: 1 },
+  TUR: { oil: 4, steel: 55, aluminum: 6, chromium: 68, rareEarths: 0, startTier: 1 },
+  USA: { oil: 75, steel: 88, aluminum: 92, chromium: 12, rareEarths: 45, startTier: 3 },
+  RUS: { oil: 85, steel: 82, aluminum: 78, chromium: 55, rareEarths: 20, startTier: 2 },
+  CHN: { oil: 32, steel: 98, aluminum: 72, chromium: 10, rareEarths: 95, startTier: 2 },
+};
+
+export const STRATEGIC_RESOURCE_META: Readonly<
+  Record<StrategicResourceId, { nameAr: string; unitPriceB: number }>
+> = {
+  oil: { nameAr: 'النفط والوقود', unitPriceB: 0.08 },
+  steel: { nameAr: 'الفولاذ', unitPriceB: 0.06 },
+  aluminum: { nameAr: 'الألمنيوم', unitPriceB: 0.07 },
+  chromium: { nameAr: 'الكروم', unitPriceB: 0.09 },
+  rareEarths: { nameAr: 'العناصر النادرة', unitPriceB: 0.14 },
+};
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Computes Year-2000 baseline strategic resource production for all nations. */
+export function initializeStrategicResourceBaselines(defs: readonly CountryMetadata[]): Float64Array {
+  const n = defs.length;
+  const baseProd = new Float64Array(n * STRATEGIC_RESOURCE_COUNT);
+
+  defs.forEach((d, c) => {
+    const off = c * STRATEGIC_RESOURCE_COUNT;
+    const core = CORE_RESOURCE_BASELINES_2000[d.countryId];
+    if (core) {
+      baseProd[off + 0] = core.oil;
+      baseProd[off + 1] = core.steel;
+      baseProd[off + 2] = core.aluminum;
+      baseProd[off + 3] = core.chromium;
+      baseProd[off + 4] = core.rareEarths;
+      return;
+    }
+
+    // Scaled deterministic defaults for non-core nations
+    const gdpScale = clamp(Math.log10(Math.max(2, d.gdpBillions)), 0.3, 4.0);
+    const oil = d.energyBalance > 10 ? Math.round(clamp(d.energyBalance * 0.72, 2, 75)) : Math.round(clamp(gdpScale * 2.5, 0, 12));
+    const steel = Math.round(clamp(gdpScale * (d.aiTier === 1 ? 16 : d.aiTier === 2 ? 8 : 2.5), 1, 68));
+    const aluminum = Math.round(clamp(gdpScale * (d.aiTier === 1 ? 12 : d.aiTier === 2 ? 5 : 1.2), 0, 52));
+    const chromium = d.countryId === 'ZAF' || d.countryId === 'KAZ' || d.countryId === 'IND' ? 42 : Math.round(clamp(gdpScale * (d.aiTier === 1 ? 3 : 1), 0, 14));
+    const rareEarths = d.countryId === 'AUS' || d.countryId === 'IND' || d.countryId === 'BRA' ? 16 : d.aiTier === 1 ? 4 : 0;
+
+    baseProd[off + 0] = oil;
+    baseProd[off + 1] = steel;
+    baseProd[off + 2] = aluminum;
+    baseProd[off + 3] = chromium;
+    baseProd[off + 4] = rareEarths;
+  });
+
+  return baseProd;
+}
+
+/** Returns true if a bilateral trade contract between importer and exporter is blocked by sanctions, UNSC embargo, or war. */
+export function isResourceTradeBlocked(w: WorldState, importer: number, exporter: number): boolean {
+  if (importer < 0 || exporter < 0 || importer >= w.n || exporter >= w.n || importer === exporter) return true;
+  if (hasSanctions(w, importer, exporter) || hasSanctions(w, exporter, importer)) return true;
+  if (findWar(w, importer, exporter)) return true;
+  if (hasActiveUnscMeasure(w, importer, 'ARMS_EMBARGO_SANCTIONS')) return true;
+  if (hasActiveUnscMeasure(w, exporter, 'ARMS_EMBARGO_SANCTIONS')) return true;
+  return false;
+}
+
+export function getResourceStockpileCap(w: WorldState, c: number): number {
+  const silos = getBuildingCount(w, c, 'fuelMunitionsSilo');
+  return 100 + silos * 40;
+}
+
+/** Recomputes effective production, consumption, net balance, and deficits across all nations. */
+export function recomputeStrategicResources(w: WorldState): void {
+  if (!w.resourceBaseProd || !w.resourceProd) return;
+  const n = w.n;
+
+  // Aggregate active trade imports/exports per nation & resource
+  const imported = new Float64Array(n * STRATEGIC_RESOURCE_COUNT);
+  const exported = new Float64Array(n * STRATEGIC_RESOURCE_COUNT);
+  for (const tr of w.resourceTrades) {
+    if (!tr.active) continue;
+    const ri = STRATEGIC_RESOURCE_INDEX[tr.resource];
+    imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+    exported[tr.exporterIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+  }
+
+  for (let c = 0; c < n; c++) {
+    const off = c * STRATEGIC_RESOURCE_COUNT;
+    const compMul = getCompanyBonuses(w, c).resourceExtractionMul;
+    const pwr = getPowerEfficiency(w, c);
+    const warMul = 1 - clamp(w.warDamage[c], 0, 0.45) * 0.55;
+    const refineries = getBuildingCount(w, c, 'refinery');
+    const extractors = getBuildingCount(w, c, 'extractionSite');
+    const milFac = getBuildingCount(w, c, 'militaryFactory');
+    const civFac = getBuildingCount(w, c, 'civilianFactory');
+    const dock = getBuildingCount(w, c, 'navalDockyard');
+    const ind = w.industryLevel[c];
+
+    // Production: base + building additions, scaled by energyMining company, power & war damage
+    let oilProd = (w.resourceBaseProd[off + 0] + Math.max(0, refineries - 1) * 6) * compMul * pwr * warMul;
+    // Historical Iraq sanctioned oil cap while UNSC embargo is active
+    const core = CORE_RESOURCE_BASELINES_2000[w.ids[c]];
+    if (core?.sanctionedOilCap !== undefined && hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS')) {
+      oilProd = Math.min(oilProd, core.sanctionedOilCap);
+    }
+    const steelProd = (w.resourceBaseProd[off + 1] + Math.max(0, extractors - 1) * 4) * compMul * pwr * warMul;
+    const alumProd = (w.resourceBaseProd[off + 2] + Math.max(0, extractors - 1) * 3) * compMul * pwr * warMul;
+    const chromProd = (w.resourceBaseProd[off + 3] + Math.max(0, extractors - 1) * 2.5) * compMul * pwr * warMul;
+    const rareProd = (w.resourceBaseProd[off + 4] + Math.max(0, extractors - 1) * 1.5) * compMul * pwr * warMul;
+
+    w.resourceProd[off + 0] = r2(oilProd);
+    w.resourceProd[off + 1] = r2(steelProd);
+    w.resourceProd[off + 2] = r2(alumProd);
+    w.resourceProd[off + 3] = r2(chromProd);
+    w.resourceProd[off + 4] = r2(rareProd);
+
+    // Consumption: driven by military/civilian factories, dockyards, industry tier & active war exposure
+    const warBurn = 1 + w.warExposure[c] * 0.45;
+    const oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3) * warBurn;
+    const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4) * warBurn;
+    const alumCons = (milFac * 1.4 + dock * 0.9 + ind * 5) * warBurn;
+    const chromCons = (milFac * 0.8 + dock * 0.7 + ind * 3.5) * warBurn;
+    const rareCons = (milFac * 0.45 + ind * 4.5) * warBurn;
+
+    w.resourceCons[off + 0] = r2(oilCons);
+    w.resourceCons[off + 1] = r2(steelCons);
+    w.resourceCons[off + 2] = r2(alumCons);
+    w.resourceCons[off + 3] = r2(chromCons);
+    w.resourceCons[off + 4] = r2(rareCons);
+
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const idx = off + ri;
+      const net = r2(w.resourceProd[idx] + imported[idx] - exported[idx] - w.resourceCons[idx]);
+      w.resourceNet[idx] = net;
+      w.resourceDeficit[idx] = net < 0 ? r2(-net) : 0;
+    }
+  }
+}
+
+export interface ResourceTradeQuote {
+  canCreate: boolean;
+  civFactoriesNeeded: number;
+  monthlyCostBillions: number;
+  exporterSurplus: number;
+  reasonAr?: string;
+}
+
+export function getResourceTradeQuote(
+  w: WorldState,
+  importer: number,
+  exporter: number,
+  resource: StrategicResourceId,
+  amount: number,
+): ResourceTradeQuote {
+  const cleanAmount = Math.round(clamp(amount, 1, 80));
+  const civFactoriesNeeded = Math.max(1, Math.ceil(cleanAmount / 8));
+  const unitPrice = STRATEGIC_RESOURCE_META[resource]?.unitPriceB ?? 0.08;
+  const monthlyCostBillions = r2(cleanAmount * unitPrice);
+
+  if (importer < 0 || exporter < 0 || importer >= w.n || exporter >= w.n || importer === exporter) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus: 0,
+      reasonAr: 'شريك تجاري غير صالح',
+    };
+  }
+
+  const ri = STRATEGIC_RESOURCE_INDEX[resource];
+  const exporterSurplus = Math.max(0, w.resourceNet[exporter * STRATEGIC_RESOURCE_COUNT + ri]);
+
+  if (isResourceTradeBlocked(w, importer, exporter)) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr: 'التبادل محظور بسبب العقوبات أو الحظر الأممي أو حالة الحرب',
+    };
+  }
+  if (exporterSurplus < cleanAmount) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr: `فائض الدولة المصدّرة غير كافٍ (المتاح ${r2(exporterSurplus)})`,
+    };
+  }
+  const availCiv = getAvailableCivilianFactories(w, importer);
+  if (availCiv < civFactoriesNeeded) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr: `المصانع المدنية المتاحة غير كافية (المطلوب ${civFactoriesNeeded})`,
+    };
+  }
+  if (w.treasury[importer] < monthlyCostBillions) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr: `الرصيد النقدي لا يغطي كلفة العقد الشهري (${monthlyCostBillions} مليار $)`,
+    };
+  }
+  const activeCount = w.resourceTrades.filter((t) => t.active && t.importerIndex === importer).length;
+  if (activeCount >= 10) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr: 'الحد الأقصى لعقود الاستيراد النشطة (10 عقود)',
+    };
+  }
+
+  return {
+    canCreate: true,
+    civFactoriesNeeded,
+    monthlyCostBillions,
+    exporterSurplus,
+  };
+}
+
+export function createResourceTrade(
+  w: WorldState,
+  importer: number,
+  exporter: number,
+  resource: StrategicResourceId,
+  amount: number,
+): ResourceTradeContract | null {
+  const cleanAmount = Math.round(clamp(amount, 1, 80));
+  const quote = getResourceTradeQuote(w, importer, exporter, resource, cleanAmount);
+  if (!quote.canCreate) return null;
+
+  const contract: ResourceTradeContract = {
+    id: w.nextTradeContractId++,
+    importerIndex: importer,
+    exporterIndex: exporter,
+    resource,
+    amount: cleanAmount,
+    civFactoriesAllocated: quote.civFactoriesNeeded,
+    monthlyCostBillions: quote.monthlyCostBillions,
+    startedDay: w.day,
+    active: true,
+  };
+  w.resourceTrades.push(contract);
+  w.stats.resourceTradesCreated++;
+  recomputeStrategicResources(w);
+
+  const id = emitEvent(
+    w,
+    'resource_trade_created',
+    importer,
+    exporter,
+    [getCause(w, importer, CAUSE_SLOT.gdp)],
+    cleanAmount,
+    `${STRATEGIC_RESOURCE_META[resource].nameAr} (${cleanAmount})`,
+  );
+  setCause(w, importer, CAUSE_SLOT.gdp, id);
+  return contract;
+}
+
+export function cancelResourceTrade(w: WorldState, country: number, contractId: number): boolean {
+  const tr = w.resourceTrades.find(
+    (t) => t.id === contractId && t.active && (t.importerIndex === country || t.exporterIndex === country),
+  );
+  if (!tr) return false;
+  tr.active = false;
+  recomputeStrategicResources(w);
+  emitEvent(
+    w,
+    'resource_trade_cancelled',
+    country,
+    tr.importerIndex === country ? tr.exporterIndex : tr.importerIndex,
+    [],
+    tr.amount,
+    STRATEGIC_RESOURCE_META[tr.resource].nameAr,
+  );
+  return true;
+}
+
+/** Aggregate military production penalty (0..0.38) caused by unmet strategic resource deficits. */
+export function getResourceDeficitPenalty(w: WorldState, c: number): number {
+  if (!w.resourceDeficit || c < 0 || c >= w.n) return 0;
+  const off = c * STRATEGIC_RESOURCE_COUNT;
+  let totalDeficit = 0;
+  let totalCons = 0;
+  for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+    const deficit = w.resourceDeficit[off + ri];
+    // Stockpiles buffer against immediate deficits
+    const bufferedDeficit = Math.max(0, deficit - w.resourceStockpile[off + ri] * 0.25);
+    totalDeficit += bufferedDeficit;
+    totalCons += w.resourceCons[off + ri];
+  }
+  if (totalCons <= 0.1) return 0;
+  return clamp((totalDeficit / totalCons) * 0.45, 0, 0.38);
+}
+
+/** Monthly settlement of strategic resource trade contracts, stockpiles & sanction/embargo enforcement. */
+export function monthlyStrategicResourcesTick(w: WorldState): void {
+  if (!w.resourceTrades) return;
+
+  // Validate active contracts and settle monthly treasury transfers
+  for (const tr of w.resourceTrades) {
+    if (!tr.active) continue;
+    if (isResourceTradeBlocked(w, tr.importerIndex, tr.exporterIndex)) {
+      tr.active = false;
+      emitEvent(
+        w,
+        'resource_trade_cancelled',
+        tr.importerIndex,
+        tr.exporterIndex,
+        [],
+        tr.amount,
+        `إلغاء عقد ${STRATEGIC_RESOURCE_META[tr.resource].nameAr} بسبب العقوبات أو الحرب`,
+      );
+      continue;
+    }
+    if (w.treasury[tr.importerIndex] < tr.monthlyCostBillions) {
+      tr.active = false;
+      emitEvent(
+        w,
+        'resource_trade_cancelled',
+        tr.importerIndex,
+        tr.exporterIndex,
+        [],
+        tr.amount,
+        `إلغاء عقد ${STRATEGIC_RESOURCE_META[tr.resource].nameAr} لعدم كفاية السيولة`,
+      );
+      continue;
+    }
+    w.treasury[tr.importerIndex] = r2(w.treasury[tr.importerIndex] - tr.monthlyCostBillions);
+    w.treasury[tr.exporterIndex] = r2(clamp(w.treasury[tr.exporterIndex] + tr.monthlyCostBillions, -500, 100_000));
+  }
+
+  // Prune old inactive contracts to keep state compact
+  if (w.resourceTrades.length > 120) {
+    w.resourceTrades = w.resourceTrades.filter((t) => t.active);
+  }
+
+  recomputeStrategicResources(w);
+
+  // Update strategic resource stockpiles bounded by Fuel & Munitions Silo cap
+  for (let c = 0; c < w.n; c++) {
+    const cap = getResourceStockpileCap(w, c);
+    const off = c * STRATEGIC_RESOURCE_COUNT;
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const idx = off + ri;
+      const delta = w.resourceNet[idx] * 0.25;
+      w.resourceStockpile[idx] = r2(clamp(w.resourceStockpile[idx] + delta, 0, cap));
+    }
+  }
+}
+
+export function getCountryStrategicResourceSummary(w: WorldState, c: number): StrategicResourceSummary[] {
+  const cap = getResourceStockpileCap(w, c);
+  const off = c * STRATEGIC_RESOURCE_COUNT;
+  const imported = new Float64Array(STRATEGIC_RESOURCE_COUNT);
+  const exported = new Float64Array(STRATEGIC_RESOURCE_COUNT);
+  if (w.resourceTrades) {
+    for (const tr of w.resourceTrades) {
+      if (!tr.active) continue;
+      const ri = STRATEGIC_RESOURCE_INDEX[tr.resource];
+      if (tr.importerIndex === c) imported[ri] += tr.amount;
+      if (tr.exporterIndex === c) exported[ri] += tr.amount;
+    }
+  }
+  return STRATEGIC_RESOURCES.map((resource, ri) => ({
+    resource,
+    baseProd: w.resourceBaseProd ? w.resourceBaseProd[off + ri] : 0,
+    prod: w.resourceProd ? w.resourceProd[off + ri] : 0,
+    cons: w.resourceCons ? w.resourceCons[off + ri] : 0,
+    imported: imported[ri],
+    exported: exported[ri],
+    net: w.resourceNet ? w.resourceNet[off + ri] : 0,
+    deficit: w.resourceDeficit ? w.resourceDeficit[off + ri] : 0,
+    stockpile: w.resourceStockpile ? w.resourceStockpile[off + ri] : 0,
+    stockpileCap: cap,
+  }));
+}

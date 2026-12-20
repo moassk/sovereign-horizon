@@ -21,6 +21,7 @@ import {
   type NewspaperEvent,
   type NewspaperHistoryEntry,
   type PlayerCommand,
+  type ResourceTradeContract,
   type SerializedWorldState,
   type ShadowWarOperation,
   type SyncField,
@@ -166,6 +167,7 @@ interface SimStore {
   blocVotes: BlocVoteRecord[];
   playerInfluence: number[];
   foreignInvestments: ForeignInvestment[];
+  resourceTrades: ResourceTradeContract[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
@@ -292,6 +294,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   blocVotes: [],
   playerInfluence: new Array<number>(COUNTRIES.length).fill(0),
   foreignInvestments: [],
+  resourceTrades: [],
   armsDeals: [],
   customTankListings: [],
   shadowOps: [],
@@ -338,6 +341,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             blocVotes: snap.blocVotes,
             playerInfluence: snap.playerInfluence,
             foreignInvestments: snap.foreignInvestments,
+            resourceTrades: snap.resourceTrades,
             armsDeals: snap.armsDeals,
             customTankListings: snap.customTankListings,
             shadowOps: snap.shadowOps,
@@ -410,6 +414,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             blocVotes: msg.delta.blocVotes,
             playerInfluence: msg.delta.playerInfluence,
             foreignInvestments: msg.delta.foreignInvestments,
+            resourceTrades: msg.delta.resourceTrades,
             armsDeals: msg.delta.armsDeals,
             customTankListings: msg.delta.customTankListings,
             shadowOps: msg.delta.shadowOps,

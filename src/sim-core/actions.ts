@@ -6,9 +6,16 @@ import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT } from '../data/forcePackages';
 import { getCountryProfile, getFocusNode } from '../data/profiles';
 import { triggerCollectiveDefense } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
-import { computeBudget, PILLAR_LEVEL_LABELS_AR } from './economy';
+import {
+  computeBudget,
+  PILLAR_LEVEL_LABELS_AR,
+  PP_COSTS,
+  spendTreasuryOrDebt,
+  syncCashflow,
+} from './economy';
 import { triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
+import { getContentPackDecisionNode, getDecisionCost } from './systems/focus';
 import { CAUSE_SLOT, type BudgetPillarLevel, type War, type WorldState } from './types';
 import {
   addRelation,
@@ -35,9 +42,25 @@ export function setPolicies(
     welfareBudget?: BudgetPillarLevel;
   },
   emitLog = true,
-): void {
+): boolean {
   let changed = false;
   const pillarChanges: string[] = [];
+
+  const pillarRequested =
+    (patch.eduBudget !== undefined && Math.round(clamp(patch.eduBudget, 0, 2)) !== Math.round(w.eduBudget[c])) ||
+    (patch.secBudget !== undefined && Math.round(clamp(patch.secBudget, 0, 2)) !== Math.round(w.secBudget[c])) ||
+    (patch.welfareBudget !== undefined && Math.round(clamp(patch.welfareBudget, 0, 2)) !== Math.round(w.welfareBudget[c]));
+
+  const sliderRequested =
+    (patch.taxLevel !== undefined && Math.abs(clamp(patch.taxLevel, 10, 38) - w.taxLevel[c]) > 1e-4) ||
+    (patch.milSpendPct !== undefined && Math.abs(clamp(patch.milSpendPct, 0.5, 15) - w.milSpendPct[c]) > 1e-4) ||
+    (patch.infraInvestment !== undefined && Math.abs(clamp(patch.infraInvestment, 0, 6) - w.infraInvestment[c]) > 1e-4) ||
+    (patch.debtRepayment !== undefined && Math.abs(clamp(patch.debtRepayment, 0, 5) - w.debtRepayment[c]) > 1e-4);
+
+  if (!pillarRequested && !sliderRequested) return false;
+
+  const ppCost = pillarRequested ? PP_COSTS.policyPillarShift : PP_COSTS.policySliderShift;
+  if (c === w.player && w.politicalPower[c] < ppCost) return false;
   if (patch.taxLevel !== undefined) {
     const v = clamp(patch.taxLevel, 10, 38);
     if (Math.abs(v - w.taxLevel[c]) > 1e-4) {
@@ -98,7 +121,13 @@ export function setPolicies(
     }
   }
   if (changed) {
+    if (c === w.player) {
+      w.politicalPower[c] = Math.round(Math.max(0, w.politicalPower[c] - ppCost) * 100) / 100;
+    } else {
+      w.politicalPower[c] = Math.round(Math.max(0, w.politicalPower[c] - Math.min(w.politicalPower[c], ppCost)) * 100) / 100;
+    }
     w.budgetBalance[c] = computeBudget(w, c);
+    syncCashflow(w, c);
   }
   if (changed && emitLog) {
     if (pillarChanges.length > 0) {
@@ -125,14 +154,28 @@ export function setPolicies(
       setCause(w, c, CAUSE_SLOT.gdp, id);
     }
   }
+  return changed;
 }
 
 export function canStartFocus(w: WorldState, c: number, focusId: string): boolean {
   if (w.activeFocus[c] !== null) return false;
-  const node = getFocusNode(w.ids[c], focusId);
-  if (!node) return false;
   const done = w.completedFocuses[c];
   if (done.includes(focusId)) return false;
+
+  const dn = getContentPackDecisionNode(w.ids[c], focusId);
+  if (dn) {
+    for (const pre of dn.prerequisites) {
+      if (!done.includes(pre)) return false;
+    }
+    if (c === w.player) {
+      const costB = Math.round((dn.costMoney / 1000) * 100) / 100;
+      if (w.treasury[c] < costB || w.politicalPower[c] < dn.costPoliticalPower) return false;
+    }
+    return true;
+  }
+
+  const node = getFocusNode(w.ids[c], focusId);
+  if (!node) return false;
   for (const pre of node.prerequisites) {
     if (!done.includes(pre)) return false;
   }
@@ -141,16 +184,32 @@ export function canStartFocus(w: WorldState, c: number, focusId: string): boolea
       if (done.includes(ex)) return false;
     }
   }
+  if (c === w.player) {
+    const cost = getDecisionCost(w, c, focusId);
+    if (cost && (w.treasury[c] < cost.treasuryB || w.politicalPower[c] < cost.politicalPower)) {
+      return false;
+    }
+  }
   return true;
 }
 
 export function startFocus(w: WorldState, c: number, focusId: string): boolean {
   if (!canStartFocus(w, c, focusId)) return false;
-  const node = getFocusNode(w.ids[c], focusId)!;
+  const cost = getDecisionCost(w, c, focusId);
+  if (!cost) return false;
+
+  if (c === w.player) {
+    w.treasury[c] = Math.round((w.treasury[c] - cost.treasuryB) * 100) / 100;
+    w.politicalPower[c] = Math.round(Math.max(0, w.politicalPower[c] - cost.politicalPower) * 100) / 100;
+  } else {
+    w.treasury[c] = Math.round(Math.max(0, w.treasury[c] - cost.treasuryB) * 100) / 100;
+    w.politicalPower[c] = Math.round(Math.max(0, w.politicalPower[c] - cost.politicalPower) * 100) / 100;
+  }
+
   w.activeFocus[c] = {
-    focusId: node.id,
+    focusId,
     daysDone: 0,
-    durationDays: node.durationDays,
+    durationDays: cost.durationDays,
   };
   return true;
 }
@@ -172,12 +231,13 @@ export function recruitForcePackage(
   const pkg = FORCE_PACKAGES[packageIndex];
   const leader = leaderBonuses(w, c);
   const discount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount, 0, 0.35);
-  const costRatio = (pkg.recruitCostB * amount * (1 - discount)) / Math.max(10, w.gdpBillions[c]);
+  const costBillions = pkg.recruitCostB * amount * (1 - discount);
+  const costRatio = costBillions / Math.max(10, w.gdpBillions[c]);
   const debtHit = clamp(costRatio * 100, 0.2, 6.5);
-  if (w.debtToGdp[c] + debtHit > 290) return false;
+  if (w.treasury[c] < costBillions && w.debtToGdp[c] + debtHit > 290) return false;
 
   w.forces[c * FORCE_PACKAGE_COUNT + packageIndex] += amount;
-  w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtHit, 0, 300);
+  spendTreasuryOrDebt(w, c, costBillions, debtHit);
   const id = emitEvent(
     w,
     'force_recruited',
@@ -198,7 +258,8 @@ export function stockpileAmmo(
 ): boolean {
   const leader = leaderBonuses(w, c);
   const debtHit = 1.2 * (1 - leader.defenseEfficiency);
-  if (w.debtToGdp[c] + debtHit > 290) return false;
+  const costBillions = Math.round(clamp((debtHit / 100) * w.gdpBillions[c] * 0.45, 0.15, 20) * 100) / 100;
+  if (w.treasury[c] < costBillions && w.debtToGdp[c] + debtHit > 290) return false;
 
   const scale = clamp(Math.pow(w.gdpBillions[c] / 120, 0.45), 0.7, 3.0);
   let added = 0;
@@ -216,13 +277,15 @@ export function stockpileAmmo(
     w.interceptors[c] += added;
     label = 'صواريخ اعتراضية';
   }
-  w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtHit, 0, 300);
+  spendTreasuryOrDebt(w, c, costBillions, debtHit);
   emitEvent(w, 'ammo_stockpiled', c, -1, [getCause(w, c, CAUSE_SLOT.war)], added, label);
   return true;
 }
 
 export function improveRelations(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
   if (a === b || a < 0 || b < 0 || findWar(w, a, b)) return false;
+  if (a === w.player && w.politicalPower[a] < PP_COSTS.improveRelations) return false;
+  w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.improveRelations) * 100) / 100;
   const dipMod = leaderBonuses(w, a).diplomacyBonus;
   const bonus = clamp(1 + dipMod, 0.5, 1.8);
   const gain = Math.round(10 * bonus);
@@ -254,6 +317,8 @@ export function canFormAlliance(w: WorldState, a: number, b: number): boolean {
 
 export function formAlliance(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
   if (!canFormAlliance(w, a, b)) return false;
+  if (a === w.player && w.politicalPower[a] < PP_COSTS.formAlliance) return false;
+  w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.formAlliance) * 100) / 100;
   w.alliances[a * w.n + b] = 1;
   w.alliances[b * w.n + a] = 1;
   addRelation(w, a, b, 15);
@@ -273,6 +338,8 @@ export function formAlliance(w: WorldState, a: number, b: number, causes: Array<
 
 export function breakAlliance(w: WorldState, a: number, b: number): boolean {
   if (!isAllied(w, a, b)) return false;
+  if (a === w.player && w.politicalPower[a] < PP_COSTS.breakAlliance) return false;
+  w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.breakAlliance) * 100) / 100;
   w.alliances[a * w.n + b] = 0;
   w.alliances[b * w.n + a] = 0;
   addRelation(w, a, b, -22);
@@ -284,6 +351,8 @@ export function breakAlliance(w: WorldState, a: number, b: number): boolean {
 
 export function imposeSanctions(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
   if (a === b || a < 0 || b < 0 || hasSanctions(w, a, b)) return false;
+  if (a === w.player && w.politicalPower[a] < PP_COSTS.imposeSanctions) return false;
+  w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.imposeSanctions) * 100) / 100;
   if (isAllied(w, a, b)) {
     w.alliances[a * w.n + b] = 0;
     w.alliances[b * w.n + a] = 0;
@@ -306,6 +375,8 @@ export function imposeSanctions(w: WorldState, a: number, b: number, causes: Arr
 
 export function liftSanctions(w: WorldState, a: number, b: number): boolean {
   if (!hasSanctions(w, a, b)) return false;
+  if (a === w.player && w.politicalPower[a] < PP_COSTS.liftSanctions) return false;
+  w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.liftSanctions) * 100) / 100;
   w.sanctions[a * w.n + b] = 0;
   addRelation(w, a, b, 12);
   const id = emitEvent(w, 'sanctions_lifted', a, b, [], w.relations[a * w.n + b]);

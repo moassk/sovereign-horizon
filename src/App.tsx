@@ -25,6 +25,18 @@ export function App() {
   const toast = useSimStore((s) => s.toast);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
   const togglePause = useSimStore((s) => s.togglePause);
+  const speed = useSimStore((s) => s.speed);
+  const setSpeed = useSimStore((s) => s.setSpeed);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const selectedCountry = useSimStore((s) => s.selectedCountry);
+  const selectCountry = useSimStore((s) => s.selectCountry);
+  const setInspectorTab = useSimStore((s) => s.setInspectorTab);
+  const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
+  const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
+  const ledgerOpen = useSimStore((s) => s.ledgerOpen);
+  const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
+  const causalityOpen = useSimStore((s) => s.causalityOpen);
+  const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
 
   useEffect(() => {
     boot(20000101);
@@ -33,21 +45,116 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (phase !== 'playing') return;
+      const target = e.target;
       if (
-        e.code === 'Space' &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLButtonElement ||
-          e.target instanceof HTMLTextAreaElement
-        )
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
       ) {
+        return;
+      }
+
+      if (e.code === 'Space') {
+        if (target instanceof HTMLButtonElement) return;
         e.preventDefault();
         togglePause();
+        return;
+      }
+
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        const next = Math.min(5, (speed || 1) + 1) as 1 | 2 | 3 | 4 | 5;
+        setSpeed(next);
+        return;
+      }
+
+      if (e.key === '-') {
+        e.preventDefault();
+        const next = Math.max(1, (speed || 1) - 1) as 1 | 2 | 3 | 4 | 5;
+        setSpeed(next);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        const st = useSimStore.getState();
+        if (
+          st.focusTreeOpen ||
+          st.ledgerOpen ||
+          st.influenceMarketOpen ||
+          st.blocsOpen ||
+          st.unscOpen ||
+          st.causalityOpen ||
+          st.tankCustomizerOpen ||
+          st.warsOpen ||
+          st.saveMenuOpen ||
+          st.settingsOpen
+        ) {
+          st.setFocusTreeOpen(false);
+          st.setLedgerOpen(false);
+          st.setInfluenceMarketOpen(false);
+          st.setBlocsOpen(false);
+          st.setUnscOpen(false);
+          st.setCausalityOpen(false);
+          st.setTankCustomizerOpen(false);
+          st.setWarsOpen(false);
+          st.setSaveMenuOpen(false);
+          st.setSettingsOpen(false);
+        } else if (st.selectedCountry !== null) {
+          st.selectCountry(null);
+        }
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      switch (e.key) {
+        case '1':
+          e.preventDefault();
+          setFocusTreeOpen(!focusTreeOpen);
+          break;
+        case '2':
+          e.preventDefault();
+          if (selectedCountry === null) selectCountry(playerCountry);
+          setInspectorTab('economy');
+          break;
+        case '3':
+          e.preventDefault();
+          if (selectedCountry === null) selectCountry(playerCountry);
+          setInspectorTab('military');
+          break;
+        case '4':
+          e.preventDefault();
+          if (selectedCountry === null) selectCountry(playerCountry);
+          setInspectorTab('diplomacy');
+          break;
+        case '5':
+          e.preventDefault();
+          setLedgerOpen(!ledgerOpen);
+          break;
+        case '6':
+          e.preventDefault();
+          setCausalityOpen(!causalityOpen);
+          break;
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, togglePause]);
+  }, [
+    phase,
+    togglePause,
+    speed,
+    setSpeed,
+    playerCountry,
+    selectedCountry,
+    selectCountry,
+    setInspectorTab,
+    focusTreeOpen,
+    setFocusTreeOpen,
+    ledgerOpen,
+    setLedgerOpen,
+    causalityOpen,
+    setCausalityOpen,
+  ]);
 
   return (
     <div

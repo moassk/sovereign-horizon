@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
   BarChart3,
   Briefcase,
+  Coins,
+  Crown,
   Download,
   Droplets,
   GitBranch,
@@ -37,6 +39,8 @@ export function TopBar() {
   const speed = useSimStore((s) => s.speed);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const fields = useSimStore((s) => s.fields);
+  const dataVersion = useSimStore((s) => s.dataVersion);
   const victory = useSimStore((s) => s.victory);
   const economicCycle = useSimStore((s) => s.economicCycle);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
@@ -67,9 +71,66 @@ export function TopBar() {
   const loadSave = useSimStore((s) => s.loadSave);
   const showToast = useSimStore((s) => s.showToast);
 
+  const inspectorTab = useSimStore((s) => s.inspectorTab);
   const [victoryPopoverOpen, setVictoryPopoverOpen] = useState(false);
+  const victoryPopoverRef = useRef<HTMLDivElement | null>(null);
+  const saveMenuRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Close popovers on tab switch or modal changes
+  useEffect(() => {
+    setVictoryPopoverOpen(false);
+    setSaveMenuOpen(false);
+  }, [
+    inspectorTab,
+    focusTreeOpen,
+    ledgerOpen,
+    influenceMarketOpen,
+    blocsOpen,
+    unscOpen,
+    causalityOpen,
+    settingsOpen,
+    setSaveMenuOpen,
+  ]);
+
+  // Close popovers on outside click or Escape
+  useEffect(() => {
+    if (!victoryPopoverOpen && !saveMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (victoryPopoverOpen && victoryPopoverRef.current && !victoryPopoverRef.current.contains(target)) {
+        setVictoryPopoverOpen(false);
+      }
+      if (saveMenuOpen && saveMenuRef.current && !saveMenuRef.current.contains(target)) {
+        setSaveMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setVictoryPopoverOpen(false);
+        setSaveMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [victoryPopoverOpen, saveMenuOpen, setSaveMenuOpen]);
   const playerDef = COUNTRIES[playerCountry];
+  void dataVersion;
+  const treasury = fields.treasury[playerCountry] ?? 0;
+  const monthlyIncome = fields.monthlyIncome[playerCountry] ?? 0;
+  const monthlyExpenses = fields.monthlyExpenses[playerCountry] ?? 0;
+  const monthlyNet = fields.monthlyNet[playerCountry] ?? 0;
+  const politicalPower = fields.politicalPower[playerCountry] ?? 0;
+  const dailyPpGain = fields.dailyPoliticalPowerGain[playerCountry] ?? 0;
+  const cfBreakdown = playerDetail?.cashflowBreakdown;
+  const ppBreakdown = playerDetail?.politicalPowerBreakdown;
+  const daysToSettlement = 30 - (day % 30);
+  const fmtMoney = (v: number, signed = false) =>
+    `${signed && v > 0 ? '+' : v < 0 ? '-' : ''}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}B`;
   const bestVictoryPct = Math.max(victory.economicPct, victory.blocPct, victory.militaryPct);
   const activeFocus = playerDetail?.activeFocus;
   const focusPct = activeFocus ? Math.round((activeFocus.daysDone / activeFocus.durationDays) * 100) : 0;
@@ -126,7 +187,7 @@ export function TopBar() {
       : null;
 
   return (
-    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-2 rounded-xl border border-slate-700/65 bg-[#0b1120]/92 px-3 shadow-2xl backdrop-blur-md">
+    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-2.5 rounded-xl border border-slate-700/65 bg-[#0b1120]/92 px-3 shadow-2xl backdrop-blur-md">
       {/* Right: Brand + Player Country */}
       <div className="flex shrink-0 items-center gap-2">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/12 text-amber-300">
@@ -158,6 +219,101 @@ export function TopBar() {
             )}
           </button>
         )}
+
+        {/* Treasury Indicator with Instant Hover Breakdown */}
+        <div className="group relative shrink-0">
+          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-500/35 bg-slate-900/90 px-2 py-1 text-[11px] font-bold text-slate-100 transition hover:border-emerald-400/60">
+            <Coins size={12} className="shrink-0 text-emerald-400" />
+            <span>{fmtMoney(treasury)}</span>
+            <span
+              className={`rounded px-1 py-0.5 text-[9px] font-extrabold ${
+                monthlyNet >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+              }`}
+            >
+              {fmtMoney(monthlyNet, true)}
+            </span>
+          </div>
+          <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-slate-700/90 bg-[#0b1120]/96 p-3 text-right opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-100 group-hover:visible group-hover:opacity-100">
+            <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1.5 text-xs font-extrabold text-emerald-200">
+              <span>الخزينة والتدفق الشهري</span>
+              <span className="text-[10px] font-semibold text-slate-400">التسوية خلال {daysToSettlement}ي</span>
+            </div>
+            <div className="space-y-1 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">+ الدخل الشهري</span>
+                <strong className="text-emerald-300">+{fmtMoney(cfBreakdown?.income ?? monthlyIncome)}</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">- المصروفات الشهرية</span>
+                <strong className="text-rose-300">-{fmtMoney(cfBreakdown?.expenses ?? monthlyExpenses)}</strong>
+              </div>
+              {cfBreakdown && (
+                <div className="mr-2 space-y-0.5 border-r border-slate-800 pr-2 text-[10px] text-slate-400">
+                  <div className="flex justify-between">
+                    <span>صيانة عسكرية</span>
+                    <span className="text-rose-300/90">-{fmtMoney(cfBreakdown.military)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>استثمارات وبنية</span>
+                    <span className="text-amber-300/90">-{fmtMoney(cfBreakdown.investments)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>إنفاق داخلي ودين</span>
+                    <span className="text-slate-300">-{fmtMoney(cfBreakdown.domestic)}</span>
+                  </div>
+                </div>
+              )}
+              <div className="mt-1 flex items-center justify-between border-t border-slate-800 pt-1.5 font-extrabold">
+                <span className="text-slate-200">الصافي الشهري</span>
+                <span className={monthlyNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                  {fmtMoney(monthlyNet, true)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Political Power Indicator with Instant Hover Breakdown */}
+        <div className="group relative shrink-0">
+          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-violet-500/35 bg-slate-900/90 px-2 py-1 text-[11px] font-bold text-slate-100 transition hover:border-violet-400/60">
+            <Crown size={12} className="shrink-0 text-violet-300" />
+            <span>{Math.floor(politicalPower)}</span>
+            <span className="rounded bg-violet-500/20 px-1 py-0.5 text-[9px] font-extrabold text-violet-200">
+              +{dailyPpGain.toFixed(1)}/ي
+            </span>
+          </div>
+          <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-60 rounded-xl border border-slate-700/90 bg-[#0b1120]/96 p-3 text-right opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-100 group-hover:visible group-hover:opacity-100">
+            <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1.5 text-xs font-extrabold text-violet-200">
+              <span>النقاط السياسية</span>
+              <span className="text-[10px] font-semibold text-slate-400">{Math.floor(politicalPower)} ن.س</span>
+            </div>
+            <div className="space-y-1 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">+ الاقتصاد</span>
+                <strong className="text-emerald-300">+{(ppBreakdown?.economy ?? 0).toFixed(2)}/ي</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">+ العسكرية</span>
+                <strong className="text-sky-300">+{(ppBreakdown?.military ?? 0).toFixed(2)}/ي</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">+ القادة</span>
+                <strong className={(ppBreakdown?.leaders ?? 0) >= 0 ? 'text-amber-300' : 'text-rose-300'}>
+                  {(ppBreakdown?.leaders ?? 0) >= 0 ? '+' : ''}
+                  {(ppBreakdown?.leaders ?? 0).toFixed(2)}/ي
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">+ الشجرة</span>
+                <strong className="text-violet-300">+{(ppBreakdown?.focusTree ?? 0).toFixed(2)}/ي</strong>
+              </div>
+              <div className="mt-1 flex items-center justify-between border-t border-slate-800 pt-1.5 font-extrabold">
+                <span className="text-slate-200">الكسب اليومي</span>
+                <span className="text-violet-200">+{dailyPpGain.toFixed(2)} / يوم</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Center: Primary Actions + World Pulse + Grouped Secondary Tools */}
@@ -165,7 +321,12 @@ export function TopBar() {
         {/* Focus Tree */}
         <button
           type="button"
-          onClick={() => setFocusTreeOpen(!focusTreeOpen)}
+          onClick={() => {
+            setVictoryPopoverOpen(false);
+            setSaveMenuOpen(false);
+            setFocusTreeOpen(!focusTreeOpen);
+          }}
+          title={`${UI_AR.focusTree} (1)`}
           className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition 2xl:gap-1.5 2xl:px-2.5 ${
             focusTreeOpen
               ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
@@ -184,13 +345,17 @@ export function TopBar() {
         {/* World Ledger */}
         <button
           type="button"
-          onClick={() => setLedgerOpen(!ledgerOpen)}
+          onClick={() => {
+            setVictoryPopoverOpen(false);
+            setSaveMenuOpen(false);
+            setLedgerOpen(!ledgerOpen);
+          }}
           className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
             ledgerOpen
               ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
           }`}
-          title={UI_AR.worldLedger}
+          title={`${UI_AR.worldLedger} (5)`}
         >
           <BarChart3 size={13} className="shrink-0 text-amber-400" />
           <span>سجل الدول</span>
@@ -239,7 +404,7 @@ export function TopBar() {
         </div>
 
         {/* Victory Progress Pill with 3-Path Popover */}
-        <div className="relative shrink-0">
+        <div ref={victoryPopoverRef} className="relative shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -346,8 +511,12 @@ export function TopBar() {
 
           <button
             type="button"
-            onClick={() => setCausalityOpen(!causalityOpen)}
-            title={UI_AR.whyHappened}
+            onClick={() => {
+              setVictoryPopoverOpen(false);
+              setSaveMenuOpen(false);
+              setCausalityOpen(!causalityOpen);
+            }}
+            title={`${UI_AR.whyHappened} (6)`}
             className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
               causalityOpen
                 ? 'bg-cyan-500/25 text-cyan-200'
@@ -359,7 +528,7 @@ export function TopBar() {
           </button>
 
           {/* Save / Load Popover */}
-          <div className="relative">
+          <div ref={saveMenuRef} className="relative">
             <button
               type="button"
               onClick={() => {
@@ -469,8 +638,8 @@ export function TopBar() {
       </div>
 
       {/* Left: Clock & Speed Controls */}
-      <div className="flex shrink-0 items-center gap-1">
-        <div className="flex min-w-[104px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2 py-1.5 text-xs font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 border-r border-slate-700/60 pr-2.5">
+        <div className="flex min-w-[100px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2 py-1.5 text-xs font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5">
           <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
           <span>{formatSimDateAr(day)}</span>
         </div>
@@ -478,7 +647,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={togglePause}
-          title={paused ? UI_AR.play : UI_AR.pause}
+          title={`${paused ? UI_AR.play : UI_AR.pause} (Space)`}
           aria-label={paused ? UI_AR.play : UI_AR.pause}
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
             paused
@@ -511,6 +680,7 @@ export function TopBar() {
                 key={s}
                 type="button"
                 onClick={() => setSpeed(s)}
+                title={`سرعة ${s}x (+ / -)`}
                 className={`border-l border-slate-700/80 px-2 py-1.5 text-[11px] font-bold transition last:border-l-0 ${
                   active
                     ? 'bg-sky-500/25 text-sky-300'

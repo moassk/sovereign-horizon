@@ -1,6 +1,8 @@
 import * as act from './actions';
 import { evaluateNemesis } from './ai/nemesis';
 import { proposeBlocMotion } from './blocs';
+import { upgradeCompany } from './companies';
+import { cancelBuilding, queueBuilding } from './construction';
 import {
   deescalateCrisis,
   setDeterrenceDoctrine,
@@ -10,6 +12,7 @@ import {
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { resolveNewspaperChoice } from './pulse';
 import { launchCyberOperation } from './shadowWar';
+import { cancelResourceTrade, createResourceTrade } from './strategicResources';
 import {
   buyArmsPackage,
   launchForeignInvestment,
@@ -130,6 +133,21 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'deescalateCrisis':
         deescalateCrisis(w, c, valid(w, cmd.target) ? cmd.target : -1);
+        break;
+      case 'createResourceTrade':
+        if (valid(w, cmd.exporter)) createResourceTrade(w, c, cmd.exporter, cmd.resource, cmd.amount);
+        break;
+      case 'cancelResourceTrade':
+        cancelResourceTrade(w, c, cmd.contractId);
+        break;
+      case 'queueBuilding':
+        queueBuilding(w, c, cmd.buildingType);
+        break;
+      case 'cancelBuilding':
+        cancelBuilding(w, c, cmd.itemId);
+        break;
+      case 'upgradeCompany':
+        upgradeCompany(w, c, cmd.sector);
         break;
     }
   }

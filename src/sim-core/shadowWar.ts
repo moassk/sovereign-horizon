@@ -5,6 +5,8 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause, setCause } from './causality';
+import { getCompanyBonuses } from './companies';
+import { getBuildingCombatBonuses } from './construction';
 import { triggerShadowWarNewspaper } from './pulse';
 import { nextFloat } from './rng';
 import {
@@ -91,14 +93,17 @@ export function estimateCyberAttribution(
   const targetSigint = hasSigint(w, target) ? 24 : 0;
   const actorInd = w.industryLevel[actor] * 4;
   const targetInd = w.industryLevel[target] * 4;
+  const targetRadarIntel =
+    getBuildingCombatBonuses(w, target).radarIntelBonus + getCompanyBonuses(w, target).radarIntelBonus;
 
-  // Higher target SIGINT / Security / Intel clears attribution fog; higher actor SIGINT / Intel hides tracks.
+  // Higher target SIGINT / Security / Intel / Radar clears attribution fog; higher actor SIGINT / Intel hides tracks.
   const rawExposure =
     def.baseExposureRisk +
     (targetSec - 1) * 10 +
     targetSigint +
     targetIntel * 0.6 +
-    targetInd -
+    targetInd +
+    targetRadarIntel * 0.45 -
     actorSigint -
     actorIntel * 0.7 -
     actorInd;
@@ -106,7 +111,7 @@ export function estimateCyberAttribution(
   const falseFlagExtra = falseFlagTarget >= 0 ? 10 : 0;
   const exposureRisk = Math.round(clamp(rawExposure + falseFlagExtra, 8, 94));
   const attributionConfidence = Math.round(
-    clamp(30 + (targetSec - 1) * 12 + targetSigint + targetIntel * 0.5 - actorSigint * 0.6, 12, 96),
+    clamp(30 + (targetSec - 1) * 12 + targetSigint + targetIntel * 0.5 + targetRadarIntel * 0.5 - actorSigint * 0.6, 12, 96),
   );
   return { attributionConfidence, exposureRisk };
 }
@@ -396,14 +401,15 @@ export function getCyberEconomicModifiers(
   let inflationPush = 0;
   let ammoProdMul = 1.0;
 
+  const resilienceMul = 1 - getCompanyBonuses(w, c).cyberResilience;
   for (const op of w.shadowOps) {
     if (!op.active || op.targetIndex !== c) continue;
     if (op.type === 'GRID_DISRUPTION') {
-      growthDrag += 1.4;
+      growthDrag += 1.4 * resilienceMul;
     } else if (op.type === 'LOGISTICS_FREEZE') {
-      budgetDrag += 1.2;
-      inflationPush += 1.2;
-      ammoProdMul *= 0.75;
+      budgetDrag += 1.2 * resilienceMul;
+      inflationPush += 1.2 * resilienceMul;
+      ammoProdMul *= 1 - 0.25 * resilienceMul;
     }
   }
   return {

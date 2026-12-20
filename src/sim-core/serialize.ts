@@ -10,6 +10,7 @@ import type {
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
+  BuildQueueItem,
   CampaignMode,
   CausalEvent,
   CausalLink,
@@ -19,6 +20,7 @@ import type {
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  ResourceTradeContract,
   ShadowWarOperation,
   SimStats,
   UnscActiveMeasure,
@@ -29,9 +31,11 @@ import type {
   WorldState,
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
+import { initializeTreasuryAndPoliticalPower } from './economy';
+import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 9;
 
 export interface SerializedWorldState {
   version: number;
@@ -70,6 +74,25 @@ export interface SerializedWorldState {
   stability: number[];
   energyBalance: number[];
   budgetBalance: number[];
+  treasury?: number[];
+  monthlyIncome?: number[];
+  monthlyExpenses?: number[];
+  monthlyNet?: number[];
+  politicalPower?: number[];
+  dailyPoliticalPowerGain?: number[];
+  resourceBaseProd?: number[];
+  resourceProd?: number[];
+  resourceCons?: number[];
+  resourceNet?: number[];
+  resourceDeficit?: number[];
+  resourceStockpile?: number[];
+  resourceTrades?: ResourceTradeContract[];
+  nextTradeContractId?: number;
+  buildings?: number[];
+  buildingSlotsMax?: number[];
+  buildQueue?: BuildQueueItem[][];
+  nextBuildItemId?: number;
+  companies?: number[];
   taxLevel: number[];
   milSpendPct: number[];
   infraInvestment: number[];
@@ -198,6 +221,25 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     stability: Array.from(w.stability),
     energyBalance: Array.from(w.energyBalance),
     budgetBalance: Array.from(w.budgetBalance),
+    treasury: Array.from(w.treasury),
+    monthlyIncome: Array.from(w.monthlyIncome),
+    monthlyExpenses: Array.from(w.monthlyExpenses),
+    monthlyNet: Array.from(w.monthlyNet),
+    politicalPower: Array.from(w.politicalPower),
+    dailyPoliticalPowerGain: Array.from(w.dailyPoliticalPowerGain),
+    resourceBaseProd: Array.from(w.resourceBaseProd),
+    resourceProd: Array.from(w.resourceProd),
+    resourceCons: Array.from(w.resourceCons),
+    resourceNet: Array.from(w.resourceNet),
+    resourceDeficit: Array.from(w.resourceDeficit),
+    resourceStockpile: Array.from(w.resourceStockpile),
+    resourceTrades: w.resourceTrades.map((t) => ({ ...t })),
+    nextTradeContractId: w.nextTradeContractId,
+    buildings: Array.from(w.buildings),
+    buildingSlotsMax: Array.from(w.buildingSlotsMax),
+    buildQueue: w.buildQueue.map((q) => q.map((item) => ({ ...item }))),
+    nextBuildItemId: w.nextBuildItemId,
+    companies: Array.from(w.companies),
     taxLevel: Array.from(w.taxLevel),
     milSpendPct: Array.from(w.milSpendPct),
     infraInvestment: Array.from(w.infraInvestment),
@@ -293,6 +335,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 8 &&
+      data.version !== 7 &&
       data.version !== 6 &&
       data.version !== 5 &&
       data.version !== 4 &&
@@ -340,6 +384,47 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.stability.set(data.stability);
   w.energyBalance.set(data.energyBalance);
   w.budgetBalance.set(data.budgetBalance);
+  if (data.treasury) w.treasury.set(data.treasury);
+  if (data.monthlyIncome) w.monthlyIncome.set(data.monthlyIncome);
+  if (data.monthlyExpenses) w.monthlyExpenses.set(data.monthlyExpenses);
+  if (data.monthlyNet) w.monthlyNet.set(data.monthlyNet);
+  if (data.politicalPower) w.politicalPower.set(data.politicalPower);
+  if (data.dailyPoliticalPowerGain) w.dailyPoliticalPowerGain.set(data.dailyPoliticalPowerGain);
+  if (data.resourceBaseProd && data.resourceBaseProd.length === w.resourceBaseProd.length) {
+    w.resourceBaseProd.set(data.resourceBaseProd);
+  }
+  if (data.resourceProd && data.resourceProd.length === w.resourceProd.length) {
+    w.resourceProd.set(data.resourceProd);
+  }
+  if (data.resourceCons && data.resourceCons.length === w.resourceCons.length) {
+    w.resourceCons.set(data.resourceCons);
+  }
+  if (data.resourceNet && data.resourceNet.length === w.resourceNet.length) {
+    w.resourceNet.set(data.resourceNet);
+  }
+  if (data.resourceDeficit && data.resourceDeficit.length === w.resourceDeficit.length) {
+    w.resourceDeficit.set(data.resourceDeficit);
+  }
+  if (data.resourceStockpile && data.resourceStockpile.length === w.resourceStockpile.length) {
+    w.resourceStockpile.set(data.resourceStockpile);
+  }
+  if (Array.isArray(data.resourceTrades)) {
+    w.resourceTrades = data.resourceTrades.map((t) => ({ ...t }));
+  }
+  if (data.nextTradeContractId !== undefined) w.nextTradeContractId = data.nextTradeContractId;
+  if (data.buildings && data.buildings.length === w.buildings.length) {
+    w.buildings.set(data.buildings);
+  }
+  if (data.buildingSlotsMax && data.buildingSlotsMax.length === w.buildingSlotsMax.length) {
+    w.buildingSlotsMax.set(data.buildingSlotsMax);
+  }
+  if (Array.isArray(data.buildQueue) && data.buildQueue.length === w.n) {
+    w.buildQueue = data.buildQueue.map((q) => (Array.isArray(q) ? q.map((item) => ({ ...item })) : []));
+  }
+  if (data.nextBuildItemId !== undefined) w.nextBuildItemId = data.nextBuildItemId;
+  if (data.companies && data.companies.length === w.companies.length) {
+    w.companies.set(data.companies);
+  }
   w.taxLevel.set(data.taxLevel);
   w.milSpendPct.set(data.milSpendPct);
   w.infraInvestment.set(data.infraInvestment);
@@ -462,7 +547,16 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     nemesisCounterMoves: st?.nemesisCounterMoves ?? 0,
     leaderTransitions: st?.leaderTransitions ?? 0,
     crisisChaptersResolved: st?.crisisChaptersResolved ?? 0,
+    buildingsCompleted: st?.buildingsCompleted ?? 0,
+    companyUpgrades: st?.companyUpgrades ?? 0,
+    resourceTradesCreated: st?.resourceTradesCreated ?? 0,
   };
   w.commands = [];
+  if (!data.treasury || !data.monthlyIncome || !data.politicalPower) {
+    initializeTreasuryAndPoliticalPower(w, !data.treasury, !data.politicalPower);
+  }
+  if (!data.resourceProd) {
+    recomputeStrategicResources(w);
+  }
   return w;
 }

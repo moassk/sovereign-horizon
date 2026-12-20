@@ -9,6 +9,7 @@ import {
 import {
   calculateTankStats,
   computeArmsLeverage,
+  CORE_RESOURCE_BASELINES_2000,
   createWorld,
   enqueueCommand,
   flushCommands,
@@ -60,7 +61,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
       expect(meta.stability, `${cid} Stability`).toBe(exp.stab);
       expect(meta.energyBalance, `${cid} Energy`).toBe(exp.energy);
       expect(profile.initialIndustryLevel, `${cid} Industry`).toBe(exp.ind);
-      expect(w.industryLevel[idx]).toBe(exp.ind);
+      expect(w.industryLevel[idx]).toBe(CORE_RESOURCE_BASELINES_2000[cid]?.startTier ?? exp.ind);
 
       expect(profile.politicalLeaders.length).toBeGreaterThanOrEqual(3);
       expect(profile.militaryCommanders.length).toBeGreaterThanOrEqual(3);
@@ -175,6 +176,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
     expect(w.industryLevel[sau]).toBe(2);
 
     // At L2 (unsanctioned), SAU can design & save a custom tank, raising domestic share & combat power
+    for (let actor = 0; actor < w.n; actor++) w.sanctions[actor * w.n + sau] = 0;
     const domBefore = w.domesticEquipmentShare[sau];
     const atkBefore = groundAttack(w, sau);
     expect(saveCustomTankDesign(w, sau, highTechTank)).toBe(true);

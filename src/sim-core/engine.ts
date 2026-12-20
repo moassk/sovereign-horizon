@@ -9,11 +9,18 @@ import { monthlyNemesisTick } from './ai/nemesis';
 import { monthlyBlocsTick, weeklyOilPriceSync } from './blocs';
 import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
 import { applyCommands } from './commands';
+import { dailyConstructionTick } from './construction';
 import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
-import { weeklyEconomyTick } from './economy';
+import {
+  dailyPoliticalPowerTick,
+  refreshDailyPoliticalPowerGain,
+  settleMonthlyTreasuryTick,
+  weeklyEconomyTick,
+} from './economy';
 import { dailyIndustryTick } from './industry';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
+import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
 import { monthlySuccessionTick } from './succession';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
@@ -38,6 +45,7 @@ export function enqueueCommand(w: WorldState, cmd: PlayerCommand): void {
 /** Applies queued commands immediately (useful when paused so UI policy/focus/diplomacy clicks respond right away). */
 export function flushCommands(w: WorldState): void {
   applyCommands(w);
+  refreshDailyPoliticalPowerGain(w);
   w.victory = computeVictoryStatus(w);
 }
 
@@ -47,7 +55,9 @@ export function stepDay(w: WorldState): void {
   applyCommands(w);
   w.dailyTicks++;
   dailyFocusTick(w);
+  dailyPoliticalPowerTick(w);
   dailyIndustryTick(w);
+  dailyConstructionTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
   dailyVictoryLossTick(w);
@@ -56,11 +66,17 @@ export function stepDay(w: WorldState): void {
   if (isWeekBoundary(w.day)) {
     marketTick(w);
     weeklyOilPriceSync(w);
+    recomputeStrategicResources(w);
     weeklyEconomyTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
+    refreshDailyPoliticalPowerGain(w);
+  }
+  if ((w.day + 1) % 30 === 0) {
+    settleMonthlyTreasuryTick(w);
   }
   if (isMonthBoundary(w.day)) {
+    monthlyStrategicResourcesTick(w);
     monthlyPoliticsTick(w);
     monthlyUnscTick(w);
     monthlyTradeInfluenceTick(w);
@@ -71,6 +87,7 @@ export function stepDay(w: WorldState): void {
     monthlyPulseTick(w);
     monthlyNemesisTick(w);
     runMonthlyAiTick(w);
+    refreshDailyPoliticalPowerGain(w);
     w.victory = computeVictoryStatus(w);
   }
   w.day++;

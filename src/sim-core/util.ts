@@ -1,6 +1,8 @@
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { getCommander, getCountryProfile } from '../data/profiles';
 import { getDefenseBlocReadinessBonus } from './blocs';
+import { getCompanyBonuses } from './companies';
+import { getBuildingCombatBonuses } from './construction';
 import { getDeterrenceCombatModifiers } from './deterrence';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
 import { getSuccessionTraitDeltas } from './succession';
@@ -169,12 +171,14 @@ export function groundAttack(w: WorldState, c: number): number {
   const base = c * FORCE_PACKAGE_COUNT;
   const cmd = commanderBonuses(w, c);
   const tankMul = tankArmorCombatMultiplier(w, c);
+  const bld = getBuildingCombatBonuses(w, c);
+  const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
   for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
     let pkgPow = w.forces[base + k] * FORCE_PACKAGES[k].groundAttack;
     if (k === FP_INDEX.armor) pkgPow *= tankMul;
-    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower) * noFlyMul;
+    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower + bld.airbaseBonus) * noFlyMul;
     s += pkgPow;
   }
 
@@ -184,7 +188,7 @@ export function groundAttack(w: WorldState, c: number): number {
   const sat = getSatelliteBonuses(w, c);
   const satMul = 1 + sat.reconAttackBonus + sat.commsTempoBonus;
   const detMul = w.strategicMunitions ? getDeterrenceCombatModifiers(w, c).munitionsCombatMul : 1;
-  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul;
+  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul * comp.equipmentQualityMul;
 }
 
 export function groundDefense(w: WorldState, c: number): number {
@@ -192,12 +196,14 @@ export function groundDefense(w: WorldState, c: number): number {
   const base = c * FORCE_PACKAGE_COUNT;
   const cmd = commanderBonuses(w, c);
   const tankMul = tankArmorCombatMultiplier(w, c);
+  const bld = getBuildingCombatBonuses(w, c);
+  const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
   for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
     let pkgPow = w.forces[base + k] * FORCE_PACKAGES[k].groundDefense;
     if (k === FP_INDEX.armor) pkgPow *= tankMul;
-    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower * 0.7) * noFlyMul;
+    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower * 0.7 + bld.airbaseBonus * 0.7) * noFlyMul;
     s += pkgPow;
   }
 
@@ -209,8 +215,8 @@ export function groundDefense(w: WorldState, c: number): number {
   const detMod = w.strategicMunitions
     ? getDeterrenceCombatModifiers(w, c)
     : { munitionsCombatMul: 1, homelandDefenseBonus: 0 };
-  const detDefMul = detMod.munitionsCombatMul * (1 + detMod.homelandDefenseBonus);
-  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul;
+  const detDefMul = detMod.munitionsCombatMul * (1 + detMod.homelandDefenseBonus + bld.landFortDefenseBonus);
+  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul * comp.equipmentQualityMul;
 }
 
 export function interceptPower(w: WorldState, c: number): number {
@@ -222,14 +228,21 @@ export function interceptPower(w: WorldState, c: number): number {
   const cmd = commanderBonuses(w, c);
   const leverage = computeArmsLeverage(w, c);
   const sat = getSatelliteBonuses(w, c);
-  return s * (1 + cmd.airDefense) * (1 - leverage.reliabilityPenalty * 0.6) * sat.earlyWarningInterceptMul;
+  const bld = getBuildingCombatBonuses(w, c);
+  return (
+    s *
+    (1 + cmd.airDefense + bld.antiAirInterceptBonus) *
+    (1 - leverage.reliabilityPenalty * 0.6) *
+    sat.earlyWarningInterceptMul
+  );
 }
 
-/** Expeditionary power-projection capability (0..1) based on Air + Naval packages. */
+/** Expeditionary power-projection capability (0..1) based on Air + Naval packages & Naval Bases. */
 export function projectionScore(w: WorldState, c: number): number {
   const base = c * FORCE_PACKAGE_COUNT;
+  const navBonus = 1 + getBuildingCombatBonuses(w, c).navalBaseProjectionBonus;
   const p =
-    w.forces[base + FP_INDEX.naval] * 1.6 +
+    w.forces[base + FP_INDEX.naval] * 1.6 * navBonus +
     w.forces[base + FP_INDEX.air] * 1.05 +
     w.forces[base + FP_INDEX.sof] * 0.4;
   return clamp(p / (p + 28), 0, 1);

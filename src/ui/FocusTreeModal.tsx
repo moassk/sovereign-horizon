@@ -1,60 +1,354 @@
-import { CheckCircle2, Clock, Landmark, Lock, Play, Satellite, X } from 'lucide-react';
-import { COUNTRIES, getCountryProfile, type FocusBranchId, type FocusNode } from '../data';
+import { useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Clock,
+  Coins,
+  Crown,
+  Landmark,
+  Lock,
+  Maximize2,
+  Play,
+  Satellite,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { COUNTRIES, getCountryProfile, type FocusNode } from '../data';
 import { UI_AR } from '../i18n/ar';
-import { ALL_SATELLITE_IDS, SATELLITE_LABELS_AR } from '../sim-core';
+import {
+  ALL_SATELLITE_IDS,
+  getNationContentPack,
+  SATELLITE_LABELS_AR,
+  type DecisionNode,
+  type TraitModifiers,
+} from '../sim-core';
 import { useSimStore } from './store';
 
-const BRANCH_ORDER: FocusBranchId[] = ['historical', 'industrial', 'deterrence'];
+type TreeBranchId = 'historical' | 'industrial' | 'military';
 
-const BRANCH_STYLE: Record<FocusBranchId, { border: string; head: string; badge: string }> = {
+interface UnifiedTreeNode {
+  id: string;
+  branch: TreeBranchId;
+  era: number;
+  nameAr: string;
+  descriptionAr: string;
+  durationDays: number;
+  costTreasuryB: number;
+  costPoliticalPower: number;
+  prerequisites: string[];
+  mutuallyExclusive?: string[];
+  effectsAr: Array<{ label: string; positive: boolean }>;
+  tradeOffAr?: string;
+  unlockSatellite?: 'sigint' | 'comms' | 'early_warning';
+}
+
+interface PositionedNode {
+  node: UnifiedTreeNode;
+  x: number;
+  y: number;
+}
+
+const BRANCH_ORDER: TreeBranchId[] = ['historical', 'industrial', 'military'];
+
+const BRANCH_META: Record<
+  TreeBranchId,
+  { titleAr: string; headerBg: string; headerText: string; lineActive: string; badge: string }
+> = {
   historical: {
-    border: 'border-emerald-500/30',
-    head: 'text-emerald-300',
+    titleAr: 'المسار التاريخي',
+    headerBg: 'border-emerald-500/40 bg-emerald-950/50',
+    headerText: 'text-emerald-300',
+    lineActive: '#34d399',
     badge: 'bg-emerald-500/15 text-emerald-300',
   },
   industrial: {
-    border: 'border-amber-500/30',
-    head: 'text-amber-300',
+    titleAr: 'المسار الصناعي',
+    headerBg: 'border-amber-500/40 bg-amber-950/50',
+    headerText: 'text-amber-300',
+    lineActive: '#fbbf24',
     badge: 'bg-amber-500/15 text-amber-300',
   },
-  deterrence: {
-    border: 'border-sky-500/30',
-    head: 'text-sky-300',
+  military: {
+    titleAr: 'المسار العسكري والسياسي',
+    headerBg: 'border-sky-500/40 bg-sky-950/50',
+    headerText: 'text-sky-300',
+    lineActive: '#38bdf8',
     badge: 'bg-sky-500/15 text-sky-300',
   },
 };
+
+const MODIFIER_LABELS_AR: Record<keyof TraitModifiers, { label: string; invertGood?: boolean }> = {
+  taxRevenue: { label: 'إيرادات الضرائب' },
+  investmentRate: { label: 'معدل الاستثمار' },
+  stability: { label: 'الاستقرار الداخلي' },
+  researchSpeed: { label: 'سرعة الأبحاث' },
+  diplomaticInfluence: { label: 'النفوذ الدبلوماسي' },
+  oilProduction: { label: 'إنتاج الطاقة' },
+  defenseBudgetCost: { label: 'كلفة الدفاع', invertGood: true },
+  militaryTraining: { label: 'التدريب العسكري' },
+  groundCombat: { label: 'القتال البري' },
+  airSuperiority: { label: 'التفوق الجوي' },
+  navalPower: { label: 'القوة البحرية' },
+  industrialCapacity: { label: 'القدرة الصناعية' },
+  unrestRate: { label: 'الاضطرابات الداخلية', invertGood: true },
+  techLocalization: { label: 'توطين التقنية الدفاعية' },
+  defenseProcurementCost: { label: 'كلفة التسلّح', invertGood: true },
+  nationalCohesion: { label: 'التماسك الوطني' },
+  intelligenceEfficiency: { label: 'كفاءة الاستخبارات' },
+  oilRevenueMultiplier: { label: 'عوائد الطاقة' },
+  strategicDeterrence: { label: 'الردع الاستراتيجي' },
+  politicalPowerChange: { label: 'النقاط السياسية' },
+  bureaucraticEfficiency: { label: 'الكفاءة الإدارية' },
+  internalSecurity: { label: 'الأمن الداخلي' },
+  internationalStanding: { label: 'المكانة الدولية' },
+  internationalOpinionChange: { label: 'السمعة الدولية' },
+  airDefense: { label: 'الدفاع الجوي' },
+  commandEfficiency: { label: 'كفاءة القيادة' },
+};
+
+function formatDecisionEffects(effects: TraitModifiers): Array<{ label: string; positive: boolean }> {
+  const out: Array<{ label: string; positive: boolean }> = [];
+  for (const [k, raw] of Object.entries(effects) as Array<[keyof TraitModifiers, number | undefined]>) {
+    if (raw === undefined || raw === 0) continue;
+    const meta = MODIFIER_LABELS_AR[k];
+    if (!meta) continue;
+    const pct = Math.round(raw * 100);
+    const sign = pct > 0 ? '+' : '';
+    const positive = meta.invertGood ? raw < 0 : raw > 0;
+    out.push({ label: `${meta.label} ${sign}${pct}%`, positive });
+  }
+  return out;
+}
+
+function buildUnifiedNodes(countryId: string, gdpBillions: number): UnifiedTreeNode[] {
+  const pack = getNationContentPack(countryId);
+  if (pack && pack.decisionTree.length > 0) {
+    return pack.decisionTree.map((dn: DecisionNode) => ({
+      id: dn.id,
+      branch: dn.path,
+      era: dn.era,
+      nameAr: dn.name,
+      descriptionAr: dn.description,
+      durationDays: dn.costDays,
+      costTreasuryB: Math.round((dn.costMoney / 1000) * 100) / 100,
+      costPoliticalPower: dn.costPoliticalPower,
+      prerequisites: dn.prerequisites,
+      effectsAr: formatDecisionEffects(dn.effects),
+      tradeOffAr: dn.tradeOff,
+    }));
+  }
+
+  const profile = getCountryProfile(countryId);
+  return profile.focusTree.map((fn: FocusNode) => ({
+    id: fn.id,
+    branch: fn.branch === 'deterrence' ? 'military' : fn.branch,
+    era: fn.tier,
+    nameAr: fn.nameAr,
+    descriptionAr: fn.descriptionAr,
+    durationDays: fn.durationDays,
+    costTreasuryB: Math.round(Math.max(0.1, Math.min(15, gdpBillions * 0.003 * fn.tier)) * 100) / 100,
+    costPoliticalPower: 15 + fn.tier * 10,
+    prerequisites: fn.prerequisites,
+    mutuallyExclusive: fn.mutuallyExclusive,
+    effectsAr: fn.effectSummaryAr.map((txt) => ({
+      label: txt,
+      positive: !txt.trim().startsWith('-'),
+    })),
+    unlockSatellite: fn.effects.unlockSatellite,
+  }));
+}
+
+const NODE_W = 228;
+const NODE_H = 108;
+const COL_GAP = 26;
+const BRANCH_GAP = 64;
+const ROW_H = 158;
+const HEADER_TOP = 24;
+const FIRST_ROW_Y = 92;
+const CANVAS_PAD_X = 48;
 
 export function FocusTreeModal() {
   const open = useSimStore((s) => s.focusTreeOpen);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const fields = useSimStore((s) => s.fields);
+  const dataVersion = useSimStore((s) => s.dataVersion);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const showToast = useSimStore((s) => s.showToast);
 
-  if (!open) return null;
+  const [zoom, setZoom] = useState(0.92);
+  const [pan, setPan] = useState({ x: 24, y: 12 });
+  const [dragging, setDragging] = useState(false);
+  const [hoveredNode, setHoveredNode] = useState<UnifiedTreeNode | null>(null);
+  const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
+  void dataVersion;
   const country = COUNTRIES[playerCountry];
-  const profile = getCountryProfile(country.countryId);
+  const gdp = fields.gdpBillions[playerCountry] ?? 100;
+  const treasury = fields.treasury[playerCountry] ?? 0;
+  const politicalPower = fields.politicalPower[playerCountry] ?? 0;
+
+  const nodes = useMemo(
+    () => (country ? buildUnifiedNodes(country.countryId, gdp) : []),
+    [country, gdp],
+  );
+
+  const layout = useMemo(() => {
+    const byId = new Map<string, UnifiedTreeNode>();
+    for (const n of nodes) byId.set(n.id, n);
+
+    const depthCache = new Map<string, number>();
+    const getDepth = (id: string, stack = new Set<string>()): number => {
+      const cached = depthCache.get(id);
+      if (cached !== undefined) return cached;
+      const n = byId.get(id);
+      if (!n || n.prerequisites.length === 0) {
+        const base = Math.max(0, (n?.era ?? 1) - 1);
+        depthCache.set(id, base);
+        return base;
+      }
+      if (stack.has(id)) return Math.max(0, n.era - 1);
+      stack.add(id);
+      let maxParent = -1;
+      for (const pre of n.prerequisites) {
+        if (byId.has(pre)) maxParent = Math.max(maxParent, getDepth(pre, stack));
+      }
+      stack.delete(id);
+      const d = Math.max(maxParent + 1, n.era - 1);
+      depthCache.set(id, d);
+      return d;
+    };
+
+    const positions = new Map<string, PositionedNode>();
+    const branchHeaders: Array<{ branch: TreeBranchId; x: number; width: number }> = [];
+    let cursorX = CANVAS_PAD_X;
+    let maxRow = 0;
+
+    for (const branch of BRANCH_ORDER) {
+      const bNodes = nodes.filter((n) => n.branch === branch);
+      if (bNodes.length === 0) continue;
+
+      const rows = new Map<number, UnifiedTreeNode[]>();
+      for (const n of bNodes) {
+        const d = getDepth(n.id);
+        maxRow = Math.max(maxRow, d);
+        const list = rows.get(d) ?? [];
+        list.push(n);
+        rows.set(d, list);
+      }
+
+      let maxCols = 1;
+      for (const list of rows.values()) maxCols = Math.max(maxCols, list.length);
+      const branchWidth = maxCols * NODE_W + (maxCols - 1) * COL_GAP;
+      branchHeaders.push({ branch, x: cursorX, width: branchWidth });
+
+      for (const [rowIdx, list] of rows.entries()) {
+        const rowWidth = list.length * NODE_W + (list.length - 1) * COL_GAP;
+        const rowStartX = cursorX + (branchWidth - rowWidth) / 2;
+        const y = FIRST_ROW_Y + rowIdx * ROW_H;
+        list.forEach((n, idx) => {
+          positions.set(n.id, { node: n, x: rowStartX + idx * (NODE_W + COL_GAP), y });
+        });
+      }
+
+      cursorX += branchWidth + BRANCH_GAP;
+    }
+
+    const edges: Array<{ from: PositionedNode; to: PositionedNode; key: string }> = [];
+    for (const pos of positions.values()) {
+      for (const preId of pos.node.prerequisites) {
+        const parent = positions.get(preId);
+        if (parent) {
+          edges.push({ from: parent, to: pos, key: `${preId}->${pos.node.id}` });
+        }
+      }
+    }
+
+    return {
+      positions,
+      branchHeaders,
+      edges,
+      width: Math.max(960, cursorX - BRANCH_GAP + CANVAS_PAD_X),
+      height: Math.max(540, FIRST_ROW_Y + (maxRow + 1) * ROW_H + 80),
+      byId,
+    };
+  }, [nodes]);
+
+  if (!open || !country) return null;
+
   const completed = new Set(playerDetail?.completedFocuses ?? []);
   const unlockedSats = new Set(playerDetail?.satellites ?? []);
   const active = playerDetail?.activeFocus ?? null;
 
-  const isLockedByMutual = (node: FocusNode) =>
+  const isLockedByMutual = (node: UnifiedTreeNode) =>
     Boolean(node.mutuallyExclusive?.some((ex) => completed.has(ex) || active?.focusId === ex));
 
-  const prereqsMet = (node: FocusNode) => node.prerequisites.every((p) => completed.has(p));
+  const prereqsMet = (node: UnifiedTreeNode) => node.prerequisites.every((p) => completed.has(p));
 
-  const handleStart = (node: FocusNode) => {
+  const canAfford = (node: UnifiedTreeNode) =>
+    treasury >= node.costTreasuryB && politicalPower >= node.costPoliticalPower;
+
+  const getNodeState = (node: UnifiedTreeNode): 'completed' | 'active' | 'available' | 'locked' => {
+    if (completed.has(node.id)) return 'completed';
+    if (active?.focusId === node.id) return 'active';
+    if (!isLockedByMutual(node) && prereqsMet(node) && active === null && canAfford(node)) {
+      return 'available';
+    }
+    return 'locked';
+  };
+
+  const handleStart = (node: UnifiedTreeNode) => {
+    if (completed.has(node.id) || active?.focusId === node.id) return;
+    if (active !== null) {
+      showToast('يوجد قرار استراتيجي قيد التنفيذ بالفعل');
+      return;
+    }
+    if (!prereqsMet(node)) {
+      showToast('يجب إنجاز المتطلبات السابقة في الشجرة أولاً');
+      return;
+    }
+    if (treasury < node.costTreasuryB) {
+      showToast(`الخزينة غير كافية (المطلوب $${node.costTreasuryB.toFixed(2)}B)`);
+      return;
+    }
+    if (politicalPower < node.costPoliticalPower) {
+      showToast(`النقاط السياسية غير كافية (المطلوب ${node.costPoliticalPower} ن.س)`);
+      return;
+    }
     sendCommand({ type: 'startFocus', country: playerCountry, focusId: node.id });
     showToast(`بدأ تنفيذ القرار: «${node.nameAr}» (${node.durationDays} يوماً)`);
   };
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    setDragging(true);
+    dragOriginRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging || !dragOriginRef.current) return;
+    const dx = e.clientX - dragOriginRef.current.x;
+    const dy = e.clientY - dragOriginRef.current.y;
+    setPan({ x: dragOriginRef.current.panX + dx, y: dragOriginRef.current.panY + dy });
+  };
+
+  const handlePointerUp = () => {
+    setDragging(false);
+    dragOriginRef.current = null;
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    setZoom((z) => Math.round(Math.max(0.45, Math.min(1.45, z + delta)) * 100) / 100);
+  };
+
   return (
-    <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b1120]/96 shadow-2xl">
+    <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
+      <div className="relative flex h-[90vh] w-full max-w-[94vw] flex-col overflow-hidden rounded-2xl border border-slate-700/85 bg-[#070d1a]/98 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-300">
               <Landmark size={18} />
@@ -64,33 +358,97 @@ export function FocusTreeModal() {
                 {UI_AR.focusTree} — {country.nameAr}
               </h2>
               <p className="text-xs text-slate-400">
-                اختر قراراً استراتيجياً واحداً قيد التنفيذ في كل وقت ({completed.size} / {profile.focusTree.length} منجز)
+                شجرة القرارات المتفرعة ({completed.size} / {nodes.length} منجز) · اسحب للتحريك وعجلة الفأرة للتكبير
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setFocusTreeOpen(false)}
-            aria-label={UI_AR.close}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:border-sky-400/50 hover:text-white"
-          >
-            <X size={16} />
-          </button>
+
+          <div className="flex items-center gap-2">
+            {/* Live Treasury & PP Badges inside Tree Header */}
+            <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-200">
+              <Coins size={13} className="text-emerald-400" />
+              <span>${treasury.toFixed(1)}B</span>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1 text-xs font-bold text-violet-200">
+              <Crown size={13} className="text-violet-300" />
+              <span>{Math.floor(politicalPower)} ن.س</span>
+            </div>
+
+            {/* Zoom & Reset Controls */}
+            <div className="flex items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(1.45, Math.round((z + 0.12) * 100) / 100))}
+                title="تكبير"
+                className="px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <ZoomIn size={14} />
+              </button>
+              <span className="border-x border-slate-800 px-2 text-[11px] font-bold text-slate-300">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.45, Math.round((z - 0.12) * 100) / 100))}
+                title="تصغير"
+                className="px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <ZoomOut size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoom(0.92);
+                  setPan({ x: 24, y: 12 });
+                }}
+                title="إعادة التمركز"
+                className="border-r border-slate-800 px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <Maximize2 size={13} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFocusTreeOpen(false)}
+              aria-label={UI_AR.close}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:border-sky-400/50 hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
-        {/* Orbital Satellites Status Strip (unlocked directly from Tech/Focus nodes) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-indigo-950/25 px-5 py-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-200">
-            <Satellite size={14} className="text-cyan-300" />
-            <span>الأقمار الصناعية الاستراتيجية ({unlockedSats.size}/3)</span>
+        {/* Legend + Orbital Satellites Status Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/60 px-5 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-emerald-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              مكتمل
+            </span>
+            <span className="flex items-center gap-1.5 text-sky-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+              قيد التنفيذ
+            </span>
+            <span className="flex items-center gap-1.5 text-amber-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              متاح
+            </span>
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-600" />
+              مغلق
+            </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Satellite size={13} className="text-cyan-300" />
+            <span className="font-bold text-cyan-200">الأقمار ({unlockedSats.size}/3):</span>
             {ALL_SATELLITE_IDS.map((sat) => {
               const ready = unlockedSats.has(sat);
               return (
                 <span
                   key={sat}
-                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                     ready
                       ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                       : 'border-slate-700 bg-slate-900/70 text-slate-400'
@@ -104,118 +462,259 @@ export function FocusTreeModal() {
           </div>
         </div>
 
-        {/* 3 Branches Grid */}
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-5 md:grid-cols-3">
-          {BRANCH_ORDER.map((branch) => {
-            const nodes = profile.focusTree
-              .filter((f) => f.branch === branch)
-              .sort((a, b) => a.tier - b.tier);
-            if (nodes.length === 0) return null;
-            const style = BRANCH_STYLE[branch];
-
-            return (
-              <div
-                key={branch}
-                className={`flex flex-col gap-2.5 rounded-xl border bg-slate-900/55 p-3 ${style.border}`}
-              >
-                <div className={`border-b border-slate-800 pb-2 text-center text-sm font-extrabold ${style.head}`}>
-                  {nodes[0].branchAr}
+        {/* Interactive Pan & Zoom Tree Canvas */}
+        <div
+          dir="ltr"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+          onWheel={handleWheel}
+          className={`relative flex-1 overflow-hidden bg-[radial-gradient(circle_at_center,rgba(30,41,59,0.35)_1px,transparent_1px)] [background-size:24px_24px] select-none ${
+            dragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          <div
+            style={{
+              width: layout.width,
+              height: layout.height,
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              transformOrigin: '0 0',
+            }}
+            className="relative"
+          >
+            {/* Branch Column Headers */}
+            {layout.branchHeaders.map(({ branch, x, width }) => {
+              const meta = BRANCH_META[branch];
+              return (
+                <div
+                  key={branch}
+                  dir="rtl"
+                  style={{ left: x, top: HEADER_TOP, width }}
+                  className={`absolute rounded-xl border px-4 py-2 text-center text-sm font-extrabold shadow-lg ${meta.headerBg} ${meta.headerText}`}
+                >
+                  {meta.titleAr}
                 </div>
+              );
+            })}
 
-                {nodes.map((node) => {
-                  const isDone = completed.has(node.id);
-                  const isActive = active?.focusId === node.id;
-                  const blockedMutual = isLockedByMutual(node);
-                  const canStart = !isDone && !isActive && !blockedMutual && active === null && prereqsMet(node);
-                  const pct = isActive ? Math.round((active.daysDone / active.durationDays) * 100) : 0;
+            {/* SVG Connecting Lines between Prerequisite & Child Nodes */}
+            <svg
+              width={layout.width}
+              height={layout.height}
+              className="pointer-events-none absolute inset-0"
+            >
+              {layout.edges.map(({ from, to, key }) => {
+                const x1 = from.x + NODE_W / 2;
+                const y1 = from.y + NODE_H;
+                const x2 = to.x + NODE_W / 2;
+                const y2 = to.y;
+                const midY = (y1 + y2) / 2;
 
-                  return (
-                    <div
-                      key={node.id}
-                      className={`rounded-xl border p-3 transition ${
-                        isDone
-                          ? 'border-emerald-500/45 bg-emerald-500/10'
-                          : isActive
-                            ? 'border-sky-400/75 bg-sky-500/15 shadow-lg shadow-sky-900/30'
-                            : blockedMutual
-                              ? 'border-slate-800/80 bg-slate-950/60 opacity-50'
-                              : canStart
-                                ? 'border-slate-700 bg-slate-900/90 hover:border-sky-400/60'
-                                : 'border-slate-800 bg-slate-950/50 opacity-75'
+                const parentDone = completed.has(from.node.id);
+                const childDone = completed.has(to.node.id);
+                const childActive = active?.focusId === to.node.id;
+                const childState = getNodeState(to.node);
+
+                const stroke =
+                  parentDone && childDone
+                    ? '#34d399'
+                    : childActive
+                      ? '#38bdf8'
+                      : parentDone && childState === 'available'
+                        ? BRANCH_META[to.node.branch].lineActive
+                        : '#334155';
+                const strokeWidth = parentDone && (childDone || childActive || childState === 'available') ? 2.5 : 1.75;
+                const dashed = !parentDone ? '6 5' : undefined;
+
+                return (
+                  <g key={key}>
+                    <path
+                      d={`M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={strokeWidth}
+                      strokeDasharray={dashed}
+                      opacity={parentDone ? 0.95 : 0.6}
+                    />
+                    <circle cx={x2} cy={y2} r={3.5} fill={stroke} />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Positioned Decision / Focus Nodes */}
+            {Array.from(layout.positions.values()).map(({ node, x, y }) => {
+              const state = getNodeState(node);
+              const isDone = state === 'completed';
+              const isActive = state === 'active';
+              const isAvailable = state === 'available';
+              const pct = isActive && active ? Math.min(100, Math.round((active.daysDone / active.durationDays) * 100)) : 0;
+              const treasuryOk = treasury >= node.costTreasuryB;
+              const ppOk = politicalPower >= node.costPoliticalPower;
+
+              return (
+                <div
+                  key={node.id}
+                  dir="rtl"
+                  style={{ left: x, top: y, width: NODE_W, height: NODE_H }}
+                  onMouseEnter={() => setHoveredNode(node)}
+                  onMouseLeave={() => setHoveredNode((cur) => (cur?.id === node.id ? null : cur))}
+                  className={`absolute flex flex-col justify-between rounded-xl border p-2.5 text-right transition ${
+                    isDone
+                      ? 'border-emerald-400/70 bg-emerald-950/65 shadow-lg shadow-emerald-950/40'
+                      : isActive
+                        ? 'border-sky-400 bg-sky-950/75 shadow-lg shadow-sky-500/20 ring-1 ring-sky-400/40'
+                        : isAvailable
+                          ? 'border-amber-400/70 bg-slate-900/95 hover:border-amber-300 hover:bg-slate-800/95'
+                          : 'border-slate-800 bg-slate-950/80 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-1.5">
+                    <div className="line-clamp-2 text-[11px] leading-snug font-extrabold text-slate-100">
+                      {node.unlockSatellite && (
+                        <Satellite size={11} className="ml-1 inline text-cyan-300" />
+                      )}
+                      {node.nameAr}
+                    </div>
+                    {isDone ? (
+                      <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+                    ) : isActive ? (
+                      <span className="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-200">
+                        {pct}%
+                      </span>
+                    ) : isAvailable ? (
+                      <button
+                        type="button"
+                        onClick={() => handleStart(node)}
+                        title="بدء التنفيذ"
+                        className="flex shrink-0 items-center gap-0.5 rounded-md bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200 transition hover:bg-amber-500/40"
+                      >
+                        <Play size={10} />
+                        بدء
+                      </button>
+                    ) : (
+                      <Lock size={13} className="shrink-0 text-slate-500" />
+                    )}
+                  </div>
+
+                  {isActive && active ? (
+                    <div className="mt-1">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="mt-0.5 flex justify-between text-[9px] font-bold text-sky-300">
+                        <span>قيد التنفيذ</span>
+                        <span>
+                          {Math.floor(active.daysDone)} / {active.durationDays} يوم
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-1 border-t border-slate-800/80 pt-1.5 text-[10px] font-bold">
+                      <span className={treasuryOk || isDone ? 'text-emerald-300' : 'text-rose-400'}>
+                        ${node.costTreasuryB.toFixed(1)}B
+                      </span>
+                      <span className={ppOk || isDone ? 'text-violet-300' : 'text-rose-400'}>
+                        {node.costPoliticalPower} ن.س
+                      </span>
+                      <span className="flex items-center gap-0.5 text-slate-400">
+                        <Clock size={10} />
+                        {node.durationDays}ي
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Fixed Bottom-Right Hover Info Card for Tree Nodes */}
+        {hoveredNode && (
+          <div
+            dir="rtl"
+            className="pointer-events-none fixed right-6 bottom-6 z-50 w-88 rounded-xl border border-sky-400/55 bg-[#0b1120]/96 p-3.5 text-right shadow-2xl backdrop-blur-md"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
+              <div>
+                <div className="text-xs font-extrabold text-slate-100">{hoveredNode.nameAr}</div>
+                <div className={`text-[10px] font-bold ${BRANCH_META[hoveredNode.branch].headerText}`}>
+                  {BRANCH_META[hoveredNode.branch].titleAr} · الحقبة {hoveredNode.era}
+                </div>
+              </div>
+              <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                {getNodeState(hoveredNode) === 'completed'
+                  ? 'مكتمل'
+                  : getNodeState(hoveredNode) === 'active'
+                    ? 'قيد التنفيذ'
+                    : getNodeState(hoveredNode) === 'available'
+                      ? 'متاح'
+                      : 'مغلق'}
+              </span>
+            </div>
+
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{hoveredNode.descriptionAr}</p>
+
+            {/* Cost Row */}
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 p-2 text-center text-[10px]">
+              <div>
+                <div className="text-slate-400">الخزينة</div>
+                <strong className={treasury >= hoveredNode.costTreasuryB ? 'text-emerald-300' : 'text-rose-400'}>
+                  ${hoveredNode.costTreasuryB.toFixed(2)}B
+                </strong>
+              </div>
+              <div>
+                <div className="text-slate-400">نقاط سياسية</div>
+                <strong
+                  className={politicalPower >= hoveredNode.costPoliticalPower ? 'text-violet-300' : 'text-rose-400'}
+                >
+                  {hoveredNode.costPoliticalPower} ن.س
+                </strong>
+              </div>
+              <div>
+                <div className="text-slate-400">المدة</div>
+                <strong className="text-sky-300">{hoveredNode.durationDays} يوم</strong>
+              </div>
+            </div>
+
+            {/* Exact Effects */}
+            {hoveredNode.effectsAr.length > 0 && (
+              <div className="mt-2.5 space-y-1">
+                <div className="text-[10px] font-extrabold text-slate-300">التأثيرات المباشرة</div>
+                <div className="flex flex-wrap gap-1">
+                  {hoveredNode.effectsAr.map((ef, idx) => (
+                    <span
+                      key={idx}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        ef.positive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
-                          {node.effects.unlockSatellite && (
-                            <Satellite size={13} className="shrink-0 text-cyan-300" />
-                          )}
-                          <span>{node.nameAr}</span>
-                        </h3>
-                        {isDone ? (
-                          <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
-                        ) : isActive ? (
-                          <span className="shrink-0 rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
-                            {pct}%
-                          </span>
-                        ) : !canStart ? (
-                          <Lock size={13} className="shrink-0 text-slate-500" />
-                        ) : (
-                          <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-slate-400">
-                            <Clock size={11} />
-                            {node.durationDays}ي
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{node.descriptionAr}</p>
-
-                      {/* Tradeoffs / Effects */}
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {node.effectSummaryAr.map((txt, idx) => (
-                          <span
-                            key={idx}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${style.badge}`}
-                          >
-                            {txt}
-                          </span>
-                        ))}
-                      </div>
-
-                      {isActive && (
-                        <div className="mt-2.5">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                            <div
-                              className="h-full rounded-full bg-sky-400 transition-all"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <div className="mt-1 text-[10px] text-sky-300">
-                            قيد التنفيذ: {active.daysDone} / {active.durationDays} يوم
-                          </div>
-                        </div>
-                      )}
-
-                      {canStart && (
-                        <button
-                          type="button"
-                          onClick={() => handleStart(node)}
-                          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600/90 py-1.5 text-xs font-bold text-white transition hover:bg-sky-500"
-                        >
-                          <Play size={13} />
-                          <span>بدء التنفيذ ({node.durationDays} يوماً)</span>
-                        </button>
-                      )}
-
-                      {blockedMutual && (
-                        <div className="mt-2 text-[10px] text-rose-400/80">مغلق لاختيار مسار بديل حصري</div>
-                      )}
-                    </div>
-                  );
-                })}
+                      {ef.label}
+                    </span>
+                  ))}
+                </div>
               </div>
-            );
-          })}
-        </div>
+            )}
+
+            {/* Trade-off */}
+            {hoveredNode.tradeOffAr && (
+              <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200/90">
+                {hoveredNode.tradeOffAr}
+              </div>
+            )}
+
+            {/* Prerequisites */}
+            {hoveredNode.prerequisites.length > 0 && !prereqsMet(hoveredNode) && (
+              <div className="mt-2 text-[10px] font-bold text-rose-300">
+                يتطلب إنجاز:{' '}
+                {hoveredNode.prerequisites
+                  .map((pid) => layout.byId.get(pid)?.nameAr ?? pid)
+                  .join(' + ')}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,14 +10,35 @@
 import { RESOURCES } from '../data/resources';
 import type { CountryMetadata } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, getDefenseBlocAirUpkeepDiscount } from './blocs';
+import { dayToDate } from './calendar';
 import { emitEvent, getCause, setCause } from './causality';
+import { getNationContentPack } from './contentPacks';
 import { getDeterrenceCombatModifiers } from './deterrence';
 import { getEconomicCycleModifiers } from './pulse';
 import { getCyberEconomicModifiers } from './shadowWar';
 import { nextGaussian } from './rng';
+import { resolveLeaderForYear, resolveMinistersForYear } from './succession';
 import { importDependence, priceIndex } from './systems/market';
-import { CAUSE_SLOT, FLAG, type BudgetPillarLevel, type WorldState } from './types';
-import { clamp, leaderBonuses, sanctionsWeightOn } from './util';
+import {
+  CAUSE_SLOT,
+  FLAG,
+  type BudgetPillarLevel,
+  type MonthlyCashflowBreakdown,
+  type PoliticalPowerBreakdown,
+  type WorldState,
+} from './types';
+import { clamp, leaderBonuses, militaryPower, sanctionsWeightOn } from './util';
+
+export const PP_COSTS = {
+  improveRelations: 15,
+  formAlliance: 45,
+  breakAlliance: 25,
+  imposeSanctions: 30,
+  liftSanctions: 10,
+  declareWar: 50,
+  policyPillarShift: 15,
+  policySliderShift: 5,
+} as const;
 
 const HISTORICAL_CORRUPTION_2000: Record<string, number> = {
   CAN: 16,
@@ -135,6 +156,257 @@ export function computeBudget(w: WorldState, c: number): number {
     w.warExposure[c] * 1.6 +
     interestCost(w, c);
   return revenue - spending;
+}
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Pure deterministic monthly (30-day) cashflow breakdown in USD Billions.
+ * Splits monthly expenses into military upkeep, investments, and domestic spending.
+ */
+export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown {
+  const leader = leaderBonuses(w, c);
+  const cycleMod = getEconomicCycleModifiers(w.economicCycle);
+  const skimRate = corruptionTaxSkimRate(w.corruption[c]);
+  const infraMul = corruptionInfraCostMul(w.corruption[c]);
+
+  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  const energyRev =
+    Math.max(0, w.energyBalance[c] / 100) *
+    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (1 + leader.energyIncomeBonus);
+  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
+  const taxRev = grossTaxRev * (1 - skimRate);
+  const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
+  const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
+  const revenuePct = Math.max(0, (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit));
+
+  const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
+  const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
+  const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
+  const milPct = Math.max(0, effMilSpend + detUpkeep + w.warExposure[c] * 1.6);
+
+  const effInfraSpend = w.infraInvestment[c] * infraMul;
+  const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c] * 0.45);
+
+  const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
+  const pillarDelta = pillarBudgetCostDelta(w, c);
+  const cyber = getCyberEconomicModifiers(w, c);
+  const domesticPct = Math.max(
+    0,
+    effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interestCost(w, c),
+  );
+
+  // Convert annual % of GDP into monthly (30-day) USD Billions
+  const monthlyGdpScale = w.gdpBillions[c] / 1200;
+  const income = r2(revenuePct * monthlyGdpScale);
+  const military = r2(milPct * monthlyGdpScale);
+  const investments = r2(investPct * monthlyGdpScale);
+  const domestic = r2(domesticPct * monthlyGdpScale);
+  const expenses = r2(military + investments + domestic);
+  const net = r2(income - expenses);
+  return { income, expenses, military, investments, domestic, net };
+}
+
+export function syncCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown {
+  const cf = computeCashflow(w, c);
+  w.monthlyIncome[c] = cf.income;
+  w.monthlyExpenses[c] = cf.expenses;
+  w.monthlyNet[c] = cf.net;
+  return cf;
+}
+
+/** Deterministic 30-day treasury settlement across all nations. */
+export function settleMonthlyTreasuryTick(w: WorldState): void {
+  for (let i = 0; i < w.n; i++) {
+    const cf = syncCashflow(w, i);
+    w.treasury[i] = r2(clamp(w.treasury[i] + cf.net, -500, 100_000));
+  }
+}
+
+/**
+ * Pays a strategic cost from liquid treasury first; any shortfall falls back proportionally to sovereign debt.
+ */
+export function spendTreasuryOrDebt(
+  w: WorldState,
+  c: number,
+  costBillions: number,
+  fallbackDebtPct: number,
+): { paidFromTreasury: number; debtAddedPct: number } {
+  const cleanCost = Math.max(0, costBillions);
+  const avail = Math.max(0, w.treasury[c]);
+  if (cleanCost <= 0) return { paidFromTreasury: 0, debtAddedPct: 0 };
+  if (avail >= cleanCost) {
+    w.treasury[c] = r2(w.treasury[c] - cleanCost);
+    return { paidFromTreasury: r2(cleanCost), debtAddedPct: 0 };
+  }
+  const paid = avail;
+  const unpaidRatio = (cleanCost - paid) / cleanCost;
+  const debtAddedPct = r2(fallbackDebtPct * unpaidRatio);
+  w.treasury[c] = r2(w.treasury[c] - paid);
+  w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtAddedPct, 0, 300);
+  return { paidFromTreasury: r2(paid), debtAddedPct };
+}
+
+/**
+ * Pure deterministic daily Political Power breakdown:
+ *  economy + military + active leader/ministers traits + completed focus tree bonuses.
+ */
+export function computePoliticalPowerBreakdown(w: WorldState, c: number): PoliticalPowerBreakdown {
+  const economy = r2(
+    clamp(
+      0.35 +
+        Math.log10(Math.max(10, w.gdpBillions[c])) * 0.22 +
+        clamp((w.stability[c] - 50) * 0.008, -0.3, 0.35),
+      0.15,
+      1.65,
+    ),
+  );
+
+  const mil = militaryPower(w, c);
+  const military = r2(clamp(Math.log10(Math.max(1, mil) + 1) * 0.28, 0.05, 0.95));
+
+  const lb = leaderBonuses(w, c);
+  let leaderScore = (lb.adminEfficiency + lb.diplomacyBonus) * 1.1 + lb.stabilityMonthly * 0.35;
+  const year = dayToDate(w.day).year;
+  const cid = w.ids[c];
+  const pack = getNationContentPack(cid);
+  if (pack) {
+    const storedId = w.activeLeaderIds?.[c];
+    const activeLeader =
+      (storedId ? pack.leaders.find((l) => l.id === storedId) : undefined) ??
+      resolveLeaderForYear(cid, year);
+    if (activeLeader) {
+      for (const tr of activeLeader.traits) {
+        const m = tr.modifiers;
+        leaderScore +=
+          (m.politicalPowerChange ?? 0) * 1.2 +
+          (m.bureaucraticEfficiency ?? 0) * 0.8 +
+          (m.diplomaticInfluence ?? 0) * 0.45 +
+          (m.internationalStanding ?? 0) * 0.35;
+      }
+    }
+    const ministers = resolveMinistersForYear(cid, year);
+    for (const min of ministers) {
+      for (const tr of min.traits) {
+        const m = tr.modifiers;
+        leaderScore +=
+          (m.politicalPowerChange ?? 0) * 0.6 +
+          (m.bureaucraticEfficiency ?? 0) * 0.45 +
+          (m.diplomaticInfluence ?? 0) * 0.25;
+      }
+    }
+  }
+  const leaders = r2(clamp(leaderScore, -0.35, 1.35));
+
+  const done = w.completedFocuses[c] ?? [];
+  let focusScore = done.length * 0.08;
+  if (pack && done.length > 0) {
+    for (const fid of done) {
+      const dn = pack.decisionTree.find((n) => n.id === fid);
+      if (dn) {
+        focusScore +=
+          (dn.effects.politicalPowerChange ?? 0) * 1.1 +
+          (dn.effects.bureaucraticEfficiency ?? 0) * 0.55 +
+          (dn.effects.diplomaticInfluence ?? 0) * 0.25;
+      }
+    }
+  }
+  const focusTree = r2(clamp(focusScore, 0, 1.8));
+  const total = r2(clamp(economy + military + leaders + focusTree, 0.2, 6.0));
+  return { economy, military, leaders, focusTree, total };
+}
+
+function computeBudgetAndCashflowCore(
+  w: WorldState,
+  c: number,
+  leader: ReturnType<typeof leaderBonuses>,
+  cycleMod: ReturnType<typeof getEconomicCycleModifiers>,
+  sanctionWeight: number,
+  cyber: ReturnType<typeof getCyberEconomicModifiers>,
+): { budgetBalance: number; cashflow: MonthlyCashflowBreakdown } {
+  const skimRate = corruptionTaxSkimRate(w.corruption[c]);
+  const infraMul = corruptionInfraCostMul(w.corruption[c]);
+
+  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  const energyRev =
+    Math.max(0, w.energyBalance[c] / 100) *
+    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (1 + leader.energyIncomeBonus);
+  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
+  const taxRev = grossTaxRev * (1 - skimRate);
+  const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
+  const sanctionHit = sanctionWeight * 0.06;
+  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit);
+
+  const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
+  const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
+  const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
+  const effInfraSpend = w.infraInvestment[c] * infraMul;
+  const pillarDelta = pillarBudgetCostDelta(w, c);
+  const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
+  const interest = interestCost(w, c);
+
+  const spending =
+    effBaseSpend +
+    effMilSpend +
+    effInfraSpend +
+    pillarDelta +
+    cyber.budgetDrag +
+    detUpkeep +
+    w.stimulus[c] +
+    w.warExposure[c] * 1.6 +
+    interest;
+
+  const revenuePct = Math.max(0, revenue);
+  const milPct = Math.max(0, effMilSpend + detUpkeep + w.warExposure[c] * 1.6);
+  const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c] * 0.45);
+  const domesticPct = Math.max(0, effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interest);
+
+  const monthlyGdpScale = w.gdpBillions[c] / 1200;
+  const income = r2(revenuePct * monthlyGdpScale);
+  const military = r2(milPct * monthlyGdpScale);
+  const investments = r2(investPct * monthlyGdpScale);
+  const domestic = r2(domesticPct * monthlyGdpScale);
+  const expenses = r2(military + investments + domestic);
+  const net = r2(income - expenses);
+
+  return {
+    budgetBalance: revenue - spending,
+    cashflow: { income, expenses, military, investments, domestic, net },
+  };
+}
+
+export function refreshDailyPoliticalPowerGain(w: WorldState): void {
+  for (let i = 0; i < w.n; i++) {
+    w.dailyPoliticalPowerGain[i] = computePoliticalPowerBreakdown(w, i).total;
+  }
+}
+
+export function dailyPoliticalPowerTick(w: WorldState): void {
+  for (let i = 0; i < w.n; i++) {
+    w.politicalPower[i] = r2(clamp(w.politicalPower[i] + w.dailyPoliticalPowerGain[i], 0, 2000));
+  }
+}
+
+export function initializeTreasuryAndPoliticalPower(
+  w: WorldState,
+  resetTreasury = true,
+  resetPoliticalPower = true,
+): void {
+  for (let i = 0; i < w.n; i++) {
+    syncCashflow(w, i);
+    if (resetTreasury) {
+      w.treasury[i] = r2(clamp(w.gdpBillions[i] * 0.08, 1.5, 500));
+    }
+    const pp = computePoliticalPowerBreakdown(w, i);
+    w.dailyPoliticalPowerGain[i] = pp.total;
+    if (resetPoliticalPower) {
+      w.politicalPower[i] = 100;
+    }
+  }
 }
 
 function setFlag(w: WorldState, c: number, bit: number, on: boolean): void {
@@ -257,7 +529,11 @@ export function weeklyEconomyTick(w: WorldState): void {
     w.inflationTrend[i] = w.inflation[i] - prevInfl;
 
     // 5. Budget & Debt-to-GDP dynamics
-    w.budgetBalance[i] = computeBudget(w, i);
+    const fiscal = computeBudgetAndCashflowCore(w, i, leader, cycleMod, sanctionWeight, cyberMod);
+    w.budgetBalance[i] = fiscal.budgetBalance;
+    w.monthlyIncome[i] = fiscal.cashflow.income;
+    w.monthlyExpenses[i] = fiscal.cashflow.expenses;
+    w.monthlyNet[i] = fiscal.cashflow.net;
     const prevDebt = w.debtToGdp[i];
     const nominalGrowth = annualizedGrowth + Math.min(w.inflation[i], 15) * 0.6;
     const effectiveRepay = w.debtRepayment[i] * (w.budgetBalance[i] > -2 ? 1.0 : 0.45);

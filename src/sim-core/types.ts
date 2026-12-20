@@ -367,7 +367,11 @@ export type CausalEventKind =
   | 'nemesis_identified'
   | 'nemesis_counter_move'
   | 'leader_succession'
-  | 'crisis_chapter_triggered';
+  | 'crisis_chapter_triggered'
+  | 'building_completed'
+  | 'company_upgraded'
+  | 'resource_trade_created'
+  | 'resource_trade_cancelled';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -478,6 +482,110 @@ export interface VictoryStatus {
   topAiRival: AiRivalProgress | null;
 }
 
+export const STRATEGIC_RESOURCES = ['oil', 'steel', 'aluminum', 'chromium', 'rareEarths'] as const;
+export type StrategicResourceId = (typeof STRATEGIC_RESOURCES)[number];
+export const STRATEGIC_RESOURCE_COUNT = 5;
+
+export const STRATEGIC_RESOURCE_INDEX: Record<StrategicResourceId, number> = {
+  oil: 0,
+  steel: 1,
+  aluminum: 2,
+  chromium: 3,
+  rareEarths: 4,
+};
+
+export interface ResourceTradeContract {
+  id: number;
+  importerIndex: number;
+  exporterIndex: number;
+  resource: StrategicResourceId;
+  amount: number;
+  civFactoriesAllocated: number;
+  monthlyCostBillions: number;
+  startedDay: number;
+  active: boolean;
+}
+
+export const BUILDING_TYPES = [
+  'civilianFactory',
+  'militaryFactory',
+  'navalDockyard',
+  'refinery',
+  'extractionSite',
+  'railwayLevel',
+  'supplyHub',
+  'airbase',
+  'navalBase',
+  'landFort',
+  'coastalFort',
+  'radar',
+  'antiAir',
+  'powerPlant',
+  'fuelMunitionsSilo',
+] as const;
+
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+export const BUILDING_TYPE_COUNT = 15;
+
+export const BUILDING_INDEX: Record<BuildingType, number> = {
+  civilianFactory: 0,
+  militaryFactory: 1,
+  navalDockyard: 2,
+  refinery: 3,
+  extractionSite: 4,
+  railwayLevel: 5,
+  supplyHub: 6,
+  airbase: 7,
+  navalBase: 8,
+  landFort: 9,
+  coastalFort: 10,
+  radar: 11,
+  antiAir: 12,
+  powerPlant: 13,
+  fuelMunitionsSilo: 14,
+};
+
+export interface BuildQueueItem {
+  id: number;
+  type: BuildingType;
+  progress: number;
+  cost: number;
+  treasuryPaid: number;
+  startedDay: number;
+}
+
+export const COMPANY_SECTORS = [
+  'energyMining',
+  'constructionLogistics',
+  'defenseIndustrial',
+  'techComms',
+] as const;
+
+export type CompanySectorId = (typeof COMPANY_SECTORS)[number];
+export const COMPANY_SECTOR_COUNT = 4;
+
+export const COMPANY_SECTOR_INDEX: Record<CompanySectorId, number> = {
+  energyMining: 0,
+  constructionLogistics: 1,
+  defenseIndustrial: 2,
+  techComms: 3,
+};
+
+export type CompanyLevel = 1 | 2 | 3;
+
+export interface StrategicResourceSummary {
+  resource: StrategicResourceId;
+  baseProd: number;
+  prod: number;
+  cons: number;
+  imported: number;
+  exported: number;
+  net: number;
+  deficit: number;
+  stockpile: number;
+  stockpileCap: number;
+}
+
 export type PlayerCommand =
   | { type: 'setPlayer'; country: number }
   | {
@@ -523,7 +631,12 @@ export type PlayerCommand =
   | { type: 'setDeterrenceDoctrine'; country: number; doctrine: DeterrenceDoctrine }
   | { type: 'stockpileStrategicMunitions'; country: number }
   | { type: 'signalDeterrence'; country: number; target: number }
-  | { type: 'deescalateCrisis'; country: number; target: number };
+  | { type: 'deescalateCrisis'; country: number; target: number }
+  | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
+  | { type: 'cancelResourceTrade'; country: number; contractId: number }
+  | { type: 'queueBuilding'; country: number; buildingType: BuildingType }
+  | { type: 'cancelBuilding'; country: number; itemId: number }
+  | { type: 'upgradeCompany'; country: number; sector: CompanySectorId };
 
 export interface SimStats {
   warsStarted: number;
@@ -545,6 +658,26 @@ export interface SimStats {
   nemesisCounterMoves: number;
   leaderTransitions: number;
   crisisChaptersResolved: number;
+  buildingsCompleted: number;
+  companyUpgrades: number;
+  resourceTradesCreated: number;
+}
+
+export interface MonthlyCashflowBreakdown {
+  income: number;
+  expenses: number;
+  military: number;
+  investments: number;
+  domestic: number;
+  net: number;
+}
+
+export interface PoliticalPowerBreakdown {
+  economy: number;
+  military: number;
+  leaders: number;
+  focusTree: number;
+  total: number;
 }
 
 export interface IndustryUpgradeQuote {
@@ -587,6 +720,33 @@ export interface WorldState {
   stability: Float64Array;
   energyBalance: Float64Array;
   budgetBalance: Float64Array;
+
+  // Monthly Treasury & Liquid Cashflow (Phase 1-B)
+  treasury: Float64Array; // liquid reserves in USD Billions
+  monthlyIncome: Float64Array; // USD Billions / 30 days
+  monthlyExpenses: Float64Array; // USD Billions / 30 days
+  monthlyNet: Float64Array; // USD Billions / 30 days
+
+  // Political Power (Phase 1-B)
+  politicalPower: Float64Array; // accumulated political capital
+  dailyPoliticalPowerGain: Float64Array; // daily gain rate
+
+  // Strategic Resources, Construction & Specialized Companies (Phase 2-A)
+  resourceBaseProd: Float64Array; // length n * 5
+  resourceProd: Float64Array; // length n * 5
+  resourceCons: Float64Array; // length n * 5
+  resourceNet: Float64Array; // length n * 5
+  resourceDeficit: Float64Array; // length n * 5
+  resourceStockpile: Float64Array; // length n * 5
+  resourceTrades: ResourceTradeContract[];
+  nextTradeContractId: number;
+
+  buildings: Uint16Array; // length n * 15
+  buildingSlotsMax: Uint16Array; // length n
+  buildQueue: BuildQueueItem[][]; // length n
+  nextBuildItemId: number;
+
+  companies: Uint8Array; // length n * 4 (levels 1..3)
 
   // Interactive Policy Levers per country
   taxLevel: Float64Array; // % of GDP (10..38)

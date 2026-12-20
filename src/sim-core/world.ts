@@ -7,6 +7,8 @@ import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scena
 import type { CountryMetadata, ScenarioDef } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, createInitialBlocs } from './blocs';
 import { createInitialNemesisState, evaluateNemesis } from './ai/nemesis';
+import { createInitialCompanies } from './companies';
+import { initializeBuildingsForWorld } from './construction';
 import {
   initialDoctrineForCountry,
   initialStrategicMunitionsForCountry,
@@ -16,11 +18,17 @@ import {
   corruptionInfraCostMul,
   corruptionTaxSkimRate,
   initialCorruptionForCountry,
+  initializeTreasuryAndPoliticalPower,
   interestCost,
 } from './economy';
 import { calculateTankStats } from './industry';
 import { computeGdpRanks } from './pulse';
 import { createRng, nextFloat } from './rng';
+import {
+  CORE_RESOURCE_BASELINES_2000,
+  initializeStrategicResourceBaselines,
+  recomputeStrategicResources,
+} from './strategicResources';
 import { createInitialActiveLeaderIds } from './succession';
 import { computeVictoryStatus, createEmptyVictoryStatus } from './victory';
 import {
@@ -29,6 +37,7 @@ import {
   DOCTRINES,
   FLAG,
   GOV,
+  STRATEGIC_RESOURCE_COUNT,
   type CampaignMode,
   type MarketState,
   type WorldState,
@@ -115,7 +124,11 @@ export function createWorld(
     }),
   );
 
-  const industryLevel = Uint8Array.from(profiles.map((p) => p.initialIndustryLevel));
+  const industryLevel = Uint8Array.from(
+    profiles.map((p, i) => CORE_RESOURCE_BASELINES_2000[defs[i].countryId]?.startTier ?? p.initialIndustryLevel),
+  );
+  const { buildings, buildingSlotsMax } = initializeBuildingsForWorld(defs, industryLevel);
+  const resourceBaseProd = initializeStrategicResourceBaselines(defs);
   const domesticEquipmentShare = Float32Array.from(
     profiles.map((p) => {
       let own = 0;
@@ -153,6 +166,29 @@ export function createWorld(
     energyBalance,
     budgetBalance: f64(n),
 
+    treasury: f64(n),
+    monthlyIncome: f64(n),
+    monthlyExpenses: f64(n),
+    monthlyNet: f64(n),
+    politicalPower: f64(n),
+    dailyPoliticalPowerGain: f64(n),
+
+    resourceBaseProd,
+    resourceProd: f64(n * STRATEGIC_RESOURCE_COUNT),
+    resourceCons: f64(n * STRATEGIC_RESOURCE_COUNT),
+    resourceNet: f64(n * STRATEGIC_RESOURCE_COUNT),
+    resourceDeficit: f64(n * STRATEGIC_RESOURCE_COUNT),
+    resourceStockpile: Float64Array.from(resourceBaseProd, (v) => Math.round(clamp(v * 0.6, 5, 80) * 100) / 100),
+    resourceTrades: [],
+    nextTradeContractId: 1,
+
+    buildings,
+    buildingSlotsMax,
+    buildQueue: Array.from({ length: n }, () => []),
+    nextBuildItemId: 1,
+
+    companies: createInitialCompanies(n),
+
     taxLevel: f64(n),
     milSpendPct: Float64Array.from(defs.map((d) => d.milSpendPct)),
     infraInvestment: Float64Array.from(defs.map((d) => (d.aiTier === 1 ? 2.2 : 1.6))),
@@ -188,9 +224,9 @@ export function createWorld(
     industryLevel,
     industryUpgradeDaysLeft: new Int16Array(n),
     domesticEquipmentShare,
-    customTank: profiles.map((p) => (p.initialIndustryLevel >= 2 ? { ...p.defaultTankVisual } : null)),
-    customTankStats: profiles.map((p) =>
-      p.initialIndustryLevel >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
+    customTank: profiles.map((p, i) => (industryLevel[i] >= 2 ? { ...p.defaultTankVisual } : null)),
+    customTankStats: profiles.map((p, i) =>
+      industryLevel[i] >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
     ),
     customTankDesigned: new Uint8Array(n),
     warsWon: new Uint16Array(n),
@@ -290,6 +326,9 @@ export function createWorld(
       nemesisCounterMoves: 0,
       leaderTransitions: 0,
       crisisChaptersResolved: 0,
+      buildingsCompleted: 0,
+      companyUpgrades: 0,
+      resourceTradesCreated: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,
@@ -413,6 +452,8 @@ export function createWorld(
   }
 
   w.victory = computeVictoryStatus(w);
+  initializeTreasuryAndPoliticalPower(w, true, true);
+  recomputeStrategicResources(w);
   if (w.player >= 0) {
     w.nemesis = evaluateNemesis(w);
   }

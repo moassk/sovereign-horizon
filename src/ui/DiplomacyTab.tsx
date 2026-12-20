@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Ban, Crosshair, EyeOff, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
 import { countryNameAr } from '../i18n/ar';
+import { PP_COSTS } from '../sim-core';
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
 
@@ -13,6 +14,8 @@ interface DiplomacyTabProps {
 export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const [subMode, setSubMode] = useState<'diplomacy' | 'shadow'>('diplomacy');
   const playerCountry = useSimStore((s) => s.playerCountry);
+  const fields = useSimStore((s) => s.fields);
+  const dataVersion = useSimStore((s) => s.dataVersion);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
@@ -23,6 +26,8 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const showToast = useSimStore((s) => s.showToast);
 
   const detail = isPlayer ? playerDetail : selectedDetail;
+  void dataVersion;
+  const playerPp = fields.politicalPower[playerCountry] ?? 0;
   const isNemesisCountry = nemesis.rivalIndex >= 0 && nemesis.rivalIndex === countryIndex;
   const rel = playerRelations[countryIndex] ?? 0;
   const isAlliedWithPlayer = Boolean(playerDetail?.allies.includes(countryIndex));
@@ -169,41 +174,43 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
               <>
                 <button
                   type="button"
+                  disabled={playerPp < PP_COSTS.improveRelations}
                   onClick={() => {
                     sendCommand({ type: 'improveRelations', country: playerCountry, target: countryIndex });
-                    showToast(`تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)}`);
+                    showToast(`تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)} (-${PP_COSTS.improveRelations} ن.س)`);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+                  className="flex w-full items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <span className="flex items-center gap-2">
                     <HeartHandshake size={15} />
                     تحسين العلاقات
                   </span>
-                  <span className="text-[10px] text-emerald-300">+10 علاقات</span>
+                  <span className="text-[10px] text-emerald-300">+10 علاقات · {PP_COSTS.improveRelations} ن.س</span>
                 </button>
 
                 {isAlliedWithPlayer ? (
                   <button
                     type="button"
+                    disabled={playerPp < PP_COSTS.breakAlliance}
                     onClick={() => {
                       sendCommand({ type: 'breakAlliance', country: playerCountry, target: countryIndex });
-                      showToast(`تم إلغاء التحالف مع ${countryNameAr(countryIndex)}`);
+                      showToast(`تم إلغاء التحالف مع ${countryNameAr(countryIndex)} (-${PP_COSTS.breakAlliance} ن.س)`);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300"
+                    className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <span className="flex items-center gap-2">
                       <Handshake size={15} />
                       إلغاء التحالف العسكري
                     </span>
-                    <span className="text-[10px] text-rose-400">-22 علاقات</span>
+                    <span className="text-[10px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    disabled={rel < 35 || playerSanctionsTarget}
+                    disabled={rel < 35 || playerSanctionsTarget || playerPp < PP_COSTS.formAlliance}
                     onClick={() => {
                       sendCommand({ type: 'formAlliance', country: playerCountry, target: countryIndex });
-                      showToast(`تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)}`);
+                      showToast(`تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)} (-${PP_COSTS.formAlliance} ن.س)`);
                     }}
                     className="flex w-full items-center justify-between rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-45"
                   >
@@ -212,7 +219,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       تحالف عسكري
                     </span>
                     <span className="text-[10px] text-cyan-300">
-                      {rel < 35 ? 'يتطلب علاقات +35' : 'جاهز للتوقيع'}
+                      {rel < 35 ? 'يتطلب +35' : `${PP_COSTS.formAlliance} ن.س`}
                     </span>
                   </button>
                 )}
@@ -220,32 +227,34 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                 {playerSanctionsTarget ? (
                   <button
                     type="button"
+                    disabled={playerPp < PP_COSTS.liftSanctions}
                     onClick={() => {
                       sendCommand({ type: 'liftSanctions', country: playerCountry, target: countryIndex });
-                      showToast(`تم رفع العقوبات عن ${countryNameAr(countryIndex)}`);
+                      showToast(`تم رفع العقوبات عن ${countryNameAr(countryIndex)} (-${PP_COSTS.liftSanctions} ن.س)`);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <span className="flex items-center gap-2">
                       <Ban size={15} />
                       رفع العقوبات الاقتصادية
                     </span>
-                    <span className="text-[10px]">+12 علاقات</span>
+                    <span className="text-[10px]">+12 علاقات · {PP_COSTS.liftSanctions} ن.س</span>
                   </button>
                 ) : (
                   <button
                     type="button"
+                    disabled={playerPp < PP_COSTS.imposeSanctions}
                     onClick={() => {
                       sendCommand({ type: 'imposeSanctions', country: playerCountry, target: countryIndex });
-                      showToast(`تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)}`);
+                      showToast(`تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)} (-${PP_COSTS.imposeSanctions} ن.س)`);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <span className="flex items-center gap-2">
                       <Ban size={15} />
                       عقوبات اقتصادية
                     </span>
-                    <span className="text-[10px] text-amber-300">يضعف نمو الهدف</span>
+                    <span className="text-[10px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
                   </button>
                 )}
 

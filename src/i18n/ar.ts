@@ -189,6 +189,16 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `انتقال قيادي تاريخي في ${actor} (${Math.round(ev.value)}): تولّي ${ev.label ?? 'قيادة جديدة'}`;
     case 'crisis_chapter_triggered':
       return `انطلاق فصل أزمة تاريخي (${Math.round(ev.value)}/3): ${ev.label ?? 'تحوّل دولي كبير'}`;
+    case 'resource_trade_created':
+      return `عقد استيراد موارد: ${actor} تستورد ${ev.label ?? 'موارد استراتيجية'} من ${target}`;
+    case 'resource_trade_cancelled':
+      return `إلغاء عقد تجارة موارد في ${actor}${target ? ` مع ${target}` : ''}${ev.label ? ` — ${ev.label}` : ''}`;
+    case 'building_completed':
+      return `اكتمال بناء ${ev.label ?? 'منشأة'} في ${actor} (العدد ${Math.round(ev.value)})`;
+    case 'company_upgraded':
+      return `ترقية شركة وطنية في ${actor}: ${ev.label ?? `المستوى ${Math.round(ev.value)}`}`;
+    default:
+      return ev.label ? `${ev.label} (${actor})` : `حدث استراتيجي في ${actor}`;
   }
 }
 

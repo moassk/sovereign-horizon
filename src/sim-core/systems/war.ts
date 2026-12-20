@@ -5,6 +5,7 @@
 import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
 import { endWar } from '../actions';
 import { emitEvent, setCause } from '../causality';
+import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { getSatelliteBonuses } from '../industry';
 import { nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
@@ -23,7 +24,8 @@ import {
 
 function strike(w: WorldState, war: War, from: number, to: number): number {
   const fromCmd = commanderBonuses(w, from);
-  const supplyEff = 1 - fromCmd.supply * 0.45; // Better supply commander burns less ammo per salvo
+  const supplyThroughput = getSupplyThroughput(w, from);
+  const supplyEff = clamp((1 - fromCmd.supply * 0.45) / supplyThroughput, 0.45, 1.3); // Better supply commander & railways/hubs burn less ammo per salvo
 
   const missilesBefore = w.missiles[from];
   const interceptorsBefore = w.interceptors[to];
@@ -95,8 +97,9 @@ function resolveWar(w: WorldState, war: War): void {
   const cyberA = getCyberCombatModifiers(w, a, d);
   const cyberD = getCyberCombatModifiers(w, d, a);
   const proj = war.expeditionary ? 0.38 + 0.62 * projectionScore(w, a) : 1.0;
+  const coastalDefMul = war.expeditionary ? 1 + getBuildingCombatBonuses(w, d).coastalFortDefenseBonus : 1.0;
   const attPow = groundAttack(w, a) * proj * aAmmoPenalty * mandateVsD * (1 + cyberA.reconAttackBonus) + hitsOnD * 0.55 + 1;
-  const defPow = groundDefense(w, d) * 1.22 * dAmmoPenalty * mandateVsA * (1 + cyberD.reconAttackBonus) + hitsOnA * 0.55 + 1;
+  const defPow = groundDefense(w, d) * 1.22 * coastalDefMul * dAmmoPenalty * mandateVsA * (1 + cyberD.reconAttackBonus) + hitsOnA * 0.55 + 1;
   const ratio = attPow / (attPow + defPow);
 
   const drift = (ratio - 0.5) * 2.4 * war.intensity + nextGaussian(w.rng) * 0.32;

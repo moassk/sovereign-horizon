@@ -6,16 +6,48 @@ import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
 import { getFocusNode, type DefenseIndustryLevel } from '../../data/profiles';
 import type { ForcePackageId } from '../../data/types';
 import { emitEvent, setCause } from '../causality';
+import { getCompanyBonuses } from '../companies';
+import { getNationContentPack, type DecisionNode } from '../contentPacks';
 import { educationResearchSpeedMul } from '../economy';
 import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, clamp } from '../util';
 
+export interface DecisionCostInfo {
+  treasuryB: number;
+  politicalPower: number;
+  durationDays: number;
+}
+
+export function getContentPackDecisionNode(nationId: string, focusId: string): DecisionNode | undefined {
+  return getNationContentPack(nationId)?.decisionTree.find((n) => n.id === focusId);
+}
+
+export function getDecisionCost(w: WorldState, c: number, focusId: string): DecisionCostInfo | null {
+  const dn = getContentPackDecisionNode(w.ids[c], focusId);
+  if (dn) {
+    return {
+      treasuryB: Math.round((dn.costMoney / 1000) * 100) / 100,
+      politicalPower: dn.costPoliticalPower,
+      durationDays: dn.costDays,
+    };
+  }
+  const fn = getFocusNode(w.ids[c], focusId);
+  if (fn) {
+    return {
+      treasuryB: Math.round(clamp(w.gdpBillions[c] * 0.003 * fn.tier, 0.1, 15) * 100) / 100,
+      politicalPower: 15 + fn.tier * 10,
+      durationDays: fn.durationDays,
+    };
+  }
+  return null;
+}
+
 export function dailyFocusTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const active = w.activeFocus[c];
     if (!active) continue;
-    active.daysDone += educationResearchSpeedMul(w, c);
+    active.daysDone += educationResearchSpeedMul(w, c) * getCompanyBonuses(w, c).researchSpeedMul;
     if (active.daysDone < active.durationDays) continue;
 
     // Focus completed!
@@ -24,6 +56,76 @@ export function dailyFocusTick(w: WorldState): void {
       w.completedFocuses[c].push(active.focusId);
     }
     w.stats.focusesCompleted++;
+
+    const decisionNode = getContentPackDecisionNode(w.ids[c], active.focusId);
+    if (decisionNode) {
+      const fx = decisionNode.effects;
+      if (fx.stability) w.stability[c] = clamp(w.stability[c] + fx.stability * 45, 0, 100);
+      if (fx.unrestRate) w.stability[c] = clamp(w.stability[c] - fx.unrestRate * 35, 0, 100);
+      if (fx.taxRevenue) {
+        w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + fx.taxRevenue * 3.0, -4, 10);
+        w.treasury[c] = Math.round(clamp(w.treasury[c] + w.gdpBillions[c] * fx.taxRevenue * 0.12, -500, 100_000) * 100) / 100;
+      }
+      if (fx.investmentRate) w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + fx.investmentRate * 3.8, -4, 10);
+      if (fx.industrialCapacity) {
+        w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + fx.industrialCapacity * 3.2, -4, 10);
+        w.domesticEquipmentShare[c] = clamp(w.domesticEquipmentShare[c] + fx.industrialCapacity * 0.55, 0, 0.98);
+      }
+      if (fx.techLocalization) {
+        w.domesticEquipmentShare[c] = clamp(w.domesticEquipmentShare[c] + fx.techLocalization * 0.85, 0, 0.98);
+      }
+      if (fx.oilProduction || fx.oilRevenueMultiplier) {
+        const energyBoost = (fx.oilProduction ?? 0) * 35 + (fx.oilRevenueMultiplier ?? 0) * 25;
+        w.baseEnergyBalance[c] = clamp(w.baseEnergyBalance[c] + energyBoost, -100, 100);
+        w.energyBalance[c] = clamp(w.energyBalance[c] + energyBoost, -100, 100);
+      }
+      if (fx.groundCombat || fx.militaryTraining) {
+        const addArmor = Math.max(0.4, ((fx.groundCombat ?? 0) + (fx.militaryTraining ?? 0)) * 14);
+        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += addArmor;
+      }
+      if (fx.airSuperiority) {
+        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.air] += Math.max(0.4, fx.airSuperiority * 14);
+        w.missiles[c] += Math.round(fx.airSuperiority * 180);
+      }
+      if (fx.airDefense) {
+        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.ad] += Math.max(0.4, fx.airDefense * 14);
+        w.interceptors[c] += Math.round(fx.airDefense * 240);
+      }
+      if (fx.navalPower) {
+        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.naval] += Math.max(0.3, fx.navalPower * 12);
+      }
+      if (fx.strategicDeterrence) {
+        w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + fx.strategicDeterrence * 65, 0, 100);
+        w.drones[c] += Math.round(fx.strategicDeterrence * 160);
+      }
+      if (fx.internalSecurity || fx.bureaucraticEfficiency) {
+        const corrCut = ((fx.internalSecurity ?? 0) + (fx.bureaucraticEfficiency ?? 0)) * 28;
+        w.corruption[c] = clamp(w.corruption[c] - corrCut, 0, 100);
+      }
+      if (fx.politicalPowerChange) {
+        w.politicalPower[c] = Math.round(clamp(w.politicalPower[c] + fx.politicalPowerChange * 120, 0, 2000) * 100) / 100;
+      }
+      if (fx.diplomaticInfluence || fx.internationalOpinionChange || fx.internationalStanding) {
+        const relDelta = Math.round(
+          ((fx.diplomaticInfluence ?? 0) + (fx.internationalOpinionChange ?? 0) + (fx.internationalStanding ?? 0)) * 45,
+        );
+        if (relDelta !== 0) {
+          for (const nb of w.adjacency[c]) addRelation(w, c, nb, relDelta);
+          for (let o = 0; o < w.n; o++) {
+            if (o !== c && COUNTRIES[o].aiTier === 1) addRelation(w, c, o, Math.round(relDelta * 0.6));
+          }
+        }
+      }
+
+      const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, decisionNode.name);
+      setCause(w, c, CAUSE_SLOT.focus, id);
+      if (fx.investmentRate || fx.industrialCapacity || fx.taxRevenue) setCause(w, c, CAUSE_SLOT.gdp, id);
+      if (fx.stability || fx.unrestRate) setCause(w, c, CAUSE_SLOT.stability, id);
+      if ((fx.techLocalization ?? 0) >= 0.08 && w.industryLevel[c] < 3) {
+        promoteIndustryLevel(w, c, (w.industryLevel[c] + 1) as DefenseIndustryLevel, [id]);
+      }
+      continue;
+    }
 
     const node = getFocusNode(w.ids[c], active.focusId);
     if (!node) continue;

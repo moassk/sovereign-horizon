@@ -5,6 +5,7 @@
 import { COUNTRIES } from '../data/countries';
 import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
+import { spendTreasuryOrDebt } from './economy';
 import { chance, nextFloat } from './rng';
 import {
   CAUSE_SLOT,
@@ -387,7 +388,8 @@ export function launchForeignInvestment(
   if (!check.ok) return null;
 
   const def = INVESTMENT_PROJECTS[projectType];
-  w.debtToGdp[investor] = clamp(w.debtToGdp[investor] + check.costDebtPct, 0, 300);
+  const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[investor] * 0.5, 0.25, 45) * 100) / 100;
+  spendTreasuryOrDebt(w, investor, costBillions, check.costDebtPct);
 
   const inv: ForeignInvestment = {
     id: w.nextInvestmentId++,
@@ -476,7 +478,8 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
   const pkg = check.pkg;
   const seller = check.sellerIndex;
 
-  w.debtToGdp[buyer] = clamp(w.debtToGdp[buyer] + check.costDebtPct, 0, 300);
+  const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[buyer] * 0.55, 0.25, 45) * 100) / 100;
+  spendTreasuryOrDebt(w, buyer, costBillions, check.costDebtPct);
   w.forces[buyer * FORCE_PACKAGE_COUNT + pkg.forcePackageIndex] += pkg.units;
   if (pkg.ammoBonusKind && pkg.ammoBonusAmount) {
     if (pkg.ammoBonusKind === 'missiles') w.missiles[buyer] += pkg.ammoBonusAmount;
@@ -484,12 +487,13 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
     else w.interceptors[buyer] += pkg.ammoBonusAmount;
   }
 
-  // Seller gets direct export revenue benefit
+  // Seller gets direct export revenue benefit (liquid treasury + debt relief)
   const revenueBenefitPct = clamp(
     (check.costDebtPct * w.gdpBillions[buyer]) / Math.max(50, w.gdpBillions[seller]) * 0.45,
     0.08,
     2.2,
   );
+  w.treasury[seller] = Math.round(clamp(w.treasury[seller] + costBillions * 0.75, -500, 100_000) * 100) / 100;
   w.debtToGdp[seller] = clamp(w.debtToGdp[seller] - revenueBenefitPct, 0, 300);
   w.stimulus[seller] = clamp(w.stimulus[seller] + 0.15, 0, 5);
 

@@ -4,8 +4,19 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { getCountryCompanyLevels } from './companies';
+import {
+  getBuildingSlotsUsed,
+  getCountryBuildingsRecord,
+  getEffectiveBuildingSlotsMax,
+  getPowerEfficiency,
+  getSupplyThroughput,
+  isCoastalCountry,
+} from './construction';
 import { getDeterrenceCountrySummary } from './deterrence';
+import { computeCashflow, computePoliticalPowerBreakdown } from './economy';
 import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
+import { getCountryStrategicResourceSummary } from './strategicResources';
 import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
 import type {
   ActiveFocusState,
@@ -15,9 +26,13 @@ import type {
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
+  BuildQueueItem,
+  BuildingType,
   CampaignMode,
   CausalEvent,
   CausalLink,
+  CompanyLevel,
+  CompanySectorId,
   CrisisChapterStatus,
   CustomTankExportListing,
   DeterrenceDoctrine,
@@ -25,11 +40,15 @@ import type {
   EscalationLevel,
   ForeignInvestment,
   IndustryUpgradeQuote,
+  MonthlyCashflowBreakdown,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  PoliticalPowerBreakdown,
+  ResourceTradeContract,
   SatelliteId,
   ShadowWarOperation,
+  StrategicResourceSummary,
   UnscActiveMeasure,
   UnscResolution,
   VetoProtection,
@@ -48,6 +67,12 @@ export const SYNC_FIELDS = [
   'stability',
   'energyBalance',
   'budgetBalance',
+  'treasury',
+  'monthlyIncome',
+  'monthlyExpenses',
+  'monthlyNet',
+  'politicalPower',
+  'dailyPoliticalPowerGain',
   'gdpTrendPct',
   'debtTrend',
   'inflationTrend',
@@ -103,6 +128,17 @@ export interface CountryDetailView {
   secondStrikeReasonAr?: string;
   activeLeader: ActiveLeaderSummary | null;
   activeMinisters: ActiveMinisterSummary[];
+  cashflowBreakdown: MonthlyCashflowBreakdown;
+  politicalPowerBreakdown: PoliticalPowerBreakdown;
+  strategicResources: StrategicResourceSummary[];
+  buildings: Record<BuildingType, number>;
+  buildingSlotsUsed: number;
+  buildingSlotsMax: number;
+  buildQueue: BuildQueueItem[];
+  companies: Record<CompanySectorId, CompanyLevel>;
+  powerEfficiency: number;
+  supplyThroughput: number;
+  isCoastal: boolean;
 }
 
 export interface WorldSnapshot {
@@ -134,6 +170,7 @@ export interface WorldSnapshot {
   blocVotes: BlocVoteRecord[];
   playerInfluence: number[];
   foreignInvestments: ForeignInvestment[];
+  resourceTrades: ResourceTradeContract[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
@@ -170,6 +207,7 @@ export interface WorldDelta {
   blocVotes: BlocVoteRecord[];
   playerInfluence: number[];
   foreignInvestments: ForeignInvestment[];
+  resourceTrades: ResourceTradeContract[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
@@ -233,6 +271,17 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     secondStrikeReasonAr: det.secondStrikeReasonAr,
     activeLeader: leadership.leader,
     activeMinisters: leadership.ministers,
+    cashflowBreakdown: computeCashflow(w, c),
+    politicalPowerBreakdown: computePoliticalPowerBreakdown(w, c),
+    strategicResources: getCountryStrategicResourceSummary(w, c),
+    buildings: getCountryBuildingsRecord(w, c),
+    buildingSlotsUsed: getBuildingSlotsUsed(w, c),
+    buildingSlotsMax: getEffectiveBuildingSlotsMax(w, c),
+    buildQueue: (w.buildQueue?.[c] ?? []).map((item) => ({ ...item })),
+    companies: getCountryCompanyLevels(w, c),
+    powerEfficiency: getPowerEfficiency(w, c),
+    supplyThroughput: getSupplyThroughput(w, c),
+    isCoastal: isCoastalCountry(w.ids[c]),
   };
 }
 
@@ -330,6 +379,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         blocVotes: w.blocVotes.slice(-15).map((v) => ({ ...v, votes: { ...v.votes } })),
         playerInfluence: buildPlayerInfluence(w),
         foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
+        resourceTrades: (w.resourceTrades ?? []).filter((t) => t.active).map((t) => ({ ...t })),
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
@@ -400,6 +450,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         blocVotes: w.blocVotes.slice(-15).map((v) => ({ ...v, votes: { ...v.votes } })),
         playerInfluence: buildPlayerInfluence(w),
         foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
+        resourceTrades: (w.resourceTrades ?? []).filter((t) => t.active).map((t) => ({ ...t })),
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
