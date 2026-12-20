@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PortraitFallbackStyle } from '../../data/profiles/extendedTypes';
+import { useSimStore } from '../store';
 
 /**
  * Automatically discovers any local cartoon portraits placed in `public/assets/portraits/`.
@@ -196,6 +197,7 @@ export function LeaderPortrait({
   size = 'md',
   className = '',
 }: LeaderPortraitProps) {
+  const portraitMode = useSimStore((s) => s.portraitMode);
   const candidates = useMemo(() => candidatePortraitUrls(portraitId), [portraitId]);
   const [attemptIdx, setAttemptIdx] = useState(0);
 
@@ -203,7 +205,12 @@ export function LeaderPortrait({
     setAttemptIdx(0);
   }, [portraitId]);
 
-  const activeUrl = attemptIdx < candidates.length ? candidates[attemptIdx] : null;
+  const activeUrl =
+    portraitMode === 'svg_only'
+      ? null
+      : attemptIdx < candidates.length
+        ? candidates[attemptIdx]
+        : null;
 
   return (
     <div

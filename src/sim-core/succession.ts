@@ -454,7 +454,8 @@ export function monthlySuccessionTick(w: WorldState): void {
     }
   }
 
-  // 2. Structured Crisis Chapters (player campaigns only, never colliding with active newspaper)
+  // 2. Structured Crisis Chapters (historical player campaigns only, never colliding with active newspaper)
+  if (w.campaignMode === 'sandbox') return;
   if (w.player < 0 || w.player >= w.n || w.activeNewspaper !== null) return;
 
   for (const ch of CRISIS_CHAPTER_DEFS) {

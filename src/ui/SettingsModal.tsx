@@ -1,0 +1,262 @@
+import {
+  Image,
+  PauseCircle,
+  RotateCcw,
+  Settings,
+  Sliders,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { playUiSfx } from './audio';
+import { useSimStore, type PortraitRenderMode } from './store';
+
+export function SettingsModal() {
+  const settingsOpen = useSimStore((s) => s.settingsOpen);
+  const setSettingsOpen = useSimStore((s) => s.setSettingsOpen);
+  const sfxEnabled = useSimStore((s) => s.sfxEnabled);
+  const sfxVolume = useSimStore((s) => s.sfxVolume);
+  const autoPauseNewspaper = useSimStore((s) => s.autoPauseNewspaper);
+  const portraitMode = useSimStore((s) => s.portraitMode);
+  const reducedEffects = useSimStore((s) => s.reducedEffects);
+  const campaignMode = useSimStore((s) => s.campaignMode);
+  const seed = useSimStore((s) => s.seed);
+
+  const setSfxEnabled = useSimStore((s) => s.setSfxEnabled);
+  const setSfxVolume = useSimStore((s) => s.setSfxVolume);
+  const setAutoPauseNewspaper = useSimStore((s) => s.setAutoPauseNewspaper);
+  const setPortraitMode = useSimStore((s) => s.setPortraitMode);
+  const setReducedEffects = useSimStore((s) => s.setReducedEffects);
+  const resetSettings = useSimStore((s) => s.resetSettings);
+
+  if (!settingsOpen) return null;
+
+  const portraitOptions: Array<{ id: PortraitRenderMode; label: string; desc: string }> = [
+    {
+      id: 'auto',
+      label: 'صور القادة المحلية + بديل SVG تلقائي',
+      desc: 'يعرض صور .webp المحلية المدمجة مع انتقال فوري لبديل SVG ثقافي عند عدم توفر الصورة.',
+    },
+    {
+      id: 'svg_only',
+      label: 'بديل SVG الثقافي المنمّط فقط',
+      desc: 'يستخدم رسوم SVG الخفيفة لكافة القادة بأقل استهلاك للذاكرة.',
+    },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="إعدادات غرفة العمليات والصوت"
+      onClick={() => setSettingsOpen(false)}
+    >
+      <div
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/85 bg-[#0b1120] text-right shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-300">
+              <Settings size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-50">إعدادات غرفة العمليات والصوت</h2>
+              <p className="text-[11px] text-slate-400">
+                تعمل 100% محلياً دون إنترنت · تُحفظ التفضيلات تلقائياً على جهازك
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(false)}
+            aria-label="إغلاق الإعدادات"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="max-h-[75vh] space-y-4 overflow-y-auto px-5 py-4">
+          {/* Audio Section */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-100">
+                {sfxEnabled ? (
+                  <Volume2 size={15} className="text-emerald-400" />
+                ) : (
+                  <VolumeX size={15} className="text-slate-500" />
+                )}
+                <span>المؤثرات الصوتية (توليد محلي Web Audio)</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={sfxEnabled}
+                onClick={() => {
+                  const next = !sfxEnabled;
+                  setSfxEnabled(next);
+                  if (next) playUiSfx('confirm', true, sfxVolume);
+                }}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  sfxEnabled
+                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                    : 'border-slate-700 bg-slate-800 text-slate-400'
+                }`}
+              >
+                {sfxEnabled ? 'مفعّل' : 'مكتوم'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+              <label htmlFor="sfx-volume-slider" className="shrink-0 text-[11px] text-slate-300">
+                مستوى الصوت
+              </label>
+              <input
+                id="sfx-volume-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                disabled={!sfxEnabled}
+                value={sfxVolume}
+                onChange={(e) => setSfxVolume(Number(e.target.value))}
+                className="h-1.5 min-w-0 flex-1 cursor-pointer accent-sky-400 disabled:opacity-40"
+              />
+              <span className="w-9 shrink-0 text-left text-[11px] font-extrabold text-sky-300">{sfxVolume}%</span>
+              <button
+                type="button"
+                disabled={!sfxEnabled || sfxVolume === 0}
+                onClick={() => playUiSfx('alert', true, sfxVolume)}
+                className="shrink-0 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+              >
+                اختبار الصوت
+              </button>
+            </div>
+          </section>
+
+          {/* Gameplay & Newspaper Auto-Pause */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-100">
+                  <PauseCircle size={15} className="text-amber-300" />
+                  <span>الإيقاف التلقائي عند صدور «الجريدة العالمية»</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  يوقف الزمن تلقائياً فور وصول خبر عاجل أو فصل أزمة حتى تتخذ قرارك الاستراتيجي بهدوء.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoPauseNewspaper}
+                onClick={() => setAutoPauseNewspaper(!autoPauseNewspaper)}
+                className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  autoPauseNewspaper
+                    ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                    : 'border-slate-700 bg-slate-800 text-slate-400'
+                }`}
+              >
+                {autoPauseNewspaper ? 'مفعّل' : 'معطّل'}
+              </button>
+            </div>
+          </section>
+
+          {/* Graphics & Portrait Fallback Behavior */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-slate-100">
+              <Image size={15} className="text-sky-400" />
+              <span>الرسوميات وصور القادة</span>
+            </div>
+
+            <div className="space-y-2">
+              {portraitOptions.map((opt) => {
+                const active = portraitMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPortraitMode(opt.id)}
+                    className={`w-full rounded-xl border px-3 py-2 text-right transition ${
+                      active
+                        ? 'border-sky-400/70 bg-sky-500/15 text-slate-50'
+                        : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{opt.label}</div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+                  <Sparkles size={14} className="text-cyan-400" />
+                  <span>وضع الأداء الخفيف (تقليل المؤثرات البصرية)</span>
+                </div>
+                <p className="mt-0.5 text-[10px] text-slate-400">
+                  يخفي خطوط الشبكة الجغرافية ويقلّل الشفافية البصرية لتحسين السلاسة على الأجهزة المتوسطة.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reducedEffects}
+                onClick={() => setReducedEffects(!reducedEffects)}
+                className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  reducedEffects
+                    ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+                    : 'border-slate-700 bg-slate-800 text-slate-400'
+                }`}
+              >
+                {reducedEffects ? 'مفعّل' : 'قياسي'}
+              </button>
+            </div>
+          </section>
+
+          {/* Active Campaign Info */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <Sliders size={13} className="text-slate-400" />
+              <span>
+                النمط النشط:{' '}
+                <strong className="text-slate-200">
+                  {campaignMode === 'sandbox' ? 'فوضى مفتوحة / ساندبوكس' : 'الحملة التاريخية (2000–2026+)'}
+                </strong>
+              </span>
+            </span>
+            <span>
+              البذرة الحتمية: <strong className="font-mono text-sky-300">{seed}</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-slate-800 bg-slate-900/75 px-5 py-3">
+          <button
+            type="button"
+            onClick={resetSettings}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
+          >
+            <RotateCcw size={13} />
+            <span>استعادة الافتراضي</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(false)}
+            className="rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-extrabold text-white transition hover:bg-sky-500"
+          >
+            حفظ وإغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

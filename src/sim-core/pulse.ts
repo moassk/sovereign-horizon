@@ -130,7 +130,8 @@ export function shiftEconomicCycle(
   if (w.economicCycle === nextPhase) return;
   w.economicCycle = nextPhase;
   w.economicCycleDaysInPhase = 0;
-  w.economicCycleNextShiftDay = w.day + 420 + Math.floor(nextFloat(w.rng) * 480);
+  const phaseSpan = 420 + Math.floor(nextFloat(w.rng) * 480);
+  w.economicCycleNextShiftDay = w.day + (w.campaignMode === 'sandbox' ? Math.round(phaseSpan * 0.8) : phaseSpan);
 
   const mod = ECONOMIC_CYCLE_MODIFIERS[nextPhase];
   const cycleCode =

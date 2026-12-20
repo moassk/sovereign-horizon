@@ -61,6 +61,8 @@ export interface ArmsLeverageReport {
 
 export type BudgetPillarLevel = 0 | 1 | 2;
 
+export type CampaignMode = 'historical' | 'sandbox';
+
 export type EconomicCyclePhase = 'BOOM' | 'STABLE' | 'SLOWDOWN' | 'RECESSION';
 
 export type NewspaperCategory =
@@ -550,6 +552,7 @@ export interface IndustryUpgradeQuote {
  */
 export interface WorldState {
   seed: number;
+  campaignMode: CampaignMode;
   rng: RngState;
   day: number;
   n: number;

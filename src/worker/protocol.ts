@@ -1,10 +1,16 @@
-import type { PlayerCommand, SerializedWorldState, WorldDelta, WorldSnapshot } from '../sim-core';
+import type {
+  CampaignMode,
+  PlayerCommand,
+  SerializedWorldState,
+  WorldDelta,
+  WorldSnapshot,
+} from '../sim-core';
 
 export type SimSpeed = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type WorkerCommand =
-  | { type: 'INIT'; seed: number; playerCountry?: number }
-  | { type: 'START_CAMPAIGN'; playerCountry: number }
+  | { type: 'INIT'; seed: number; playerCountry?: number; campaignMode?: CampaignMode }
+  | { type: 'START_CAMPAIGN'; playerCountry: number; campaignMode?: CampaignMode; seed?: number }
   | { type: 'SELECT_COUNTRY'; countryIndex: number | null }
   | { type: 'COMMAND'; command: PlayerCommand }
   | { type: 'SET_SPEED'; speed: SimSpeed }

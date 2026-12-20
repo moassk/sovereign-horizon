@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "sim:batch": "tsx scripts/batch.ts",
-    "portraits:optimize": "node scripts/optimize-portraits.mjs"
+    "portraits:optimize": "node scripts/optimize-portraits.mjs",
+    "tauri:dev": "npx @tauri-apps/cli dev",
+    "tauri:build": "npx @tauri-apps/cli build"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.1",

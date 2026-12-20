@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Crown, FolderOpen, Globe2, Play, Shield, Sparkles } from 'lucide-react';
+import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Sparkles } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
 import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
 import { LeaderPortrait } from './components/LeaderPortrait';
@@ -8,12 +8,18 @@ import { useSimStore } from './store';
 
 /**
  * Campaign Start Overlay over the live interactive natural-terrain map.
- * Player can click ANY country on the map or use the 8 quick-pick cards, then press «ابدأ الحملة».
+ * Player can click ANY country on the map or use the 9 quick-pick cards,
+ * choose Historical (2000–2026+) or Sandbox / Open Chaos mode, and press «ابدأ الحملة».
  */
 export function CountrySelectOverlay() {
   const playerCountry = useSimStore((s) => s.playerCountry);
+  const campaignMode = useSimStore((s) => s.campaignMode);
+  const seed = useSimStore((s) => s.seed);
   const ready = useSimStore((s) => s.ready);
   const setPreviewPlayer = useSimStore((s) => s.setPreviewPlayer);
+  const setCampaignMode = useSimStore((s) => s.setCampaignMode);
+  const setSeed = useSimStore((s) => s.setSeed);
+  const setSettingsOpen = useSimStore((s) => s.setSettingsOpen);
   const startCampaign = useSimStore((s) => s.startCampaign);
   const loadSave = useSimStore((s) => s.loadSave);
 
@@ -24,7 +30,7 @@ export function CountrySelectOverlay() {
   return (
     <div className="pointer-events-none fixed inset-0 z-35 flex flex-col justify-between p-4 sm:p-6">
       {/* Top Banner */}
-      <div className="pointer-events-auto mx-auto flex max-w-2xl flex-col items-center rounded-2xl border border-sky-400/35 bg-[#0b1120]/90 px-6 py-3.5 text-center shadow-2xl backdrop-blur-md">
+      <div className="pointer-events-auto mx-auto flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-sky-400/35 bg-[#0b1120]/90 px-5 py-3 text-center shadow-2xl backdrop-blur-md">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/15 text-amber-300">
             <Shield size={20} />
@@ -38,6 +44,15 @@ export function CountrySelectOverlay() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          title="الإعدادات والصوت"
+          aria-label="الإعدادات والصوت"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-300 transition hover:border-sky-400/50 hover:text-sky-200"
+        >
+          <Settings size={16} />
+        </button>
       </div>
 
       {/* Bottom Campaign Selection Dock */}
@@ -79,6 +94,47 @@ export function CountrySelectOverlay() {
                 </button>
               );
             })}
+          </div>
+
+          {/* Campaign Mode Selector: Historical 2000-2026+ vs Sandbox / Open Chaos */}
+          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setCampaignMode('historical')}
+              aria-pressed={campaignMode === 'historical'}
+              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-right transition ${
+                campaignMode === 'historical'
+                  ? 'border-sky-400/75 bg-sky-500/15 text-slate-50'
+                  : 'border-slate-700/70 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              <History size={15} className="mt-0.5 shrink-0 text-sky-300" />
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold">الحملة التاريخية (2000–2026+)</div>
+                <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                  توازنات عام 2000، تعاقب القادة التاريخيين، وفصول الأزمات الكبرى الثلاثة.
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCampaignMode('sandbox')}
+              aria-pressed={campaignMode === 'sandbox'}
+              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-right transition ${
+                campaignMode === 'sandbox'
+                  ? 'border-fuchsia-400/75 bg-fuchsia-500/15 text-slate-50'
+                  : 'border-slate-700/70 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              <Flame size={15} className="mt-0.5 shrink-0 text-fuchsia-300" />
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold">فوضى مفتوحة / ساندبوكس</div>
+                <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                  علاقات متقلبة وذكاء اصطناعي أكثر جرأة بلا قيود للأزمات التاريخية (حتمي بالبذرة).
+                </div>
+              </div>
+            </button>
           </div>
         </div>
 
@@ -139,7 +195,23 @@ export function CountrySelectOverlay() {
             )}
           </div>
 
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-[11px]">
+            <label htmlFor="campaign-seed-input" className="text-slate-400">
+              بذرة التشغيل الحتمي:
+            </label>
+            <input
+              id="campaign-seed-input"
+              type="number"
+              min={1}
+              max={2147483647}
+              value={seed}
+              onChange={(e) => setSeed(Number(e.target.value))}
+              dir="ltr"
+              className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-center font-mono text-[11px] font-bold text-sky-300 outline-none focus:border-sky-400"
+            />
+          </div>
+
+          <div className="mt-2.5 flex items-center gap-2">
             <button
               type="button"
               disabled={!ready}

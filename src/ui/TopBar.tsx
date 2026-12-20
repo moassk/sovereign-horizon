@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   Save,
+  Settings,
   Shield,
   StepForward,
   Trophy,
@@ -47,6 +48,8 @@ export function TopBar() {
   const unscActiveMeasures = useSimStore((s) => s.unscActiveMeasures);
   const causalityOpen = useSimStore((s) => s.causalityOpen);
   const saveMenuOpen = useSimStore((s) => s.saveMenuOpen);
+  const settingsOpen = useSimStore((s) => s.settingsOpen);
+  const campaignMode = useSimStore((s) => s.campaignMode);
 
   const togglePause = useSimStore((s) => s.togglePause);
   const setSpeed = useSimStore((s) => s.setSpeed);
@@ -59,6 +62,7 @@ export function TopBar() {
   const setUnscOpen = useSimStore((s) => s.setUnscOpen);
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
   const setSaveMenuOpen = useSimStore((s) => s.setSaveMenuOpen);
+  const setSettingsOpen = useSimStore((s) => s.setSettingsOpen);
   const exportSave = useSimStore((s) => s.exportSave);
   const loadSave = useSimStore((s) => s.loadSave);
   const showToast = useSimStore((s) => s.showToast);
@@ -140,20 +144,29 @@ export function TopBar() {
             type="button"
             onClick={() => selectCountry(playerCountry)}
             className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-400/45 bg-amber-500/12 px-2.5 py-1.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/20"
-            title="عرض لوحة دولتك"
+            title={
+              campaignMode === 'sandbox'
+                ? 'عرض لوحة دولتك · نمط فوضى مفتوحة / ساندبوكس'
+                : 'عرض لوحة دولتك · الحملة التاريخية (2000–2026+)'
+            }
           >
             <span>{playerDef.nameAr}</span>
+            {campaignMode === 'sandbox' && (
+              <span className="rounded bg-fuchsia-500/25 px-1 py-0.5 text-[9px] font-extrabold text-fuchsia-200">
+                فوضى
+              </span>
+            )}
           </button>
         )}
       </div>
 
       {/* Center: Primary Actions + World Pulse + Grouped Secondary Tools */}
-      <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-1 2xl:gap-1.5">
         {/* Focus Tree */}
         <button
           type="button"
           onClick={() => setFocusTreeOpen(!focusTreeOpen)}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition 2xl:gap-1.5 2xl:px-2.5 ${
             focusTreeOpen
               ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-sky-400/50 hover:text-sky-300'
@@ -316,7 +329,7 @@ export function TopBar() {
             type="button"
             onClick={() => setUnscOpen(!unscOpen)}
             title={UI_AR.unscCouncil}
-            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
               unscOpen
                 ? 'bg-indigo-500/25 text-indigo-200'
                 : 'text-slate-300 hover:bg-slate-800 hover:text-indigo-200'
@@ -335,7 +348,7 @@ export function TopBar() {
             type="button"
             onClick={() => setCausalityOpen(!causalityOpen)}
             title={UI_AR.whyHappened}
-            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
               causalityOpen
                 ? 'bg-cyan-500/25 text-cyan-200'
                 : 'text-slate-300 hover:bg-slate-800 hover:text-cyan-200'
@@ -354,7 +367,7 @@ export function TopBar() {
                 setVictoryPopoverOpen(false);
               }}
               title={UI_AR.saveLoad}
-              className={`flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition ${
+              className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
                 saveMenuOpen
                   ? 'bg-emerald-500/25 text-emerald-200'
                   : 'text-slate-300 hover:bg-slate-800 hover:text-emerald-200'
@@ -435,12 +448,29 @@ export function TopBar() {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsOpen(!settingsOpen);
+              setVictoryPopoverOpen(false);
+            }}
+            title="الإعدادات والصوت"
+            aria-label="الإعدادات والصوت"
+            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
+              settingsOpen
+                ? 'bg-sky-500/25 text-sky-200'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-sky-200'
+            }`}
+          >
+            <Settings size={13} className="shrink-0 text-slate-300" />
+          </button>
         </div>
       </div>
 
       {/* Left: Clock & Speed Controls */}
       <div className="flex shrink-0 items-center gap-1">
-        <div className="flex min-w-[118px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2.5 py-1.5 text-xs font-bold text-slate-100">
+        <div className="flex min-w-[104px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-2 py-1.5 text-xs font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5">
           <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
           <span>{formatSimDateAr(day)}</span>
         </div>

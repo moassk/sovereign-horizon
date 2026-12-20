@@ -9,6 +9,7 @@ import {
   type ArmsMarketDeal,
   type BlocState,
   type BlocVoteRecord,
+  type CampaignMode,
   type CausalEvent,
   type CountryDetailView,
   type CrisisChapterStatus,
@@ -29,13 +30,68 @@ import {
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { SimClient } from '../worker/simClient';
+import { playUiSfx } from './audio';
 
 const MAX_UI_EVENTS = 600;
 const DEFAULT_SEED = 20000101;
 const DEFAULT_PLAYER = COUNTRY_INDEX_BY_ID['SAU'] ?? 0;
+const SETTINGS_STORAGE_KEY = 'sh2000_settings_v1';
 
 export type CampaignPhase = 'select' | 'playing';
 export type InspectorTab = 'overview' | 'economy' | 'military' | 'diplomacy';
+export type PortraitRenderMode = 'auto' | 'svg_only';
+
+interface PersistedSettings {
+  sfxEnabled: boolean;
+  sfxVolume: number;
+  autoPauseNewspaper: boolean;
+  portraitMode: PortraitRenderMode;
+  reducedEffects: boolean;
+}
+
+const DEFAULT_SETTINGS: PersistedSettings = {
+  sfxEnabled: true,
+  sfxVolume: 55,
+  autoPauseNewspaper: true,
+  portraitMode: 'auto',
+  reducedEffects: false,
+};
+
+function loadPersistedSettings(): PersistedSettings {
+  if (typeof window === 'undefined' || !window.localStorage) return { ...DEFAULT_SETTINGS };
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+    return {
+      sfxEnabled: typeof parsed.sfxEnabled === 'boolean' ? parsed.sfxEnabled : DEFAULT_SETTINGS.sfxEnabled,
+      sfxVolume:
+        typeof parsed.sfxVolume === 'number' && Number.isFinite(parsed.sfxVolume)
+          ? Math.max(0, Math.min(100, Math.round(parsed.sfxVolume)))
+          : DEFAULT_SETTINGS.sfxVolume,
+      autoPauseNewspaper:
+        typeof parsed.autoPauseNewspaper === 'boolean'
+          ? parsed.autoPauseNewspaper
+          : DEFAULT_SETTINGS.autoPauseNewspaper,
+      portraitMode: parsed.portraitMode === 'svg_only' ? 'svg_only' : 'auto',
+      reducedEffects:
+        typeof parsed.reducedEffects === 'boolean' ? parsed.reducedEffects : DEFAULT_SETTINGS.reducedEffects,
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+function savePersistedSettings(next: PersistedSettings): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota / private mode failures
+  }
+}
+
+const INITIAL_SETTINGS = loadPersistedSettings();
 
 export interface QuickGuideProgress {
   pickedFocus: boolean;
@@ -49,6 +105,7 @@ interface SimStore {
   error: string | null;
   toast: string | null;
   phase: CampaignPhase;
+  campaignMode: CampaignMode;
   seed: number;
   day: number;
   paused: boolean;
@@ -72,9 +129,14 @@ interface SimStore {
   ledgerOpen: boolean;
   tankCustomizerOpen: boolean;
   saveMenuOpen: boolean;
+  settingsOpen: boolean;
   victoryDismissed: boolean;
   selectedEventId: number | null;
+  sfxEnabled: boolean;
+  sfxVolume: number;
   autoPauseNewspaper: boolean;
+  portraitMode: PortraitRenderMode;
+  reducedEffects: boolean;
   quickGuideDismissed: boolean;
   guideProgress: QuickGuideProgress;
 
@@ -112,6 +174,8 @@ interface SimStore {
 
   boot: (seed?: number) => void;
   setPreviewPlayer: (countryIndex: number) => void;
+  setCampaignMode: (mode: CampaignMode) => void;
+  setSeed: (seed: number) => void;
   startCampaign: (countryIndex?: number) => void;
   startNewCampaign: () => void;
   togglePause: () => void;
@@ -131,7 +195,13 @@ interface SimStore {
   setLedgerOpen: (open: boolean) => void;
   setTankCustomizerOpen: (open: boolean) => void;
   setSaveMenuOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  setSfxEnabled: (enabled: boolean) => void;
+  setSfxVolume: (volume: number) => void;
   setAutoPauseNewspaper: (enabled: boolean) => void;
+  setPortraitMode: (mode: PortraitRenderMode) => void;
+  setReducedEffects: (enabled: boolean) => void;
+  resetSettings: () => void;
   dismissQuickGuide: () => void;
   selectEvent: (eventId: number | null) => void;
   dismissVictory: () => void;
@@ -164,6 +234,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   error: null,
   toast: null,
   phase: 'select',
+  campaignMode: 'historical',
   seed: DEFAULT_SEED,
   day: 0,
   paused: true,
@@ -184,9 +255,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
   ledgerOpen: false,
   tankCustomizerOpen: false,
   saveMenuOpen: false,
+  settingsOpen: false,
   victoryDismissed: false,
   selectedEventId: null,
-  autoPauseNewspaper: true,
+  sfxEnabled: INITIAL_SETTINGS.sfxEnabled,
+  sfxVolume: INITIAL_SETTINGS.sfxVolume,
+  autoPauseNewspaper: INITIAL_SETTINGS.autoPauseNewspaper,
+  portraitMode: INITIAL_SETTINGS.portraitMode,
+  reducedEffects: INITIAL_SETTINGS.reducedEffects,
   quickGuideDismissed: false,
   guideProgress: { ...INITIAL_GUIDE },
 
@@ -230,7 +306,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
           set((st) => ({
             ready: true,
             error: null,
-            seed,
+            seed: st.seed,
+            campaignMode: snap.campaignMode ?? st.campaignMode,
             day: snap.day,
             playerCountry: snap.player >= 0 ? snap.player : st.playerCountry,
             paused: msg.paused,
@@ -287,13 +364,17 @@ export const useSimStore = create<SimStore>((set, get) => ({
             }
           }
 
-          // Auto-pause when a new breaking newspaper headline arrives
-          if (nextNews && nextNews.id !== prevNewsId && st.autoPauseNewspaper && !st.paused) {
-            client?.pause();
+          // Auto-pause & alert SFX when a new breaking newspaper headline arrives
+          if (nextNews && nextNews.id !== prevNewsId) {
+            playUiSfx('alert', st.sfxEnabled, st.sfxVolume);
+            if (st.autoPauseNewspaper && !st.paused) {
+              client?.pause();
+            }
           }
 
           set({
             day: msg.delta.day,
+            campaignMode: msg.delta.campaignMode ?? st.campaignMode,
             playerCountry: st.phase === 'playing' && msg.delta.player >= 0 ? msg.delta.player : st.playerCountry,
             wars: msg.delta.wars,
             playerRelations: msg.delta.playerRelations,
@@ -337,7 +418,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
         }
       }
     });
-    client.init(seed, DEFAULT_PLAYER);
+    client.init(seed, DEFAULT_PLAYER, get().campaignMode);
   },
 
   setPreviewPlayer(countryIndex) {
@@ -350,9 +431,26 @@ export const useSimStore = create<SimStore>((set, get) => ({
     client?.selectCountry(countryIndex);
   },
 
+  setCampaignMode(mode) {
+    set({ campaignMode: mode });
+    if (get().phase === 'select') {
+      client?.init(get().seed, get().playerCountry, mode);
+    }
+  },
+
+  setSeed(seed) {
+    const clean = Math.max(1, Math.min(2147483647, Math.floor(seed) || DEFAULT_SEED));
+    set({ seed: clean });
+    if (get().phase === 'select') {
+      client?.init(clean, get().playerCountry, get().campaignMode);
+    }
+  },
+
   startCampaign(countryIndex) {
-    const target = countryIndex ?? get().playerCountry;
+    const st = get();
+    const target = countryIndex ?? st.playerCountry;
     if (target < 0 || target >= COUNTRIES.length) return;
+    playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
     set({
       phase: 'playing',
       playerCountry: target,
@@ -362,7 +460,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
     });
-    client?.startCampaign(target);
+    client?.startCampaign(target, st.campaignMode, st.seed);
   },
 
   startNewCampaign() {
@@ -372,7 +470,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       seed: nextSeed,
       victoryDismissed: false,
       inspectorTab: 'overview',
-  focusTreeOpen: false,
+      focusTreeOpen: false,
       warsOpen: false,
       causalityOpen: false,
       unscOpen: false,
@@ -381,10 +479,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
       ledgerOpen: false,
       tankCustomizerOpen: false,
       saveMenuOpen: false,
+      settingsOpen: false,
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
     });
-    client?.init(nextSeed, get().playerCountry);
+    client?.init(nextSeed, get().playerCountry, get().campaignMode);
   },
 
   togglePause() {
@@ -427,18 +526,23 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   sendCommand(command) {
+    const st = get();
     // Automatically check off matching First-5-Minutes Guide steps
     if (command.type === 'startFocus') {
-      set((st) => ({ guideProgress: { ...st.guideProgress, pickedFocus: true } }));
+      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+      set((s) => ({ guideProgress: { ...s.guideProgress, pickedFocus: true } }));
     } else if (
       command.type === 'setPolicy' &&
       (command.eduBudget !== undefined ||
         command.secBudget !== undefined ||
         command.welfareBudget !== undefined)
     ) {
-      set((st) => ({ guideProgress: { ...st.guideProgress, adjustedBudget: true } }));
+      set((s) => ({ guideProgress: { ...s.guideProgress, adjustedBudget: true } }));
     } else if (command.type === 'resolveNewspaperChoice') {
-      set((st) => ({ guideProgress: { ...st.guideProgress, answeredNews: true } }));
+      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+      set((s) => ({ guideProgress: { ...s.guideProgress, answeredNews: true } }));
+    } else if (command.type === 'declareWar') {
+      playUiSfx('war', st.sfxEnabled, st.sfxVolume);
     }
     client?.sendCommand(command);
   },
@@ -495,8 +599,75 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({ saveMenuOpen: open });
   },
 
+  setSettingsOpen(open) {
+    set({ settingsOpen: open, ...(open ? { saveMenuOpen: false } : {}) });
+  },
+
+  setSfxEnabled(enabled) {
+    set({ sfxEnabled: enabled });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: enabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+    });
+  },
+
+  setSfxVolume(volume) {
+    const clean = Math.max(0, Math.min(100, Math.round(volume)));
+    set({ sfxVolume: clean });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: clean,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+    });
+  },
+
   setAutoPauseNewspaper(enabled) {
     set({ autoPauseNewspaper: enabled });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: enabled,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+    });
+  },
+
+  setPortraitMode(mode) {
+    set({ portraitMode: mode });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: mode,
+      reducedEffects: st.reducedEffects,
+    });
+  },
+
+  setReducedEffects(enabled) {
+    set({ reducedEffects: enabled });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: enabled,
+    });
+  },
+
+  resetSettings() {
+    set({ ...DEFAULT_SETTINGS });
+    savePersistedSettings({ ...DEFAULT_SETTINGS });
+    get().showToast('تمت استعادة الإعدادات الافتراضية');
   },
 
   dismissQuickGuide() {

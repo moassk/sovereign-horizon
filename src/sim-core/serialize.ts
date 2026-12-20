@@ -9,6 +9,7 @@ import type {
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
+  CampaignMode,
   CausalEvent,
   CustomTankExportListing,
   EconomicCyclePhase,
@@ -28,12 +29,13 @@ import type {
 import { createEmptyVictoryStatus } from './victory';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface SerializedWorldState {
   version: number;
   savedAtIso?: string;
   seed: number;
+  campaignMode?: CampaignMode;
   rngState: number;
   day: number;
   player: number;
@@ -152,6 +154,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
   return {
     version: SAVE_VERSION,
     seed: w.seed,
+    campaignMode: w.campaignMode,
     rngState: w.rng.s,
     day: w.day,
     player: w.player,
@@ -279,6 +282,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 6 &&
       data.version !== 5 &&
       data.version !== 4 &&
       data.version !== 3 &&
@@ -286,7 +290,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   ) {
     throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
   }
-  const w = createWorld(data.seed);
+  const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');
   if (data.gdpBillions.length !== w.n) {
     throw new Error('بيانات الدول في ملف الحفظ غير مطابقة.');
   }

@@ -11,6 +11,7 @@ import { getNemesisAiModifiers } from './nemesis';
 
 export function tier2Decide(w: WorldState, c: number): void {
   const enemies = enemiesAtWar(w, c);
+  const sandbox = w.campaignMode === 'sandbox';
 
   // Fiscal stabilization
   if (w.debtToGdp[c] > 105 && w.budgetBalance[c] < -2.5 && chance(w.rng, 0.45)) {
@@ -45,25 +46,25 @@ export function tier2Decide(w: WorldState, c: number): void {
   // Regional alliances & sanctions
   for (const nb of w.adjacency[c]) {
     const r = rel(w, c, nb);
-    if (r >= 58 && act.canFormAlliance(w, c, nb) && chance(w.rng, 0.12)) {
+    if (r >= (sandbox ? 46 : 58) && act.canFormAlliance(w, c, nb) && chance(w.rng, sandbox ? 0.2 : 0.12)) {
       act.formAlliance(w, c, nb);
       break;
     }
-    if (r < -68 && !hasSanctions(w, c, nb) && chance(w.rng, 0.06)) {
+    if (r < (sandbox ? -55 : -68) && !hasSanctions(w, c, nb) && chance(w.rng, sandbox ? 0.1 : 0.06)) {
       act.imposeSanctions(w, c, nb);
       break;
     }
   }
 
   // Opportunistic regional war (strict guards)
-  if (enemies.length === 0 && w.stability[c] > 48 && !(w.flags[c] & FLAG.debtStress)) {
+  if (enemies.length === 0 && w.stability[c] > (sandbox ? 40 : 48) && !(w.flags[c] & FLAG.debtStress)) {
     for (const t of w.adjacency[c]) {
       if (
-        rel(w, c, t) < -74 &&
-        powerRatio(w, c, t) > 2.3 &&
+        rel(w, c, t) < (sandbox ? -55 : -74) &&
+        powerRatio(w, c, t) > (sandbox ? 1.85 : 2.3) &&
         deterrence(w, c, t) < 1 &&
         act.canDeclareWar(w, c, t) &&
-        chance(w.rng, 0.035)
+        chance(w.rng, sandbox ? 0.075 : 0.035)
       ) {
         act.startWar(w, c, t, [getCause(w, c, CAUSE_SLOT.diplomacy)], 0.65);
         break;

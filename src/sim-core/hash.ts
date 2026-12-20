@@ -64,6 +64,7 @@ export function hashWorld(w: WorldState): string {
   const meta = Float64Array.from([
     w.day,
     w.player,
+    w.campaignMode === 'sandbox' ? 1 : 0,
     w.rng.s,
     w.globalEnergyCycle,
     w.tension,

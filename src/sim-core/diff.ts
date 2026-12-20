@@ -15,6 +15,7 @@ import type {
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
+  CampaignMode,
   CausalEvent,
   CrisisChapterStatus,
   CustomTankExportListing,
@@ -107,6 +108,7 @@ export interface WorldSnapshot {
   day: number;
   n: number;
   player: number;
+  campaignMode: CampaignMode;
   ids: string[];
   fields: Record<SyncField, Float64Array>;
   wars: War[];
@@ -142,6 +144,7 @@ export interface WorldSnapshot {
 export interface WorldDelta {
   day: number;
   player: number;
+  campaignMode: CampaignMode;
   fields: FieldDelta[];
   wars: War[];
   playerRelations: number[];
@@ -298,6 +301,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         day: w.day,
         n: w.n,
         player: w.player,
+        campaignMode: w.campaignMode,
         ids: w.ids.slice(),
         fields,
         wars: w.wars.map((war) => ({ ...war })),
@@ -362,6 +366,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
       return {
         day: w.day,
         player: w.player,
+        campaignMode: w.campaignMode,
         fields,
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),

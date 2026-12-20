@@ -1,4 +1,4 @@
-import type { PlayerCommand, SerializedWorldState } from '../sim-core';
+import type { CampaignMode, PlayerCommand, SerializedWorldState } from '../sim-core';
 import type { SimSpeed, WorkerCommand, WorkerMessage } from './protocol';
 
 export type WorkerListener = (msg: WorkerMessage) => void;
@@ -29,12 +29,12 @@ export class SimClient {
     this.worker.postMessage(cmd);
   }
 
-  init(seed: number, playerCountry?: number): void {
-    this.send({ type: 'INIT', seed, playerCountry });
+  init(seed: number, playerCountry?: number, campaignMode?: CampaignMode): void {
+    this.send({ type: 'INIT', seed, playerCountry, campaignMode });
   }
 
-  startCampaign(playerCountry: number): void {
-    this.send({ type: 'START_CAMPAIGN', playerCountry });
+  startCampaign(playerCountry: number, campaignMode?: CampaignMode, seed?: number): void {
+    this.send({ type: 'START_CAMPAIGN', playerCountry, campaignMode, seed });
   }
 
   selectCountry(countryIndex: number | null): void {

@@ -28,6 +28,7 @@ export function tier1Decide(w: WorldState, c: number): void {
   }
 
   const options: Option[] = [];
+  const sandbox = w.campaignMode === 'sandbox';
   const debtPressure = Math.max(0, w.debtToGdp[c] - 90) / 55 + Math.max(0, -w.budgetBalance[c] - 3) / 6;
   const th = threat(w, c);
   const nemSelf = getNemesisAiModifiers(w, c, w.player);
@@ -118,8 +119,8 @@ export function tier1Decide(w: WorldState, c: number): void {
       const s = 0.16 + (40 - r) / 300 + (w.aiTier[o] === 1 ? 0.05 : 0);
       if (s > bestDipScore) [bestDipScore, bestDip] = [s, o];
     }
-    if (act.canFormAlliance(w, c, o) && r >= 52) {
-      const s = 0.22 + (r - 52) / 140 + th * 0.15;
+    if (act.canFormAlliance(w, c, o) && r >= (sandbox ? 42 : 52)) {
+      const s = 0.22 + (r - (sandbox ? 42 : 52)) / 140 + th * 0.15;
       if (s > bestAllyScore) [bestAllyScore, bestAlly] = [s, o];
     }
     if (r < -55 && !hasSanctions(w, c, o) && !isAllied(w, c, o)) {
@@ -143,14 +144,16 @@ export function tier1Decide(w: WorldState, c: number): void {
   }
 
   // 6. War evaluation — deliberate & bounded so world stays balanced over multi-year runs
-  if (enemies.length === 0 && w.stability[c] > 45 && !(w.flags[c] & FLAG.debtStress)) {
-    for (const t of warTargets(w, c, -62)) {
+  if (enemies.length === 0 && w.stability[c] > (sandbox ? 38 : 45) && !(w.flags[c] & FLAG.debtStress)) {
+    const relCutoff = sandbox ? -45 : -62;
+    for (const t of warTargets(w, c, relCutoff)) {
       if (!act.canDeclareWar(w, c, t)) continue;
       const nemMod = getNemesisAiModifiers(w, c, t);
       const score =
         -0.98 +
+        (sandbox ? 0.22 : 0) +
         (powerRatio(w, c, t) - 1.85) * 0.28 +
-        (-rel(w, c, t) - 62) / 100 +
+        (-rel(w, c, t) - Math.abs(relCutoff)) / 100 +
         w.tension / 260 -
         w.warWeariness[c] / 75 -
         (w.gov[c] === GOV.dem ? 0.38 : 0) -

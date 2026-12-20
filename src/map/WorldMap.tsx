@@ -66,6 +66,7 @@ export function WorldMap() {
   const selectedCountry = useSimStore((s) => s.selectedCountry);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const lens = useSimStore((s) => s.lens);
+  const reducedEffects = useSimStore((s) => s.reducedEffects);
   const wars = useSimStore((s) => s.wars);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const playerDetail = useSimStore((s) => s.playerDetail);
@@ -419,6 +420,15 @@ export function WorldMap() {
       ]);
     }
   }, [lens]);
+
+  // Respect Reduced Visual Effects setting on graticule lines
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    if (map.getLayer('graticule-lines')) {
+      map.setLayoutProperty('graticule-lines', 'visibility', reducedEffects ? 'none' : 'visible');
+    }
+  }, [reducedEffects]);
 
   // Sync live economy/conflict colors & war highlight into MapLibre feature-state
   useEffect(() => {

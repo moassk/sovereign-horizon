@@ -9,6 +9,7 @@ import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
 import { NewspaperModal } from './ui/NewspaperModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
+import { SettingsModal } from './ui/SettingsModal';
 import { useSimStore } from './ui/store';
 import { TankCustomizerModal } from './ui/TankCustomizerModal';
 import { TopBar } from './ui/TopBar';
@@ -22,6 +23,7 @@ export function App() {
   const phase = useSimStore((s) => s.phase);
   const error = useSimStore((s) => s.error);
   const toast = useSimStore((s) => s.toast);
+  const reducedEffects = useSimStore((s) => s.reducedEffects);
   const togglePause = useSimStore((s) => s.togglePause);
 
   useEffect(() => {
@@ -48,7 +50,10 @@ export function App() {
   }, [phase, togglePause]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#0b1d32] text-slate-100" dir="rtl">
+    <div
+      className={`relative h-screen w-screen overflow-hidden bg-[#0b1d32] text-slate-100${reducedEffects ? ' reduced-effects' : ''}`}
+      dir="rtl"
+    >
       <WorldMap />
 
       {phase === 'select' ? (
@@ -71,6 +76,8 @@ export function App() {
           <VictoryModal />
         </>
       )}
+
+      <SettingsModal />
 
       {toast && (
         <div className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">

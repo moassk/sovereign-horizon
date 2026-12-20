@@ -29,6 +29,7 @@ import {
   DOCTRINES,
   FLAG,
   GOV,
+  type CampaignMode,
   type MarketState,
   type WorldState,
 } from './types';
@@ -82,7 +83,11 @@ function createMarket(defs: readonly CountryMetadata[], index: Record<string, nu
   };
 }
 
-export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000): WorldState {
+export function createWorld(
+  seed: number,
+  scenario: ScenarioDef = SCENARIO_2000,
+  campaignMode: CampaignMode = 'historical',
+): WorldState {
   const defs = COUNTRIES;
   const n = defs.length;
   const ids = defs.map((d) => d.countryId);
@@ -125,6 +130,7 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
 
   const w: WorldState = {
     seed,
+    campaignMode,
     rng: createRng(seed),
     day: 0,
     n,
@@ -378,6 +384,22 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
   }
 
   // Snapshot Day-0 GDP ranks (for World Ledger rank change arrows) & initial high-relation counts
+  if (campaignMode === 'sandbox') {
+    // Open Chaos / Sandbox mode: deterministic seeded diplomatic reshuffle & elevated baseline tension
+    w.tension = 42;
+    w.economicCycleNextShiftDay = 300 + Math.floor(nextFloat(w.rng) * 260);
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        const shift = (nextFloat(w.rng) - 0.5) * 28;
+        const nextVal = clamp(w.relations[a * n + b] + shift, -100, 100);
+        w.relations[a * n + b] = nextVal;
+        w.relations[b * n + a] = nextVal;
+        w.baseRelations[a * n + b] = nextVal;
+        w.baseRelations[b * n + a] = nextVal;
+      }
+    }
+  }
+
   w.prevGdpRank.set(computeGdpRanks(w));
   for (let a = 0; a < n; a++) {
     let high = 0;

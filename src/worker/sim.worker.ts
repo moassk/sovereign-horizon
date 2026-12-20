@@ -101,7 +101,7 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
   try {
     switch (cmd.type) {
       case 'INIT': {
-        world = createWorld(cmd.seed);
+        world = createWorld(cmd.seed, undefined, cmd.campaignMode ?? 'historical');
         if (cmd.playerCountry !== undefined) {
           world.player = cmd.playerCountry;
           world.nemesis = evaluateNemesis(world);
@@ -122,6 +122,12 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
       }
       case 'START_CAMPAIGN': {
         if (!world || !tracker) return;
+        const targetMode = cmd.campaignMode ?? world.campaignMode;
+        const targetSeed = cmd.seed ?? world.seed;
+        if (world.campaignMode !== targetMode || world.seed !== targetSeed || world.day > 0) {
+          world = createWorld(targetSeed, undefined, targetMode);
+          tracker = createDiffTracker();
+        }
         world.player = cmd.playerCountry;
         world.nemesis = evaluateNemesis(world);
         selectedCountry = cmd.playerCountry;
