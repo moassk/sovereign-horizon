@@ -94,7 +94,11 @@ function buildGlobalContext(w: WorldState): GlobalContext {
     let sum = milPowers[i];
     const row = i * n;
     for (let j = 0; j < n; j++) {
-      if (j !== i && w.alliances[row + j] === 1) {
+      if (j === i) continue;
+      const inSameDefenseBloc = w.blocs.some(
+        (b) => b.kind === 'defense' && b.collectiveDefense && b.members.includes(i) && b.members.includes(j),
+      );
+      if (w.alliances[row + j] === 1 || inSameDefenseBloc) {
         allies++;
         sum += milPowers[j];
       }
@@ -185,18 +189,25 @@ export function evaluateCountryVictory(
     allianceCount >= 1 && g.maxAlliancePower > 0 && netPower >= g.maxAlliancePower * 0.999;
 
   let highRelKeyNations = 0;
+  let totalInfluenceScore = 0;
   const row = c * n;
   for (let o = 0; o < n; o++) {
-    if (o !== c && w.aiTier[o] <= 2 && w.relations[row + o] >= 75) {
-      highRelKeyNations++;
+    if (o !== c && w.aiTier[o] <= 2) {
+      const inf = w.influence[row + o];
+      totalInfluenceScore += inf;
+      if (w.relations[row + o] >= 75 || inf >= 35 || (w.relations[row + o] >= 55 && inf >= 20)) {
+        highRelKeyNations++;
+      }
     }
   }
-  const targetKeyNations = Math.max(5, (w.initialHighRelCount[c] ?? 0) + 2);
+  const targetKeyNations = Math.max(5, (w.initialHighRelCount[c] ?? 0) + (tier === 1 ? 5 : 2));
   const blocAllianceScore =
     allianceCount < 1 || g.maxAlliancePower <= 0
       ? 0
       : clamp(netPower / g.maxAlliancePower, 0, 1) * (allianceCount >= 2 ? 1 : 0.7);
-  const blocRelScore = clamp(highRelKeyNations / targetKeyNations, 0, 1);
+  const influenceLift = clamp(totalInfluenceScore / 220, 0, 0.25);
+  const baseRelRatio = clamp(highRelKeyNations / targetKeyNations, 0, 1);
+  const blocRelScore = clamp(baseRelRatio + influenceLift * (1 - baseRelRatio), 0, 1);
   const blocStabScore = clamp(w.stability[c] / 60, 0, 1);
   const blocDone =
     inStrongestAlliance && allianceCount >= 2 && highRelKeyNations >= targetKeyNations && w.stability[c] >= 60;

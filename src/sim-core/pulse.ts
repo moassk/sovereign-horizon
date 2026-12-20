@@ -356,6 +356,43 @@ export function triggerIndustryL3Newspaper(w: WorldState, c: number): void {
   });
 }
 
+export function triggerOilShockNewspaper(
+  w: WorldState,
+  oilPrice: number,
+  direction: 'spike' | 'crash',
+): void {
+  if (w.player < 0) return;
+  const isSpike = direction === 'spike';
+  enqueueNewspaper(w, {
+    key: `oil_${direction}_${Math.floor(w.day / 365)}`,
+    category: 'economy',
+    headlineAr: isSpike
+      ? `صدمة طاقة عالمية: برميل النفط يقفز إلى $${oilPrice.toFixed(1)}!`
+      : `انهيار في سوق الطاقة: برميل النفط يهبط إلى $${oilPrice.toFixed(1)}!`,
+    subheadlineAr: isSpike
+      ? 'قرارات أوبك وتوترات الإمداد تشعل التضخم لدى المستوردين وتنعش خزائن المصدّرين'
+      : 'فائض المعروض يضغط على ميزانيات الدول النفطية ويخفف كلفة الطاقة على الاقتصادات الصناعية',
+    bodyAr: isSpike
+      ? `تجاوز سعر النفط العالمي حاجز $${oilPrice.toFixed(1)} للبرميل، ما يرفع إيرادات مصدّري الطاقة ويضغط بشدة على معدلات التضخم والنمو في الدول المستوردة.`
+      : `تراجع سعر النفط العالمي إلى $${oilPrice.toFixed(1)} للبرميل، مما يقلص عوائد الطاقة للدول المنتجة ويمنح الاقتصادات المستوردة متنفساً ضد التضخم.`,
+    countryIndex: w.player,
+    choices: [
+      {
+        id: isSpike ? 'ack_oil_spike_buffer' : 'ack_oil_crash_reform',
+        labelAr: isSpike ? 'توجيه الاحتياطيات لامتصاص التضخم وتأمين الإمداد' : 'إعادة هيكلة الإنفاق وتحفيز القطاعات غير النفطية',
+        descAr: isSpike ? 'يخفف أثر صدمة الأسعار على الاستقرار الداخلي.' : 'يدعم التنويع الاقتصادي بتكلفة مالية محدودة.',
+        effectsSummaryAr: isSpike ? '-0.8% تضخم · +1.5 استقرار · +0.7% دين' : '+0.2% نمو أساسي · +1.0% دين عام',
+      },
+      {
+        id: 'ack_neutral',
+        labelAr: 'مراقبة تطورات سوق الطاقة دون تدخل مباشر',
+        descAr: 'ترك الميزانية تتكيف تلقائياً مع السعر العالمي.',
+        effectsSummaryAr: 'توثيق في سجل السببية',
+      },
+    ],
+  });
+}
+
 export function dailyPulseTick(w: WorldState): void {
   w.economicCycleDaysInPhase++;
 
@@ -561,6 +598,17 @@ export function resolveNewspaperChoice(
       if (ev.countryIndex === c) {
         w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
       }
+      break;
+    }
+    case 'ack_oil_spike_buffer': {
+      w.inflation[c] = clamp(w.inflation[c] - 0.8, -2, 120);
+      w.stability[c] = clamp(w.stability[c] + 1.5, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 0.7, 0, 300);
+      break;
+    }
+    case 'ack_oil_crash_reform': {
+      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.2, -4, 10.5);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.0, 0, 300);
       break;
     }
     default:

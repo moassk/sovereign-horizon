@@ -1,5 +1,6 @@
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { getCommander, getCountryProfile } from '../data/profiles';
+import { getDefenseBlocReadinessBonus } from './blocs';
 import { tankArmorCombatMultiplier } from './industry';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
@@ -168,7 +169,8 @@ export function groundAttack(w: WorldState, c: number): number {
 
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
-  return s * (1 + cmd.combat) * reliabilityMul;
+  const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
+  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness;
 }
 
 export function groundDefense(w: WorldState, c: number): number {
@@ -187,7 +189,8 @@ export function groundDefense(w: WorldState, c: number): number {
 
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
-  return s * (1 + cmd.combat * 0.85) * reliabilityMul;
+  const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
+  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness;
 }
 
 export function interceptPower(w: WorldState, c: number): number {

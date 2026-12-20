@@ -9,6 +9,7 @@
  */
 import { RESOURCES } from '../data/resources';
 import type { CountryMetadata } from '../data/types';
+import { BASELINE_OIL_PRICE_2000, getDefenseBlocAirUpkeepDiscount } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
 import { getEconomicCycleModifiers } from './pulse';
 import { nextGaussian } from './rng';
@@ -101,15 +102,19 @@ export function computeBudget(w: WorldState, c: number): number {
   const skimRate = corruptionTaxSkimRate(w.corruption[c]);
   const infraMul = corruptionInfraCostMul(w.corruption[c]);
 
+  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
   const energyRev =
-    Math.max(0, w.energyBalance[c] / 100) * (3.5 + w.globalEnergyCycle * 1.4) * (1 + leader.energyIncomeBonus);
+    Math.max(0, w.energyBalance[c] / 100) *
+    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (1 + leader.energyIncomeBonus);
   const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
   const taxRev = grossTaxRev * (1 - skimRate);
-  const tradeRev = leader.tradeIncomeBonus * 10;
+  const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
   const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit);
 
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount, 0, 0.35);
+  const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
   const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
   const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
   const effInfraSpend = w.infraInvestment[c] * infraMul;

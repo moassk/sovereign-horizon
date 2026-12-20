@@ -97,12 +97,15 @@ export function evaluateP5Vote(
   }
 
   const proposerBonus = leaderBonuses(w, proposer).diplomacyBonus * 35;
+  const infOverP5 =
+    w.influence[proposer * w.n + p5Index] * 0.45 - w.influence[target * w.n + p5Index] * 0.45;
   const score =
     -rTarget * 0.85 +
     rProp * 0.25 +
     (targetIsAttacker ? 28 : 0) +
     (w.tension - 30) * 0.35 +
     proposerBonus +
+    infOverP5 +
     oilTieBrake +
     severityPenalty;
 
@@ -296,10 +299,24 @@ export function computeArmsLeverage(w: WorldState, c: number): ArmsLeverageRepor
   }
   if (totalRaw <= 0) totalRaw = 1;
 
+  // Blend dynamic Global Arms Market purchases & L3 Custom Tank imports (M2.5-B)
+  const dynamicWeights = w.armsOriginWeights[c];
+  let addedForeignWeight = 0;
+  if (dynamicWeights) {
+    for (const [supId, weight] of Object.entries(dynamicWeights)) {
+      if (weight <= 0) continue;
+      rawBySupplier.set(supId, (rawBySupplier.get(supId) ?? 0) + weight);
+      totalRaw += weight;
+      if (supId !== cid) addedForeignWeight += weight;
+    }
+  }
+
   // Normalize baseline shares and blend with current domestic manufacturing share
   const adjusted = new Map<string, number>();
   const baseDomestic = (rawBySupplier.get(cid) ?? 0) / totalRaw;
-  const finalDomestic = clamp(Math.max(baseDomestic, domesticBoost), 0, 0.98);
+  const adjustedDomesticBoost =
+    addedForeignWeight > 0 ? domesticBoost / (1 + addedForeignWeight * 0.45) : domesticBoost;
+  const finalDomestic = clamp(Math.max(baseDomestic, adjustedDomesticBoost), 0, 0.98);
   const foreignPool = Math.max(0, 1 - finalDomestic);
   const rawForeignSum = Math.max(1e-6, 1 - baseDomestic);
 

@@ -16,6 +16,7 @@ export interface RunSummary {
   worldGdpB: number;
   avgStability: number;
   maxInflation: number;
+  oilPrice: number;
   eventCounts: Partial<Record<CausalEventKind, number>>;
   invalid: string[];
 }
@@ -46,9 +47,14 @@ export function validateWorld(w: WorldState): string[] {
   check('drones', w.drones, 0);
   check('interceptors', w.interceptors, 0);
   check('relations', w.relations, -100, 100);
+  check('influence', w.influence, 0, 100);
+  check('investmentIncomePct', w.investmentIncomePct, 0, 10);
   check('industryLevel', w.industryLevel, 0, 3);
   check('domesticEquipmentShare', w.domesticEquipmentShare, 0, 1);
   check('marketPrice', w.market.price, 0);
+  if (!Number.isFinite(w.oilPrice) || w.oilPrice < 5 || w.oilPrice > 200) {
+    bad.push(`oilPrice=${w.oilPrice}`);
+  }
   for (const war of w.wars) {
     if (!Number.isFinite(war.front) || war.front < -100 || war.front > 100) {
       bad.push(`war${war.id}.front=${war.front}`);
@@ -86,6 +92,7 @@ export function runHeadless(seed: number, days: number, aiOnly = true): RunSumma
     worldGdpB: gdp,
     avgStability: stab / w.n,
     maxInflation: maxInf,
+    oilPrice: w.oilPrice,
     eventCounts,
     invalid: validateWorld(w),
   };

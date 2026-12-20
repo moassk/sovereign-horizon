@@ -4,6 +4,7 @@
  */
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT } from '../data/forcePackages';
 import { getCountryProfile, getFocusNode } from '../data/profiles';
+import { triggerCollectiveDefense } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
 import { computeBudget, PILLAR_LEVEL_LABELS_AR } from './economy';
 import { triggerWarNewspaper } from './pulse';
@@ -325,6 +326,7 @@ export function startWar(
   d: number,
   causes: Array<number | null> = [],
   intensity = 0.8,
+  skipCollectiveDefense = false,
 ): War | null {
   if (!canDeclareWar(w, a, d)) return null;
   const expeditionary = !isAdjacent(w, a, d);
@@ -367,6 +369,14 @@ export function startWar(
   w.tension = clamp(w.tension + 8 * tensionCool, 0, 100);
   w.stats.warsStarted++;
   triggerWarNewspaper(w, a, d);
+
+  if (!skipCollectiveDefense) {
+    triggerCollectiveDefense(w, a, d, eventId, (member, targetAttacker, causeId) => {
+      if (canDeclareWar(w, member, targetAttacker)) {
+        startWar(w, member, targetAttacker, [causeId], 0.65, true);
+      }
+    });
+  }
   return war;
 }
 

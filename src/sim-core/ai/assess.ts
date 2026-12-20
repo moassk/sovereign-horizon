@@ -1,3 +1,5 @@
+import { defenseBlocDeterrence } from '../blocs';
+import { influenceDeterrenceAgainstAttack } from '../tradeInfluence';
 import type { WorldState } from '../types';
 import { isAllied, militaryPower, projectionScore, rel } from '../util';
 
@@ -22,7 +24,7 @@ export function powerRatio(w: WorldState, a: number, b: number): number {
   return (militaryPower(w, a) + 1) / (militaryPower(w, b) + 1);
 }
 
-/** Deterrence score from target's alliances (especially Tier-1 allies). */
+/** Deterrence score from target's alliances, Defense Blocs (collective defense), and Investor Influence. */
 export function deterrence(w: WorldState, attacker: number, target: number): number {
   let det = 0;
   for (let o = 0; o < w.n; o++) {
@@ -30,6 +32,8 @@ export function deterrence(w: WorldState, attacker: number, target: number): num
       det += w.aiTier[o] === 1 ? 1.2 : 0.45;
     }
   }
+  det += defenseBlocDeterrence(w, attacker, target);
+  det += influenceDeterrenceAgainstAttack(w, attacker, target);
   return det;
 }
 

@@ -10,7 +10,7 @@ const DISCOVERED_PORTRAIT_FILES = Object.keys(
   import.meta.glob('/public/assets/portraits/*.{png,webp,jpg,jpeg}', { eager: false }),
 );
 
-const PORTRAIT_EXT_ORDER = ['png', 'webp', 'jpg', 'jpeg'] as const;
+const PORTRAIT_EXT_ORDER = ['webp', 'png', 'jpg', 'jpeg'] as const;
 
 function candidatePortraitUrls(portraitId: string): string[] {
   const urls: string[] = [];

@@ -102,6 +102,105 @@ export interface AiRivalProgress {
   pct: number;
 }
 
+export type InvestmentProjectType = 'power_infra' | 'logistics_port' | 'industrial_zone';
+
+export interface ForeignInvestment {
+  id: number;
+  investorIndex: number;
+  targetIndex: number;
+  projectType: InvestmentProjectType;
+  startedDay: number;
+  costDebtPct: number;
+  monthlyReturnPct: number;
+  influenceGain: number;
+}
+
+export type ArmsCategory = 'tanks' | 'aircraft' | 'air_defense';
+
+export interface ArmsPackageDef {
+  id: string;
+  sellerId: string;
+  category: ArmsCategory;
+  nameAr: string;
+  descAr: string;
+  forcePackageIndex: number;
+  units: number;
+  ammoBonusKind?: 'missiles' | 'drones' | 'interceptors';
+  ammoBonusAmount?: number;
+  costDebtPct: number;
+  leverageWeight: number;
+  firepowerRating: number;
+  reliabilityRating: number;
+}
+
+export interface ArmsMarketDeal {
+  id: number;
+  day: number;
+  buyerIndex: number;
+  sellerIndex: number;
+  category: ArmsCategory;
+  packageNameAr: string;
+  units: number;
+  costDebtPct: number;
+  revenueBenefitPct: number;
+  isCustomL3Tank: boolean;
+}
+
+export interface CustomTankExportListing {
+  exporterIndex: number;
+  tankNameAr: string;
+  priceBillions: number;
+  firepower: number;
+  protection: number;
+  reliability: number;
+  listedDay: number;
+  batchesSold: number;
+  totalRevenueB: number;
+  active: boolean;
+}
+
+export type BlocKind = 'economic' | 'defense';
+export type BlocId = 'opec_plus' | 'gcc_shield' | 'nato' | 'eastern_axis';
+export type BlocMotionType =
+  | 'OIL_CUT'
+  | 'OIL_HOLD'
+  | 'OIL_BOOST'
+  | 'JOINT_EXERCISES'
+  | 'AIR_DEFENSE_LINK'
+  | 'INVITE_MEMBER';
+export type BlocVoteChoice = 'YES' | 'NO' | 'ABSTAIN';
+
+export interface BlocState {
+  id: BlocId;
+  nameAr: string;
+  kind: BlocKind;
+  descriptionAr: string;
+  leaderIndex: number;
+  members: number[];
+  associateMembers: number[];
+  collectiveDefense: boolean;
+  nextSummitDay: number;
+  lastVoteDay: number;
+  exercisesExpiresDay: number;
+  airDefenseLinkExpiresDay: number;
+  quotaStance: -1 | 0 | 1;
+}
+
+export interface BlocVoteRecord {
+  id: number;
+  day: number;
+  blocId: BlocId;
+  proposerIndex: number;
+  motion: BlocMotionType;
+  targetIndex: number;
+  status: 'passed' | 'rejected';
+  yesVotes: number;
+  noVotes: number;
+  abstainVotes: number;
+  votes: Record<string, BlocVoteChoice>;
+  summaryAr: string;
+}
+
 export type CausalEventKind =
   | 'energy_shock'
   | 'price_shock'
@@ -139,7 +238,15 @@ export type CausalEventKind =
   | 'economic_cycle_shift'
   | 'corruption_drain'
   | 'budget_pillar_shift'
-  | 'newspaper_decision';
+  | 'newspaper_decision'
+  | 'foreign_investment'
+  | 'arms_market_purchase'
+  | 'tank_export_listed'
+  | 'tank_export_sold'
+  | 'opec_vote_passed'
+  | 'oil_price_shock'
+  | 'bloc_vote_passed'
+  | 'bloc_collective_defense';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -270,7 +377,12 @@ export type PlayerCommand =
   | { type: 'proposeUnscResolution'; country: number; target: number; resolutionType: UnscResolutionType }
   | { type: 'lobbyP5Veto'; country: number; p5Country: number }
   | { type: 'resolveNewspaperChoice'; country: number; eventId: number; choiceId: string }
-  | { type: 'enableFreeplay'; country: number };
+  | { type: 'enableFreeplay'; country: number }
+  | { type: 'investForeign'; country: number; target: number; projectType: InvestmentProjectType }
+  | { type: 'buyArmsPackage'; country: number; packageId: string }
+  | { type: 'listCustomTankExport'; country: number; priceBillions: number }
+  | { type: 'unlistCustomTankExport'; country: number }
+  | { type: 'proposeBlocMotion'; country: number; blocId: BlocId; motion: BlocMotionType; target?: number };
 
 export interface SimStats {
   warsStarted: number;
@@ -281,6 +393,10 @@ export interface SimStats {
   industryUpgrades: number;
   unscPassed: number;
   unscVetoed: number;
+  foreignInvestments: number;
+  armsDeals: number;
+  tankExportsSold: number;
+  blocVotesPassed: number;
 }
 
 export interface IndustryUpgradeQuote {
@@ -393,6 +509,24 @@ export interface WorldState {
   unscActiveMeasures: UnscActiveMeasure[];
   nextResolutionId: number;
   vetoProtection: (VetoProtection | null)[];
+
+  // Influence, Foreign Investments & Global Arms Market (M2.5-B)
+  influence: Float32Array; // n * n directed (investor -> target: 0..100)
+  investmentIncomePct: Float64Array; // passive fiscal revenue bonus (% of GDP)
+  foreignInvestments: ForeignInvestment[];
+  nextInvestmentId: number;
+  armsOriginWeights: Record<string, number>[]; // dynamic foreign/export arms weights per country
+  armsDeals: ArmsMarketDeal[];
+  nextArmsDealId: number;
+  customTankListings: CustomTankExportListing[];
+
+  // Unified Economic (OPEC+) & Defense Blocs (M2.5-B)
+  blocs: BlocState[];
+  blocVotes: BlocVoteRecord[];
+  nextBlocVoteId: number;
+  oilPrice: number; // live USD/bbl (baseline ~$28 in 2000)
+  opecOilModifier: number; // quota supply-pressure modifier (-0.35 .. +0.45)
+  lastOilNewsDay: number;
 
   // Focus Tree state per country
   activeFocus: (ActiveFocusState | null)[];

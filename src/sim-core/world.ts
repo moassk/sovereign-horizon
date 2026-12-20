@@ -5,6 +5,7 @@ import { getCountryProfile } from '../data/profiles';
 import { RESOURCES } from '../data/resources';
 import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scenario2000';
 import type { CountryMetadata, ScenarioDef } from '../data/types';
+import { BASELINE_OIL_PRICE_2000, createInitialBlocs } from './blocs';
 import {
   computeBudget,
   corruptionInfraCostMul,
@@ -199,6 +200,22 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     nextResolutionId: 1,
     vetoProtection: Array.from({ length: n }, () => null),
 
+    influence: new Float32Array(n * n),
+    investmentIncomePct: f64(n),
+    foreignInvestments: [],
+    nextInvestmentId: 1,
+    armsOriginWeights: Array.from({ length: n }, () => ({})),
+    armsDeals: [],
+    nextArmsDealId: 1,
+    customTankListings: [],
+
+    blocs: createInitialBlocs(index),
+    blocVotes: [],
+    nextBlocVoteId: 1,
+    oilPrice: BASELINE_OIL_PRICE_2000,
+    opecOilModifier: 0,
+    lastOilNewsDay: -999,
+
     activeFocus: Array.from({ length: n }, () => null),
     completedFocuses: Array.from({ length: n }, () => []),
 
@@ -231,6 +248,10 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
       industryUpgrades: 0,
       unscPassed: 0,
       unscVetoed: 0,
+      foreignInvestments: 0,
+      armsDeals: 0,
+      tankExportsSold: 0,
+      blocVotesPassed: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,

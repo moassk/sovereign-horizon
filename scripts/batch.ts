@@ -15,6 +15,7 @@ let sanctions = 0;
 let focuses = 0;
 let gdpSum = 0;
 let stabSum = 0;
+let oilSum = 0;
 
 for (let i = 0; i < runs; i++) {
   const r = runHeadless(20000000 + i, days, true);
@@ -28,6 +29,7 @@ for (let i = 0; i < runs; i++) {
   focuses += r.focusesCompleted;
   gdpSum += r.worldGdpB;
   stabSum += r.avgStability;
+  oilSum += r.oilPrice;
 }
 
 const elapsedMs = Math.round(performance.now() - t0);
@@ -44,6 +46,7 @@ console.log(
       avgFocusesCompleted: +(focuses / runs).toFixed(2),
       avgWorldGdpT: +(gdpSum / runs / 1000).toFixed(2),
       avgStability: +(stabSum / runs).toFixed(1),
+      avgOilPriceUsd: +(oilSum / runs).toFixed(1),
     },
     null,
     2,

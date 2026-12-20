@@ -2,11 +2,17 @@ import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
 import type { MapLens } from '../i18n/ar';
 import {
+  BASELINE_OIL_PRICE_2000,
   createEmptyVictoryStatus,
   SYNC_FIELDS,
+  type ArmsMarketDeal,
+  type BlocState,
+  type BlocVoteRecord,
   type CausalEvent,
   type CountryDetailView,
+  type CustomTankExportListing,
   type EconomicCyclePhase,
+  type ForeignInvestment,
   type NewspaperEvent,
   type NewspaperHistoryEntry,
   type PlayerCommand,
@@ -57,6 +63,8 @@ interface SimStore {
   warsOpen: boolean;
   causalityOpen: boolean;
   unscOpen: boolean;
+  influenceMarketOpen: boolean;
+  blocsOpen: boolean;
   ledgerOpen: boolean;
   tankCustomizerOpen: boolean;
   saveMenuOpen: boolean;
@@ -85,6 +93,14 @@ interface SimStore {
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
+  oilPrice: number;
+  opecOilModifier: number;
+  blocs: BlocState[];
+  blocVotes: BlocVoteRecord[];
+  playerInfluence: number[];
+  foreignInvestments: ForeignInvestment[];
+  armsDeals: ArmsMarketDeal[];
+  customTankListings: CustomTankExportListing[];
   events: CausalEvent[];
 
   boot: (seed?: number) => void;
@@ -103,6 +119,8 @@ interface SimStore {
   setWarsOpen: (open: boolean) => void;
   setCausalityOpen: (open: boolean) => void;
   setUnscOpen: (open: boolean) => void;
+  setInfluenceMarketOpen: (open: boolean) => void;
+  setBlocsOpen: (open: boolean) => void;
   setLedgerOpen: (open: boolean) => void;
   setTankCustomizerOpen: (open: boolean) => void;
   setSaveMenuOpen: (open: boolean) => void;
@@ -154,6 +172,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   warsOpen: false,
   causalityOpen: false,
   unscOpen: false,
+  influenceMarketOpen: false,
+  blocsOpen: false,
   ledgerOpen: false,
   tankCustomizerOpen: false,
   saveMenuOpen: false,
@@ -181,6 +201,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
   victory: createEmptyVictoryStatus(),
   unscActiveMeasures: [],
   unscResolutions: [],
+  oilPrice: BASELINE_OIL_PRICE_2000,
+  opecOilModifier: 0,
+  blocs: [],
+  blocVotes: [],
+  playerInfluence: new Array<number>(COUNTRIES.length).fill(0),
+  foreignInvestments: [],
+  armsDeals: [],
+  customTankListings: [],
   events: [],
 
   boot(seed = DEFAULT_SEED) {
@@ -214,6 +242,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
             victory: snap.victory,
             unscActiveMeasures: snap.unscActiveMeasures,
             unscResolutions: snap.unscResolutions,
+            oilPrice: snap.oilPrice,
+            opecOilModifier: snap.opecOilModifier,
+            blocs: snap.blocs,
+            blocVotes: snap.blocVotes,
+            playerInfluence: snap.playerInfluence,
+            foreignInvestments: snap.foreignInvestments,
+            armsDeals: snap.armsDeals,
+            customTankListings: snap.customTankListings,
             events: snap.events,
             dataVersion: st.dataVersion + 1,
           }));
@@ -245,7 +281,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
           set({
             day: msg.delta.day,
-            playerCountry: msg.delta.player >= 0 ? msg.delta.player : st.playerCountry,
+            playerCountry: st.phase === 'playing' && msg.delta.player >= 0 ? msg.delta.player : st.playerCountry,
             wars: msg.delta.wars,
             playerRelations: msg.delta.playerRelations,
             playerDetail: msg.delta.playerDetail,
@@ -262,6 +298,14 @@ export const useSimStore = create<SimStore>((set, get) => ({
             victory: msg.delta.victory,
             unscActiveMeasures: msg.delta.unscActiveMeasures,
             unscResolutions: msg.delta.unscResolutions,
+            oilPrice: msg.delta.oilPrice,
+            opecOilModifier: msg.delta.opecOilModifier,
+            blocs: msg.delta.blocs,
+            blocVotes: msg.delta.blocVotes,
+            playerInfluence: msg.delta.playerInfluence,
+            foreignInvestments: msg.delta.foreignInvestments,
+            armsDeals: msg.delta.armsDeals,
+            customTankListings: msg.delta.customTankListings,
             events: nextEvents,
             dataVersion: st.dataVersion + 1,
           });
@@ -316,6 +360,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       warsOpen: false,
       causalityOpen: false,
       unscOpen: false,
+      influenceMarketOpen: false,
+      blocsOpen: false,
       ledgerOpen: false,
       tankCustomizerOpen: false,
       saveMenuOpen: false,
@@ -398,7 +444,24 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   setUnscOpen(open) {
-    set({ unscOpen: open });
+    set({
+      unscOpen: open,
+      ...(open ? { influenceMarketOpen: false, blocsOpen: false, ledgerOpen: false } : {}),
+    });
+  },
+
+  setInfluenceMarketOpen(open) {
+    set({
+      influenceMarketOpen: open,
+      ...(open ? { blocsOpen: false, unscOpen: false, ledgerOpen: false } : {}),
+    });
+  },
+
+  setBlocsOpen(open) {
+    set({
+      blocsOpen: open,
+      ...(open ? { influenceMarketOpen: false, unscOpen: false, ledgerOpen: false } : {}),
+    });
   },
 
   setLedgerOpen(open) {

@@ -1,6 +1,13 @@
 import * as act from './actions';
+import { proposeBlocMotion } from './blocs';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { resolveNewspaperChoice } from './pulse';
+import {
+  buyArmsPackage,
+  launchForeignInvestment,
+  listCustomTankForExport,
+  unlistCustomTankForExport,
+} from './tradeInfluence';
 import type { WorldState } from './types';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 
@@ -82,6 +89,21 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'enableFreeplay':
         w.freeplayMode = true;
+        break;
+      case 'investForeign':
+        if (valid(w, cmd.target)) launchForeignInvestment(w, c, cmd.target, cmd.projectType);
+        break;
+      case 'buyArmsPackage':
+        buyArmsPackage(w, c, cmd.packageId);
+        break;
+      case 'listCustomTankExport':
+        listCustomTankForExport(w, c, cmd.priceBillions);
+        break;
+      case 'unlistCustomTankExport':
+        unlistCustomTankForExport(w, c);
+        break;
+      case 'proposeBlocMotion':
+        proposeBlocMotion(w, c, cmd.blocId, cmd.motion, cmd.target ?? -1);
         break;
     }
   }

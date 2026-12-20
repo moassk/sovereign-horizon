@@ -3,7 +3,9 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  Briefcase,
   Download,
+  Droplets,
   GitBranch,
   Globe,
   Landmark,
@@ -38,6 +40,9 @@ export function TopBar() {
   const economicCycle = useSimStore((s) => s.economicCycle);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
   const ledgerOpen = useSimStore((s) => s.ledgerOpen);
+  const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
+  const blocsOpen = useSimStore((s) => s.blocsOpen);
+  const oilPrice = useSimStore((s) => s.oilPrice);
   const unscOpen = useSimStore((s) => s.unscOpen);
   const unscActiveMeasures = useSimStore((s) => s.unscActiveMeasures);
   const causalityOpen = useSimStore((s) => s.causalityOpen);
@@ -49,6 +54,8 @@ export function TopBar() {
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
+  const setInfluenceMarketOpen = useSimStore((s) => s.setInfluenceMarketOpen);
+  const setBlocsOpen = useSimStore((s) => s.setBlocsOpen);
   const setUnscOpen = useSimStore((s) => s.setUnscOpen);
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
   const setSaveMenuOpen = useSimStore((s) => s.setSaveMenuOpen);
@@ -121,7 +128,7 @@ export function TopBar() {
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/12 text-amber-300">
           <Shield size={16} />
         </div>
-        <div className="hidden xl:block">
+        <div className="hidden 2xl:block">
           <h1 className="whitespace-nowrap text-xs font-extrabold tracking-tight text-slate-100">
             {UI_AR.title}
           </h1>
@@ -165,7 +172,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setLedgerOpen(!ledgerOpen)}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
             ledgerOpen
               ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
               : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
@@ -176,9 +183,42 @@ export function TopBar() {
           <span>سجل الدول</span>
         </button>
 
+        {/* Influence & Global Arms Market Hub */}
+        <button
+          type="button"
+          onClick={() => setInfluenceMarketOpen(!influenceMarketOpen)}
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
+            influenceMarketOpen
+              ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-400/50 hover:text-emerald-300'
+          }`}
+          title={UI_AR.influenceMarket}
+        >
+          <Briefcase size={13} className="shrink-0 text-emerald-400" />
+          <span>النفوذ والسلاح</span>
+        </button>
+
+        {/* Unified Blocs & OPEC+ Council */}
+        <button
+          type="button"
+          onClick={() => setBlocsOpen(!blocsOpen)}
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-1.5 text-xs font-bold transition ${
+            blocsOpen
+              ? 'border-amber-400/70 bg-amber-500/20 text-amber-200'
+              : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-amber-400/50 hover:text-amber-300'
+          }`}
+          title={`${UI_AR.blocsCouncil} · النفط $${oilPrice.toFixed(1)}/برميل`}
+        >
+          <Droplets size={13} className="shrink-0 text-amber-400" />
+          <span>التكتلات</span>
+          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200">
+            ${Math.round(oilPrice)}
+          </span>
+        </button>
+
         {/* Economic Cycle Compact Badge */}
         <div
-          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[11px] font-bold lg:flex ${cycleTone}`}
+          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[11px] font-bold 2xl:flex ${cycleTone}`}
           title={`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`}
         >
           <Activity size={12} className="shrink-0" />
@@ -197,7 +237,7 @@ export function TopBar() {
             title="تقدم مسارات النصر الثلاثة وسباق المنافسين"
           >
             <Trophy size={13} className={victory.achieved ? 'text-amber-300' : 'text-emerald-400'} />
-            <span className="hidden text-[11px] font-semibold text-slate-300 xl:inline">النصر</span>
+            <span className="hidden text-[11px] font-semibold text-slate-300 2xl:inline">النصر</span>
             <div className="h-1.5 w-12 overflow-hidden rounded-full bg-slate-800">
               <div
                 className="h-full rounded-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all"

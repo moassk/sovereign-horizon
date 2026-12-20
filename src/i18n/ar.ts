@@ -143,6 +143,22 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `تعديل الميزانية الثلاثية في ${actor}: ${ev.label ?? 'إعادة توزيع الإنفاق العام'}`;
     case 'newspaper_decision':
       return `قرار عاجل في ${actor} (الجريدة العالمية): «${ev.label ?? 'استجابة استراتيجية'}»`;
+    case 'foreign_investment':
+      return `استثمار خارجي من ${actor} في ${target}: ${ev.label ?? 'مشروع استراتيجي'} (النفوذ ${Math.round(ev.value)})`;
+    case 'arms_market_purchase':
+      return `صفقة تسليح عالمية: ${actor} تشتري «${ev.label ?? 'حزمة تسليح'}» من ${target}`;
+    case 'tank_export_listed':
+      return `${actor} تطرح دبابتها الوطنية للتصدير في سوق السلاح: ${ev.label ?? 'دبابة L3'}`;
+    case 'tank_export_sold':
+      return `تصدير دبابة L3: ${actor} تبيع دفعة إلى ${target} — ${ev.label ?? `${ev.value.toFixed(1)} مليار $`}`;
+    case 'opec_vote_passed':
+      return `قرار أوبك+ بمبادرة ${actor}: ${ev.label ?? `سعر النفط $${ev.value.toFixed(1)}/برميل`}`;
+    case 'oil_price_shock':
+      return `صدمة في سوق النفط العالمي: ${ev.label ?? `$${ev.value.toFixed(1)}/برميل`}`;
+    case 'bloc_vote_passed':
+      return `قرار تكتل دفاعي: ${ev.label ?? 'مبادرة دفاعية مشتركة'}`;
+    case 'bloc_collective_defense':
+      return `الدفاع الجماعي: ${actor} تتحرك ضد ${target} — ${ev.label ?? 'تفعيل ميثاق التكتل'}`;
   }
 }
 
@@ -178,6 +194,8 @@ export const UI_AR = {
   campaignEnd: 'نهاية الحملة',
   quickGuide: 'دليل أول 5 دقائق',
   tankCustomizer: 'مُصمّم الدبابة الوطنية',
+  influenceMarket: 'النفوذ وسوق السلاح',
+  blocsCouncil: 'أوبك والتكتلات',
   startCampaign: 'ابدأ الحملة',
   saveLoad: 'حفظ / تحميل',
 } as const;

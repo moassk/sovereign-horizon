@@ -5,8 +5,13 @@
 import type { TankCalculatedStats, TankDesignConfig } from '../data/profiles/extendedTypes';
 import type {
   ActiveFocusState,
+  ArmsMarketDeal,
+  BlocState,
+  BlocVoteRecord,
   CausalEvent,
+  CustomTankExportListing,
   EconomicCyclePhase,
+  ForeignInvestment,
   NewspaperEvent,
   NewspaperHistoryEntry,
   SimStats,
@@ -20,7 +25,7 @@ import type {
 import { createEmptyVictoryStatus } from './victory';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SerializedWorldState {
   version: number;
@@ -100,6 +105,20 @@ export interface SerializedWorldState {
   unscResolutions: UnscResolution[];
   unscActiveMeasures: UnscActiveMeasure[];
   vetoProtection: (VetoProtection | null)[];
+  influence?: number[];
+  investmentIncomePct?: number[];
+  foreignInvestments?: ForeignInvestment[];
+  nextInvestmentId?: number;
+  armsOriginWeights?: Record<string, number>[];
+  armsDeals?: ArmsMarketDeal[];
+  nextArmsDealId?: number;
+  customTankListings?: CustomTankExportListing[];
+  blocs?: BlocState[];
+  blocVotes?: BlocVoteRecord[];
+  nextBlocVoteId?: number;
+  oilPrice?: number;
+  opecOilModifier?: number;
+  lastOilNewsDay?: number;
   activeFocus: (ActiveFocusState | null)[];
   completedFocuses: string[][];
   marketPrice: number[];
@@ -195,6 +214,24 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     unscResolutions: w.unscResolutions.map((r) => ({ ...r, votes: { ...r.votes } })),
     unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
     vetoProtection: w.vetoProtection.map((v) => (v ? { ...v } : null)),
+    influence: Array.from(w.influence),
+    investmentIncomePct: Array.from(w.investmentIncomePct),
+    foreignInvestments: w.foreignInvestments.map((inv) => ({ ...inv })),
+    nextInvestmentId: w.nextInvestmentId,
+    armsOriginWeights: w.armsOriginWeights.map((rec) => ({ ...rec })),
+    armsDeals: w.armsDeals.map((d) => ({ ...d })),
+    nextArmsDealId: w.nextArmsDealId,
+    customTankListings: w.customTankListings.map((l) => ({ ...l })),
+    blocs: w.blocs.map((b) => ({
+      ...b,
+      members: b.members.slice(),
+      associateMembers: b.associateMembers.slice(),
+    })),
+    blocVotes: w.blocVotes.map((v) => ({ ...v, votes: { ...v.votes } })),
+    nextBlocVoteId: w.nextBlocVoteId,
+    oilPrice: w.oilPrice,
+    opecOilModifier: w.opecOilModifier,
+    lastOilNewsDay: w.lastOilNewsDay,
     activeFocus: w.activeFocus.map((f) => (f ? { ...f } : null)),
     completedFocuses: w.completedFocuses.map((list) => list.slice()),
     marketPrice: Array.from(w.market.price),
@@ -210,7 +247,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
 }
 
 export function importWorldState(data: SerializedWorldState): WorldState {
-  if (!data || (data.version !== SAVE_VERSION && data.version !== 2)) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 3 && data.version !== 2)) {
     throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed);
@@ -300,6 +337,26 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.vetoProtection = (data.vetoProtection ?? Array.from({ length: w.n }, () => null)).map((v) =>
     v ? { ...v } : null,
   );
+  if (data.influence) w.influence.set(data.influence);
+  if (data.investmentIncomePct) w.investmentIncomePct.set(data.investmentIncomePct);
+  if (data.foreignInvestments) w.foreignInvestments = data.foreignInvestments.map((inv) => ({ ...inv }));
+  if (data.nextInvestmentId !== undefined) w.nextInvestmentId = data.nextInvestmentId;
+  if (data.armsOriginWeights) w.armsOriginWeights = data.armsOriginWeights.map((rec) => ({ ...rec }));
+  if (data.armsDeals) w.armsDeals = data.armsDeals.map((d) => ({ ...d }));
+  if (data.nextArmsDealId !== undefined) w.nextArmsDealId = data.nextArmsDealId;
+  if (data.customTankListings) w.customTankListings = data.customTankListings.map((l) => ({ ...l }));
+  if (data.blocs) {
+    w.blocs = data.blocs.map((b) => ({
+      ...b,
+      members: b.members.slice(),
+      associateMembers: b.associateMembers.slice(),
+    }));
+  }
+  if (data.blocVotes) w.blocVotes = data.blocVotes.map((v) => ({ ...v, votes: { ...v.votes } }));
+  if (data.nextBlocVoteId !== undefined) w.nextBlocVoteId = data.nextBlocVoteId;
+  if (data.oilPrice !== undefined) w.oilPrice = data.oilPrice;
+  if (data.opecOilModifier !== undefined) w.opecOilModifier = data.opecOilModifier;
+  if (data.lastOilNewsDay !== undefined) w.lastOilNewsDay = data.lastOilNewsDay;
   w.activeFocus = data.activeFocus.map((f) => (f ? { ...f } : null));
   w.completedFocuses = data.completedFocuses.map((list) => list.slice());
   w.market.price.set(data.marketPrice);
@@ -314,7 +371,21 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     ...data.victory,
     topAiRival: data.victory?.topAiRival ? { ...data.victory.topAiRival } : null,
   };
-  w.stats = { ...data.stats };
+  const st = data.stats as Partial<SimStats> | undefined;
+  w.stats = {
+    warsStarted: st?.warsStarted ?? 0,
+    warsEnded: st?.warsEnded ?? 0,
+    alliancesFormed: st?.alliancesFormed ?? 0,
+    sanctionsImposed: st?.sanctionsImposed ?? 0,
+    focusesCompleted: st?.focusesCompleted ?? 0,
+    industryUpgrades: st?.industryUpgrades ?? 0,
+    unscPassed: st?.unscPassed ?? 0,
+    unscVetoed: st?.unscVetoed ?? 0,
+    foreignInvestments: st?.foreignInvestments ?? 0,
+    armsDeals: st?.armsDeals ?? 0,
+    tankExportsSold: st?.tankExportsSold ?? 0,
+    blocVotesPassed: st?.blocVotesPassed ?? 0,
+  };
   w.commands = [];
   return w;
 }

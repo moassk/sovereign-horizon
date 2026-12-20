@@ -3,6 +3,7 @@
  * plus missile, drone, and interceptor production.
  */
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
+import { getDefenseBlocAirUpkeepDiscount } from '../blocs';
 import { DOCTRINES, type WorldState } from '../types';
 import { clamp, leaderBonuses } from '../util';
 
@@ -42,6 +43,10 @@ export function militaryProductionTick(w: WorldState): void {
 
     w.missiles[c] = Math.min(w.missiles[c] + eff * 0.16 * asym * indBoost, Math.max(w.missiles[c], eff * 12 * asym));
     w.drones[c] = Math.min(w.drones[c] + eff * 0.55 * droneMul * indBoost, Math.max(w.drones[c], eff * 28 * droneMul));
-    w.interceptors[c] = Math.min(w.interceptors[c] + ad * 1.4 * indBoost, Math.max(w.interceptors[c], ad * 45));
+    const airLinkBoost = 1 + getDefenseBlocAirUpkeepDiscount(w, c);
+    w.interceptors[c] = Math.min(
+      w.interceptors[c] + ad * 1.4 * indBoost * airLinkBoost,
+      Math.max(w.interceptors[c], ad * 45 * airLinkBoost),
+    );
   }
 }

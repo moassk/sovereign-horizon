@@ -8,8 +8,13 @@ import { getIndustryUpgradeQuote } from './industry';
 import type {
   ActiveFocusState,
   ArmsLeverageReport,
+  ArmsMarketDeal,
+  BlocState,
+  BlocVoteRecord,
   CausalEvent,
+  CustomTankExportListing,
   EconomicCyclePhase,
+  ForeignInvestment,
   IndustryUpgradeQuote,
   NewspaperEvent,
   NewspaperHistoryEntry,
@@ -44,6 +49,7 @@ export const SYNC_FIELDS = [
   'eduBudget',
   'secBudget',
   'welfareBudget',
+  'investmentIncomePct',
   'warExposure',
   'warWeariness',
   'missiles',
@@ -100,6 +106,14 @@ export interface WorldSnapshot {
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
+  oilPrice: number;
+  opecOilModifier: number;
+  blocs: BlocState[];
+  blocVotes: BlocVoteRecord[];
+  playerInfluence: number[];
+  foreignInvestments: ForeignInvestment[];
+  armsDeals: ArmsMarketDeal[];
+  customTankListings: CustomTankExportListing[];
   events: CausalEvent[];
 }
 
@@ -123,6 +137,14 @@ export interface WorldDelta {
   victory: VictoryStatus;
   unscActiveMeasures: UnscActiveMeasure[];
   unscResolutions: UnscResolution[];
+  oilPrice: number;
+  opecOilModifier: number;
+  blocs: BlocState[];
+  blocVotes: BlocVoteRecord[];
+  playerInfluence: number[];
+  foreignInvestments: ForeignInvestment[];
+  armsDeals: ArmsMarketDeal[];
+  customTankListings: CustomTankExportListing[];
   events: CausalEvent[];
 }
 
@@ -179,6 +201,22 @@ function buildPlayerRelations(w: WorldState): number[] {
   const out = new Array<number>(w.n);
   for (let i = 0; i < w.n; i++) out[i] = Math.round(w.relations[row + i]);
   return out;
+}
+
+function buildPlayerInfluence(w: WorldState): number[] {
+  const p = w.player >= 0 ? w.player : 0;
+  const row = p * w.n;
+  const out = new Array<number>(w.n);
+  for (let i = 0; i < w.n; i++) out[i] = Math.round(w.influence[row + i] * 10) / 10;
+  return out;
+}
+
+function cloneBlocs(w: WorldState): BlocState[] {
+  return w.blocs.map((b) => ({
+    ...b,
+    members: b.members.slice(),
+    associateMembers: b.associateMembers.slice(),
+  }));
 }
 
 function buildLedgerArrays(w: WorldState): {
@@ -241,6 +279,14 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
         unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
         unscResolutions: w.unscResolutions.slice(-15).map((r) => ({ ...r, votes: { ...r.votes } })),
+        oilPrice: Math.round(w.oilPrice * 10) / 10,
+        opecOilModifier: Math.round(w.opecOilModifier * 1000) / 1000,
+        blocs: cloneBlocs(w),
+        blocVotes: w.blocVotes.slice(-15).map((v) => ({ ...v, votes: { ...v.votes } })),
+        playerInfluence: buildPlayerInfluence(w),
+        foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
+        armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
+        customTankListings: w.customTankListings.map((l) => ({ ...l })),
         events: w.events.slice(-250),
       };
     },
@@ -293,6 +339,14 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
         unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
         unscResolutions: w.unscResolutions.slice(-15).map((r) => ({ ...r, votes: { ...r.votes } })),
+        oilPrice: Math.round(w.oilPrice * 10) / 10,
+        opecOilModifier: Math.round(w.opecOilModifier * 1000) / 1000,
+        blocs: cloneBlocs(w),
+        blocVotes: w.blocVotes.slice(-15).map((v) => ({ ...v, votes: { ...v.votes } })),
+        playerInfluence: buildPlayerInfluence(w),
+        foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
+        armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
+        customTankListings: w.customTankListings.map((l) => ({ ...l })),
         events,
       };
     },

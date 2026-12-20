@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { WorldMap } from './map/WorldMap';
+import { BlocsModal } from './ui/BlocsModal';
 import { CausalityPanel } from './ui/CausalityPanel';
 import { CountrySelectOverlay } from './ui/CountrySelectOverlay';
 import { FocusTreeModal } from './ui/FocusTreeModal';
+import { InfluenceMarketModal } from './ui/InfluenceMarketModal';
 import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
 import { NewspaperModal } from './ui/NewspaperModal';
@@ -61,6 +63,8 @@ export function App() {
           <LensBar />
           <FocusTreeModal />
           <TankCustomizerModal />
+          <InfluenceMarketModal />
+          <BlocsModal />
           <UnscPanel />
           <WorldLedgerModal />
           <NewspaperModal />
