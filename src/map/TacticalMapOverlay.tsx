@@ -1,0 +1,820 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import { AlertTriangle, Crosshair, Plane, Shield, Ship, X } from 'lucide-react';
+import { COUNTRIES } from '../data';
+import {
+  getStrategicZoneById,
+  SEA_ZONE_DEFS,
+  type ActiveBattle,
+  type AirMissionType,
+  type DivisionUnit,
+  type NavalFleet,
+  type NavalMissionType,
+  type SeaZoneId,
+  type StrategicZoneDef,
+} from '../sim-core';
+import { useSimStore } from '../ui/store';
+import {
+  CasBomberSvg,
+  ContainerShipSvg,
+  DivisionIconSvg,
+  FighterJetSvg,
+  getDivisionIconKind,
+  OilTankerSvg,
+  TransportShipSvg,
+  UnitSprite,
+  WarshipSvg,
+} from './unitSprites';
+
+interface TacticalMapOverlayProps {
+  mapRef: React.MutableRefObject<MapLibreMap | null>;
+}
+
+const NAVAL_MISSION_AR: Record<NavalMissionType, string> = {
+  supremacy: 'سيادة بحرية',
+  escortConvoys: 'مرافقة قوافل',
+  raidConvoys: 'إغارة',
+  amphibiousSupport: 'إنزال',
+};
+
+const TERRAIN_AR: Record<string, string> = {
+  plains: 'سهول',
+  desert: 'صحراء',
+  mountain: 'جبال',
+  urban: 'مدن',
+  coastal: 'ساحلي',
+};
+
+function resolveZoneCoords(zoneId: string): { lng: number; lat: number; nameAr: string } | null {
+  const land = getStrategicZoneById(zoneId);
+  if (land) return { lng: land.lng, lat: land.lat, nameAr: land.nameAr };
+  const sea = SEA_ZONE_DEFS[zoneId as SeaZoneId];
+  if (sea) return { lng: sea.lng, lat: sea.lat, nameAr: sea.nameAr };
+  return null;
+}
+
+function headingDeg(x1: number, y1: number, x2: number, y2: number): number {
+  return (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+}
+
+function project(map: MapLibreMap | null, lng: number, lat: number): { x: number; y: number } | null {
+  if (!map) return null;
+  const pt = map.project([lng, lat]);
+  return { x: pt.x, y: pt.y };
+}
+
+export function TacticalMapOverlay({ mapRef }: TacticalMapOverlayProps) {
+  const [, setTick] = useState(0);
+  const rafRef = useRef<number | null>(null);
+  const [hoveredBattleId, setHoveredBattleId] = useState<number | null>(null);
+  const [activeFleetPopoverId, setActiveFleetPopoverId] = useState<number | null>(null);
+  const [airPopoverZoneId, setAirPopoverZoneId] = useState<string | null>(null);
+
+  const phase = useSimStore((s) => s.phase);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const selectedCountry = useSimStore((s) => s.selectedCountry);
+  const playerDetail = useSimStore((s) => s.playerDetail);
+  const selectedDetail = useSimStore((s) => s.selectedDetail);
+  const activeBattles = useSimStore((s) => s.activeBattles);
+  const fleets = useSimStore((s) => s.fleets);
+  const convoyRoutes = useSimStore((s) => s.convoyRoutes);
+  const airAssignments = useSimStore((s) => s.airAssignments);
+  const wars = useSimStore((s) => s.wars);
+  const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
+  const selectedBattleId = useSimStore((s) => s.selectedBattleId);
+  const selectDivisions = useSimStore((s) => s.selectDivisions);
+  const clearDivisionSelection = useSimStore((s) => s.clearDivisionSelection);
+  const selectBattle = useSimStore((s) => s.selectBattle);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const showToast = useSimStore((s) => s.showToast);
+
+  // Sync overlay coordinates smoothly with MapLibre camera movement
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const scheduleRedraw = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        setTick((t) => t + 1);
+      });
+    };
+
+    scheduleRedraw();
+    map.on('move', scheduleRedraw);
+    map.on('resize', scheduleRedraw);
+    map.on('load', scheduleRedraw);
+    window.addEventListener('resize', scheduleRedraw);
+
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      map.off('move', scheduleRedraw);
+      map.off('resize', scheduleRedraw);
+      map.off('load', scheduleRedraw);
+      window.removeEventListener('resize', scheduleRedraw);
+    };
+  }, [mapRef]);
+
+  // Divisions shown on map: player divisions + inspected foreign country divisions (if different)
+  const visibleDivisions = useMemo(() => {
+    const list: DivisionUnit[] = [];
+    if (playerDetail?.divisions) {
+      for (const d of playerDetail.divisions) list.push(d);
+    }
+    if (
+      selectedDetail &&
+      selectedCountry !== null &&
+      selectedCountry !== playerCountry &&
+      selectedDetail.divisions
+    ) {
+      for (const d of selectedDetail.divisions) list.push(d);
+    }
+    return list;
+  }, [playerDetail, selectedDetail, selectedCountry, playerCountry]);
+
+  // Group divisions by current zoneId to prevent visual stacking overlap
+  const divisionStacks = useMemo(() => {
+    const map = new Map<string, { zone: StrategicZoneDef; divs: DivisionUnit[]; ownerIndex: number }>();
+    for (const d of visibleDivisions) {
+      const z = getStrategicZoneById(d.zoneId);
+      if (!z) continue;
+      const key = `${d.countryIndex}:${d.zoneId}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.divs.push(d);
+      } else {
+        map.set(key, { zone: z, divs: [d], ownerIndex: d.countryIndex });
+      }
+    }
+    return Array.from(map.values());
+  }, [visibleDivisions]);
+
+  // Active movement arrows for visible divisions
+  const movementArrows = useMemo(() => {
+    const arrows: Array<{
+      id: number;
+      from: StrategicZoneDef;
+      to: StrategicZoneDef;
+      isSea: boolean;
+      progress: number;
+      isPlayer: boolean;
+    }> = [];
+    for (const d of visibleDivisions) {
+      if (!d.targetZoneId) continue;
+      const from = getStrategicZoneById(d.zoneId);
+      const to = getStrategicZoneById(d.targetZoneId);
+      if (!from || !to) continue;
+      arrows.push({
+        id: d.id,
+        from,
+        to,
+        isSea: d.moveSeaZoneId !== null,
+        progress: d.moveProgress,
+        isPlayer: d.countryIndex === playerCountry,
+      });
+    }
+    return arrows;
+  }, [visibleDivisions, playerCountry]);
+
+  // Valid destination zones when player selects one or more divisions
+  const moveTargets = useMemo(() => {
+    if (selectedDivisionIds.length === 0 || !playerDetail) return [];
+    const selDivs = playerDetail.divisions.filter((d) => selectedDivisionIds.includes(d.id));
+    if (selDivs.length === 0) return [];
+    const fromIds = new Set(selDivs.map((d) => d.zoneId));
+    const targetMap = new Map<string, { zone: StrategicZoneDef; isSea: boolean; seaZoneId?: SeaZoneId }>();
+
+    for (const d of selDivs) {
+      const from = getStrategicZoneById(d.zoneId);
+      if (!from) continue;
+      for (const nid of from.landNeighbors) {
+        if (fromIds.has(nid)) continue;
+        const z = getStrategicZoneById(nid);
+        if (z && !targetMap.has(nid)) {
+          targetMap.set(nid, { zone: z, isSea: false });
+        }
+      }
+      for (const sl of from.seaLinks) {
+        if (fromIds.has(sl.targetZoneId)) continue;
+        const z = getStrategicZoneById(sl.targetZoneId);
+        if (z && !targetMap.has(sl.targetZoneId)) {
+          targetMap.set(sl.targetZoneId, { zone: z, isSea: true, seaZoneId: sl.seaZoneId });
+        }
+      }
+    }
+    return Array.from(targetMap.values());
+  }, [selectedDivisionIds, playerDetail]);
+
+  // Frontline highlight segments for active wars involving the player
+  const frontlineSegments = useMemo(() => {
+    const segs: Array<{ a: StrategicZoneDef; b: StrategicZoneDef }> = [];
+    if (wars.length === 0) return segs;
+    const seen = new Set<string>();
+    for (const w of wars) {
+      if (w.attacker !== playerCountry && w.defender !== playerCountry) continue;
+      const enemy = w.attacker === playerCountry ? w.defender : w.attacker;
+      const myDivZones = new Set(
+        (playerDetail?.divisions ?? []).map((d) => d.zoneId),
+      );
+      for (const zId of myDivZones) {
+        const z = getStrategicZoneById(zId);
+        if (!z) continue;
+        for (const nid of z.landNeighbors) {
+          const nz = getStrategicZoneById(nid);
+          if (nz && nz.countryIndex === enemy) {
+            const key = [z.id, nz.id].sort().join('|');
+            if (!seen.has(key)) {
+              seen.add(key);
+              segs.push({ a: z, b: nz });
+            }
+          }
+        }
+      }
+    }
+    return segs;
+  }, [wars, playerCountry, playerDetail]);
+
+  // Group air assignments per zoneId
+  const airByZone = useMemo(() => {
+    const map = new Map<
+      string,
+      { zoneId: string; coords: { lng: number; lat: number; nameAr: string }; fighters: number; cas: number; playerHas: boolean }
+    >();
+    for (const a of airAssignments) {
+      const coords = resolveZoneCoords(a.targetZoneId);
+      if (!coords) continue;
+      const cur = map.get(a.targetZoneId) ?? {
+        zoneId: a.targetZoneId,
+        coords,
+        fighters: 0,
+        cas: 0,
+        playerHas: false,
+      };
+      cur.fighters += a.fighters;
+      cur.cas += a.casBombers;
+      if (a.countryIndex === playerCountry) cur.playerHas = true;
+      map.set(a.targetZoneId, cur);
+    }
+    return Array.from(map.values());
+  }, [airAssignments, playerCountry]);
+
+  const activeBattle: ActiveBattle | null = useMemo(() => {
+    const id = selectedBattleId ?? hoveredBattleId;
+    if (id === null) return null;
+    return activeBattles.find((b) => b.id === id) ?? null;
+  }, [activeBattles, selectedBattleId, hoveredBattleId]);
+
+  const activeFleet: NavalFleet | null = useMemo(() => {
+    if (activeFleetPopoverId === null) return null;
+    return fleets.find((f) => f.id === activeFleetPopoverId) ?? null;
+  }, [fleets, activeFleetPopoverId]);
+
+  if (phase !== 'playing') return null;
+
+  const map = mapRef.current;
+  if (!map) return null;
+
+  const handleIssueMove = (targetZoneId: string) => {
+    for (const divId of selectedDivisionIds) {
+      sendCommand({
+        type: 'moveDivision',
+        country: playerCountry,
+        divisionId: divId,
+        targetZoneId,
+      });
+    }
+    const tz = getStrategicZoneById(targetZoneId);
+    if (tz) {
+      showToast(`تم إصدار أمر تحريك إلى ${tz.nameAr}`);
+    }
+  };
+
+  const handleQuickAirAssign = (zoneId: string, mission: AirMissionType) => {
+    const fighters = mission === 'airSuperiority' ? 20 : 0;
+    const casBombers = mission === 'cas' ? 15 : 0;
+    sendCommand({
+      type: 'assignAirMission',
+      country: playerCountry,
+      targetZoneId: zoneId,
+      mission,
+      fighters,
+      casBombers,
+    });
+    showToast(mission === 'cas' ? 'تم إرسال سرب دعم جوي قريب (CAS)' : 'تم إرسال سرب سيادة جوية');
+    setAirPopoverZoneId(null);
+  };
+
+  const selectedDivSet = new Set(selectedDivisionIds);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-15 overflow-hidden">
+      {/* SVG Layer: Frontlines & Dashed Movement Arrows */}
+      <svg className="pointer-events-none absolute inset-0 h-full w-full">
+        <defs>
+          <marker
+            id="sh-arrow-land"
+            markerWidth="8"
+            markerHeight="8"
+            refX="6"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0,1 L7,4 L0,7 Z" fill="#fbbf24" />
+          </marker>
+          <marker
+            id="sh-arrow-sea"
+            markerWidth="8"
+            markerHeight="8"
+            refX="6"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
+          </marker>
+        </defs>
+
+        {/* Active frontline border highlights */}
+        {frontlineSegments.map((seg) => {
+          const p1 = project(map, seg.a.lng, seg.a.lat);
+          const p2 = project(map, seg.b.lng, seg.b.lat);
+          if (!p1 || !p2) return null;
+          const mx = (p1.x + p2.x) * 0.5;
+          const my = (p1.y + p2.y) * 0.5;
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          const nx = (-dy / len) * 26;
+          const ny = (dx / len) * 26;
+          return (
+            <line
+              key={`fl-${seg.a.id}-${seg.b.id}`}
+              x1={mx - nx}
+              y1={my - ny}
+              x2={mx + nx}
+              y2={my + ny}
+              stroke="#ef4444"
+              strokeWidth="3.5"
+              strokeDasharray="6 4"
+              strokeOpacity="0.85"
+            />
+          );
+        })}
+
+        {/* Dashed Movement Arrows */}
+        {movementArrows.map((arr) => {
+          const p1 = project(map, arr.from.lng, arr.from.lat);
+          const p2 = project(map, arr.to.lng, arr.to.lat);
+          if (!p1 || !p2) return null;
+          const strokeColor = arr.isSea ? '#38bdf8' : arr.isPlayer ? '#fbbf24' : '#94a3b8';
+          return (
+            <g key={`mv-${arr.id}`}>
+              <line
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke="#0f172a"
+                strokeWidth="4.2"
+                strokeOpacity="0.65"
+              />
+              <line
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke={strokeColor}
+                strokeWidth="2.4"
+                strokeDasharray="6 4"
+                markerEnd={arr.isSea ? 'url(#sh-arrow-sea)' : 'url(#sh-arrow-land)'}
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Valid Move Destination Rings (when player has divisions selected) */}
+      {moveTargets.map(({ zone, isSea }) => {
+        const pt = project(map, zone.lng, zone.lat);
+        if (!pt) return null;
+        return (
+          <button
+            key={`dst-${zone.id}`}
+            type="button"
+            onClick={() => handleIssueMove(zone.id)}
+            title={isSea ? `عبور بحري إلى ${zone.nameAr}` : `تحريك إلى ${zone.nameAr}`}
+            style={{ left: pt.x, top: pt.y }}
+            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
+              isSea
+                ? 'border-sky-400/90 bg-sky-950/90 text-sky-200 hover:bg-sky-800/90'
+                : 'border-amber-400/90 bg-amber-950/90 text-amber-200 hover:bg-amber-800/90'
+            }`}
+          >
+            {isSea ? <Ship size={11} /> : <Crosshair size={11} />}
+            <span className="max-w-[92px] truncate">{zone.nameAr.split('(')[0].trim()}</span>
+          </button>
+        );
+      })}
+
+      {/* 1. HOI4-Style Division Counters */}
+      {divisionStacks.map((stack) => {
+        const pt = project(map, stack.zone.lng, stack.zone.lat);
+        if (!pt) return null;
+        const primary = stack.divs[0];
+        const isPlayer = stack.ownerIndex === playerCountry;
+        const anySelected = stack.divs.some((d) => selectedDivSet.has(d.id));
+        const avgOrg =
+          stack.divs.reduce((s, d) => s + d.organization / Math.max(1, d.stats.organization), 0) /
+          stack.divs.length;
+        const avgStr = stack.divs.reduce((s, d) => s + d.strength / 100, 0) / stack.divs.length;
+        const lowSupply = stack.divs.some((d) => d.supplyStatus < 50);
+        const nationMeta = COUNTRIES[stack.ownerIndex];
+        const tpl =
+          (isPlayer ? playerDetail : selectedDetail)?.divisionTemplates.find(
+            (t) => t.id === primary.templateId,
+          );
+        const iconKind = getDivisionIconKind(tpl);
+
+        return (
+          <button
+            key={`div-${stack.ownerIndex}-${stack.zone.id}`}
+            type="button"
+            onClick={() => {
+              if (!isPlayer) return;
+              const ids = stack.divs.map((d) => d.id);
+              if (anySelected && ids.every((id) => selectedDivSet.has(id))) {
+                clearDivisionSelection();
+              } else {
+                selectDivisions(ids, primary.generalId);
+              }
+            }}
+            title={`${primary.nameAr} — ${stack.zone.nameAr}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
+            style={{ left: pt.x, top: pt.y - 6 }}
+            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded border bg-[#0f172a]/92 px-1 py-0.5 shadow-xl transition hover:scale-105 ${
+              anySelected
+                ? 'z-20 border-amber-400 ring-2 ring-amber-400/60'
+                : isPlayer
+                  ? 'border-slate-500/90 hover:border-sky-400'
+                  : 'border-rose-500/70'
+            }`}
+          >
+            <div className="flex items-center gap-1">
+              <span
+                className="h-2.5 w-1 rounded-[1px]"
+                style={{ backgroundColor: nationMeta?.mapColor ?? (isPlayer ? '#fbbf24' : '#ef4444') }}
+              />
+              <span className={isPlayer ? 'text-sky-200' : 'text-rose-200'}>
+                <DivisionIconSvg kind={iconKind} />
+              </span>
+              {stack.divs.length > 1 && (
+                <span className="rounded bg-slate-800 px-1 text-[9px] font-extrabold text-amber-300">
+                  {stack.divs.length}
+                </span>
+              )}
+              {lowSupply && (
+                <AlertTriangle size={10} className="text-rose-500" aria-label="نقص إمداد" />
+              )}
+            </div>
+            {/* Green Org & Orange Strength bars */}
+            <div className="mt-0.5 flex w-full flex-col gap-[1.5px]">
+              <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-slate-800">
+                <div
+                  className="h-full bg-emerald-400"
+                  style={{ width: `${Math.round(Math.max(5, Math.min(100, avgOrg * 100)))}%` }}
+                />
+              </div>
+              <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-slate-800">
+                <div
+                  className="h-full bg-amber-500"
+                  style={{ width: `${Math.round(Math.max(5, Math.min(100, avgStr * 100)))}%` }}
+                />
+              </div>
+            </div>
+          </button>
+        );
+      })}
+
+      {/* 2A. Top-Down Military Fleets (Warships & Transport Ships) */}
+      {fleets.map((fleet) => {
+        const pt = project(map, fleet.lng, fleet.lat);
+        if (!pt) return null;
+        const isPlayer = fleet.countryIndex === playerCountry;
+        const isTransportHeavy = fleet.transportShips > fleet.warships;
+        const sz = SEA_ZONE_DEFS[fleet.seaZoneId];
+        const nextSea = sz?.adjacentSeaZones[0] ? SEA_ZONE_DEFS[sz.adjacentSeaZones[0]] : null;
+        const rot = nextSea ? headingDeg(fleet.lng, fleet.lat, nextSea.lng, nextSea.lat) : 0;
+        const nationMeta = COUNTRIES[fleet.countryIndex];
+
+        return (
+          <div
+            key={`flt-${fleet.id}`}
+            style={{ left: pt.x - 16, top: pt.y - 12 }}
+            className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPlayer) return;
+                setActiveFleetPopoverId(activeFleetPopoverId === fleet.id ? null : fleet.id);
+              }}
+              title={`${fleet.nameAr} · حربيات ${fleet.warships} · نقل ${fleet.transportShips}`}
+              className={`flex items-center gap-1 rounded-md border bg-[#0b1528]/90 px-1.5 py-0.5 shadow-lg backdrop-blur-sm transition hover:scale-105 ${
+                isPlayer ? 'border-sky-400/70' : 'border-rose-400/60'
+              }`}
+            >
+              <div style={{ transform: `rotate(${rot}deg)` }} className="shrink-0">
+                <UnitSprite
+                  src={isTransportHeavy ? '/assets/units/transport_ship.webp' : '/assets/units/warship.webp'}
+                  alt={fleet.nameAr}
+                  className="h-5 w-7 object-contain"
+                  fallback={
+                    isTransportHeavy ? (
+                      <TransportShipSvg
+                        className="h-5 w-7"
+                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : '#f87171')}
+                      />
+                    ) : (
+                      <WarshipSvg
+                        className="h-5 w-7"
+                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : '#f87171')}
+                      />
+                    )
+                  }
+                />
+              </div>
+              <div className="flex flex-col items-start leading-none">
+                <span className="text-[9px] font-bold text-slate-100">
+                  {fleet.warships}/{fleet.transportShips}
+                </span>
+                <span className="text-[8px] font-semibold text-sky-300">
+                  {NAVAL_MISSION_AR[fleet.mission]}
+                </span>
+              </div>
+            </button>
+          </div>
+        );
+      })}
+
+      {/* 2B. Top-Down Commercial Ships (Oil Tankers & Container Ships along Convoy Routes) */}
+      {convoyRoutes.map((route, idx) => {
+        const pt = project(map, route.lng, route.lat);
+        if (!pt) return null;
+        const offsetX = 18 + (idx % 2) * 14;
+        const offsetY = 18 + (idx % 3) * 10;
+        const isTrade = route.kind === 'trade';
+        const statusClass =
+          route.status === 'raided'
+            ? 'border-rose-500/80 animate-pulse'
+            : route.status === 'disrupted'
+              ? 'border-amber-400/80'
+              : 'border-teal-400/60';
+
+        return (
+          <div
+            key={`cnv-${route.id}`}
+            style={{ left: pt.x + offsetX, top: pt.y + offsetY }}
+            title={`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${route.count} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`}
+            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded border bg-[#0f172a]/88 px-1 py-0.5 shadow-md ${statusClass}`}
+          >
+            <UnitSprite
+              src={isTrade ? '/assets/units/oil_tanker.webp' : '/assets/units/container_ship.webp'}
+              alt="قافلة تجارية"
+              className="h-4 w-6 object-contain"
+              fallback={isTrade ? <OilTankerSvg className="h-4 w-6" /> : <ContainerShipSvg className="h-4 w-6" />}
+            />
+            <span className="text-[9px] font-bold text-amber-200">{route.count}</span>
+          </div>
+        );
+      })}
+
+      {/* 3. Air / CAS Presence Indicators */}
+      {airByZone.map((entry) => {
+        const pt = project(map, entry.coords.lng, entry.coords.lat);
+        if (!pt) return null;
+        const hasCas = entry.cas > 0;
+        return (
+          <button
+            key={`air-${entry.zoneId}`}
+            type="button"
+            onClick={() => setAirPopoverZoneId(airPopoverZoneId === entry.zoneId ? null : entry.zoneId)}
+            style={{ left: pt.x + 22, top: pt.y - 24 }}
+            title={`قوة جوية فوق ${entry.coords.nameAr}: مقاتلات ${entry.fighters} · CAS ${entry.cas}`}
+            className="pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-sky-400/50 bg-[#0b1120]/88 px-1.5 py-0.5 shadow-md backdrop-blur-sm transition hover:scale-105"
+          >
+            <UnitSprite
+              src={hasCas ? '/assets/units/cas_bomber.webp' : '/assets/units/fighter.webp'}
+              alt="طيران"
+              className="h-4 w-4 object-contain"
+              fallback={hasCas ? <CasBomberSvg className="h-4 w-4" /> : <FighterJetSvg className="h-4 w-4" />}
+            />
+            <span className="text-[9px] font-bold text-sky-200">
+              {entry.fighters + entry.cas}
+            </span>
+          </button>
+        );
+      })}
+
+      {/* 4. HOI4-Style Battle Bubbles */}
+      {activeBattles.map((battle) => {
+        const pt = project(map, battle.lng, battle.lat);
+        if (!pt) return null;
+        const playerIsAttacker = battle.attackerIndex === playerCountry;
+        const playerIsDefender = battle.defenderIndex === playerCountry;
+        // Progress is attacker advantage (0..100). Flip if player is defender.
+        const playerAdvantage = playerIsDefender ? 100 - battle.progress : battle.progress;
+        const rounded = Math.round(battle.progress);
+
+        const colorClass =
+          playerIsAttacker || playerIsDefender
+            ? playerAdvantage >= 55
+              ? 'border-emerald-400 bg-emerald-950/90 text-emerald-200 shadow-emerald-500/30'
+              : playerAdvantage <= 45
+                ? 'border-rose-400 bg-rose-950/90 text-rose-200 shadow-rose-500/30'
+                : 'border-amber-400 bg-amber-950/90 text-amber-200 shadow-amber-500/30'
+            : 'border-slate-300 bg-slate-900/90 text-slate-100';
+
+        return (
+          <button
+            key={`btl-${battle.id}`}
+            type="button"
+            onMouseEnter={() => setHoveredBattleId(battle.id)}
+            onMouseLeave={() => setHoveredBattleId((prev) => (prev === battle.id ? null : prev))}
+            onClick={() => selectBattle(selectedBattleId === battle.id ? null : battle.id)}
+            style={{ left: pt.x, top: pt.y + 18 }}
+            className={`pointer-events-auto absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-extrabold shadow-xl transition hover:scale-110 ${colorClass}`}
+          >
+            {rounded}
+          </button>
+        );
+      })}
+
+      {/* Fleet Mission Quick Popover */}
+      {activeFleet && (
+        <div
+          className="pointer-events-auto fixed bottom-28 left-4 z-30 w-56 rounded-xl border border-sky-400/50 bg-[#0b1120]/95 p-3 shadow-2xl backdrop-blur-md"
+          dir="rtl"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-sky-200">
+              <Ship size={13} />
+              <span className="truncate">{activeFleet.nameAr}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveFleetPopoverId(null)}
+              className="text-slate-400 hover:text-slate-100"
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <div className="mb-2 text-[10px] text-slate-400">
+            حربيات: {activeFleet.warships} · نقل: {activeFleet.transportShips}
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {(['supremacy', 'escortConvoys', 'raidConvoys', 'amphibiousSupport'] as NavalMissionType[]).map(
+              (m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    sendCommand({
+                      type: 'setFleetMission',
+                      country: playerCountry,
+                      fleetId: activeFleet.id,
+                      mission: m,
+                    });
+                    setActiveFleetPopoverId(null);
+                  }}
+                  className={`rounded border px-2 py-1 text-[10px] font-bold transition ${
+                    activeFleet.mission === m
+                      ? 'border-sky-400 bg-sky-500/25 text-sky-100'
+                      : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-sky-400/60'
+                  }`}
+                >
+                  {NAVAL_MISSION_AR[m]}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Air / CAS Quick-Assign Popover */}
+      {airPopoverZoneId && (
+        <div
+          className="pointer-events-auto fixed bottom-28 left-4 z-30 w-56 rounded-xl border border-amber-400/50 bg-[#0b1120]/95 p-3 shadow-2xl backdrop-blur-md"
+          dir="rtl"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+              <Plane size={13} />
+              <span>مهمة جوية سريعة</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAirPopoverZoneId(null)}
+              className="text-slate-400 hover:text-slate-100"
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <div className="mb-2 truncate text-[10px] text-slate-300">
+            {resolveZoneCoords(airPopoverZoneId)?.nameAr ?? airPopoverZoneId}
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleQuickAirAssign(airPopoverZoneId, 'airSuperiority')}
+              className="flex-1 rounded border border-sky-400/60 bg-sky-500/20 px-2 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/35"
+            >
+              مقاتلات (سيادة)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickAirAssign(airPopoverZoneId, 'cas')}
+              className="flex-1 rounded border border-amber-400/60 bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/35"
+            >
+              دعم أرضي (CAS)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Compact Bottom-Right Battle Card / Tooltip */}
+      {activeBattle && (() => {
+        const zone = getStrategicZoneById(activeBattle.zoneId);
+        const attName = COUNTRIES[activeBattle.attackerIndex]?.nameAr ?? 'مهاجم';
+        const defName = COUNTRIES[activeBattle.defenderIndex]?.nameAr ?? 'مدافع';
+        const casCount = airAssignments
+          .filter((a) => a.targetZoneId === activeBattle.zoneId && a.mission === 'cas')
+          .reduce((s, a) => s + a.casBombers, 0);
+
+        return (
+          <div
+            className="pointer-events-auto fixed right-4 bottom-4 z-30 w-64 rounded-xl border border-rose-500/50 bg-[#0b1120]/95 p-3 shadow-2xl backdrop-blur-md"
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
+                <Shield size={13} />
+                <span className="truncate">{zone?.nameAr ?? activeBattle.zoneId}</span>
+              </div>
+              {selectedBattleId !== null && (
+                <button
+                  type="button"
+                  onClick={() => selectBattle(null)}
+                  className="text-slate-400 hover:text-slate-100"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-900/70">
+              <div
+                className="h-full bg-emerald-400 transition-all"
+                style={{ width: `${Math.round(activeBattle.progress)}%` }}
+              />
+            </div>
+
+            <div className="mt-2 flex items-center justify-between text-[11px]">
+              <span className="font-bold text-emerald-300">
+                {attName} ({activeBattle.attackerDivisionIds.length} فرق)
+              </span>
+              <span className="font-bold text-rose-300">
+                {defName} ({activeBattle.defenderDivisionIds.length} فرق)
+              </span>
+            </div>
+
+            <div className="mt-1.5 flex flex-wrap gap-1 border-t border-slate-800 pt-1.5 text-[10px]">
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+                التضاريس: {TERRAIN_AR[zone?.terrain ?? 'plains'] ?? zone?.terrain}
+              </span>
+              {activeBattle.isAmphibious && (
+                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">إنزال بحري</span>
+              )}
+              {activeBattle.isAirdrop && (
+                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300">إنزال جوي</span>
+              )}
+              {casCount > 0 && (
+                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-200">
+                  CAS: {casCount}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+              <span>التقدم: {Math.round(activeBattle.progress)}%</span>
+              <span>
+                خسائر: {activeBattle.attackerCasualties} / {activeBattle.defenderCasualties}
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  );
+}

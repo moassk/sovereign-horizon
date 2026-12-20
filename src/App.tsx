@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { WorldMap } from './map/WorldMap';
+import { ArmyBar } from './ui/ArmyBar';
 import { BlocsModal } from './ui/BlocsModal';
 import { CausalityPanel } from './ui/CausalityPanel';
 import { CountrySelectOverlay } from './ui/CountrySelectOverlay';
@@ -172,6 +173,7 @@ export function App() {
           <InspectorDrawer />
           <CausalityPanel />
           <WarsDrawer />
+          <ArmyBar />
           <LensBar />
           <FocusTreeModal />
           <TankCustomizerModal />

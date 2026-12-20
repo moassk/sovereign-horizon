@@ -1,0 +1,220 @@
+import { useState } from 'react';
+import { Crosshair, Shield, X } from 'lucide-react';
+import { COUNTRIES } from '../data';
+import { OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
+import { useSimStore } from './store';
+
+/**
+ * Compact bottom-center Arabic RTL military theater bar (positioned above LensBar).
+ * Shows the Field Marshal + Generals portraits (`/assets/generals/${id}.webp` with military SVG fallback),
+ * assigned division counts, and quick buttons to select divisions or assign a frontline (`assignFrontline`).
+ */
+export function ArmyBar() {
+  const [frontlinePickerOfficerId, setFrontlinePickerOfficerId] = useState<number | null>(null);
+
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const playerDetail = useSimStore((s) => s.playerDetail);
+  const wars = useSimStore((s) => s.wars);
+  const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
+  const selectedGeneralId = useSimStore((s) => s.selectedGeneralId);
+  const selectDivisions = useSimStore((s) => s.selectDivisions);
+  const clearDivisionSelection = useSimStore((s) => s.clearDivisionSelection);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const showToast = useSimStore((s) => s.showToast);
+
+  if (!playerDetail) return null;
+
+  const fieldMarshal = playerDetail.fieldMarshal;
+  const generals = playerDetail.generals ?? [];
+  const allDivisions = playerDetail.divisions ?? [];
+
+  if (!fieldMarshal && generals.length === 0) return null;
+
+  // Candidate frontline target countries: active war enemies first, otherwise neighboring countries
+  const warTargets = Array.from(
+    new Set(
+      wars
+        .filter((w) => w.attacker === playerCountry || w.defender === playerCountry)
+        .map((w) => (w.attacker === playerCountry ? w.defender : w.attacker)),
+    ),
+  );
+
+  const handleAssignFrontline = (targetCountry: number, generalId?: number) => {
+    sendCommand({
+      type: 'assignFrontline',
+      country: playerCountry,
+      targetCountry,
+      ...(generalId !== undefined ? { generalId } : {}),
+    });
+    const name = COUNTRIES[targetCountry]?.nameAr ?? 'العدو';
+    showToast(`تم تعيين خط الجبهة نحو ${name}`);
+    setFrontlinePickerOfficerId(null);
+  };
+
+  return (
+    <div
+      className="fixed bottom-[64px] left-1/2 z-25 flex -translate-x-1/2 flex-col items-center gap-1.5"
+      dir="rtl"
+    >
+      {/* Selected divisions quick banner */}
+      {selectedDivisionIds.length > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-400/60 bg-[#0b1120]/95 px-2.5 py-1 text-[11px] font-bold text-amber-200 shadow-lg backdrop-blur-md">
+          <Crosshair size={12} className="text-amber-400" />
+          <span>محدد: {selectedDivisionIds.length} فرق</span>
+          <span className="text-[10px] font-normal text-slate-300">
+            اضغط على منطقة مجاورة للتحريك
+          </span>
+          <button
+            type="button"
+            onClick={clearDivisionSelection}
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            title="إلغاء التحديد"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* Frontline target popover */}
+      {frontlinePickerOfficerId !== null && (
+        <div className="w-60 rounded-xl border border-rose-400/50 bg-[#0b1120]/95 p-2 shadow-2xl backdrop-blur-md">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-rose-200">
+            <span>اختر هدف خط الجبهة</span>
+            <button
+              type="button"
+              onClick={() => setFrontlinePickerOfficerId(null)}
+              className="text-slate-400 hover:text-slate-100"
+            >
+              <X size={12} />
+            </button>
+          </div>
+          {warTargets.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {warTargets.map((tc) => (
+                <button
+                  key={tc}
+                  type="button"
+                  onClick={() =>
+                    handleAssignFrontline(
+                      tc,
+                      frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
+                    )
+                  }
+                  className="rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/35"
+                >
+                  {COUNTRIES[tc]?.nameAr ?? tc}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[10px] text-slate-400">
+              لا توجد حروب نشطة حالياً — يمكنك اختيار جبهة عند إعلان الحرب.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Officers Bar: Field Marshal + Generals */}
+      <div className="flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0b1120]/92 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+        {fieldMarshal && (
+          <div
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
+              selectedGeneralId === null && selectedDivisionIds.length === allDivisions.length && allDivisions.length > 0
+                ? 'border-amber-400/80 bg-amber-500/15'
+                : 'border-amber-500/40 bg-slate-900/80'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const ids = allDivisions.map((d) => d.id);
+                if (ids.length > 0) selectDivisions(ids, null);
+              }}
+              title={`${fieldMarshal.nameAr} (مشير) — اختيار جميع الفرق (${allDivisions.length})`}
+              className="relative h-9 w-9 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
+            >
+              <UnitSprite
+                src={`/assets/generals/${fieldMarshal.id}.webp`}
+                alt={fieldMarshal.nameAr}
+                className="h-full w-full object-cover"
+                fallback={<OfficerPortraitSvg isMarshal />}
+              />
+              <span className="absolute bottom-0 right-0 rounded-tl bg-amber-500 px-1 text-[8px] font-black text-slate-950">
+                {allDivisions.length}
+              </span>
+            </button>
+            <div className="flex flex-col leading-tight">
+              <span className="max-w-[78px] truncate text-[10px] font-bold text-amber-200">
+                {fieldMarshal.nameAr}
+              </span>
+              <span className="text-[9px] text-slate-400">مشير · L{fieldMarshal.level}</span>
+            </div>
+          </div>
+        )}
+
+        {fieldMarshal && generals.length > 0 && <div className="h-8 w-px bg-slate-700/80" />}
+
+        {generals.map((gen) => {
+          const isSelected = selectedGeneralId === gen.id;
+          const divCount = gen.assignedDivisionIds.length;
+          return (
+            <div
+              key={gen.id}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
+                isSelected
+                  ? 'border-sky-400 bg-sky-500/20'
+                  : 'border-slate-700/80 bg-slate-900/75 hover:border-slate-500'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (divCount === 0) {
+                    showToast(`${gen.nameAr}: لا توجد فرق مسندة بعد`);
+                    return;
+                  }
+                  if (isSelected) clearDivisionSelection();
+                  else selectDivisions(gen.assignedDivisionIds.slice(), gen.id);
+                }}
+                title={`${gen.nameAr} — ${divCount} فرق`}
+                className="relative h-9 w-9 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
+              >
+                <UnitSprite
+                  src={`/assets/generals/${gen.id}.webp`}
+                  alt={gen.nameAr}
+                  className="h-full w-full object-cover"
+                  fallback={<OfficerPortraitSvg />}
+                />
+                <span className="absolute bottom-0 right-0 rounded-tl bg-sky-500 px-1 text-[8px] font-black text-slate-950">
+                  {divCount}
+                </span>
+              </button>
+              <div className="flex flex-col gap-0.5 leading-tight">
+                <span className="max-w-[74px] truncate text-[10px] font-bold text-slate-100">
+                  {gen.nameAr}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (warTargets.length === 1) {
+                      handleAssignFrontline(warTargets[0], gen.id);
+                    } else {
+                      setFrontlinePickerOfficerId(
+                        frontlinePickerOfficerId === gen.id ? null : gen.id,
+                      );
+                    }
+                  }}
+                  className="flex items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[9px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
+                  title="تعيين خط الجبهة"
+                >
+                  <Shield size={9} />
+                  <span>جبهة</span>
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

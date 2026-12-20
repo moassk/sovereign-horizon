@@ -127,6 +127,10 @@ interface SimStore {
 
   /** UI panel toggles */
   inspectorTab: InspectorTab;
+  /** Phase 3-D tactical map selection state */
+  selectedDivisionIds: number[];
+  selectedGeneralId: number | null;
+  selectedBattleId: number | null;
   focusTreeOpen: boolean;
   warsOpen: boolean;
   causalityOpen: boolean;
@@ -201,6 +205,9 @@ interface SimStore {
   sendCommand: (command: PlayerCommand) => void;
 
   setInspectorTab: (tab: InspectorTab) => void;
+  selectDivisions: (divisionIds: number[], generalId?: number | null) => void;
+  clearDivisionSelection: () => void;
+  selectBattle: (battleId: number | null) => void;
   setFocusTreeOpen: (open: boolean) => void;
   setWarsOpen: (open: boolean) => void;
   setCausalityOpen: (open: boolean) => void;
@@ -261,6 +268,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedRegionId: COUNTRIES[DEFAULT_PLAYER]?.regionId ?? null,
 
   inspectorTab: 'overview',
+  selectedDivisionIds: [],
+  selectedGeneralId: null,
+  selectedBattleId: null,
   focusTreeOpen: false,
   warsOpen: false,
   causalityOpen: false,
@@ -409,6 +419,20 @@ export const useSimStore = create<SimStore>((set, get) => ({
             if (st.autoPauseNewspaper && !st.paused) {
               client?.pause();
             }
+          }
+
+          // Surface rejected theater/sea-crossing/airdrop orders as Arabic RTL toast
+          const prevErr = st.lastCommandError;
+          const nextErr = msg.delta.lastCommandError;
+          if (
+            nextErr &&
+            nextErr.countryIndex === st.playerCountry &&
+            (!prevErr ||
+              prevErr.code !== nextErr.code ||
+              prevErr.day !== nextErr.day ||
+              prevErr.messageAr !== nextErr.messageAr)
+          ) {
+            get().showToast(nextErr.messageAr);
           }
 
           set({
@@ -603,6 +627,18 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   setInspectorTab(tab) {
     set({ inspectorTab: tab });
+  },
+
+  selectDivisions(divisionIds, generalId = null) {
+    set({ selectedDivisionIds: divisionIds, selectedGeneralId: generalId });
+  },
+
+  clearDivisionSelection() {
+    set({ selectedDivisionIds: [], selectedGeneralId: null });
+  },
+
+  selectBattle(battleId) {
+    set({ selectedBattleId: battleId });
   },
 
   setFocusTreeOpen(open) {

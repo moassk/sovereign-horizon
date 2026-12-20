@@ -10,6 +10,7 @@ import { COUNTRIES } from '../data';
 import { formatGdpAr, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
 import { MapLabelsCanvas } from './MapLabelsCanvas';
+import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { bakeNaturalTerrain } from './terrainBaker';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 
@@ -479,6 +480,7 @@ export function WorldMap() {
         playerCountry={playerCountry}
         warCountries={warCountries}
       />
+      <TacticalMapOverlay mapRef={mapRef} />
       {hover && hover.props.countryIndex >= 0 && hoverLive && (
         <div
           className="pointer-events-none fixed z-40 min-w-[215px] rounded-lg border border-sky-400/40 bg-[#0b1120]/94 px-3 py-2 shadow-2xl backdrop-blur-md"
