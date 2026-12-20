@@ -1,0 +1,424 @@
+import { useMemo, useState } from 'react';
+import { Award, CheckCircle2, Coins, Crown, MapPin, ShieldOff, Scale, Minimize2, Maximize2 } from 'lucide-react';
+import { countryNameAr, formatSimDateAr } from '../i18n/ar';
+import {
+  ALLY_CONTEST_SURCHARGE,
+  PEACE_DEMAND_BASE_COSTS,
+  computeZoneAnnexBaseCost,
+  getStrategicZoneById,
+} from '../sim-core';
+import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
+import { useSimStore } from './store';
+
+/**
+ * Occupant-Priority Peace Conference Modal (Phase 4-B).
+ * Automatically opens when an active PeaceConference involves the player,
+ * with a prominent minimizable banner if collapsed.
+ */
+export function PeaceConferenceModal() {
+  const [minimized, setMinimized] = useState(false);
+  const [hoverInfo, setHoverInfo] = useState<InstantTooltipInfo | null>(null);
+
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const day = useSimStore((s) => s.day);
+  const peaceConferences = useSimStore((s) => s.peaceConferences);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const showToast = useSimStore((s) => s.showToast);
+
+  const activeConf = useMemo(
+    () =>
+      peaceConferences.find(
+        (pc) =>
+          pc.status === 'open' &&
+          (pc.loserIndex === playerCountry || pc.victors.some((v) => v.countryIndex === playerCountry)),
+      ) ?? null,
+    [peaceConferences, playerCountry],
+  );
+
+  if (!activeConf) return null;
+
+  const playerVictor = activeConf.victors.find((v) => v.countryIndex === playerCountry) ?? null;
+  const isPlayerLoser = activeConf.loserIndex === playerCountry;
+  const zoneIds = Object.keys(activeConf.zoneOccupiers);
+  const daysLeft = Math.max(0, activeConf.deadlineDay - day);
+
+  if (minimized) {
+    return (
+      <button
+        type="button"
+        onClick={() => setMinimized(false)}
+        className="fixed top-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/70 bg-[#0b1120]/95 px-4 py-2 text-xs font-extrabold text-amber-200 shadow-2xl backdrop-blur-md transition hover:bg-amber-950/80"
+      >
+        <Scale size={14} className="text-amber-300" />
+        <span>مؤتمر سلام نشط ضد {countryNameAr(activeConf.loserIndex)}</span>
+        {playerVictor && (
+          <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px]">
+            {playerVictor.remainingWarScore} نقطة
+          </span>
+        )}
+        <Maximize2 size={12} />
+      </button>
+    );
+  }
+
+  const hasClaimType = (type: 'puppetNation' | 'warReparations' | 'demilitarize') =>
+    activeConf.demands.some(
+      (d) =>
+        d.type === type &&
+        (type === 'puppetNation' || type === 'demilitarize' || d.claimantIndex === playerCountry),
+    );
+
+  const submit = (
+    demand:
+      | { type: 'annexZone'; zoneId: string }
+      | { type: 'puppetNation' }
+      | { type: 'warReparations' }
+      | { type: 'demilitarize' },
+    labelAr: string,
+  ) => {
+    sendCommand({
+      type: 'submitPeaceDemand',
+      country: playerCountry,
+      conferenceId: activeConf.id,
+      demand,
+    });
+    showToast(`تم تقديم مطلب: ${labelAr}`);
+  };
+
+  return (
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+    >
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0b1120]/98 shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-amber-950/25 px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-amber-300">
+              <Scale size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-50">
+                مؤتمر السلام — استسلام {countryNameAr(activeConf.loserIndex)}
+              </h2>
+              <div className="text-[11px] text-amber-200/85">
+                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: {daysLeft} يوماً
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMinimized(true)}
+            className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+          >
+            <Minimize2 size={13} />
+            <span>تصغير</span>
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-5 md:grid-cols-3">
+          {/* Victors & WarScore */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-200">
+              <Award size={14} className="text-amber-300" />
+              <span>الأطراف المنتصرة ونقاط الحرب</span>
+            </div>
+            <div className="space-y-2">
+              {activeConf.victors.map((v) => {
+                const isMe = v.countryIndex === playerCountry;
+                const pct = v.totalWarScore > 0 ? Math.min(100, (v.remainingWarScore / v.totalWarScore) * 100) : 0;
+                return (
+                  <div
+                    key={v.countryIndex}
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      isMe
+                        ? 'border-amber-400/60 bg-amber-500/12'
+                        : 'border-slate-800 bg-slate-900/75'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span className={isMe ? 'text-amber-200' : 'text-slate-100'}>
+                        {countryNameAr(v.countryIndex)} {isMe && '(دولتك)'}
+                      </span>
+                      <span className="text-emerald-300">
+                        {v.remainingWarScore} / {v.totalWarScore}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>مناطق محتلة: {v.zonesOccupied}</span>
+                      <span>معارك: {v.battlesWon}</span>
+                      <span>{v.passed ? 'أنهى دوره' : 'نشط'}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Nation-wide Peace Demands */}
+            {!isPlayerLoser && playerVictor && (
+              <div className="space-y-1.5 border-t border-slate-800 pt-3">
+                <div className="text-xs font-extrabold text-slate-200">مطالب سيادية شاملة</div>
+
+                <button
+                  type="button"
+                  disabled={hasClaimType('puppetNation') || playerVictor.remainingWarScore < PEACE_DEMAND_BASE_COSTS.puppetNation}
+                  onMouseEnter={() =>
+                    setHoverInfo({
+                      title: 'فرض دولة تابعة',
+                      subtitle: `مطلب سيادي على ${countryNameAr(activeConf.loserIndex)}`,
+                      costLabel: `${PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة حرب`,
+                      pros: ['تحويل الدولة المستسلمة إلى حليف تابع لك', 'رفع العلاقات +85 وتوحيد السياسة الأمنية'],
+                      cons: ['كلفة عالية من نقاط الحرب', 'يرفع التوتر العالمي +7%'],
+                    })
+                  }
+                  onMouseLeave={() => setHoverInfo(null)}
+                  onClick={() => submit({ type: 'puppetNation' }, 'فرض دولة تابعة')}
+                  className="flex w-full items-center justify-between rounded-lg border border-violet-500/45 bg-violet-500/12 px-3 py-2 text-xs font-bold text-violet-200 transition hover:bg-violet-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Crown size={13} />
+                    دولة تابعة
+                  </span>
+                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={hasClaimType('warReparations') || playerVictor.remainingWarScore < PEACE_DEMAND_BASE_COSTS.warReparations}
+                  onMouseEnter={() =>
+                    setHoverInfo({
+                      title: 'تعويضات حرب (3 سنوات)',
+                      subtitle: `تحصيل شهري من ${countryNameAr(activeConf.loserIndex)}`,
+                      costLabel: `${PEACE_DEMAND_BASE_COSTS.warReparations} نقطة حرب`,
+                      pros: ['12% من الدخل الشهري للدولة المهزومة لمدة 3 سنوات', '15% من حصة الموارد الاستراتيجية'],
+                      cons: ['يستهلك نقاط حرب متاحة لضم المناطق', 'يرفع التوتر العالمي +2%'],
+                    })
+                  }
+                  onMouseLeave={() => setHoverInfo(null)}
+                  onClick={() => submit({ type: 'warReparations' }, 'تعويضات حرب')}
+                  className="flex w-full items-center justify-between rounded-lg border border-emerald-500/45 bg-emerald-500/12 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Coins size={13} />
+                    تعويضات حرب
+                  </span>
+                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.warReparations} نقطة</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={hasClaimType('demilitarize') || playerVictor.remainingWarScore < PEACE_DEMAND_BASE_COSTS.demilitarize}
+                  onMouseEnter={() =>
+                    setHoverInfo({
+                      title: 'نزع السلاح (3 سنوات)',
+                      subtitle: `تقييد عسكري على ${countryNameAr(activeConf.loserIndex)}`,
+                      costLabel: `${PEACE_DEMAND_BASE_COSTS.demilitarize} نقطة حرب`,
+                      pros: ['خفض القوات القائمة بنسبة 40% فوراً', 'تحديد سقف الإنفاق العسكري 1.5% ومنع إعلان الحرب'],
+                      cons: ['لا يمنح مكاسب مالية مباشرة', 'يرفع التوتر العالمي +1.5%'],
+                    })
+                  }
+                  onMouseLeave={() => setHoverInfo(null)}
+                  onClick={() => submit({ type: 'demilitarize' }, 'نزع السلاح')}
+                  className="flex w-full items-center justify-between rounded-lg border border-sky-500/45 bg-sky-500/12 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ShieldOff size={13} />
+                    نزع السلاح
+                  </span>
+                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.demilitarize} نقطة</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Defeated Strategic Zones with Occupant-Priority Badges */}
+          <div className="space-y-2.5 md:col-span-2">
+            <div className="flex items-center justify-between text-xs font-extrabold text-slate-200">
+              <span className="flex items-center gap-1.5">
+                <MapPin size={14} className="text-sky-300" />
+                <span>المناطق الاستراتيجية المهزومة ({zoneIds.length})</span>
+              </span>
+              <span className="text-[10px] font-normal text-slate-400">
+                افتُتح: {formatSimDateAr(activeConf.openedDay)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {zoneIds.map((zoneId) => {
+                const zone = getStrategicZoneById(zoneId);
+                const occupier = activeConf.zoneOccupiers[zoneId];
+                const isPlayerOccupier = occupier === playerCountry;
+                const isAllyOccupied = occupier !== activeConf.loserIndex && !isPlayerOccupier;
+                const baseCost = computeZoneAnnexBaseCost(zoneId, activeConf.loserIndex);
+                const multiplier = isAllyOccupied ? ALLY_CONTEST_SURCHARGE : 1.0;
+                const effectiveCost = Math.round(baseCost * multiplier);
+                const existingClaim = activeConf.demands.find((d) => d.type === 'annexZone' && d.zoneId === zoneId);
+                const lockedByOccupant = Boolean(existingClaim && existingClaim.isOccupantClaim);
+                const claimedByPlayer = existingClaim?.claimantIndex === playerCountry;
+                const canAnnex =
+                  !isPlayerLoser &&
+                  Boolean(playerVictor) &&
+                  !claimedByPlayer &&
+                  !lockedByOccupant &&
+                  (!existingClaim || isPlayerOccupier) &&
+                  (playerVictor?.remainingWarScore ?? 0) >= effectiveCost;
+
+                return (
+                  <div
+                    key={zoneId}
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      isPlayerOccupier
+                        ? 'border-emerald-500/45 bg-emerald-950/20'
+                        : isAllyOccupied
+                          ? 'border-amber-500/40 bg-amber-950/15'
+                          : 'border-slate-800 bg-slate-900/75'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-100">{zone?.nameAr ?? zoneId}</div>
+                        <div className="text-[10px] text-slate-400">
+                          المحتل الحالي: {countryNameAr(occupier)}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${
+                          isPlayerOccupier
+                            ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                            : isAllyOccupied
+                              ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                              : 'border-slate-700 bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {isPlayerOccupier
+                          ? 'أولوية المحتل الميداني (1x)'
+                          : isAllyOccupied
+                            ? 'منافسة منطقة محتلة من حليف (2.5x)'
+                            : 'متاحة (1x)'}
+                      </span>
+                    </div>
+
+                    {existingClaim && (
+                      <div className="mt-1.5 flex items-center gap-1 text-[10px] text-sky-300">
+                        <CheckCircle2 size={11} />
+                        <span>مطالبة مسجلة من {countryNameAr(existingClaim.claimantIndex)}</span>
+                      </div>
+                    )}
+
+                    {!isPlayerLoser && (
+                      <button
+                        type="button"
+                        disabled={!canAnnex}
+                        onMouseEnter={() =>
+                          setHoverInfo({
+                            title: `ضم ${zone?.nameAr ?? zoneId}`,
+                            subtitle: isPlayerOccupier
+                              ? 'أولوية المحتل الميداني (1x)'
+                              : isAllyOccupied
+                                ? 'منافسة منطقة محتلة من حليف (2.5x)'
+                                : 'ضم مباشر للمنطقة (1x)',
+                            costLabel: `${effectiveCost} نقطة حرب`,
+                            pros: [
+                              'نقل السيطرة الاستراتيجية والجيوسياسية للمنطقة إلى دولتك',
+                              isPlayerOccupier ? 'أولوية محمية لا يمكن للحلفاء انتزاعها' : 'نقل حصة من الناتج المحلي للمهزوم',
+                            ],
+                            cons: [
+                              ...(isAllyOccupied
+                                ? [`غرامة منافسة حليف مرتفعة (${ALLY_CONTEST_SURCHARGE}× الكلفة الأساسية)`]
+                                : []),
+                              'يرفع التوتر العالمي +4% ويولّد مقاومة احتلال أولية',
+                            ],
+                          })
+                        }
+                        onMouseLeave={() => setHoverInfo(null)}
+                        onClick={() => submit({ type: 'annexZone', zoneId }, `ضم ${zone?.nameAr ?? zoneId}`)}
+                        className="mt-2 flex w-full items-center justify-between rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <span>{claimedByPlayer ? 'تم الضم في المسودة' : lockedByOccupant ? 'محجوزة للمحتل' : 'ضم المنطقة'}</span>
+                        <span>{effectiveCost} نقطة</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Active Draft Demands */}
+            {activeConf.demands.length > 0 && (
+              <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 text-[11px]">
+                <div className="mb-1.5 font-bold text-slate-300">مسودة البنود المسجّلة ({activeConf.demands.length})</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeConf.demands.map((d) => {
+                    const label =
+                      d.type === 'annexZone'
+                        ? `ضم ${getStrategicZoneById(d.zoneId ?? '')?.nameAr ?? d.zoneId}`
+                        : d.type === 'puppetNation'
+                          ? 'دولة تابعة'
+                          : d.type === 'warReparations'
+                            ? 'تعويضات حرب'
+                            : 'نزع السلاح';
+                    return (
+                      <span
+                        key={d.id}
+                        className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200"
+                      >
+                        {countryNameAr(d.claimantIndex)}: {label} ({d.effectiveCost})
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer Controls */}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/80 px-5 py-3">
+          <div className="text-[11px] text-slate-400">
+            {isPlayerLoser
+              ? 'دولتك هي الطرف المهزوم — يمكنك تصغير النافذة أو إنهاء المؤتمر.'
+              : 'مرّر دورك للسماح للحلفاء بإنفاق نقاطهم، أو وقّع المعاهدة النهائية فوراً.'}
+          </div>
+          <div className="flex items-center gap-2">
+            {!isPlayerLoser && (
+              <button
+                type="button"
+                onClick={() => {
+                  sendCommand({
+                    type: 'passPeaceConference',
+                    country: playerCountry,
+                    conferenceId: activeConf.id,
+                  });
+                  showToast('تم تمرير دورك في مؤتمر السلام');
+                }}
+                className="rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
+              >
+                تمرير الدور
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                sendCommand({
+                  type: 'finalizePeaceConference',
+                  country: playerCountry,
+                  conferenceId: activeConf.id,
+                });
+                showToast('تم توقيع معاهدة السلام النهائية');
+              }}
+              className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-4 py-2 text-xs font-extrabold text-amber-100 transition hover:bg-amber-500/30"
+            >
+              توقيع المعاهدة النهائية
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <InstantTooltip info={hoverInfo} />
+    </div>
+  );
+}

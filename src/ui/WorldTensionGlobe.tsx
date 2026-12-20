@@ -1,0 +1,218 @@
+import { useMemo, useState } from 'react';
+import { Flame, Globe2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { formatCausalEventAr, formatSimDateAr } from '../i18n/ar';
+import { WORLD_TENSION_THRESHOLDS } from '../sim-core';
+import { useSimStore } from './store';
+
+const TENSION_EVENT_KINDS = new Set([
+  'war_declared',
+  'casus_belli_started',
+  'casus_belli_ready',
+  'surprise_war_penalty',
+  'guarantee_issued',
+  'coalition_intervention',
+  'peace_conference_opened',
+  'peace_conference_finalized',
+  'zone_looted',
+  'scorched_earth',
+  'mercenary_hired',
+  'sanctions_imposed',
+]);
+
+/**
+ * Compact HOI4-style circular World Tension indicator (0%–100%)
+ * positioned in the non-overlapping top-left corner of the map HUD
+ * without modifying `TopBar.tsx`.
+ */
+export function WorldTensionGlobe() {
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+
+  const worldTension = useSimStore((s) => s.worldTension);
+  const events = useSimStore((s) => s.events);
+  const warsCount = useSimStore((s) => s.wars.length);
+  const guaranteesCount = useSimStore((s) => s.defensiveGuarantees.filter((g) => g.active).length);
+
+  const pct = Math.max(0, Math.min(100, Math.round(worldTension)));
+  const open = pinned || hovered;
+
+  const palette = useMemo(() => {
+    if (pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention) {
+      return {
+        stroke: '#f43f5e',
+        ring: 'border-rose-500/75 shadow-rose-950/80',
+        text: 'text-rose-300',
+        bg: 'bg-rose-950/45',
+        label: 'تصعيد خطير',
+      };
+    }
+    if (pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock) {
+      return {
+        stroke: '#f59e0b',
+        ring: 'border-amber-400/70 shadow-amber-950/70',
+        text: 'text-amber-300',
+        bg: 'bg-amber-950/35',
+        label: 'توتر مرتفع',
+      };
+    }
+    return {
+      stroke: '#34d399',
+      ring: 'border-emerald-400/60 shadow-emerald-950/60',
+      text: 'text-emerald-300',
+      bg: 'bg-emerald-950/30',
+      label: 'استقرار نسبي',
+    };
+  }, [pct]);
+
+  const recentDrivers = useMemo(() => {
+    const out = [];
+    for (let i = events.length - 1; i >= 0 && out.length < 5; i--) {
+      if (TENSION_EVENT_KINDS.has(events[i].kind)) out.push(events[i]);
+    }
+    return out;
+  }, [events]);
+
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - pct / 100);
+
+  return (
+    <div
+      className="fixed top-20 left-3 z-25 flex flex-col items-start gap-2"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      {/* Compact Circular Badge */}
+      <button
+        type="button"
+        onClick={() => setPinned((p) => !p)}
+        aria-label={`التوتر العالمي ${pct}%`}
+        className={`group relative flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 bg-[#0b1120]/92 shadow-2xl backdrop-blur-md transition hover:scale-105 ${palette.ring}`}
+      >
+        <svg className="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 64 64">
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke="rgba(51,65,85,0.55)"
+            strokeWidth="4.5"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            stroke={palette.stroke}
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            className="transition-all duration-300"
+          />
+        </svg>
+        <Globe2
+          size={13}
+          className={`${palette.text} ${pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'animate-pulse' : ''}`}
+        />
+        <span className={`text-xs font-extrabold leading-none ${palette.text}`}>{pct}%</span>
+        <span className="mt-0.5 text-[7px] font-bold text-slate-400">التوتر</span>
+      </button>
+
+      {/* Expandable Drivers & Thresholds Popover */}
+      {open && (
+        <div
+          dir="rtl"
+          className="w-72 rounded-xl border border-slate-700/80 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="flex items-center gap-1.5">
+              <Flame size={14} className={palette.text} />
+              <div>
+                <div className="text-xs font-extrabold text-slate-100">
+                  التوتر العالمي: <span className={palette.text}>{pct}%</span>
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {palette.label} · {warsCount} حروب نشطة · {guaranteesCount} ضمانات
+                </div>
+              </div>
+            </div>
+            {pinned && (
+              <button
+                type="button"
+                onClick={() => setPinned(false)}
+                className="flex h-5 w-5 items-center justify-center rounded border border-slate-700 text-slate-400 hover:text-slate-100"
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
+
+          {/* Threshold Unlocks */}
+          <div className="mt-2 space-y-1 text-[10px]">
+            <div className="font-bold text-slate-300">عتبات التصعيد والتحالفات</div>
+            <div
+              className={`flex items-center justify-between rounded-md border px-2 py-1 ${
+                pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock
+                  ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-200'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-500'
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                <ShieldCheck size={11} />
+                الضمانات الدفاعية
+              </span>
+              <strong>{pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`}</strong>
+            </div>
+            <div
+              className={`flex items-center justify-between rounded-md border px-2 py-1 ${
+                pct >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb
+                  ? 'border-amber-500/40 bg-amber-500/12 text-amber-200'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-500'
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                <ShieldAlert size={11} />
+                ذريعة التحالف الدفاعي
+              </span>
+              <strong>{pct >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb}%`}</strong>
+            </div>
+            <div
+              className={`flex items-center justify-between rounded-md border px-2 py-1 ${
+                pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention
+                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
+                  : 'border-slate-800 bg-slate-900/60 text-slate-500'
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                <Flame size={11} />
+                تدخل الائتلاف الدولي
+              </span>
+              <strong>{pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'مفعّل' : `≥ ${WORLD_TENSION_THRESHOLDS.coalitionIntervention}%`}</strong>
+            </div>
+          </div>
+
+          {/* Recent Drivers */}
+          <div className="mt-2.5 border-t border-slate-800 pt-2">
+            <div className="mb-1 text-[10px] font-bold text-slate-300">أحدث مسببات التوتر</div>
+            {recentDrivers.length === 0 ? (
+              <div className="text-[10px] text-slate-500">لا توجد أحداث تصعيد حديثة مسجّلة.</div>
+            ) : (
+              <div className="max-h-36 space-y-1 overflow-y-auto">
+                {recentDrivers.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="rounded border border-slate-800/80 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-200"
+                  >
+                    <div className="text-[9px] text-slate-400">{formatSimDateAr(ev.day)}</div>
+                    <div className="leading-snug">{formatCausalEventAr(ev)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

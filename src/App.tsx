@@ -9,6 +9,7 @@ import { InfluenceMarketModal } from './ui/InfluenceMarketModal';
 import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
 import { NewspaperModal } from './ui/NewspaperModal';
+import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
 import { SettingsModal } from './ui/SettingsModal';
 import { useSimStore } from './ui/store';
@@ -18,6 +19,7 @@ import { UnscPanel } from './ui/UnscPanel';
 import { VictoryModal } from './ui/VictoryModal';
 import { WarsDrawer } from './ui/WarsDrawer';
 import { WorldLedgerModal } from './ui/WorldLedgerModal';
+import { WorldTensionGlobe } from './ui/WorldTensionGlobe';
 
 export function App() {
   const boot = useSimStore((s) => s.boot);
@@ -169,6 +171,7 @@ export function App() {
       ) : (
         <>
           <TopBar />
+          <WorldTensionGlobe />
           <QuickGuideCard />
           <InspectorDrawer />
           <CausalityPanel />
@@ -182,6 +185,7 @@ export function App() {
           <UnscPanel />
           <WorldLedgerModal />
           <NewspaperModal />
+          <PeaceConferenceModal />
           <VictoryModal />
         </>
       )}

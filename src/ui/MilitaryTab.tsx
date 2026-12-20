@@ -45,6 +45,9 @@ import {
   MAX_DIVISIONS_PER_GENERAL,
   MAX_GENERALS_PER_NATION,
   MAX_SUPPORT_COMPANIES,
+  MAX_ACTIVE_MERCENARY_CONTRACTS,
+  MERCENARY_CONTRACT_TYPES,
+  MERCENARY_POOL,
   RECRUIT_GENERAL_PP_COST,
   SPECIAL_FORCES_BATTALIONS,
   SUPPORT_COMPANY_DEFS,
@@ -56,6 +59,7 @@ import {
   type DivisionTemplate,
   type EquipmentType,
   type GeneralTraitId,
+  type MercenaryContractType,
   type MilitaryOfficer,
   type SupportCompanyType,
 } from '../sim-core';
@@ -67,7 +71,7 @@ interface MilitaryTabProps {
   isPlayer: boolean;
 }
 
-type MilSubTab = 'manpower' | 'designer' | 'generals';
+type MilSubTab = 'manpower' | 'designer' | 'generals' | 'mercenaries';
 
 interface HoverTooltipInfo {
   title: string;
@@ -312,6 +316,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
+  const mercenaryContracts = useSimStore((s) => s.mercenaryContracts);
   const nemesis = useSimStore((s) => s.nemesis);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const dataVersion = useSimStore((s) => s.dataVersion);
@@ -633,13 +638,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         </div>
       </div>
 
-      {/* 3 Internal Sub-Tabs (Arabic RTL) */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-1">
+      {/* 4 Internal Sub-Tabs (Arabic RTL) */}
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-950/75 p-1">
         {(
           [
-            ['manpower', 'القوة البشرية والمخزون', <Users key="i" size={12} />],
-            ['designer', 'مصمم الفرق والتدريب', <Swords key="i" size={12} />],
-            ['generals', 'القيادة والجنرالات', <Award key="i" size={12} />],
+            ['manpower', 'البشرية', <Users key="i" size={12} />],
+            ['designer', 'المصمّم', <Swords key="i" size={12} />],
+            ['generals', 'الجنرالات', <Award key="i" size={12} />],
+            ['mercenaries', 'المرتزقة', <ShieldAlert key="i" size={12} />],
           ] as const
         ).map(([id, label, icon]) => {
           const active = subTab === id;
@@ -1738,6 +1744,147 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
           </section>
         </div>
       )}
+
+      {subTab === 'mercenaries' && (() => {
+        const activeMercs = mercenaryContracts.filter((mc) => mc.active && mc.countryIndex === countryIndex);
+        const totalUpkeep = activeMercs.reduce((acc, mc) => acc + mc.monthlyUpkeepB, 0);
+        const treasury = fields.treasury[countryIndex] ?? 0;
+        return (
+          <div className="space-y-3">
+            {/* Warning Banner */}
+            <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-2.5 text-[11px] text-amber-200">
+              <div className="flex items-center justify-between font-extrabold">
+                <span>عقود الشركات العسكرية الخاصة (PMC)</span>
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px]">
+                  {activeMercs.length}/{MAX_ACTIVE_MERCENARY_CONTRACTS}
+                </span>
+              </div>
+              <div className="mt-1 text-[10px] leading-relaxed text-amber-100/90">
+                لا تستهلك المرتزقة <strong>القوة البشرية</strong> الوطنية، لكنها تنسحب وتُسرّح تلقائياً وفوراً إذا نفد رصيد الخزينة.
+              </div>
+              {activeMercs.length > 0 && (
+                <div className="mt-1.5 flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px]">
+                  <span className="text-slate-300">إجمالي الصيانة الشهرية</span>
+                  <strong className="text-rose-300">{totalUpkeep.toFixed(1)} مليار $/شهر</strong>
+                </div>
+              )}
+            </div>
+
+            {/* Active Contracts */}
+            {activeMercs.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-emerald-300">العقود النشطة حالياً</div>
+                {activeMercs.map((mc) => (
+                  <div
+                    key={mc.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-2.5 text-[11px]"
+                  >
+                    <div>
+                      <div className="font-bold text-slate-100">{mc.nameAr}</div>
+                      <div className="text-[10px] text-emerald-300">صيانة: {mc.monthlyUpkeepB} مليار $/شهر</div>
+                    </div>
+                    {isPlayer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sendCommand({ type: 'dismissMercenary', country: playerCountry, contractId: mc.id });
+                          showToast(`تم إنهاء عقد ${mc.nameAr}`);
+                        }}
+                        className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
+                      >
+                        إنهاء العقد
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Available PMC Pool */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-bold text-slate-200">العقود المتاحة للتعاقد</div>
+              {MERCENARY_CONTRACT_TYPES.map((type: MercenaryContractType) => {
+                const def = MERCENARY_POOL[type];
+                const isAlreadyHired = activeMercs.some((mc) => mc.type === type);
+                const capReached = activeMercs.length >= MAX_ACTIVE_MERCENARY_CONTRACTS;
+                const canAfford = treasury >= def.upfrontCostB;
+                const canHire = isPlayer && !isAlreadyHired && !capReached && canAfford;
+                const stats = computeDivisionStats(
+                  { id: `pmc_${type}`, nameAr: def.nameAr, battalions: def.battalions, supportCompanies: def.supportCompanies },
+                  null,
+                  Math.max(2, detail?.industryLevel ?? 2),
+                );
+                return (
+                  <div
+                    key={type}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: def.nameAr,
+                        subtitle: `خبرة قتالية ${def.experience}% · ${def.battalions.length} كتائب`,
+                        costLabel: `${def.upfrontCostB} مليار $ مقدماً · ${def.monthlyUpkeepB}/شهر`,
+                        pros: [
+                          'صفر استنزاف من القوة البشرية الوطنية والمخزون',
+                          `هجوم ${stats.softAttack.toFixed(0)} · دفاع ${stats.defense.toFixed(0)} · تنظيم ${stats.organization.toFixed(0)}`,
+                        ],
+                        cons: [
+                          `صيانة شهرية عالية (${def.monthlyUpkeepB} مليار $)`,
+                          `ترفع التوتر العالمي +${def.tensionDelta}%`,
+                          'تنسحب تلقائياً إذا نفدت الخزينة',
+                        ],
+                      })
+                    }
+                    onMouseLeave={() => setHoverInfo(null)}
+                    className="rounded-xl border border-slate-800 bg-slate-900/75 p-2.5 text-[11px]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-100">{def.nameAr}</div>
+                        <div className="mt-0.5 text-[10px] text-slate-400">{def.descAr}</div>
+                      </div>
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                        {def.upfrontCostB}B$
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                      <div className="rounded bg-slate-950/70 py-1">
+                        <span className="text-slate-400">هجوم </span>
+                        <strong className="text-sky-300">{stats.softAttack.toFixed(0)}</strong>
+                      </div>
+                      <div className="rounded bg-slate-950/70 py-1">
+                        <span className="text-slate-400">دفاع </span>
+                        <strong className="text-emerald-300">{stats.defense.toFixed(0)}</strong>
+                      </div>
+                      <div className="rounded bg-slate-950/70 py-1">
+                        <span className="text-slate-400">شهرياً </span>
+                        <strong className="text-rose-300">{def.monthlyUpkeepB}B$</strong>
+                      </div>
+                    </div>
+                    {isPlayer && (
+                      <button
+                        type="button"
+                        disabled={!canHire}
+                        onClick={() => {
+                          sendCommand({ type: 'hireMercenary', country: playerCountry, contractType: type });
+                          showToast(`تم التعاقد مع ${def.nameAr}`);
+                        }}
+                        className="mt-2 w-full rounded-lg border border-sky-400/45 bg-sky-500/15 py-1.5 text-[11px] font-bold text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {isAlreadyHired
+                          ? 'العقد نشط حالياً'
+                          : capReached
+                            ? `تم بلوغ الحد الأقصى (${MAX_ACTIVE_MERCENARY_CONTRACTS})`
+                            : !canAfford
+                              ? `الرصيد غير كافٍ (${def.upfrontCostB}B$)`
+                              : `تعاقد (${def.upfrontCostB} مليار $)`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {!isPlayer && (
         <div className="flex items-center gap-1.5 text-[10px] text-slate-500">

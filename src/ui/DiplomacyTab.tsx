@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { Ban, Crosshair, EyeOff, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
+import { Ban, Crosshair, EyeOff, FileWarning, Handshake, HeartHandshake, Scale, ShieldCheck, Swords, X } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
 import { countryNameAr } from '../i18n/ar';
-import { PP_COSTS } from '../sim-core';
+import {
+  CASUS_BELLI_DEFS,
+  GUARANTEE_PP_COST,
+  PP_COSTS,
+  WORLD_TENSION_THRESHOLDS,
+  type CasusBelliType,
+} from '../sim-core';
+import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
+
+const CB_ORDER: CasusBelliType[] = ['borderDispute', 'resourceClaim', 'regimeChange', 'defensiveCoalition'];
 
 interface DiplomacyTabProps {
   countryIndex: number;
@@ -13,7 +22,13 @@ interface DiplomacyTabProps {
 
 export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const [subMode, setSubMode] = useState<'diplomacy' | 'shadow'>('diplomacy');
+  const [selectedCbType, setSelectedCbType] = useState<CasusBelliType>('borderDispute');
+  const [hoverInfo, setHoverInfo] = useState<InstantTooltipInfo | null>(null);
   const playerCountry = useSimStore((s) => s.playerCountry);
+  const day = useSimStore((s) => s.day);
+  const worldTension = useSimStore((s) => s.worldTension);
+  const casusBellis = useSimStore((s) => s.casusBellis);
+  const defensiveGuarantees = useSimStore((s) => s.defensiveGuarantees);
   const fields = useSimStore((s) => s.fields);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const playerRelations = useSimStore((s) => s.playerRelations);
@@ -41,6 +56,23 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const playerCid = COUNTRIES[playerCountry]?.countryId;
   const targetCid = COUNTRIES[countryIndex]?.countryId;
   const adjacent = Boolean(playerCid && targetCid && (ADJACENCY[playerCid]?.includes(targetCid) ?? false));
+
+  const activeCb = casusBellis.find(
+    (cb) =>
+      cb.attackerIndex === playerCountry &&
+      cb.targetIndex === countryIndex &&
+      (cb.status === 'justifying' || (cb.status === 'ready' && (cb.expiresDay === null || cb.expiresDay >= day))),
+  );
+  const readyCb = activeCb?.status === 'ready' ? activeCb : null;
+  const justifyingCb = activeCb?.status === 'justifying' ? activeCb : null;
+  const activeGuarantee = defensiveGuarantees.find(
+    (g) => g.active && g.guarantorIndex === playerCountry && g.targetIndex === countryIndex && g.expiresDay > day,
+  );
+  const targetIsAggressor = wars.some((w) => w.attacker === countryIndex);
+  const selectedCbDef = CASUS_BELLI_DEFS[selectedCbType];
+  const cbTensionOk = selectedCbDef.minWorldTension === 0 || worldTension >= selectedCbDef.minWorldTension || targetIsAggressor;
+  const cbAdjOk = !selectedCbDef.requiresAdjacency || adjacent;
+  const canStartCb = !activeWarWithPlayer && !isAlliedWithPlayer && !activeCb && cbTensionOk && cbAdjOk && playerPp >= selectedCbDef.ppCost;
 
   return (
     <div className="space-y-3">
@@ -258,23 +290,230 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  disabled={isAlliedWithPlayer}
-                  onClick={() => {
-                    sendCommand({ type: 'declareWar', country: playerCountry, target: countryIndex });
-                    showToast(`تم إعلان الحرب على ${countryNameAr(countryIndex)}`);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <span className="flex items-center gap-2">
-                    <Swords size={15} />
-                    إعلان حرب
-                  </span>
-                  <span className="text-[10px] text-rose-300">
-                    {isAlliedWithPlayer ? 'حليف حالي' : adjacent ? 'جبهة مباشرة' : 'عملية إسقاط بعيدة'}
-                  </span>
-                </button>
+                {/* Defensive Guarantee (unlocks at World Tension >= 35%) */}
+                {activeGuarantee ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sendCommand({ type: 'revokeGuarantee', country: playerCountry, target: countryIndex });
+                      showToast(`تم إلغاء الضمان الدفاعي عن ${countryNameAr(countryIndex)}`);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-sky-500/40 bg-sky-500/12 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20"
+                  >
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck size={15} />
+                      إلغاء الضمان الدفاعي
+                    </span>
+                    <span className="text-[10px] text-rose-300">-10 علاقات</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock || rel < -15 || playerPp < GUARANTEE_PP_COST}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: 'منح ضمان دفاعي سيادي',
+                        subtitle: `حماية ${countryNameAr(countryIndex)} لمدة 3 سنوات`,
+                        ppCost: GUARANTEE_PP_COST,
+                        pros: ['تدخل تلقائي إذا تعرضت الدولة لهجوم', '+12 علاقات دبلوماسية'],
+                        cons: [`يتطلب توتراً عالمياً ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`, 'يلزم دولتك بالدفاع عند اندلاع الحرب'],
+                      })
+                    }
+                    onMouseLeave={() => setHoverInfo(null)}
+                    onClick={() => {
+                      sendCommand({ type: 'issueGuarantee', country: playerCountry, target: countryIndex });
+                      showToast(`تم منح ضمان دفاعي لـ ${countryNameAr(countryIndex)} (-${GUARANTEE_PP_COST} ن.س)`);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck size={15} />
+                      ضمان دفاعي
+                    </span>
+                    <span className="text-[10px] text-sky-300">
+                      {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
+                        ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
+                        : `${GUARANTEE_PP_COST} ن.س`}
+                    </span>
+                  </button>
+                )}
+
+                {/* Casus Belli Justification Section */}
+                <div className="space-y-2 rounded-lg border border-slate-700/80 bg-slate-950/70 p-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-extrabold text-amber-200">
+                    <span className="flex items-center gap-1.5">
+                      <FileWarning size={13} className="text-amber-400" />
+                      <span>تبرير ذريعة حرب</span>
+                    </span>
+                    {readyCb && (
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] text-emerald-300">
+                        ذريعة جاهزة
+                      </span>
+                    )}
+                  </div>
+
+                  {justifyingCb ? (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-slate-100">{CASUS_BELLI_DEFS[justifyingCb.type].nameAr}</span>
+                        <span className="font-mono text-[10px] text-amber-300">
+                          {justifyingCb.daysDone}/{justifyingCb.durationDays} يوم
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div
+                          className="h-full bg-amber-400 transition-all"
+                          style={{ width: `${Math.min(100, (justifyingCb.daysDone / Math.max(1, justifyingCb.durationDays)) * 100)}%` }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sendCommand({ type: 'cancelCasusBelli', country: playerCountry, cbId: justifyingCb.id });
+                          showToast('تم إلغاء تبرير ذريعة الحرب');
+                        }}
+                        className="flex w-full items-center justify-center gap-1 rounded border border-slate-700 bg-slate-900 py-1 text-[10px] text-slate-300 hover:border-rose-400/50 hover:text-rose-300"
+                      >
+                        <X size={11} />
+                        إلغاء التبرير
+                      </button>
+                    </div>
+                  ) : readyCb ? (
+                    <div className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[10px] text-emerald-200">
+                      ذريعة <strong>{CASUS_BELLI_DEFS[readyCb.type].nameAr}</strong> مكتملة وجاهزة لإعلان حرب شرعية بدون عقوبات الحرب المفاجئة.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-1">
+                        {CB_ORDER.map((type) => {
+                          const def = CASUS_BELLI_DEFS[type];
+                          const active = selectedCbType === type;
+                          return (
+                            <button
+                              key={type}
+                              type="button"
+                              onMouseEnter={() =>
+                                setHoverInfo({
+                                  title: def.nameAr,
+                                  subtitle: `مدة التبرير: ${def.durationDays} يوماً`,
+                                  ppCost: def.ppCost,
+                                  costLabel: `${def.ppCost} ن.س · ${def.durationDays} يوم`,
+                                  pros: ['يتجنب عقوبة الحرب المفاجئة (-15 استقرار والعقوبات الدولية)', `صلاحية الذريعة ${def.validDays} يوماً`],
+                                  cons: [
+                                    `+${def.justifyTension}% توتر عند البدء، +${def.declareTension}% عند الإعلان`,
+                                    ...(def.requiresAdjacency ? ['يتطلب حدوداً برية مشتركة'] : []),
+                                    ...(def.minWorldTension > 0 ? [`يتطلب توتراً عالمياً ≥ ${def.minWorldTension}% أو عدواناً من الهدف`] : []),
+                                  ],
+                                })
+                              }
+                              onMouseLeave={() => setHoverInfo(null)}
+                              onClick={() => setSelectedCbType(type)}
+                              className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                                active
+                                  ? 'border-amber-400/60 bg-amber-500/20 text-amber-100'
+                                  : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
+                              }`}
+                            >
+                              {def.nameAr}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canStartCb}
+                        onClick={() => {
+                          sendCommand({
+                            type: 'justifyCasusBelli',
+                            country: playerCountry,
+                            target: countryIndex,
+                            cbType: selectedCbType,
+                          });
+                          showToast(`بدأ تبرير ذريعة «${selectedCbDef.nameAr}» ضد ${countryNameAr(countryIndex)}`);
+                        }}
+                        className="flex w-full items-center justify-between rounded-md border border-amber-500/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <span>بدء تبرير الذريعة</span>
+                        <span className="text-[10px]">
+                          {selectedCbDef.ppCost} ن.س · {selectedCbDef.durationDays} يوم
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* War Declaration: Justified CB vs Surprise War */}
+                {readyCb ? (
+                  <button
+                    type="button"
+                    disabled={isAlliedWithPlayer}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: 'إعلان حرب شرعية (بذريعة)',
+                        subtitle: CASUS_BELLI_DEFS[readyCb.type].nameAr,
+                        costLabel: `+${CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر عالمي`,
+                        pros: ['بدون خسارة استقرار داخلية', 'بدون عقوبات دولية تلقائية من القوى العظمى'],
+                        cons: [`يرفع التوتر العالمي +${CASUS_BELLI_DEFS[readyCb.type].declareTension}%`, 'قد يفعّل الضمانات الدفاعية على الهدف'],
+                      })
+                    }
+                    onMouseLeave={() => setHoverInfo(null)}
+                    onClick={() => {
+                      sendCommand({
+                        type: 'declareWar',
+                        country: playerCountry,
+                        target: countryIndex,
+                        allowSurprise: false,
+                        casusBelliId: readyCb.id,
+                      });
+                      showToast(`تم إعلان الحرب بذريعة مشروعة على ${countryNameAr(countryIndex)}`);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Swords size={15} />
+                      إعلان حرب (بذريعة جاهزة)
+                    </span>
+                    <span className="text-[10px] text-emerald-300">+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isAlliedWithPlayer}
+                    onMouseEnter={() =>
+                      setHoverInfo({
+                        title: 'حرب مفاجئة بدون ذريعة!',
+                        subtitle: 'هجوم فوري بعقوبات دولية قاسية',
+                        costLabel: '+18 توتر · -15 استقرار · عقوبات',
+                        pros: ['هجوم فوري دون انتظار مدة تبرير ذريعة الحرب'],
+                        cons: [
+                          'قفزة +18% في التوتر العالمي فوراً',
+                          'خسارة -15 نقطة من الاستقرار الداخلي',
+                          'عقوبات اقتصادية تلقائية من القوى العظمى (-20 علاقات)',
+                          'احتمال تدخل ائتلاف دفاعي عند ارتفاع التوتر',
+                        ],
+                      })
+                    }
+                    onMouseLeave={() => setHoverInfo(null)}
+                    onClick={() => {
+                      sendCommand({
+                        type: 'declareWar',
+                        country: playerCountry,
+                        target: countryIndex,
+                        allowSurprise: true,
+                      });
+                      showToast(`تم إعلان حرب مفاجئة على ${countryNameAr(countryIndex)} (عقوبات دولية!)`);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Swords size={15} />
+                      حرب مفاجئة
+                    </span>
+                    <span className="text-[10px] text-rose-300">
+                      {isAlliedWithPlayer ? 'حليف حالي' : '+18 توتر · -15 استقرار'}
+                    </span>
+                  </button>
+                )}
               </>
             ) : (
               <button
@@ -345,6 +584,8 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
           </div>
         </>
       )}
+
+      <InstantTooltip info={hoverInfo} />
     </div>
   );
 }

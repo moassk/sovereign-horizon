@@ -1,6 +1,7 @@
 import { Swords, X } from 'lucide-react';
 import { TankMapIcon } from '../assets/units/TankSvg';
 import { countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { OccupationPanel } from './OccupationPanel';
 import { useSimStore } from './store';
 
 export function WarsDrawer() {
@@ -89,6 +90,8 @@ export function WarsDrawer() {
             );
           })
         )}
+
+        <OccupationPanel />
       </div>
     </section>
   );
