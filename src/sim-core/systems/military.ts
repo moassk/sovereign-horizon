@@ -4,6 +4,7 @@
  */
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
 import { getDefenseBlocAirUpkeepDiscount } from '../blocs';
+import { getCyberEconomicModifiers } from '../shadowWar';
 import { DOCTRINES, type WorldState } from '../types';
 import { clamp, leaderBonuses } from '../util';
 
@@ -40,12 +41,19 @@ export function militaryProductionTick(w: WorldState): void {
     const asym = doc === 'a' ? 3.2 : 1;
     const droneMul = doc === 'a' ? 2.5 : 1;
     const ad = w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.ad];
+    const cyberAmmoMul = getCyberEconomicModifiers(w, c).ammoProdMul;
 
-    w.missiles[c] = Math.min(w.missiles[c] + eff * 0.16 * asym * indBoost, Math.max(w.missiles[c], eff * 12 * asym));
-    w.drones[c] = Math.min(w.drones[c] + eff * 0.55 * droneMul * indBoost, Math.max(w.drones[c], eff * 28 * droneMul));
+    w.missiles[c] = Math.min(
+      w.missiles[c] + eff * 0.16 * asym * indBoost * cyberAmmoMul,
+      Math.max(w.missiles[c], eff * 12 * asym),
+    );
+    w.drones[c] = Math.min(
+      w.drones[c] + eff * 0.55 * droneMul * indBoost * cyberAmmoMul,
+      Math.max(w.drones[c], eff * 28 * droneMul),
+    );
     const airLinkBoost = 1 + getDefenseBlocAirUpkeepDiscount(w, c);
     w.interceptors[c] = Math.min(
-      w.interceptors[c] + ad * 1.4 * indBoost * airLinkBoost,
+      w.interceptors[c] + ad * 1.4 * indBoost * airLinkBoost * cyberAmmoMul,
       Math.max(w.interceptors[c], ad * 45 * airLinkBoost),
     );
   }

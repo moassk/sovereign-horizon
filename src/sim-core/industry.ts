@@ -15,7 +15,7 @@ import type {
 import { emitEvent, getCause, setCause } from './causality';
 import { corruptionIndustryCostMul } from './economy';
 import { triggerIndustryL3Newspaper } from './pulse';
-import { CAUSE_SLOT, type IndustryUpgradeQuote, type WorldState } from './types';
+import { CAUSE_SLOT, SAT_BIT, type IndustryUpgradeQuote, type SatelliteId, type WorldState } from './types';
 import { isUnderAnySanctions } from './unsc';
 import { clamp, commanderBonuses, leaderBonuses } from './util';
 
@@ -25,6 +25,81 @@ export const INDUSTRY_LEVEL_LABELS_AR: Record<DefenseIndustryLevel, string> = {
   2: 'L2 · شركة أبحاث وتطوير وطنية',
   3: 'L3 · تصميم سيادي وتصدير',
 };
+
+export const SATELLITE_LABELS_AR: Record<SatelliteId, string> = {
+  sigint: 'قمر الاستطلاع والاتصالات (SIGINT)',
+  comms: 'قمر القيادة والربط (Comms Relay)',
+  early_warning: 'قمر الإنذار المبكر (Early Warning)',
+};
+
+export const ALL_SATELLITE_IDS: readonly SatelliteId[] = ['sigint', 'comms', 'early_warning'];
+
+export function hasSatellite(w: WorldState, c: number, sat: SatelliteId): boolean {
+  if (c < 0 || c >= w.n) return false;
+  return (w.satellites[c] & SAT_BIT[sat]) !== 0;
+}
+
+export function getUnlockedSatellites(w: WorldState, c: number): SatelliteId[] {
+  if (c < 0 || c >= w.n) return [];
+  const mask = w.satellites[c];
+  const out: SatelliteId[] = [];
+  if (mask & SAT_BIT.sigint) out.push('sigint');
+  if (mask & SAT_BIT.comms) out.push('comms');
+  if (mask & SAT_BIT.early_warning) out.push('early_warning');
+  return out;
+}
+
+export function unlockSatellite(
+  w: WorldState,
+  c: number,
+  sat: SatelliteId,
+  causeIds: Array<number | null> = [],
+): boolean {
+  if (c < 0 || c >= w.n) return false;
+  const bit = SAT_BIT[sat];
+  if ((w.satellites[c] & bit) !== 0) return false;
+  w.satellites[c] |= bit;
+  w.stats.satellitesUnlocked++;
+  const id = emitEvent(
+    w,
+    'satellite_unlocked',
+    c,
+    -1,
+    causeIds,
+    getUnlockedSatellites(w, c).length,
+    SATELLITE_LABELS_AR[sat],
+  );
+  setCause(w, c, CAUSE_SLOT.focus, id);
+  return true;
+}
+
+export interface SatelliteBonuses {
+  hasSigint: boolean;
+  hasComms: boolean;
+  hasEarlyWarning: boolean;
+  reconAttackBonus: number;
+  commsTempoBonus: number;
+  blocResponsivenessBonus: number;
+  earlyWarningInterceptMul: number;
+  earlyWarningSurpriseReduction: number;
+}
+
+/** Computes active orbital satellite bonuses for combat, air defense, intel, and bloc coordination. */
+export function getSatelliteBonuses(w: WorldState, c: number): SatelliteBonuses {
+  const sigint = hasSatellite(w, c, 'sigint');
+  const comms = hasSatellite(w, c, 'comms');
+  const ew = hasSatellite(w, c, 'early_warning');
+  return {
+    hasSigint: sigint,
+    hasComms: comms,
+    hasEarlyWarning: ew,
+    reconAttackBonus: sigint ? 0.08 : 0,
+    commsTempoBonus: comms ? 0.07 : 0,
+    blocResponsivenessBonus: comms ? 0.12 : 0,
+    earlyWarningInterceptMul: ew ? 1.22 : 1.0,
+    earlyWarningSurpriseReduction: ew ? 0.35 : 0,
+  };
+}
 
 export const HIGH_TECH_PARTS = {
   turret: new Set<TankTurret>(['stealth']),

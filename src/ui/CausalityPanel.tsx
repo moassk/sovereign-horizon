@@ -16,6 +16,10 @@ const WAR_KINDS = new Set([
   'ammo_stockpiled',
   'arms_leverage_cutoff',
   'tank_designed',
+  'cyber_op_launched',
+  'cyber_op_detected',
+  'shadow_false_flag_misattributed',
+  'shadow_false_flag_exposed',
 ]);
 
 const ECON_KINDS = new Set([
@@ -38,7 +42,8 @@ const ECON_KINDS = new Set([
 
 function toneBorder(ev: CausalEvent): string {
   if (WAR_KINDS.has(ev.kind) || ev.kind === 'stability_drop') return 'border-r-rose-400/80';
-  if (ev.kind === 'focus_completed' || ev.kind === 'victory_achieved') return 'border-r-amber-400/85';
+  if (ev.kind === 'focus_completed' || ev.kind === 'victory_achieved' || ev.kind === 'satellite_unlocked')
+    return 'border-r-amber-400/85';
   if (ev.kind === 'gdp_expansion' || ev.kind === 'alliance_formed' || ev.kind === 'stability_recovery')
     return 'border-r-emerald-400/80';
   if (ECON_KINDS.has(ev.kind)) return 'border-r-sky-400/80';
@@ -62,7 +67,13 @@ export function CausalityPanel() {
       if (filter === 'selected' && ev.countryIndex !== selected && ev.targetIndex !== selected) continue;
       if (filter === 'war' && !WAR_KINDS.has(ev.kind)) continue;
       if (filter === 'economy' && !ECON_KINDS.has(ev.kind)) continue;
-      if (filter === 'focus' && ev.kind !== 'focus_completed' && ev.kind !== 'alliance_formed') continue;
+      if (
+        filter === 'focus' &&
+        ev.kind !== 'focus_completed' &&
+        ev.kind !== 'alliance_formed' &&
+        ev.kind !== 'satellite_unlocked'
+      )
+        continue;
       out.push(ev);
     }
     return out;

@@ -12,6 +12,7 @@ import type { CountryMetadata } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, getDefenseBlocAirUpkeepDiscount } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
 import { getEconomicCycleModifiers } from './pulse';
+import { getCyberEconomicModifiers } from './shadowWar';
 import { nextGaussian } from './rng';
 import { importDependence, priceIndex } from './systems/market';
 import { CAUSE_SLOT, FLAG, type BudgetPillarLevel, type WorldState } from './types';
@@ -119,12 +120,14 @@ export function computeBudget(w: WorldState, c: number): number {
   const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
   const effInfraSpend = w.infraInvestment[c] * infraMul;
   const pillarDelta = pillarBudgetCostDelta(w, c);
+  const cyber = getCyberEconomicModifiers(w, c);
 
   const spending =
     effBaseSpend +
     effMilSpend +
     effInfraSpend +
     pillarDelta +
+    cyber.budgetDrag +
     w.stimulus[c] +
     w.warExposure[c] * 1.6 +
     interestCost(w, c);
@@ -190,6 +193,7 @@ export function weeklyEconomyTick(w: WorldState): void {
     const stabDrag = Math.max(0, 50 - w.stability[i]) * 0.05;
     const warDrag = w.warExposure[i] * 2.2 + w.warDamage[i] * 22;
     const sanctionDrag = sanctionWeight * 0.95;
+    const cyberMod = getCyberEconomicModifiers(w, i);
 
     const traitGrowthBoost =
       leader.gdpGrowthPct +
@@ -214,6 +218,7 @@ export function weeklyEconomyTick(w: WorldState): void {
       stabDrag -
       warDrag -
       sanctionDrag -
+      cyberMod.growthDrag -
       Math.max(0, cpiShock) * 3.2 +
       nextGaussian(w.rng) * 0.4;
 
@@ -237,7 +242,8 @@ export function weeklyEconomyTick(w: WorldState): void {
       deficitPressure * (1 - clamp(leader.adminEfficiency, 0, 0.25)) +
       infraHeat +
       w.warExposure[i] * 3.0 +
-      sanctionWeight * 1.4 -
+      sanctionWeight * 1.4 +
+      cyberMod.inflationPush -
       w.debtRepayment[i] * 0.15;
 
     w.inflation[i] = clamp(

@@ -3,6 +3,7 @@
  */
 import { emitEvent, getCause, setCause } from '../causality';
 import { nextGaussian } from '../rng';
+import { getCyberPoliticsModifiers } from '../shadowWar';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { clamp, isAllied, leaderBonuses, sanctionsWeightOn } from '../util';
 
@@ -22,11 +23,13 @@ export function monthlyPoliticsTick(w: WorldState): void {
     const leader = leaderBonuses(w, i);
     const sanctionWeight = sanctionsWeightOn(w, i);
 
+    const cyberPol = getCyberPoliticsModifiers(w, i);
+
     // War weariness builds during war and cools in peace
     if (w.warExposure[i] > 0) {
-      w.warWeariness[i] = clamp(w.warWeariness[i] + w.warExposure[i] * 2.2, 0, 100);
+      w.warWeariness[i] = clamp(w.warWeariness[i] + w.warExposure[i] * 2.2 + cyberPol.monthlyWearinessPush, 0, 100);
     } else {
-      w.warWeariness[i] = Math.max(0, w.warWeariness[i] - 2.4);
+      w.warWeariness[i] = clamp(Math.max(0, w.warWeariness[i] - 2.4) + cyberPol.monthlyWearinessPush * 0.3, 0, 100);
     }
 
     const secLevel = Math.round(clamp(w.secBudget[i], 0, 2));
@@ -70,7 +73,8 @@ export function monthlyPoliticsTick(w: WorldState): void {
       prevStab +
         (targetStab - prevStab) * 0.12 +
         leader.stabilityMonthly +
-        welMonthlyBoost +
+        welMonthlyBoost -
+        cyberPol.monthlyStabilityDrag +
         nextGaussian(w.rng) * 0.75,
       0,
       100,

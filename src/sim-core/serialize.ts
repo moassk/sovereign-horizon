@@ -14,6 +14,7 @@ import type {
   ForeignInvestment,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  ShadowWarOperation,
   SimStats,
   UnscActiveMeasure,
   UnscResolution,
@@ -25,7 +26,7 @@ import type {
 import { createEmptyVictoryStatus } from './victory';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SerializedWorldState {
   version: number;
@@ -121,6 +122,10 @@ export interface SerializedWorldState {
   lastOilNewsDay?: number;
   activeFocus: (ActiveFocusState | null)[];
   completedFocuses: string[][];
+  satellites?: number[];
+  shadowOps?: ShadowWarOperation[];
+  nextShadowOpId?: number;
+  shadowThreatBias?: number[];
   marketPrice: number[];
   marketSupplyShock: number[];
   marketShockFlag: number[];
@@ -234,6 +239,10 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     lastOilNewsDay: w.lastOilNewsDay,
     activeFocus: w.activeFocus.map((f) => (f ? { ...f } : null)),
     completedFocuses: w.completedFocuses.map((list) => list.slice()),
+    satellites: Array.from(w.satellites),
+    shadowOps: w.shadowOps.map((op) => ({ ...op })),
+    nextShadowOpId: w.nextShadowOpId,
+    shadowThreatBias: Array.from(w.shadowThreatBias),
     marketPrice: Array.from(w.market.price),
     marketSupplyShock: Array.from(w.market.supplyShock),
     marketShockFlag: Array.from(w.market.shockFlag),
@@ -247,7 +256,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
 }
 
 export function importWorldState(data: SerializedWorldState): WorldState {
-  if (!data || (data.version !== SAVE_VERSION && data.version !== 3 && data.version !== 2)) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 4 && data.version !== 3 && data.version !== 2)) {
     throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed);
@@ -359,6 +368,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.lastOilNewsDay !== undefined) w.lastOilNewsDay = data.lastOilNewsDay;
   w.activeFocus = data.activeFocus.map((f) => (f ? { ...f } : null));
   w.completedFocuses = data.completedFocuses.map((list) => list.slice());
+  if (data.satellites) w.satellites.set(data.satellites);
+  if (data.shadowOps) w.shadowOps = data.shadowOps.map((op) => ({ ...op }));
+  if (data.nextShadowOpId !== undefined) w.nextShadowOpId = data.nextShadowOpId;
+  if (data.shadowThreatBias) w.shadowThreatBias.set(data.shadowThreatBias);
   w.market.price.set(data.marketPrice);
   w.market.supplyShock.set(data.marketSupplyShock);
   w.market.shockFlag.set(data.marketShockFlag);
@@ -385,6 +398,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     armsDeals: st?.armsDeals ?? 0,
     tankExportsSold: st?.tankExportsSold ?? 0,
     blocVotesPassed: st?.blocVotesPassed ?? 0,
+    cyberOpsLaunched: st?.cyberOpsLaunched ?? 0,
+    falseFlagsExposed: st?.falseFlagsExposed ?? 0,
+    satellitesUnlocked: st?.satellitesUnlocked ?? 0,
   };
   w.commands = [];
   return w;

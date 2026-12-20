@@ -11,6 +11,7 @@ import { applyCommands } from './commands';
 import { weeklyEconomyTick } from './economy';
 import { dailyIndustryTick } from './industry';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
+import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
 import { militaryProductionTick } from './systems/military';
@@ -44,6 +45,7 @@ export function stepDay(w: WorldState): void {
   w.dailyTicks++;
   dailyFocusTick(w);
   dailyIndustryTick(w);
+  dailyShadowWarTick(w);
   dailyWarTick(w);
   dailyVictoryLossTick(w);
   dailyPulseTick(w);
@@ -59,6 +61,7 @@ export function stepDay(w: WorldState): void {
     monthlyUnscTick(w);
     monthlyTradeInfluenceTick(w);
     monthlyBlocsTick(w);
+    monthlyShadowWarTick(w);
     monthlyPulseTick(w);
     runMonthlyAiTick(w);
     w.victory = computeVictoryStatus(w);

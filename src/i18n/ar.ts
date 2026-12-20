@@ -159,6 +159,18 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `قرار تكتل دفاعي: ${ev.label ?? 'مبادرة دفاعية مشتركة'}`;
     case 'bloc_collective_defense':
       return `الدفاع الجماعي: ${actor} تتحرك ضد ${target} — ${ev.label ?? 'تفعيل ميثاق التكتل'}`;
+    case 'cyber_op_launched':
+      return `عملية حرب ظل سيبرانية: ${actor} تطلق «${ev.label ?? 'عملية سيبرانية'}» ضد ${target}`;
+    case 'cyber_op_detected':
+      return ev.countryIndex >= 0
+        ? `رصد اختراق سيبراني ضد ${target}: إسناد محتمل إلى ${actor} — ${ev.label ?? `ثقة ${Math.round(ev.value)}%`}`
+        : `رصد هجوم سيبراني مجهول ضد ${target} — ${ev.label ?? `ضباب إسناد ${Math.round(ev.value)}%`}`;
+    case 'shadow_false_flag_misattributed':
+      return `تضليل استخباراتي (راية كاذبة): إسناد الهجوم ضد ${target} إلى ${actor} — ${ev.label ?? `ثقة ${Math.round(ev.value)}%`}`;
+    case 'shadow_false_flag_exposed':
+      return `انكشاف عملية راية كاذبة! فضيحة استخباراتية ضد ${actor} بعد استهداف ${target} — ${ev.label ?? ''}`;
+    case 'satellite_unlocked':
+      return `إطلاق قمر صناعي استراتيجي في ${actor}: «${ev.label ?? 'منظومة فضائية'}» (${Math.round(ev.value)}/3)`;
   }
 }
 

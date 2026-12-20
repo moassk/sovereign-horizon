@@ -1,6 +1,7 @@
-import { CheckCircle2, Clock, Landmark, Lock, Play, X } from 'lucide-react';
+import { CheckCircle2, Clock, Landmark, Lock, Play, Satellite, X } from 'lucide-react';
 import { COUNTRIES, getCountryProfile, type FocusBranchId, type FocusNode } from '../data';
 import { UI_AR } from '../i18n/ar';
+import { ALL_SATELLITE_IDS, SATELLITE_LABELS_AR } from '../sim-core';
 import { useSimStore } from './store';
 
 const BRANCH_ORDER: FocusBranchId[] = ['historical', 'industrial', 'deterrence'];
@@ -36,6 +37,7 @@ export function FocusTreeModal() {
   const country = COUNTRIES[playerCountry];
   const profile = getCountryProfile(country.countryId);
   const completed = new Set(playerDetail?.completedFocuses ?? []);
+  const unlockedSats = new Set(playerDetail?.satellites ?? []);
   const active = playerDetail?.activeFocus ?? null;
 
   const isLockedByMutual = (node: FocusNode) =>
@@ -74,6 +76,32 @@ export function FocusTreeModal() {
           >
             <X size={16} />
           </button>
+        </div>
+
+        {/* Orbital Satellites Status Strip (unlocked directly from Tech/Focus nodes) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-indigo-950/25 px-5 py-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-200">
+            <Satellite size={14} className="text-cyan-300" />
+            <span>الأقمار الصناعية الاستراتيجية ({unlockedSats.size}/3)</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_SATELLITE_IDS.map((sat) => {
+              const ready = unlockedSats.has(sat);
+              return (
+                <span
+                  key={sat}
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    ready
+                      ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                      : 'border-slate-700 bg-slate-900/70 text-slate-400'
+                  }`}
+                >
+                  {ready ? '✓ ' : '○ '}
+                  {SATELLITE_LABELS_AR[sat]}
+                </span>
+              );
+            })}
+          </div>
         </div>
 
         {/* 3 Branches Grid */}
@@ -117,7 +145,12 @@ export function FocusTreeModal() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-xs font-bold text-slate-100">{node.nameAr}</h3>
+                        <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+                          {node.effects.unlockSatellite && (
+                            <Satellite size={13} className="shrink-0 text-cyan-300" />
+                          )}
+                          <span>{node.nameAr}</span>
+                        </h3>
                         {isDone ? (
                           <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
                         ) : isActive ? (

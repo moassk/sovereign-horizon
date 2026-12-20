@@ -70,6 +70,8 @@ export interface FocusEffects {
   industryLevelUp?: boolean;
   /** Guarantees at least this Defense Industry level upon completion. */
   unlockIndustryLevel?: DefenseIndustryLevel;
+  /** Unlocks a strategic orbital satellite directly from the Tech/Focus tree (M3-A). */
+  unlockSatellite?: 'sigint' | 'comms' | 'early_warning';
 }
 
 export interface FocusNode {

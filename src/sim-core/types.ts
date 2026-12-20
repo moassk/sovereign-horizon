@@ -201,6 +201,48 @@ export interface BlocVoteRecord {
   summaryAr: string;
 }
 
+export type SatelliteId = 'sigint' | 'comms' | 'early_warning';
+
+export const SAT_BIT: Record<SatelliteId, number> = {
+  sigint: 1,
+  comms: 2,
+  early_warning: 4,
+};
+
+export type CyberOpType =
+  | 'INTEL_LEAK'
+  | 'GRID_DISRUPTION'
+  | 'LOGISTICS_FREEZE'
+  | 'DISINFO_CAMPAIGN';
+
+export interface CyberOpDef {
+  type: CyberOpType;
+  nameAr: string;
+  shortDescAr: string;
+  durationDays: number;
+  costDebtPct: number;
+  falseFlagExtraDebtPct: number;
+  baseExposureRisk: number;
+}
+
+export interface ShadowWarOperation {
+  id: number;
+  type: CyberOpType;
+  actorIndex: number;
+  targetIndex: number;
+  /** Third nation framed by false-flag signature, or -1 if none. */
+  framedIndex: number;
+  /** Apparent perpetrator perceived by target/global intel (-1 = unattributed/ambiguous). */
+  apparentActorIndex: number;
+  /** Attribution confidence (0..100). */
+  attributionConfidence: number;
+  falseFlagUsed: boolean;
+  falseFlagExposed: boolean;
+  startedDay: number;
+  expiresDay: number;
+  active: boolean;
+}
+
 export type CausalEventKind =
   | 'energy_shock'
   | 'price_shock'
@@ -246,7 +288,12 @@ export type CausalEventKind =
   | 'opec_vote_passed'
   | 'oil_price_shock'
   | 'bloc_vote_passed'
-  | 'bloc_collective_defense';
+  | 'bloc_collective_defense'
+  | 'cyber_op_launched'
+  | 'cyber_op_detected'
+  | 'shadow_false_flag_misattributed'
+  | 'shadow_false_flag_exposed'
+  | 'satellite_unlocked';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -382,7 +429,14 @@ export type PlayerCommand =
   | { type: 'buyArmsPackage'; country: number; packageId: string }
   | { type: 'listCustomTankExport'; country: number; priceBillions: number }
   | { type: 'unlistCustomTankExport'; country: number }
-  | { type: 'proposeBlocMotion'; country: number; blocId: BlocId; motion: BlocMotionType; target?: number };
+  | { type: 'proposeBlocMotion'; country: number; blocId: BlocId; motion: BlocMotionType; target?: number }
+  | {
+      type: 'launchCyberOp';
+      country: number;
+      target: number;
+      opType: CyberOpType;
+      falseFlagTarget?: number;
+    };
 
 export interface SimStats {
   warsStarted: number;
@@ -397,6 +451,9 @@ export interface SimStats {
   armsDeals: number;
   tankExportsSold: number;
   blocVotesPassed: number;
+  cyberOpsLaunched: number;
+  falseFlagsExposed: number;
+  satellitesUnlocked: number;
 }
 
 export interface IndustryUpgradeQuote {
@@ -531,6 +588,13 @@ export interface WorldState {
   // Focus Tree state per country
   activeFocus: (ActiveFocusState | null)[];
   completedFocuses: string[][];
+
+  // Shadow War, Cyber Operations & Orbital Satellites (M3-A)
+  satellites: Uint8Array;
+  shadowOps: ShadowWarOperation[];
+  nextShadowOpId: number;
+  /** Directed threat bias from attributed/misattributed shadow ops (target * n + perceivedActor: 0..100). */
+  shadowThreatBias: Float32Array;
 
   // Global market, energy & World Pulse economic cycles / newspaper (M2.5-A)
   market: MarketState;

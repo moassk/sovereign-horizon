@@ -103,7 +103,7 @@ describe('M1 Headless Sim-Core — Year 2000 Verification, Gameplay & Boundaries
     const sauProfile = getCountryProfile('SAU');
     expect(sauProfile.politicalLeaders.length).toBe(5);
     expect(sauProfile.militaryCommanders.length).toBe(4);
-    expect(sauProfile.focusTree.length).toBe(15);
+    expect(sauProfile.focusTree.length).toBe(18);
 
     // Every other country receives a playable smart fallback profile
     for (const c of COUNTRIES) {

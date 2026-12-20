@@ -42,6 +42,8 @@ export function hashWorld(w: WorldState): string {
     w.sanctions,
     w.influence,
     w.investmentIncomePct,
+    w.satellites,
+    w.shadowThreatBias,
     w.market.price,
   ];
   for (const arr of arrays) {
@@ -82,6 +84,15 @@ export function hashWorld(w: WorldState): string {
     w.stats.armsDeals,
     w.stats.tankExportsSold,
     w.stats.blocVotesPassed,
+    w.stats.cyberOpsLaunched,
+    w.stats.falseFlagsExposed,
+    w.stats.satellitesUnlocked,
+    w.nextShadowOpId,
+    w.shadowOps.length,
+    w.shadowOps.reduce(
+      (acc, op) => acc + op.id * 7 + (op.active ? 1 : 0) * 13 + op.attributionConfidence * 3 + (op.apparentActorIndex + 2) * 19,
+      0,
+    ),
     w.dailyTicks,
     w.weeklyTicks,
     w.monthlyTicks,

@@ -9,6 +9,7 @@ export * from './industry';
 export * from './unsc';
 export * from './tradeInfluence';
 export * from './blocs';
+export * from './shadowWar';
 export * from './pulse';
 export * from './victory';
 export { createWorld } from './world';

@@ -17,6 +17,7 @@ import {
   type NewspaperHistoryEntry,
   type PlayerCommand,
   type SerializedWorldState,
+  type ShadowWarOperation,
   type SyncField,
   type UnscActiveMeasure,
   type UnscResolution,
@@ -101,6 +102,7 @@ interface SimStore {
   foreignInvestments: ForeignInvestment[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
+  shadowOps: ShadowWarOperation[];
   events: CausalEvent[];
 
   boot: (seed?: number) => void;
@@ -209,6 +211,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   foreignInvestments: [],
   armsDeals: [],
   customTankListings: [],
+  shadowOps: [],
   events: [],
 
   boot(seed = DEFAULT_SEED) {
@@ -250,6 +253,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             foreignInvestments: snap.foreignInvestments,
             armsDeals: snap.armsDeals,
             customTankListings: snap.customTankListings,
+            shadowOps: snap.shadowOps,
             events: snap.events,
             dataVersion: st.dataVersion + 1,
           }));
@@ -306,6 +310,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             foreignInvestments: msg.delta.foreignInvestments,
             armsDeals: msg.delta.armsDeals,
             customTankListings: msg.delta.customTankListings,
+            shadowOps: msg.delta.shadowOps,
             events: nextEvents,
             dataVersion: st.dataVersion + 1,
           });

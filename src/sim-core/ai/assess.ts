@@ -1,4 +1,5 @@
 import { defenseBlocDeterrence } from '../blocs';
+import { getShadowThreatBias } from '../shadowWar';
 import { influenceDeterrenceAgainstAttack } from '../tradeInfluence';
 import type { WorldState } from '../types';
 import { isAllied, militaryPower, projectionScore, rel } from '../util';
@@ -37,13 +38,21 @@ export function deterrence(w: WorldState, attacker: number, target: number): num
   return det;
 }
 
-/** Perceived neighbor/major-power threat score (0..2). */
+/** Perceived neighbor/major-power threat score (0..2), including Shadow War / False Flag perception shifts. */
 export function threat(w: WorldState, c: number): number {
   let th = 0;
   for (const nb of w.adjacency[c]) {
     const r = rel(w, c, nb);
     if (r < -25) {
       th += ((-r - 25) / 75) * Math.min(1.5, powerRatio(w, nb, c) * 0.5);
+    }
+    th += getShadowThreatBias(w, c, nb) * 0.65;
+  }
+  // Include non-adjacent shadow-war perceived threats (e.g., false-flag misattribution against major powers)
+  for (let o = 0; o < w.n; o++) {
+    if (o !== c && w.aiTier[o] <= 2) {
+      const bias = getShadowThreatBias(w, c, o);
+      if (bias > 0) th += bias * 0.35;
     }
   }
   return Math.min(2, th);

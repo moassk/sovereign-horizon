@@ -219,6 +219,11 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
     activeFocus: Array.from({ length: n }, () => null),
     completedFocuses: Array.from({ length: n }, () => []),
 
+    satellites: new Uint8Array(n),
+    shadowOps: [],
+    nextShadowOpId: 1,
+    shadowThreatBias: new Float32Array(n * n),
+
     market: createMarket(defs, index),
     globalEnergyCycle: 0,
     lastGlobalEnergyEventId: -1,
@@ -252,6 +257,9 @@ export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000)
       armsDeals: 0,
       tankExportsSold: 0,
       blocVotesPassed: 0,
+      cyberOpsLaunched: 0,
+      falseFlagsExposed: 0,
+      satellitesUnlocked: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,

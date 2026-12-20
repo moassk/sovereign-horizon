@@ -393,6 +393,71 @@ export function triggerOilShockNewspaper(
   });
 }
 
+export function triggerShadowWarNewspaper(
+  w: WorldState,
+  kind: 'false_flag_exposed' | 'cyber_attack_on_player',
+  actor: number,
+  target: number,
+  framed: number,
+  opNameAr: string,
+): void {
+  if (w.player < 0) return;
+  const actorName = actor >= 0 && actor < w.n ? COUNTRIES[actor].nameAr : 'جهة مجهولة';
+  const targetName = target >= 0 && target < w.n ? COUNTRIES[target].nameAr : 'دولة مستهدفة';
+  const framedName = framed >= 0 && framed < w.n ? COUNTRIES[framed].nameAr : 'طرف ثالث';
+
+  if (kind === 'false_flag_exposed') {
+    enqueueNewspaper(w, {
+      key: `shadow_ff_exp_${actor}_${target}_${Math.floor(w.day / 90)}`,
+      category: 'geopolitics',
+      headlineAr: `فضيحة استخباراتية: انكشاف عملية راية كاذبة من ${actorName} ضد ${targetName}!`,
+      subheadlineAr: `أدلة رقمية عالية الثقة تفنّد محاولة إلصاق الهجوم («${opNameAr}») بـ ${framedName}`,
+      bodyAr: `كشفت أجهزة الاستخبارات المضادة عن البصمة الحقيقية لهجوم «${opNameAr}» الذي حاولت ${actorName} نسبته إلى ${framedName}. أدى الانكشاف إلى ارتداد دبلوماسي حاد وتصاعد التوتر الإقليمي.`,
+      countryIndex: actor,
+      targetIndex: target,
+      choices: [
+        {
+          id: 'ack_diplomatic_note',
+          labelAr: 'احتواء التداعيات الدبلوماسية وإدارة الأزمة',
+          descAr: 'تهدئة التصعيد وحماية الاستقرار الداخلي.',
+          effectsSummaryAr: '-2 توتر عالمي · +1 استقرار',
+        },
+        {
+          id: 'ack_readiness',
+          labelAr: 'رفع الجاهزية الدفاعية والسيبرانية',
+          descAr: 'تعزيز الاستعداد الميداني تحسباً لرد انتقامي.',
+          effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
+        },
+      ],
+    });
+    return;
+  }
+
+  enqueueNewspaper(w, {
+    key: `shadow_hit_${target}_${Math.floor(w.day / 90)}`,
+    category: 'geopolitics',
+    headlineAr: `هجوم سيبراني حرج يستهدف البنية التحتية في ${targetName}: «${opNameAr}»`,
+    subheadlineAr: `تشير التحليلات الأولية إلى تورط محتمل لـ ${actorName} وسط ضباب الإسناد الرقمي`,
+    bodyAr: `تعرضت شبكات حيوية في ${targetName} لعملية «${opNameAr}»، ما يضغط على النمو والميزانية والاستقرار. يُنصح بتعزيز ميزانية الأمن أو إطلاق قمر الاستطلاع (SIGINT) لكشف المهاجمين بدقة.`,
+    countryIndex: target,
+    targetIndex: actor,
+    choices: [
+      {
+        id: 'ack_readiness',
+        labelAr: 'تفعيل بروتوكول الطوارئ السيبراني والدفاعي',
+        descAr: 'تعزيز الدفاعات والاستعداد الفوري.',
+        effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
+      },
+      {
+        id: 'ack_neutral',
+        labelAr: 'متابعة التحقيق الجنائي الرقمي بصمت',
+        descAr: 'تجنب التصعيد العلني حتى اكتمال الإسناد.',
+        effectsSummaryAr: 'توثيق في سجل السببية',
+      },
+    ],
+  });
+}
+
 export function dailyPulseTick(w: WorldState): void {
   w.economicCycleDaysInPhase++;
 

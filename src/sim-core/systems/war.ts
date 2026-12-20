@@ -5,7 +5,9 @@
 import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
 import { endWar } from '../actions';
 import { emitEvent, setCause } from '../causality';
+import { getSatelliteBonuses } from '../industry';
 import { nextGaussian } from '../rng';
+import { getCyberCombatModifiers } from '../shadowWar';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
 import { hasActiveUnscMeasure } from '../unsc';
 import { computeVictoryStatus } from '../victory';
@@ -30,16 +32,26 @@ function strike(w: WorldState, war: War, from: number, to: number): number {
   w.missiles[from] = Math.max(0, w.missiles[from] - salvoM);
   w.drones[from] = Math.max(0, w.drones[from] - salvoD);
 
-  const ad = interceptPower(w, to);
+  const cyber = getCyberCombatModifiers(w, from, to);
+  const toSat = getSatelliteBonuses(w, to);
+  const ad = interceptPower(w, to) * (1 - cyber.targetAirDefPenalty);
   const coverage = ad / (ad + 14);
   const wanted = (salvoM + salvoD * 0.5) * coverage;
   const used = Math.min(w.interceptors[to], wanted);
   w.interceptors[to] = Math.max(0, w.interceptors[to] - used);
-  const intercepted = used * 0.85;
+  // Early Warning satellite cues interceptors (+15% intercept efficiency) and cuts early-war surprise strike penalty by 35%
+  const interceptEff = toSat.hasEarlyWarning ? 0.98 : 0.85;
+  const intercepted = used * interceptEff;
   const noFlyStrikeMul = hasActiveUnscMeasure(w, from, 'NO_FLY_ZONE') ? 0.72 : 1.0;
+  const earlySurpriseMul =
+    w.day - war.startDay < 30 ? 1.15 * (1 - toSat.earlyWarningSurpriseReduction * 0.5) : 1.0;
   const hits = Math.max(
     0,
-    (salvoM + salvoD * 0.35) * (1 + fromCmd.combat * 0.5 + fromCmd.airPower * 0.35) * noFlyStrikeMul - intercepted,
+    (salvoM + salvoD * 0.35) *
+      (1 + fromCmd.combat * 0.5 + fromCmd.airPower * 0.35) *
+      noFlyStrikeMul *
+      earlySurpriseMul -
+      intercepted,
   );
 
   if (missilesBefore >= 1 && w.missiles[from] < 1) {
@@ -80,9 +92,11 @@ function resolveWar(w: WorldState, war: War): void {
   const mandateVsD = hasActiveUnscMeasure(w, d, 'INTERVENTION_MANDATE') ? 1.12 : 1.0;
   const mandateVsA = hasActiveUnscMeasure(w, a, 'INTERVENTION_MANDATE') ? 1.12 : 1.0;
 
+  const cyberA = getCyberCombatModifiers(w, a, d);
+  const cyberD = getCyberCombatModifiers(w, d, a);
   const proj = war.expeditionary ? 0.38 + 0.62 * projectionScore(w, a) : 1.0;
-  const attPow = groundAttack(w, a) * proj * aAmmoPenalty * mandateVsD + hitsOnD * 0.55 + 1;
-  const defPow = groundDefense(w, d) * 1.22 * dAmmoPenalty * mandateVsA + hitsOnA * 0.55 + 1;
+  const attPow = groundAttack(w, a) * proj * aAmmoPenalty * mandateVsD * (1 + cyberA.reconAttackBonus) + hitsOnD * 0.55 + 1;
+  const defPow = groundDefense(w, d) * 1.22 * dAmmoPenalty * mandateVsA * (1 + cyberD.reconAttackBonus) + hitsOnA * 0.55 + 1;
   const ratio = attPow / (attPow + defPow);
 
   const drift = (ratio - 0.5) * 2.4 * war.intensity + nextGaussian(w.rng) * 0.32;

@@ -7,7 +7,7 @@ import { getFocusNode, type DefenseIndustryLevel } from '../../data/profiles';
 import type { ForcePackageId } from '../../data/types';
 import { emitEvent, setCause } from '../causality';
 import { educationResearchSpeedMul } from '../economy';
-import { promoteIndustryLevel } from '../industry';
+import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, clamp } from '../util';
 
@@ -77,6 +77,11 @@ export function dailyFocusTick(w: WorldState): void {
       promoteIndustryLevel(w, c, fx.unlockIndustryLevel, [id]);
     } else if (fx.industryLevelUp && w.industryLevel[c] < 3) {
       promoteIndustryLevel(w, c, (w.industryLevel[c] + 1) as DefenseIndustryLevel, [id]);
+    }
+
+    // Tech-Tree Orbital Satellite unlocks (M3-A)
+    if (fx.unlockSatellite) {
+      unlockSatellite(w, c, fx.unlockSatellite, [id]);
     }
   }
 }

@@ -1,7 +1,7 @@
 import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { getCommander, getCountryProfile } from '../data/profiles';
 import { getDefenseBlocReadinessBonus } from './blocs';
-import { tankArmorCombatMultiplier } from './industry';
+import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
 
@@ -170,7 +170,9 @@ export function groundAttack(w: WorldState, c: number): number {
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
-  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness;
+  const sat = getSatelliteBonuses(w, c);
+  const satMul = 1 + sat.reconAttackBonus + sat.commsTempoBonus;
+  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul;
 }
 
 export function groundDefense(w: WorldState, c: number): number {
@@ -190,7 +192,9 @@ export function groundDefense(w: WorldState, c: number): number {
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
-  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness;
+  const sat = getSatelliteBonuses(w, c);
+  const satMul = 1 + sat.commsTempoBonus;
+  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul;
 }
 
 export function interceptPower(w: WorldState, c: number): number {
@@ -201,7 +205,8 @@ export function interceptPower(w: WorldState, c: number): number {
   }
   const cmd = commanderBonuses(w, c);
   const leverage = computeArmsLeverage(w, c);
-  return s * (1 + cmd.airDefense) * (1 - leverage.reliabilityPenalty * 0.6);
+  const sat = getSatelliteBonuses(w, c);
+  return s * (1 + cmd.airDefense) * (1 - leverage.reliabilityPenalty * 0.6) * sat.earlyWarningInterceptMul;
 }
 
 /** Expeditionary power-projection capability (0..1) based on Air + Naval packages. */

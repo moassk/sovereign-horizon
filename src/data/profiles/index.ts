@@ -41,12 +41,81 @@ const HAND_AUTHORED_PROFILES: Record<CountryId, CountryProfile> = {
   CHN: CHN_PROFILE,
 };
 
+export const SATELLITE_FOCUS_NODES: readonly FocusNode[] = [
+  {
+    id: 'sat_sigint',
+    branch: 'deterrence',
+    branchAr: 'مسار الردع والتسليح',
+    tier: 4,
+    nameAr: 'قمر الاستطلاع والاتصالات (SIGINT)',
+    descriptionAr:
+      'إطلاق قمر استطلاع إشاري وتصوير فضائي لتعزيز وضوح الاستخبارات، تقليص ضباب الإسناد، ومنح تفوق استطلاعي في الميدان.',
+    durationDays: 120,
+    prerequisites: [],
+    effects: {
+      debtDelta: 2.2,
+      unlockSatellite: 'sigint',
+    },
+    effectSummaryAr: ['قمر SIGINT فضائي', '+24 وضوح الإسناد السيبراني', '+8% تفوق استطلاعي قتالي'],
+  },
+  {
+    id: 'sat_comms',
+    branch: 'industrial',
+    branchAr: 'مسار الاقتصاد والصناعة',
+    tier: 4,
+    nameAr: 'قمر القيادة والربط (Comms Relay)',
+    descriptionAr:
+      'شبكة ربط قيادي مشفّرة عبر المدار ترفع وتيرة العمليات العسكرية وتنسيق التكتلات والتحالفات الدولية.',
+    durationDays: 140,
+    prerequisites: [],
+    effects: {
+      debtDelta: 2.4,
+      unlockSatellite: 'comms',
+    },
+    effectSummaryAr: ['قمر قيادة وربط مداري', '+7% وتيرة هجوم ودفاع', '+12% استجابة التكتلات'],
+  },
+  {
+    id: 'sat_early_warning',
+    branch: 'deterrence',
+    branchAr: 'مسار الردع والتسليح',
+    tier: 5,
+    nameAr: 'قمر الإنذار المبكر (Early Warning)',
+    descriptionAr:
+      'منظومة رصد حراري مداري لرصد إطلاق الصواريخ الباليستية فورياً ورفع جاهزية الدفاع الجوي وتقليل أثر المفاجأة.',
+    durationDays: 150,
+    prerequisites: [],
+    effects: {
+      debtDelta: 2.8,
+      interceptorsAdd: 25,
+      unlockSatellite: 'early_warning',
+    },
+    effectSummaryAr: ['قمر إنذار مبكر فضائي', '+22% قوة اعتراض جوي', '-35% عقوبة التصعيد والمفاجأة'],
+  },
+];
+
+const enrichedProfileCache = new Map<CountryId, CountryProfile>();
+
+function withSatelliteNodes(profile: CountryProfile): CountryProfile {
+  const existingIds = new Set(profile.focusTree.map((n) => n.id));
+  const missing = SATELLITE_FOCUS_NODES.filter((n) => !existingIds.has(n.id));
+  if (missing.length === 0) return profile;
+  return {
+    ...profile,
+    focusTree: [...profile.focusTree, ...missing],
+  };
+}
+
 export function hasHandAuthoredProfile(countryId: CountryId): boolean {
   return countryId in HAND_AUTHORED_PROFILES;
 }
 
 export function getCountryProfile(countryId: CountryId): CountryProfile {
-  return HAND_AUTHORED_PROFILES[countryId] ?? buildFallbackProfile(countryId);
+  const cached = enrichedProfileCache.get(countryId);
+  if (cached) return cached;
+  const base = HAND_AUTHORED_PROFILES[countryId] ?? buildFallbackProfile(countryId);
+  const enriched = withSatelliteNodes(base);
+  enrichedProfileCache.set(countryId, enriched);
+  return enriched;
 }
 
 export function getFocusNode(countryId: CountryId, focusId: string): FocusNode | undefined {

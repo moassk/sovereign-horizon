@@ -1,6 +1,8 @@
-import { Ban, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
+import { useState } from 'react';
+import { Ban, EyeOff, Handshake, HeartHandshake, Scale, ShieldCheck, Swords } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
 import { countryNameAr } from '../i18n/ar';
+import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
 
 interface DiplomacyTabProps {
@@ -9,6 +11,7 @@ interface DiplomacyTabProps {
 }
 
 export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
+  const [subMode, setSubMode] = useState<'diplomacy' | 'shadow'>('diplomacy');
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const playerDetail = useSimStore((s) => s.playerDetail);
@@ -34,7 +37,39 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
 
   return (
     <div className="space-y-3">
-      {!isPlayer && (
+      {/* Sub-mode Toggle: Diplomacy vs Shadow War (keeps TopBar single-row & uncluttered) */}
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-950/70 p-1 text-[11px] font-bold">
+        <button
+          type="button"
+          onClick={() => setSubMode('diplomacy')}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 transition ${
+            subMode === 'diplomacy'
+              ? 'bg-sky-500/20 text-sky-200'
+              : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+          }`}
+        >
+          <Handshake size={12} />
+          <span>الدبلوماسية</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubMode('shadow')}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 transition ${
+            subMode === 'shadow'
+              ? 'bg-rose-500/20 text-rose-200'
+              : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+          }`}
+        >
+          <EyeOff size={12} />
+          <span>حرب الظل</span>
+        </button>
+      </div>
+
+      {subMode === 'shadow' ? (
+        <ShadowWarPanel countryIndex={countryIndex} isPlayer={isPlayer} />
+      ) : (
+        <>
+          {!isPlayer && (
         <>
           {/* Relations Meter with Player */}
           <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-3">
@@ -237,28 +272,30 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
         )}
       </div>
 
-      {/* Sanctions Summary */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-        <div className="mb-1.5 text-xs font-bold text-slate-200">
-          العقوبات المفروضة عليها ({detail?.sanctionedBy.length ?? 0})
-        </div>
-        {!detail || detail.sanctionedBy.length === 0 ? (
-          <p className="text-[11px] text-slate-500">لا توجد عقوبات دولية حالياً.</p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {detail.sanctionedBy.map((idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => selectCountry(idx)}
-                className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
-              >
-                {countryNameAr(idx)}
-              </button>
-            ))}
+          {/* Sanctions Summary */}
+          <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
+            <div className="mb-1.5 text-xs font-bold text-slate-200">
+              العقوبات المفروضة عليها ({detail?.sanctionedBy.length ?? 0})
+            </div>
+            {!detail || detail.sanctionedBy.length === 0 ? (
+              <p className="text-[11px] text-slate-500">لا توجد عقوبات دولية حالياً.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {detail.sanctionedBy.map((idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => selectCountry(idx)}
+                    className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
+                  >
+                    {countryNameAr(idx)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

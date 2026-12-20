@@ -7,6 +7,7 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, setCause } from './causality';
+import { getSatelliteBonuses } from './industry';
 import { triggerOilShockNewspaper } from './pulse';
 import { getInfluence } from './tradeInfluence';
 import {
@@ -188,7 +189,8 @@ export function evaluateBlocMemberVote(
 
   const rProp = rel(w, voter, proposer);
   const infWeight = getInfluence(w, proposer, voter) * 0.45;
-  const baseDiplomatic = rProp * 0.35 + infWeight;
+  const commsBonus = getSatelliteBonuses(w, proposer).blocResponsivenessBonus * 100; // +12 vote weight with Comms Relay
+  const baseDiplomatic = rProp * 0.35 + infWeight + commsBonus;
 
   if (bloc.kind === 'economic') {
     if (motion === 'OIL_CUT') {

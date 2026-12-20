@@ -2,6 +2,7 @@ import * as act from './actions';
 import { proposeBlocMotion } from './blocs';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { resolveNewspaperChoice } from './pulse';
+import { launchCyberOperation } from './shadowWar';
 import {
   buyArmsPackage,
   launchForeignInvestment,
@@ -104,6 +105,11 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'proposeBlocMotion':
         proposeBlocMotion(w, c, cmd.blocId, cmd.motion, cmd.target ?? -1);
+        break;
+      case 'launchCyberOp':
+        if (valid(w, cmd.target)) {
+          launchCyberOperation(w, c, cmd.target, cmd.opType, cmd.falseFlagTarget ?? -1);
+        }
         break;
     }
   }

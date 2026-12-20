@@ -4,7 +4,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
-import { getIndustryUpgradeQuote } from './industry';
+import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
 import type {
   ActiveFocusState,
   ArmsLeverageReport,
@@ -18,6 +18,8 @@ import type {
   IndustryUpgradeQuote,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  SatelliteId,
+  ShadowWarOperation,
   UnscActiveMeasure,
   UnscResolution,
   VetoProtection,
@@ -82,6 +84,7 @@ export interface CountryDetailView {
   underSanctions: boolean;
   armsLeverage: ArmsLeverageReport;
   vetoProtection: VetoProtection | null;
+  satellites: SatelliteId[];
 }
 
 export interface WorldSnapshot {
@@ -114,6 +117,7 @@ export interface WorldSnapshot {
   foreignInvestments: ForeignInvestment[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
+  shadowOps: ShadowWarOperation[];
   events: CausalEvent[];
 }
 
@@ -145,6 +149,7 @@ export interface WorldDelta {
   foreignInvestments: ForeignInvestment[];
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
+  shadowOps: ShadowWarOperation[];
   events: CausalEvent[];
 }
 
@@ -192,6 +197,7 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     underSanctions: isUnderAnySanctions(w, c),
     armsLeverage: computeArmsLeverage(w, c),
     vetoProtection: shield && shield.expiresDay > w.day ? { ...shield } : null,
+    satellites: getUnlockedSatellites(w, c),
   };
 }
 
@@ -287,6 +293,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
+        shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
         events: w.events.slice(-250),
       };
     },
@@ -347,6 +354,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         foreignInvestments: w.foreignInvestments.slice(-60).map((inv) => ({ ...inv })),
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
+        shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
         events,
       };
     },
