@@ -10,6 +10,12 @@ import { applyCasStrikeInBattle } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
+import { ensureZoneOccupation } from './occupation';
+import {
+  hasReachedZoneCapitulation,
+  openPeaceConference,
+  recordWarContribution,
+} from './peaceConference';
 import {
   computeDivisionSupplyStatus,
   getStrategicZoneById,
@@ -223,6 +229,11 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
           }
           // Undefended hostile zone -> capture immediately
           w.zoneControl[targetZone.id] = c;
+          ensureZoneOccupation(w, targetZone.id);
+          const war = findWar(w, c, targetOwner);
+          if (war && hasReachedZoneCapitulation(w, targetOwner)) {
+            openPeaceConference(w, targetOwner, war, c);
+          }
         }
 
         div.zoneId = targetZone.id;
@@ -256,6 +267,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     if (battle.defenderDivisionIds.length === 0) {
       // Attacker wins by default
       w.zoneControl[battle.zoneId] = battle.attackerIndex;
+      ensureZoneOccupation(w, battle.zoneId);
+      recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
         if (d) {
@@ -276,10 +289,15 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         100,
         `انتصار هجومي في ${zone.nameAr}`,
       );
+      const activeWar = findWar(w, battle.attackerIndex, battle.defenderIndex);
+      if (activeWar && hasReachedZoneCapitulation(w, battle.defenderIndex)) {
+        openPeaceConference(w, battle.defenderIndex, activeWar, battle.attackerIndex);
+      }
       continue;
     }
 
     if (battle.attackerDivisionIds.length === 0) {
+      recordWarContribution(w, battle.defenderIndex, battle.attackerIndex, 1, battle.attackerCasualties);
       w.activeBattles.splice(bi, 1);
       w.stats.battlesResolved++;
       emitEvent(
@@ -359,6 +377,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     // Check battle victory / defeat resolution
     if (battle.progress >= 100 || defAliveOrg <= 0.1) {
       w.zoneControl[battle.zoneId] = battle.attackerIndex;
+      ensureZoneOccupation(w, battle.zoneId);
+      recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
         if (d) {
@@ -391,7 +411,12 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         100,
         `سيطرة على ${zone.nameAr}`,
       );
+      const activeWar = findWar(w, battle.attackerIndex, battle.defenderIndex);
+      if (activeWar && hasReachedZoneCapitulation(w, battle.defenderIndex)) {
+        openPeaceConference(w, battle.defenderIndex, activeWar, battle.attackerIndex);
+      }
     } else if (battle.progress <= 0 || attAliveOrg <= 0.1) {
+      recordWarContribution(w, battle.defenderIndex, battle.attackerIndex, 1, battle.attackerCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
         if (d) {

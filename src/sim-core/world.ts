@@ -290,6 +290,21 @@ export function createWorld(
     wars: [],
     nextWarId: 1,
 
+    worldTension: 26,
+    casusBellis: [],
+    nextCasusBelliId: 1,
+    defensiveGuarantees: [],
+    nextGuaranteeId: 1,
+    peaceConferences: [],
+    nextPeaceConferenceId: 1,
+    puppets: [],
+    warReparations: [],
+    demilitarized: [],
+    nextTreatyId: 1,
+    zoneOccupation: {},
+    mercenaryContracts: [],
+    nextMercenaryContractId: 1,
+
     unscResolutions: [],
     unscActiveMeasures: [],
     nextResolutionId: 1,
@@ -384,6 +399,13 @@ export function createWorld(
       convoysRaided: 0,
       airdropsExecuted: 0,
       casStrikes: 0,
+      casusBellisJustified: 0,
+      surpriseWarsDeclared: 0,
+      peaceConferencesResolved: 0,
+      zonesLooted: 0,
+      scorchedEarthActions: 0,
+      mercenariesHired: 0,
+      mercenariesDisbanded: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,
@@ -483,6 +505,7 @@ export function createWorld(
   if (campaignMode === 'sandbox') {
     // Open Chaos / Sandbox mode: deterministic seeded diplomatic reshuffle & elevated baseline tension
     w.tension = 42;
+    w.worldTension = 42;
     w.economicCycleNextShiftDay = 300 + Math.floor(nextFloat(w.rng) * 260);
     for (let a = 0; a < n; a++) {
       for (let b = a + 1; b < n; b++) {

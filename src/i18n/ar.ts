@@ -217,6 +217,32 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `غارة إسناد جوي قريب (CAS) لـ ${actor} فوق ${ev.label ?? 'الجبهة'} (+${Math.round(ev.value)}% ضرر)`;
     case 'sea_crossing_blocked':
       return `رفض عبور بحري لـ ${actor}: ${ev.label ?? 'نقص سفن النقل أو السيادة'}`;
+    case 'casus_belli_started':
+      return `بدء تبرير ذريعة حرب (${ev.label ?? 'ذريعة'}) من ${actor} ضد ${target} (${Math.round(ev.value)} يوماً)`;
+    case 'casus_belli_ready':
+      return `اكتمال ذريعة الحرب (${ev.label ?? 'جاهزة'}) لـ ${actor} ضد ${target}`;
+    case 'surprise_war_penalty':
+      return `عقوبات حرب مفاجئة ضد ${actor} بعد الهجوم على ${target}: ${ev.label ?? ''}`;
+    case 'guarantee_issued':
+      return `${actor} تمنح ضماناً دفاعياً سيادياً لـ ${target} (التوتر العالمي ${Math.round(ev.value)})`;
+    case 'coalition_intervention':
+      return `تدخل دفاعي من ${actor} ضد ${target}: ${ev.label ?? 'تفعيل الائتلاف الدولي'}`;
+    case 'peace_conference_opened':
+      return `افتتاح مؤتمر سلام بعد استسلام ${target} برئاسة ${actor}: ${ev.label ?? ''}`;
+    case 'peace_demand_submitted':
+      return `تقديم مطلب في مؤتمر السلام من ${actor} ضد ${target}: ${ev.label ?? ''} (${Math.round(ev.value)} نقطة حرب)`;
+    case 'peace_conference_finalized':
+      return `اختتام مؤتمر السلام ضد ${target} وتثبيت التسوية: ${ev.label ?? ''}`;
+    case 'occupation_sabotage':
+      return `عملية مقاومة وتخريب في مناطق ${actor} المحتلة من قِبل ${target}: ${ev.label ?? ''}`;
+    case 'zone_looted':
+      return `نهب موارد منطقة محتلة بواسطة ${actor} على حساب ${target}: ${ev.label ?? ''}`;
+    case 'scorched_earth':
+      return `تطبيق سياسة الأرض المحروقة بواسطة ${actor}: ${ev.label ?? ''}`;
+    case 'mercenary_hired':
+      return `تعاقد عسكري خاص (PMC) في ${actor}: ${ev.label ?? ''}`;
+    case 'mercenary_disbanded':
+      return `إنهاء/انسحاب قوات مرتزقة في ${actor}: ${ev.label ?? ''}`;
     default:
       return ev.label ? `${ev.label} (${actor})` : `حدث استراتيجي في ${actor}`;
   }

@@ -3,11 +3,11 @@
  * missile/drone/interceptor ammo economy, and adjacency/projection factor.
  */
 import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
-import { endWar } from '../actions';
 import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
 import { getSatelliteBonuses } from '../industry';
+import { openPeaceConference } from '../peaceConference';
 import { nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
@@ -124,15 +124,17 @@ function resolveWar(w: WorldState, war: War): void {
   war.lastMilestone = Math.max(war.lastMilestone, milestone);
 
   if (war.front >= 100 || (w.warWeariness[d] >= 100 && war.front >= 35)) {
-    endWar(w, war, 'attacker', []);
+    openPeaceConference(w, d, war, a);
     if (d === w.player) w.victory = computeVictoryStatus(w);
   } else if (war.front <= -75 || (w.warWeariness[a] >= 100 && war.front <= -35)) {
-    endWar(w, war, 'defender', []);
+    openPeaceConference(w, a, war, d);
     if (a === w.player) w.victory = computeVictoryStatus(w);
   }
 }
 
 export function dailyWarTick(w: WorldState): void {
   const wars = w.wars.slice();
-  for (const war of wars) resolveWar(w, war);
+  for (const war of wars) {
+    if (w.wars.includes(war)) resolveWar(w, war);
+  }
 }

@@ -381,7 +381,20 @@ export type CausalEventKind =
   | 'convoy_raided'
   | 'airdrop_executed'
   | 'cas_strike'
-  | 'sea_crossing_blocked';
+  | 'sea_crossing_blocked'
+  | 'casus_belli_started'
+  | 'casus_belli_ready'
+  | 'surprise_war_penalty'
+  | 'guarantee_issued'
+  | 'coalition_intervention'
+  | 'peace_conference_opened'
+  | 'peace_demand_submitted'
+  | 'peace_conference_finalized'
+  | 'occupation_sabotage'
+  | 'zone_looted'
+  | 'scorched_earth'
+  | 'mercenary_hired'
+  | 'mercenary_disbanded';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -432,6 +445,11 @@ export const CAUSE_SLOT = {
 } as const;
 export const CAUSE_SLOT_COUNT = 8;
 
+export interface WarContribution {
+  battlesWon: number;
+  casualtiesInflicted: number;
+}
+
 export interface War {
   id: number;
   attacker: number;
@@ -445,6 +463,167 @@ export interface War {
   attackerLosses: number;
   defenderLosses: number;
   eventId: number;
+  /** Phase 4-A: Casus Belli used to start this war (or 'surprise' for unjustified war). */
+  casusBelliType?: CasusBelliType | 'surprise';
+  isSurpriseWar?: boolean;
+  /** Phase 4-A: Per-country battle wins & casualties inflicted for Peace Conference War Score. */
+  contributions?: Record<number, WarContribution>;
+}
+
+// Phase 4-A: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries
+export const CASUS_BELLI_TYPES = [
+  'borderDispute',
+  'resourceClaim',
+  'regimeChange',
+  'defensiveCoalition',
+] as const;
+export type CasusBelliType = (typeof CASUS_BELLI_TYPES)[number];
+
+export interface CasusBelli {
+  id: number;
+  type: CasusBelliType;
+  attackerIndex: number;
+  targetIndex: number;
+  startedDay: number;
+  daysDone: number;
+  durationDays: number;
+  ppCost: number;
+  status: 'justifying' | 'ready' | 'used' | 'expired';
+  readyDay: number | null;
+  expiresDay: number | null;
+  tensionGenerated: number;
+}
+
+export interface DefensiveGuarantee {
+  id: number;
+  guarantorIndex: number;
+  targetIndex: number;
+  startedDay: number;
+  expiresDay: number;
+  active: boolean;
+}
+
+export const PEACE_DEMAND_TYPES = [
+  'annexZone',
+  'puppetNation',
+  'warReparations',
+  'demilitarize',
+] as const;
+export type PeaceDemandType = (typeof PEACE_DEMAND_TYPES)[number];
+
+export interface PeaceDemandInput {
+  type: PeaceDemandType;
+  /** Required when type === 'annexZone'. */
+  zoneId?: string;
+}
+
+export interface PeaceDemand {
+  id: number;
+  claimantIndex: number;
+  type: PeaceDemandType;
+  zoneId?: string;
+  baseCost: number;
+  effectiveCost: number;
+  /** 1.0 for physical occupier/normal claim, 2.5 when contesting an ally-occupied zone. */
+  costMultiplier: number;
+  isOccupantClaim: boolean;
+  contestedFromIndex: number | null;
+  submittedDay: number;
+}
+
+export interface PeaceConferenceParticipant {
+  countryIndex: number;
+  battlesWon: number;
+  casualtiesInflicted: number;
+  zonesOccupied: number;
+  occupiedZoneIds: string[];
+  totalWarScore: number;
+  remainingWarScore: number;
+  passed: boolean;
+}
+
+export interface PeaceConference {
+  id: number;
+  warId: number;
+  loserIndex: number;
+  openedDay: number;
+  /** Auto-finalization deadline day (for AI conferences or prolonged deadlock). */
+  deadlineDay: number;
+  status: 'open' | 'finalized';
+  victors: PeaceConferenceParticipant[];
+  /** Snapshot of physical zone occupier at conference open: zoneId -> countryIndex. */
+  zoneOccupiers: Record<string, number>;
+  demands: PeaceDemand[];
+  nextDemandId: number;
+}
+
+export interface PuppetRelation {
+  id: number;
+  overlordIndex: number;
+  puppetIndex: number;
+  startedDay: number;
+  active: boolean;
+}
+
+export interface WarReparationTreaty {
+  id: number;
+  payerIndex: number;
+  receiverIndex: number;
+  /** Fraction of monthly treasury income (e.g. 0.12 = 12%). */
+  treasurySharePct: number;
+  /** Fraction of strategic resources diverted (e.g. 0.15 = 15%). */
+  resourceSharePct: number;
+  startedDay: number;
+  expiresDay: number;
+  active: boolean;
+}
+
+export interface DemilitarizationTreaty {
+  id: number;
+  targetIndex: number;
+  enforcerIndex: number;
+  maxMilSpendPct: number;
+  startedDay: number;
+  expiresDay: number;
+  active: boolean;
+}
+
+export interface ZoneOccupationState {
+  zoneId: string;
+  originalOwnerIndex: number;
+  occupierIndex: number;
+  /** 0..100 local resistance in occupied enemy territory. */
+  resistance: number;
+  /** 0..100 local compliance in occupied enemy territory. */
+  compliance: number;
+  /** One-time loot status for current occupation. */
+  looted: boolean;
+  lootedDay: number | null;
+  /** Scorched earth destruction status. */
+  scorched: boolean;
+  scorchedDay: number | null;
+  /** Infrastructure/supply penalty (0..0.75) from looting or scorched earth. */
+  infraDamage: number;
+}
+
+export const MERCENARY_CONTRACT_TYPES = [
+  'armoredAssaultWing',
+  'mountainRangers',
+  'airGroundContractors',
+  'maritimeRaiders',
+] as const;
+export type MercenaryContractType = (typeof MERCENARY_CONTRACT_TYPES)[number];
+
+export interface MercenaryContract {
+  id: number;
+  type: MercenaryContractType;
+  countryIndex: number;
+  nameAr: string;
+  divisionId: number;
+  upfrontCostB: number;
+  monthlyUpkeepB: number;
+  hiredDay: number;
+  active: boolean;
 }
 
 export interface ActiveFocusState {
@@ -696,6 +875,9 @@ export interface DivisionUnit {
   moveProgress: number;
   moveSeaZoneId: SeaZoneId | null;
   supplyStatus: number;
+  /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
+  isMercenary?: boolean;
+  mercenaryContractId?: number;
 }
 
 export interface DivisionTrainingOrder {
@@ -879,7 +1061,18 @@ export type PlayerCommand =
   | { type: 'breakAlliance'; country: number; target: number }
   | { type: 'imposeSanctions'; country: number; target: number }
   | { type: 'liftSanctions'; country: number; target: number }
-  | { type: 'declareWar'; country: number; target: number }
+  | { type: 'declareWar'; country: number; target: number; allowSurprise?: boolean; casusBelliId?: number }
+  | { type: 'justifyCasusBelli'; country: number; target: number; cbType: CasusBelliType }
+  | { type: 'cancelCasusBelli'; country: number; cbId: number }
+  | { type: 'issueGuarantee'; country: number; target: number }
+  | { type: 'revokeGuarantee'; country: number; target: number }
+  | { type: 'submitPeaceDemand'; country: number; conferenceId: number; demand: PeaceDemandInput }
+  | { type: 'passPeaceConference'; country: number; conferenceId: number }
+  | { type: 'finalizePeaceConference'; country: number; conferenceId: number }
+  | { type: 'lootZone'; country: number; zoneId: string }
+  | { type: 'scorchedEarth'; country: number; zoneId: string }
+  | { type: 'hireMercenary'; country: number; contractType: MercenaryContractType }
+  | { type: 'dismissMercenary'; country: number; contractId: number }
   | { type: 'proposePeace'; country: number; target: number }
   | { type: 'upgradeIndustry'; country: number }
   | { type: 'saveTankDesign'; country: number; design: TankDesignConfig }
@@ -983,6 +1176,13 @@ export interface SimStats {
   convoysRaided: number;
   airdropsExecuted: number;
   casStrikes: number;
+  casusBellisJustified: number;
+  surpriseWarsDeclared: number;
+  peaceConferencesResolved: number;
+  zonesLooted: number;
+  scorchedEarthActions: number;
+  mercenariesHired: number;
+  mercenariesDisbanded: number;
 }
 
 export interface MonthlyCashflowBreakdown {
@@ -1166,6 +1366,23 @@ export interface WorldState {
   sanctions: Uint8Array; // n * n directed (actor -> target: 0 | 1)
   wars: War[];
   nextWarId: number;
+
+  // Phase 4-A: Casus Belli, World Tension, Peace Conferences, Occupation & Mercenaries
+  /** Global World Tension (0..100), kept synchronized with legacy `tension`. */
+  worldTension: number;
+  casusBellis: CasusBelli[];
+  nextCasusBelliId: number;
+  defensiveGuarantees: DefensiveGuarantee[];
+  nextGuaranteeId: number;
+  peaceConferences: PeaceConference[];
+  nextPeaceConferenceId: number;
+  puppets: PuppetRelation[];
+  warReparations: WarReparationTreaty[];
+  demilitarized: DemilitarizationTreaty[];
+  nextTreatyId: number;
+  zoneOccupation: Record<string, ZoneOccupationState>;
+  mercenaryContracts: MercenaryContract[];
+  nextMercenaryContractId: number;
 
   // UN Security Council, Veto & Arms Leverage (M2)
   unscResolutions: UnscResolution[];

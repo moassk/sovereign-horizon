@@ -20,6 +20,7 @@ import {
   getOverseasConvoyEfficiency,
   primarySeaZoneForCountry,
 } from './naval';
+import { getZoneTotalLogisticsDamage } from './occupation';
 import {
   CAUSE_SLOT,
   type DivisionUnit,
@@ -337,15 +338,15 @@ export function assignInitialDivisionZones(divisions: DivisionUnit[][], defs: re
   }
 }
 
-/** Computes deterministic division supply status (0..100) from railways, supply hubs, convoys & CAS damage. */
+/** Computes deterministic division supply status (0..100) from railways, supply hubs, convoys, CAS & scorched-earth damage. */
 export function computeDivisionSupplyStatus(w: WorldState, c: number, zoneId: string): number {
   const throughput = getSupplyThroughput(w, c); // 0.75..1.45
   const zone = getStrategicZoneById(zoneId);
   const isOverseas = zone ? zone.countryIndex !== c && !w.adjacency[c]?.includes(zone.countryIndex) : false;
   const convoyEff = isOverseas ? getOverseasConvoyEfficiency(w, c) : 1.0;
-  const casDmg = w.zoneLogisticsDamage?.[zoneId] ?? 0;
-  const raw = 78 * throughput * convoyEff * (1 - casDmg);
-  return Math.round(clamp(raw, 15, 100));
+  const logisticsDmg = getZoneTotalLogisticsDamage(w, zoneId);
+  const raw = 78 * throughput * convoyEff * (1 - logisticsDmg);
+  return Math.round(clamp(raw, 10, 100));
 }
 
 function setCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
@@ -391,7 +392,7 @@ export function moveDivision(
   // Case 1: Paratrooper Airdrop into enemy rear zone
   if (airdrop) {
     const tpl = w.divisionTemplates[c]?.find((t) => t.id === div.templateId);
-    const hasParatroopers = tpl?.battalions.includes('paratrooper') ?? false;
+    const hasParatroopers = (tpl?.battalions.includes('paratrooper') ?? false) || div.stats.terrainBonus.airdrop > 0;
     if (!hasParatroopers) {
       const reasonAr = 'الإنزال الجوي يتطلب فرقة تحتوي على كتائب مظليين';
       setCommandError(w, c, 'AIRDROP_NO_PARATROOPERS', reasonAr);

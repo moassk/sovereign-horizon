@@ -12,6 +12,7 @@ import {
   type BlocState,
   type BlocVoteRecord,
   type CampaignMode,
+  type CasusBelli,
   type CausalEvent,
   type CausalLink,
   type CommandErrorNotice,
@@ -19,13 +20,18 @@ import {
   type CountryDetailView,
   type CrisisChapterStatus,
   type CustomTankExportListing,
+  type DefensiveGuarantee,
+  type DemilitarizationTreaty,
   type EconomicCyclePhase,
   type ForeignInvestment,
+  type MercenaryContract,
   type NavalFleet,
   type NemesisState,
   type NewspaperEvent,
   type NewspaperHistoryEntry,
+  type PeaceConference,
   type PlayerCommand,
+  type PuppetRelation,
   type ResourceTradeContract,
   type SerializedWorldState,
   type ShadowWarOperation,
@@ -34,6 +40,8 @@ import {
   type UnscResolution,
   type VictoryStatus,
   type War,
+  type WarReparationTreaty,
+  type ZoneOccupationState,
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { SimClient } from '../worker/simClient';
@@ -160,6 +168,15 @@ interface SimStore {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  worldTension: number;
+  casusBellis: CasusBelli[];
+  defensiveGuarantees: DefensiveGuarantee[];
+  peaceConferences: PeaceConference[];
+  puppets: PuppetRelation[];
+  warReparations: WarReparationTreaty[];
+  demilitarized: DemilitarizationTreaty[];
+  zoneOccupation: Record<string, ZoneOccupationState>;
+  mercenaryContracts: MercenaryContract[];
   economicCycle: EconomicCyclePhase;
   activeNewspaper: NewspaperEvent | null;
   newspaperHistory: NewspaperHistoryEntry[];
@@ -299,6 +316,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedDetail: null,
   marketPrices: [28, 4.2, 115, 100, 100],
   tension: 26,
+  worldTension: 26,
+  casusBellis: [],
+  defensiveGuarantees: [],
+  peaceConferences: [],
+  puppets: [],
+  warReparations: [],
+  demilitarized: [],
+  zoneOccupation: {},
+  mercenaryContracts: [],
   economicCycle: 'STABLE',
   activeNewspaper: null,
   newspaperHistory: [],
@@ -352,6 +378,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
             selectedDetail: snap.selectedDetail,
             marketPrices: snap.marketPrices,
             tension: snap.tension,
+            worldTension: snap.worldTension,
+            casusBellis: snap.casusBellis,
+            defensiveGuarantees: snap.defensiveGuarantees,
+            peaceConferences: snap.peaceConferences,
+            puppets: snap.puppets,
+            warReparations: snap.warReparations,
+            demilitarized: snap.demilitarized,
+            zoneOccupation: snap.zoneOccupation,
+            mercenaryContracts: snap.mercenaryContracts,
             economicCycle: snap.economicCycle,
             activeNewspaper: snap.activeNewspaper,
             newspaperHistory: snap.newspaperHistory,
@@ -445,6 +480,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
             selectedDetail: msg.delta.selectedDetail,
             marketPrices: msg.delta.marketPrices,
             tension: msg.delta.tension,
+            worldTension: msg.delta.worldTension,
+            casusBellis: msg.delta.casusBellis,
+            defensiveGuarantees: msg.delta.defensiveGuarantees,
+            peaceConferences: msg.delta.peaceConferences,
+            puppets: msg.delta.puppets,
+            warReparations: msg.delta.warReparations,
+            demilitarized: msg.delta.demilitarized,
+            zoneOccupation: msg.delta.zoneOccupation,
+            mercenaryContracts: msg.delta.mercenaryContracts,
             economicCycle: msg.delta.economicCycle,
             activeNewspaper: nextNews,
             newspaperHistory: msg.delta.newspaperHistory,

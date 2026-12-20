@@ -15,11 +15,13 @@ import {
   isCoastalCountry,
 } from './construction';
 import { getDeterrenceCountrySummary } from './deterrence';
+import { isCountryDemilitarized } from './diplomacyWar';
 import { getSpecialForcesStatus } from './divisions';
 import { computeCashflow, computePoliticalPowerBreakdown } from './economy';
 import { getCountryEquipmentRecord, getCountryEquipmentWeeklyProdRecord } from './equipment';
 import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
 import { getConscriptionLaw, getCountryMaxManpower } from './manpower';
+import { getActiveMercenaryContracts, getMercenaryMonthlyUpkeepB } from './mercenaries';
 import { getCountryStrategicResourceSummary } from './strategicResources';
 import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
 import type {
@@ -35,6 +37,7 @@ import type {
   BuildQueueItem,
   BuildingType,
   CampaignMode,
+  CasusBelli,
   CausalEvent,
   CausalLink,
   CommandErrorNotice,
@@ -44,6 +47,8 @@ import type {
   ConvoyRoute,
   CrisisChapterStatus,
   CustomTankExportListing,
+  DefensiveGuarantee,
+  DemilitarizationTreaty,
   DeterrenceDoctrine,
   DivisionTemplate,
   DivisionTrainingOrder,
@@ -53,13 +58,16 @@ import type {
   EscalationLevel,
   ForeignInvestment,
   IndustryUpgradeQuote,
+  MercenaryContract,
   MilitaryOfficer,
   MonthlyCashflowBreakdown,
   NavalFleet,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  PeaceConference,
   PoliticalPowerBreakdown,
+  PuppetRelation,
   ResourceTradeContract,
   SatelliteId,
   ShadowWarOperation,
@@ -69,7 +77,9 @@ import type {
   VetoProtection,
   VictoryStatus,
   War,
+  WarReparationTreaty,
   WorldState,
+  ZoneOccupationState,
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower } from './util';
@@ -170,6 +180,10 @@ export interface CountryDetailView {
   generals: MilitaryOfficer[];
   merchantConvoys: number;
   airbaseCapacity: number;
+  activeMercenaries: MercenaryContract[];
+  mercenaryMonthlyUpkeepB: number;
+  isPuppetOf: number | null;
+  isDemilitarized: boolean;
 }
 
 export interface WorldSnapshot {
@@ -185,6 +199,15 @@ export interface WorldSnapshot {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  worldTension: number;
+  casusBellis: CasusBelli[];
+  defensiveGuarantees: DefensiveGuarantee[];
+  peaceConferences: PeaceConference[];
+  puppets: PuppetRelation[];
+  warReparations: WarReparationTreaty[];
+  demilitarized: DemilitarizationTreaty[];
+  zoneOccupation: Record<string, ZoneOccupationState>;
+  mercenaryContracts: MercenaryContract[];
   economicCycle: EconomicCyclePhase;
   activeNewspaper: NewspaperEvent | null;
   newspaperHistory: NewspaperHistoryEntry[];
@@ -228,6 +251,15 @@ export interface WorldDelta {
   selectedDetail: CountryDetailView | null;
   marketPrices: number[];
   tension: number;
+  worldTension: number;
+  casusBellis: CasusBelli[];
+  defensiveGuarantees: DefensiveGuarantee[];
+  peaceConferences: PeaceConference[];
+  puppets: PuppetRelation[];
+  warReparations: WarReparationTreaty[];
+  demilitarized: DemilitarizationTreaty[];
+  zoneOccupation: Record<string, ZoneOccupationState>;
+  mercenaryContracts: MercenaryContract[];
   economicCycle: EconomicCyclePhase;
   activeNewspaper: NewspaperEvent | null;
   newspaperHistory: NewspaperHistoryEntry[];
@@ -364,6 +396,10 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     })),
     merchantConvoys: Math.floor(w.merchantConvoys?.[c] ?? 0),
     airbaseCapacity: getAirbaseCapacity(w, c),
+    activeMercenaries: getActiveMercenaryContracts(w, c).map((mc) => ({ ...mc })),
+    mercenaryMonthlyUpkeepB: getMercenaryMonthlyUpkeepB(w, c),
+    isPuppetOf: (w.puppets ?? []).find((p) => p.active && p.puppetIndex === c)?.overlordIndex ?? null,
+    isDemilitarized: isCountryDemilitarized(w, c),
   };
 }
 
@@ -447,6 +483,22 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
+        worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
+        casusBellis: (w.casusBellis ?? []).map((cb) => ({ ...cb })),
+        defensiveGuarantees: (w.defensiveGuarantees ?? []).filter((g) => g.active).map((g) => ({ ...g })),
+        peaceConferences: (w.peaceConferences ?? []).slice(-10).map((pc) => ({
+          ...pc,
+          victors: pc.victors.map((v) => ({ ...v, occupiedZoneIds: v.occupiedZoneIds.slice() })),
+          zoneOccupiers: { ...pc.zoneOccupiers },
+          demands: pc.demands.map((d) => ({ ...d })),
+        })),
+        puppets: (w.puppets ?? []).filter((p) => p.active).map((p) => ({ ...p })),
+        warReparations: (w.warReparations ?? []).filter((r) => r.active).map((r) => ({ ...r })),
+        demilitarized: (w.demilitarized ?? []).filter((dm) => dm.active).map((dm) => ({ ...dm })),
+        zoneOccupation: Object.fromEntries(
+          Object.entries(w.zoneOccupation ?? {}).map(([k, v]) => [k, { ...v }]),
+        ),
+        mercenaryContracts: (w.mercenaryContracts ?? []).filter((mc) => mc.active).map((mc) => ({ ...mc })),
         economicCycle: w.economicCycle,
         activeNewspaper: cloneNewspaper(w.activeNewspaper),
         newspaperHistory: w.newspaperHistory.map((h) => ({ ...h })),
@@ -528,6 +580,22 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
+        worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
+        casusBellis: (w.casusBellis ?? []).map((cb) => ({ ...cb })),
+        defensiveGuarantees: (w.defensiveGuarantees ?? []).filter((g) => g.active).map((g) => ({ ...g })),
+        peaceConferences: (w.peaceConferences ?? []).slice(-10).map((pc) => ({
+          ...pc,
+          victors: pc.victors.map((v) => ({ ...v, occupiedZoneIds: v.occupiedZoneIds.slice() })),
+          zoneOccupiers: { ...pc.zoneOccupiers },
+          demands: pc.demands.map((d) => ({ ...d })),
+        })),
+        puppets: (w.puppets ?? []).filter((p) => p.active).map((p) => ({ ...p })),
+        warReparations: (w.warReparations ?? []).filter((r) => r.active).map((r) => ({ ...r })),
+        demilitarized: (w.demilitarized ?? []).filter((dm) => dm.active).map((dm) => ({ ...dm })),
+        zoneOccupation: Object.fromEntries(
+          Object.entries(w.zoneOccupation ?? {}).map(([k, v]) => [k, { ...v }]),
+        ),
+        mercenaryContracts: (w.mercenaryContracts ?? []).filter((mc) => mc.active).map((mc) => ({ ...mc })),
         economicCycle: w.economicCycle,
         activeNewspaper: cloneNewspaper(w.activeNewspaper),
         newspaperHistory: w.newspaperHistory.map((h) => ({ ...h })),

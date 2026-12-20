@@ -276,6 +276,7 @@ export function deescalateCrisis(w: WorldState, c: number, target: number): bool
     addRelation(w, c, target, 8);
   }
   w.tension = clamp(w.tension - 7, 5, 100);
+  w.worldTension = w.tension;
   w.stability[c] = clamp(w.stability[c] + 1.8, 0, 100);
 
   const evId = emitEvent(

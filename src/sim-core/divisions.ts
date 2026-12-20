@@ -366,6 +366,7 @@ export function getSpecialForcesStatus(
 
   const divs = w.divisions?.[c] ?? [];
   for (const d of divs) {
+    if (d.isMercenary) continue;
     totalArmyBattalions += d.stats.totalBattalions;
     used += d.stats.specialForcesBattalions;
   }
@@ -634,6 +635,14 @@ export function disbandDivision(w: WorldState, c: number, divisionId: number): b
     if (gen) {
       gen.assignedDivisionIds = gen.assignedDivisionIds.filter((id) => id !== divisionId);
     }
+  }
+
+  if (removed.isMercenary) {
+    if (removed.mercenaryContractId !== undefined && w.mercenaryContracts) {
+      const contract = w.mercenaryContracts.find((mc) => mc.id === removed.mercenaryContractId);
+      if (contract) contract.active = false;
+    }
+    return true;
   }
 
   const returnManpower = Math.floor(removed.stats.manpowerCost * 0.7);

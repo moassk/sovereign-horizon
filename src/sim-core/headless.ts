@@ -73,6 +73,17 @@ export function validateWorld(w: WorldState): string[] {
   if (!Number.isFinite(w.oilPrice) || w.oilPrice < 5 || w.oilPrice > 200) {
     bad.push(`oilPrice=${w.oilPrice}`);
   }
+  if (!Number.isFinite(w.worldTension) || w.worldTension < 0 || w.worldTension > 100) {
+    bad.push(`worldTension=${w.worldTension}`);
+  }
+  for (const [zId, occ] of Object.entries(w.zoneOccupation ?? {})) {
+    if (!Number.isFinite(occ.resistance) || occ.resistance < 0 || occ.resistance > 100) {
+      bad.push(`zoneOccupation[${zId}].resistance=${occ.resistance}`);
+    }
+    if (!Number.isFinite(occ.compliance) || occ.compliance < 0 || occ.compliance > 100) {
+      bad.push(`zoneOccupation[${zId}].compliance=${occ.compliance}`);
+    }
+  }
   for (const war of w.wars) {
     if (!Number.isFinite(war.front) || war.front < -100 || war.front > 100) {
       bad.push(`war${war.id}.front=${war.front}`);

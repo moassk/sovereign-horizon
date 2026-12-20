@@ -13,6 +13,7 @@ import { dailyTheaterAndCombatTick } from './combat';
 import { applyCommands } from './commands';
 import { dailyConstructionTick } from './construction';
 import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
+import { dailyCasusBelliTick, monthlyDiplomacyWarTick } from './diplomacyWar';
 import { dailyDivisionTrainingTick } from './divisions';
 import {
   dailyPoliticalPowerTick,
@@ -23,7 +24,17 @@ import {
 import { weeklyEquipmentProductionTick } from './equipment';
 import { dailyIndustryTick } from './industry';
 import { weeklyManpowerTick } from './manpower';
+import {
+  dailyMercenaryBankruptcyCheck,
+  monthlyMercenaryDiplomacyTick,
+  settleMonthlyMercenaryTick,
+} from './mercenaries';
 import { weeklyNavalTick } from './naval';
+import { weeklyOccupationTick } from './occupation';
+import {
+  dailyPeaceConferenceTick,
+  settleMonthlyWarReparationsTick,
+} from './peaceConference';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
@@ -62,12 +73,15 @@ export function stepDay(w: WorldState): void {
   w.dailyTicks++;
   dailyFocusTick(w);
   dailyPoliticalPowerTick(w);
+  dailyCasusBelliTick(w);
   dailyIndustryTick(w);
   dailyConstructionTick(w);
   dailyDivisionTrainingTick(w);
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
+  dailyPeaceConferenceTick(w);
+  dailyMercenaryBankruptcyCheck(w);
   dailyVictoryLossTick(w);
   dailyPulseTick(w);
 
@@ -80,16 +94,21 @@ export function stepDay(w: WorldState): void {
     weeklyEquipmentProductionTick(w);
     weeklyNavalTick(w);
     weeklyAirTick(w);
+    weeklyOccupationTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
     refreshDailyPoliticalPowerGain(w);
   }
   if ((w.day + 1) % 30 === 0) {
     settleMonthlyTreasuryTick(w);
+    settleMonthlyWarReparationsTick(w);
+    settleMonthlyMercenaryTick(w);
   }
   if (isMonthBoundary(w.day)) {
     monthlyStrategicResourcesTick(w);
     monthlyPoliticsTick(w);
+    monthlyDiplomacyWarTick(w);
+    monthlyMercenaryDiplomacyTick(w);
     monthlyUnscTick(w);
     monthlyTradeInfluenceTick(w);
     monthlyBlocsTick(w);

@@ -7,16 +7,22 @@ import { getCountryProfile, getFocusNode } from '../data/profiles';
 import { triggerCollectiveDefense } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
 import {
+  adjustWorldTension,
+  isCountryDemilitarized,
+  triggerGuaranteesAndCoalitions,
+} from './diplomacyWar';
+import {
   computeBudget,
   PILLAR_LEVEL_LABELS_AR,
   PP_COSTS,
   spendTreasuryOrDebt,
   syncCashflow,
 } from './economy';
+import { DEMILITARIZE_MAX_MIL_SPEND } from './peaceConference';
 import { triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
 import { getContentPackDecisionNode, getDecisionCost } from './systems/focus';
-import { CAUSE_SLOT, type BudgetPillarLevel, type War, type WorldState } from './types';
+import { CAUSE_SLOT, type BudgetPillarLevel, type CasusBelliType, type War, type WorldState } from './types';
 import {
   addRelation,
   clamp,
@@ -69,7 +75,8 @@ export function setPolicies(
     }
   }
   if (patch.milSpendPct !== undefined) {
-    const v = clamp(patch.milSpendPct, 0.5, 15);
+    const maxMil = isCountryDemilitarized(w, c) ? DEMILITARIZE_MAX_MIL_SPEND : 15;
+    const v = clamp(patch.milSpendPct, 0.5, maxMil);
     if (Math.abs(v - w.milSpendPct[c]) > 1e-4) {
       w.milSpendPct[c] = v;
       changed = true;
@@ -398,6 +405,11 @@ export function startWar(
   causes: Array<number | null> = [],
   intensity = 0.8,
   skipCollectiveDefense = false,
+  meta?: {
+    casusBelliType?: CasusBelliType | 'surprise';
+    isSurpriseWar?: boolean;
+    tensionOverrideDelta?: number;
+  },
 ): War | null {
   if (!canDeclareWar(w, a, d)) return null;
   const expeditionary = !isAdjacent(w, a, d);
@@ -421,6 +433,12 @@ export function startWar(
     attackerLosses: 0,
     defenderLosses: 0,
     eventId,
+    casusBelliType: meta?.casusBelliType,
+    isSurpriseWar: meta?.isSurpriseWar ?? false,
+    contributions: {
+      [a]: { battlesWon: 0, casualtiesInflicted: 0 },
+      [d]: { battlesWon: 0, casualtiesInflicted: 0 },
+    },
   };
   w.wars.push(war);
   w.warExposure[a] += war.intensity;
@@ -437,16 +455,22 @@ export function startWar(
     }
   }
   const tensionCool = 1 - clamp(leaderBonuses(w, a).tensionReduction + leaderBonuses(w, d).tensionReduction, 0, 0.35);
-  w.tension = clamp(w.tension + 8 * tensionCool, 0, 100);
+  const baseTensionDelta = meta?.tensionOverrideDelta ?? 8;
+  adjustWorldTension(w, baseTensionDelta * tensionCool);
   w.stats.warsStarted++;
   triggerWarNewspaper(w, a, d, eventId);
 
   if (!skipCollectiveDefense) {
     triggerCollectiveDefense(w, a, d, eventId, (member, targetAttacker, causeId) => {
       if (canDeclareWar(w, member, targetAttacker)) {
-        startWar(w, member, targetAttacker, [causeId], 0.65, true);
+        startWar(w, member, targetAttacker, [causeId], 0.65, true, {
+          casusBelliType: 'defensiveCoalition',
+          isSurpriseWar: false,
+          tensionOverrideDelta: 2,
+        });
       }
     });
+    triggerGuaranteesAndCoalitions(w, a, d, eventId, Boolean(meta?.isSurpriseWar));
   }
   return war;
 }

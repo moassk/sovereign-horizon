@@ -225,7 +225,7 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
 
     const saved = exportWorldState(w);
     expect(saved.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(11);
 
     const restored = importWorldState(JSON.parse(JSON.stringify(saved)));
     expect(hashWorld(restored)).toBe(hashWorld(w));

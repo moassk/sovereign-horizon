@@ -1,0 +1,661 @@
+/**
+ * Pure Headless Occupant-Priority Peace Conference Engine (Phase 4-A).
+ * - Opens a structured `PeaceConference` when a warring nation capitulates
+ *   (key strategic zones occupied or surrender threshold reached).
+ * - Calculates deterministic `warScore` per victor from battles won, casualties inflicted,
+ *   and strategic zones physically occupied.
+ * - Enforces Occupant-Priority Rules:
+ *     • Physical occupier of a strategic zone gets first claim at base warScore cost (1.0x)
+ *       and locks/overrides competing claims on that zone.
+ *     • Allies pay a steep 2.5x surcharge (`ALLY_CONTEST_SURCHARGE = 2.5`) to contest an
+ *       ally-occupied zone.
+ * - Supports 4 demands: `annexZone`, `puppetNation`, `warReparations` (3 years), `demilitarize` (3 years).
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import { FORCE_PACKAGE_COUNT } from '../data/forcePackages';
+import { endWar } from './actions';
+import { emitEvent, setCause } from './causality';
+import { adjustWorldTension } from './diplomacyWar';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
+import {
+  CAUSE_SLOT,
+  STRATEGIC_RESOURCE_COUNT,
+  type PeaceConference,
+  type PeaceConferenceParticipant,
+  type PeaceDemand,
+  type PeaceDemandInput,
+  type PeaceDemandType,
+  type War,
+  type WorldState,
+} from './types';
+import { addRelation, clamp } from './util';
+
+export const ALLY_CONTEST_SURCHARGE = 2.5;
+export const PEACE_TREATY_DURATION_DAYS = 1095; // 3 years
+export const WAR_REPARATIONS_TREASURY_SHARE = 0.12; // 12% of monthly income
+export const WAR_REPARATIONS_RESOURCE_SHARE = 0.15; // 15% of base strategic resources
+export const DEMILITARIZE_MAX_MIL_SPEND = 1.5;
+
+export const PEACE_DEMAND_BASE_COSTS: Readonly<Record<PeaceDemandType, number>> = {
+  annexZone: 35,
+  warReparations: 40,
+  demilitarize: 45,
+  puppetNation: 90,
+};
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+function setCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
+  w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
+}
+
+/** Records battle victory / casualties on active war(s) between `actor` and `opponent`. */
+export function recordWarContribution(
+  w: WorldState,
+  actor: number,
+  opponent: number,
+  battlesWonDelta: number,
+  casualtiesInflictedDelta: number,
+): void {
+  const war = w.wars.find(
+    (item) =>
+      (item.attacker === actor && item.defender === opponent) ||
+      (item.attacker === opponent && item.defender === actor),
+  );
+  if (!war) return;
+  if (!war.contributions) war.contributions = {};
+  const entry = war.contributions[actor] ?? { battlesWon: 0, casualtiesInflicted: 0 };
+  entry.battlesWon += Math.max(0, battlesWonDelta);
+  entry.casualtiesInflicted += Math.max(0, casualtiesInflictedDelta);
+  war.contributions[actor] = entry;
+}
+
+/** Computes base warScore cost for annexing a specific strategic zone. */
+export function computeZoneAnnexBaseCost(zoneId: string, loserIndex: number): number {
+  const zone = getStrategicZoneById(zoneId);
+  const loserZones = getCountryStrategicZones(loserIndex);
+  const isCapital = loserZones.length > 0 && loserZones[0].id === zoneId;
+  let cost = PEACE_DEMAND_BASE_COSTS.annexZone;
+  if (isCapital) cost += 20;
+  if (zone?.terrain === 'urban') cost += 10;
+  else if (zone?.hasPort) cost += 5;
+  return cost;
+}
+
+/**
+ * Checks whether `loserIndex` has reached the Strategic Zone Capitulation threshold
+ * (>= 65% of strategic zones occupied including capital, or >= 75% of all zones).
+ */
+export function hasReachedZoneCapitulation(w: WorldState, loserIndex: number): boolean {
+  const zones = getCountryStrategicZones(loserIndex);
+  if (zones.length === 0) return false;
+  let occupied = 0;
+  let capitalOccupied = false;
+  for (let i = 0; i < zones.length; i++) {
+    const owner = getZoneOwner(w, zones[i].id);
+    if (owner !== loserIndex) {
+      occupied++;
+      if (i === 0) capitalOccupied = true;
+    }
+  }
+  const ratio = occupied / zones.length;
+  return (capitalOccupied && ratio >= 0.65) || ratio >= 0.75;
+}
+
+/**
+ * Opens a structured `PeaceConference` when `loserIndex` capitulates.
+ * Gathers all active warring opponents (and physical zone occupiers) as victors and computes
+ * deterministic `warScore` from battles won, casualties inflicted, and strategic zones occupied.
+ */
+export function openPeaceConference(
+  w: WorldState,
+  loserIndex: number,
+  primaryWar?: War,
+  primaryVictorIndex?: number,
+): PeaceConference | null {
+  if (loserIndex < 0 || loserIndex >= w.n) return null;
+  // Prevent duplicate open conference for the same capitulated nation
+  const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
+  if (existing) return existing;
+
+  const relatedWars = w.wars.filter((war) => war.attacker === loserIndex || war.defender === loserIndex);
+  const loserZones = getCountryStrategicZones(loserIndex);
+
+  // Snapshot physical occupation of every strategic zone of the capitulated nation
+  const zoneOccupiers: Record<string, number> = {};
+  const occupiedByCountry = new Map<number, string[]>();
+  for (const z of loserZones) {
+    const owner = getZoneOwner(w, z.id);
+    zoneOccupiers[z.id] = owner;
+    if (owner !== loserIndex && owner >= 0 && owner < w.n) {
+      const list = occupiedByCountry.get(owner) ?? [];
+      list.push(z.id);
+      occupiedByCountry.set(owner, list);
+    }
+  }
+
+  // Collect all victors (opponents in related wars + primaryVictor + any hostile physical occupiers)
+  const victorSet = new Set<number>();
+  if (primaryVictorIndex !== undefined && primaryVictorIndex >= 0 && primaryVictorIndex !== loserIndex) {
+    victorSet.add(primaryVictorIndex);
+  }
+  for (const war of relatedWars) {
+    const other = war.attacker === loserIndex ? war.defender : war.attacker;
+    if (other !== loserIndex) victorSet.add(other);
+  }
+  for (const occ of occupiedByCountry.keys()) {
+    if (occ !== loserIndex) victorSet.add(occ);
+  }
+  if (victorSet.size === 0) return null;
+
+  // Aggregate battles won & casualties inflicted per victor
+  const battlesByVictor = new Map<number, number>();
+  const casualtiesByVictor = new Map<number, number>();
+  for (const war of relatedWars) {
+    const other = war.attacker === loserIndex ? war.defender : war.attacker;
+    const contrib = war.contributions?.[other];
+    if (contrib) {
+      battlesByVictor.set(other, (battlesByVictor.get(other) ?? 0) + contrib.battlesWon);
+      casualtiesByVictor.set(other, (casualtiesByVictor.get(other) ?? 0) + contrib.casualtiesInflicted);
+    }
+    // Include strategic force-package losses inflicted on loser so frontline wars also award warScore
+    const loserPkgLosses = war.attacker === loserIndex ? war.attackerLosses : war.defenderLosses;
+    if (loserPkgLosses > 0) {
+      casualtiesByVictor.set(other, (casualtiesByVictor.get(other) ?? 0) + Math.round(loserPkgLosses * 400));
+    }
+  }
+
+  // Build sorted participants list with deterministic warScore
+  const victors: PeaceConferenceParticipant[] = [];
+  for (const vIdx of Array.from(victorSet).sort((a, b) => a - b)) {
+    const battlesWon = battlesByVictor.get(vIdx) ?? 0;
+    const casualtiesInflicted = casualtiesByVictor.get(vIdx) ?? 0;
+    const occZones = occupiedByCountry.get(vIdx) ?? [];
+    const zonesOccupied = occZones.length;
+
+    const scoreFromBattles = battlesWon * 25;
+    const scoreFromCasualties = Math.min(180, Math.round(casualtiesInflicted / 250));
+    const scoreFromZones = zonesOccupied * 45;
+    const isPrimary = primaryVictorIndex === vIdx || (primaryWar && (primaryWar.attacker === vIdx || primaryWar.defender === vIdx));
+    const minFloor = isPrimary ? 110 : 65;
+    const totalWarScore = Math.max(minFloor, scoreFromBattles + scoreFromCasualties + scoreFromZones);
+
+    victors.push({
+      countryIndex: vIdx,
+      battlesWon,
+      casualtiesInflicted,
+      zonesOccupied,
+      occupiedZoneIds: occZones.slice(),
+      totalWarScore,
+      remainingWarScore: totalWarScore,
+      passed: false,
+    });
+  }
+  victors.sort((a, b) => b.totalWarScore - a.totalWarScore || a.countryIndex - b.countryIndex);
+
+  // Stop active ground battles involving the capitulated nation
+  w.activeBattles = w.activeBattles.filter(
+    (b) => b.attackerIndex !== loserIndex && b.defenderIndex !== loserIndex,
+  );
+
+  // Conclude active wars involving loser as victory for opponents while preserving zoneControl for peace talks
+  const warId = primaryWar?.id ?? relatedWars[0]?.id ?? 0;
+  for (const war of relatedWars.slice()) {
+    const outcome = war.attacker === loserIndex ? 'defender' : 'attacker';
+    endWar(w, war, outcome, []);
+  }
+
+  const conference: PeaceConference = {
+    id: w.nextPeaceConferenceId++,
+    warId,
+    loserIndex,
+    openedDay: w.day,
+    deadlineDay: w.day + 30,
+    status: 'open',
+    victors,
+    zoneOccupiers,
+    demands: [],
+    nextDemandId: 1,
+  };
+  w.peaceConferences.push(conference);
+
+  const leadVictor = victors[0].countryIndex;
+  const evId = emitEvent(
+    w,
+    'peace_conference_opened',
+    leadVictor,
+    loserIndex,
+    [],
+    victors[0].totalWarScore,
+    `مؤتمر سلام بعد استسلام ${w.ids[loserIndex]} (${victors.length} منتصرين)`,
+  );
+  setCause(w, leadVictor, CAUSE_SLOT.diplomacy, evId);
+  setCause(w, loserIndex, CAUSE_SLOT.war, evId);
+  return conference;
+}
+
+export interface PeaceDemandQuote {
+  canSubmit: boolean;
+  baseCost: number;
+  effectiveCost: number;
+  costMultiplier: number;
+  isOccupantClaim: boolean;
+  occupiedBy: number | null;
+  reasonAr?: string;
+}
+
+/**
+ * Evaluates a demand in an open Peace Conference under strict Occupant-Priority Rules:
+ * - Physical occupier of a strategic zone pays 1.0x base cost and has first-claim priority.
+ * - An ally contesting an ally-occupied zone pays a 2.5x warScore surcharge.
+ */
+export function getPeaceDemandQuote(
+  w: WorldState,
+  conferenceId: number,
+  claimantIndex: number,
+  demand: PeaceDemandInput,
+): PeaceDemandQuote {
+  const conf = w.peaceConferences.find((c) => c.id === conferenceId && c.status === 'open');
+  if (!conf) {
+    return {
+      canSubmit: false,
+      baseCost: 0,
+      effectiveCost: 0,
+      costMultiplier: 1,
+      isOccupantClaim: false,
+      occupiedBy: null,
+      reasonAr: 'مؤتمر السلام غير مفتوح أو غير موجود',
+    };
+  }
+  const participant = conf.victors.find((v) => v.countryIndex === claimantIndex);
+  if (!participant) {
+    return {
+      canSubmit: false,
+      baseCost: 0,
+      effectiveCost: 0,
+      costMultiplier: 1,
+      isOccupantClaim: false,
+      occupiedBy: null,
+      reasonAr: 'هذه الدولة ليست طرفاً منتصراً في مؤتمر السلام',
+    };
+  }
+
+  if (demand.type === 'annexZone') {
+    const zoneId = demand.zoneId;
+    if (!zoneId || !(zoneId in conf.zoneOccupiers)) {
+      return {
+        canSubmit: false,
+        baseCost: PEACE_DEMAND_BASE_COSTS.annexZone,
+        effectiveCost: PEACE_DEMAND_BASE_COSTS.annexZone,
+        costMultiplier: 1,
+        isOccupantClaim: false,
+        occupiedBy: null,
+        reasonAr: 'المنطقة الاستراتيجية لا تتبع الدولة المستسلمة',
+      };
+    }
+
+    const baseCost = computeZoneAnnexBaseCost(zoneId, conf.loserIndex);
+    const occupier = conf.zoneOccupiers[zoneId];
+    const isOccupantClaim = occupier === claimantIndex;
+    const isAllyOccupied = occupier !== conf.loserIndex && occupier !== claimantIndex;
+    const costMultiplier = isAllyOccupied ? ALLY_CONTEST_SURCHARGE : 1.0;
+    const effectiveCost = Math.round(baseCost * costMultiplier);
+
+    // Check existing claims on this zone
+    const existingClaim = conf.demands.find((d) => d.type === 'annexZone' && d.zoneId === zoneId);
+    if (existingClaim) {
+      if (existingClaim.claimantIndex === claimantIndex) {
+        return {
+          canSubmit: false,
+          baseCost,
+          effectiveCost,
+          costMultiplier,
+          isOccupantClaim,
+          occupiedBy: occupier,
+          reasonAr: 'تم تقديم مطالبة بضم هذه المنطقة بالفعل',
+        };
+      }
+      // Occupant Priority: if physical occupier already claimed it, an ally CANNOT steal it
+      if (existingClaim.isOccupantClaim) {
+        return {
+          canSubmit: false,
+          baseCost,
+          effectiveCost,
+          costMultiplier,
+          isOccupantClaim,
+          occupiedBy: occupier,
+          reasonAr: 'أولوية المحتل الميداني: المحتل الفعلي ثبّت مطالبته بهذه المنطقة ولا يمكن انتزاعها منه',
+        };
+      }
+      // Non-occupier trying to contest another non-occupier's claim
+      if (!isOccupantClaim) {
+        return {
+          canSubmit: false,
+          baseCost,
+          effectiveCost,
+          costMultiplier,
+          isOccupantClaim,
+          occupiedBy: occupier,
+          reasonAr: 'المنطقة محجوزة لمطالبة سابقة في هذا المؤتمر',
+        };
+      }
+      // If `isOccupantClaim` is true and existingClaim was a non-occupant's contested claim,
+      // the physical occupier CAN override it at base 1.0x cost!
+    }
+
+    if (participant.remainingWarScore < effectiveCost) {
+      return {
+        canSubmit: false,
+        baseCost,
+        effectiveCost,
+        costMultiplier,
+        isOccupantClaim,
+        occupiedBy: occupier,
+        reasonAr: isAllyOccupied
+          ? `نقاط الحرب غير كافية لمنافسة منطقة يحتلها حليف (الكلفة 2.5× = ${effectiveCost}، المتاح ${participant.remainingWarScore})`
+          : `نقاط الحرب غير كافية (المطلوب ${effectiveCost}، المتاح ${participant.remainingWarScore})`,
+      };
+    }
+
+    return {
+      canSubmit: true,
+      baseCost,
+      effectiveCost,
+      costMultiplier,
+      isOccupantClaim,
+      occupiedBy: occupier,
+    };
+  }
+
+  // Non-zone demands: puppetNation, warReparations, demilitarize
+  const baseCost = PEACE_DEMAND_BASE_COSTS[demand.type];
+  const duplicate = conf.demands.find(
+    (d) =>
+      d.type === demand.type &&
+      (demand.type === 'puppetNation' || demand.type === 'demilitarize' || d.claimantIndex === claimantIndex),
+  );
+  if (duplicate) {
+    return {
+      canSubmit: false,
+      baseCost,
+      effectiveCost: baseCost,
+      costMultiplier: 1,
+      isOccupantClaim: false,
+      occupiedBy: null,
+      reasonAr: 'تم إدراج هذا المطلب بالفعل في مسودة السلام',
+    };
+  }
+  if (participant.remainingWarScore < baseCost) {
+    return {
+      canSubmit: false,
+      baseCost,
+      effectiveCost: baseCost,
+      costMultiplier: 1,
+      isOccupantClaim: false,
+      occupiedBy: null,
+      reasonAr: `نقاط الحرب غير كافية (المطلوب ${baseCost}، المتاح ${participant.remainingWarScore})`,
+    };
+  }
+  return {
+    canSubmit: true,
+    baseCost,
+    effectiveCost: baseCost,
+    costMultiplier: 1,
+    isOccupantClaim: false,
+    occupiedBy: null,
+  };
+}
+
+/** Submits a peace conference demand enforcing Occupant-Priority and 2.5x ally-contest surcharge. */
+export function submitPeaceDemand(
+  w: WorldState,
+  conferenceId: number,
+  claimantIndex: number,
+  demand: PeaceDemandInput,
+): PeaceDemand | null {
+  const quote = getPeaceDemandQuote(w, conferenceId, claimantIndex, demand);
+  if (!quote.canSubmit) {
+    if (quote.reasonAr) setCommandError(w, claimantIndex, 'PEACE_DEMAND_REJECTED', quote.reasonAr);
+    return null;
+  }
+
+  const conf = w.peaceConferences.find((c) => c.id === conferenceId && c.status === 'open')!;
+  const participant = conf.victors.find((v) => v.countryIndex === claimantIndex)!;
+
+  // If the physical occupier is asserting First Claim over a zone previously contested by an ally,
+  // override the ally's claim and refund the ally's warScore!
+  if (demand.type === 'annexZone' && demand.zoneId && quote.isOccupantClaim) {
+    const prevIdx = conf.demands.findIndex((d) => d.type === 'annexZone' && d.zoneId === demand.zoneId);
+    if (prevIdx >= 0) {
+      const [overridden] = conf.demands.splice(prevIdx, 1);
+      const prevOwner = conf.victors.find((v) => v.countryIndex === overridden.claimantIndex);
+      if (prevOwner) {
+        prevOwner.remainingWarScore += overridden.effectiveCost;
+      }
+    }
+  }
+
+  participant.remainingWarScore = Math.max(0, participant.remainingWarScore - quote.effectiveCost);
+  participant.passed = false;
+
+  const created: PeaceDemand = {
+    id: conf.nextDemandId++,
+    claimantIndex,
+    type: demand.type,
+    zoneId: demand.zoneId,
+    baseCost: quote.baseCost,
+    effectiveCost: quote.effectiveCost,
+    costMultiplier: quote.costMultiplier,
+    isOccupantClaim: quote.isOccupantClaim,
+    contestedFromIndex: quote.costMultiplier > 1 ? quote.occupiedBy : null,
+    submittedDay: w.day,
+  };
+  conf.demands.push(created);
+
+  emitEvent(
+    w,
+    'peace_demand_submitted',
+    claimantIndex,
+    conf.loserIndex,
+    [],
+    created.effectiveCost,
+    demand.type === 'annexZone'
+      ? `ضم ${getStrategicZoneById(demand.zoneId!)?.nameAr ?? demand.zoneId}`
+      : demand.type === 'puppetNation'
+        ? 'فرض وصاية وتبعية سياسية'
+        : demand.type === 'warReparations'
+          ? 'تعويضات حرب لمدة 3 سنوات'
+          : 'نزع السلاح لمدة 3 سنوات',
+  );
+  return created;
+}
+
+/** Marks a victor as done/passed in the conference; auto-finalizes if all victors passed. */
+export function passPeaceConference(w: WorldState, conferenceId: number, claimantIndex: number): boolean {
+  const conf = w.peaceConferences.find((c) => c.id === conferenceId && c.status === 'open');
+  if (!conf) return false;
+  const participant = conf.victors.find((v) => v.countryIndex === claimantIndex);
+  if (!participant) return false;
+  participant.passed = true;
+  if (conf.victors.every((v) => v.passed)) {
+    finalizePeaceConference(w, conferenceId);
+  }
+  return true;
+}
+
+/** Deterministic AI auto-selection of demands for non-player victors during finalization. */
+function runAiPeaceDemands(w: WorldState, conf: PeaceConference): void {
+  for (const victor of conf.victors) {
+    if (victor.countryIndex === w.player || victor.passed) continue;
+
+    // 1. Occupant-Priority first: claim zones this AI physically occupies at 1.0x base cost
+    for (const zoneId of victor.occupiedZoneIds) {
+      const q = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId });
+      if (q.canSubmit && q.isOccupantClaim) {
+        submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId });
+      }
+    }
+
+    // 2. War reparations if remaining warScore allows
+    const repQ = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'warReparations' });
+    if (repQ.canSubmit) {
+      submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'warReparations' });
+    }
+
+    // 3. Demilitarize if still has warScore
+    const demilQ = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
+    if (demilQ.canSubmit) {
+      submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
+    }
+
+    victor.passed = true;
+  }
+}
+
+/** Finalizes an open Peace Conference, executing all accepted demands and returning unclaimed zones. */
+export function finalizePeaceConference(w: WorldState, conferenceId: number): boolean {
+  const conf = w.peaceConferences.find((c) => c.id === conferenceId && c.status === 'open');
+  if (!conf) return false;
+
+  // Let AI victors spend remaining warScore before closing
+  runAiPeaceDemands(w, conf);
+
+  const loser = conf.loserIndex;
+  const annexedZoneIds = new Set<string>();
+  let totalTensionAdded = 0;
+
+  for (const d of conf.demands) {
+    if (d.type === 'annexZone' && d.zoneId) {
+      annexedZoneIds.add(d.zoneId);
+      w.zoneControl[d.zoneId] = d.claimantIndex;
+      // Transfer proportional GDP & strategic resource share
+      const loserZonesCount = Math.max(1, getCountryStrategicZones(loser).length);
+      const gdpTransfer = r2(Math.min(w.gdpBillions[loser] * 0.25, w.gdpBillions[loser] / (loserZonesCount * 2.5)));
+      if (gdpTransfer > 0.1) {
+        w.gdpBillions[loser] = Math.max(0.5, r2(w.gdpBillions[loser] - gdpTransfer));
+        w.gdpBillions[d.claimantIndex] = r2(w.gdpBillions[d.claimantIndex] + gdpTransfer);
+      }
+      totalTensionAdded += 4;
+    } else if (d.type === 'puppetNation') {
+      // Remove any old puppet status on loser
+      for (const p of w.puppets) {
+        if (p.puppetIndex === loser) p.active = false;
+      }
+      w.puppets.push({
+        id: w.nextTreatyId++,
+        overlordIndex: d.claimantIndex,
+        puppetIndex: loser,
+        startedDay: w.day,
+        active: true,
+      });
+      w.alliances[d.claimantIndex * w.n + loser] = 1;
+      w.alliances[loser * w.n + d.claimantIndex] = 1;
+      addRelation(w, d.claimantIndex, loser, 85);
+      totalTensionAdded += 7;
+    } else if (d.type === 'warReparations') {
+      w.warReparations.push({
+        id: w.nextTreatyId++,
+        payerIndex: loser,
+        receiverIndex: d.claimantIndex,
+        treasurySharePct: WAR_REPARATIONS_TREASURY_SHARE,
+        resourceSharePct: WAR_REPARATIONS_RESOURCE_SHARE,
+        startedDay: w.day,
+        expiresDay: w.day + PEACE_TREATY_DURATION_DAYS,
+        active: true,
+      });
+      totalTensionAdded += 2;
+    } else if (d.type === 'demilitarize') {
+      w.demilitarized.push({
+        id: w.nextTreatyId++,
+        targetIndex: loser,
+        enforcerIndex: d.claimantIndex,
+        maxMilSpendPct: DEMILITARIZE_MAX_MIL_SPEND,
+        startedDay: w.day,
+        expiresDay: w.day + PEACE_TREATY_DURATION_DAYS,
+        active: true,
+      });
+      // Immediately cap military spending & reduce standing forces by 40%
+      w.milSpendPct[loser] = Math.min(w.milSpendPct[loser], DEMILITARIZE_MAX_MIL_SPEND);
+      const fBase = loser * FORCE_PACKAGE_COUNT;
+      for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
+        w.forces[fBase + k] = r2(w.forces[fBase + k] * 0.6);
+      }
+      totalTensionAdded += 1.5;
+    }
+  }
+
+  // Return all un-annexed occupied zones back to loser
+  for (const zoneId of Object.keys(conf.zoneOccupiers)) {
+    if (!annexedZoneIds.has(zoneId)) {
+      delete w.zoneControl[zoneId];
+      if (w.zoneOccupation[zoneId] && !w.zoneOccupation[zoneId].scorched) {
+        delete w.zoneOccupation[zoneId];
+      }
+    }
+  }
+
+  if (totalTensionAdded > 0) {
+    adjustWorldTension(w, totalTensionAdded);
+  }
+
+  conf.status = 'finalized';
+  w.stats.peaceConferencesResolved++;
+
+  const lead = conf.victors[0]?.countryIndex ?? -1;
+  emitEvent(
+    w,
+    'peace_conference_finalized',
+    lead,
+    loser,
+    [],
+    conf.demands.length,
+    `توقيع معاهدة السلام (${annexedZoneIds.size} مناطق مضمومة · ${conf.demands.length} بنود)`,
+  );
+  return true;
+}
+
+/** Fast O(k) daily tick auto-finalizing AI-only or expired Peace Conferences. */
+export function dailyPeaceConferenceTick(w: WorldState): void {
+  if (!w.peaceConferences || w.peaceConferences.length === 0) return;
+  for (const conf of w.peaceConferences) {
+    if (conf.status !== 'open') continue;
+    const involvesPlayer =
+      w.player >= 0 &&
+      (conf.loserIndex === w.player || conf.victors.some((v) => v.countryIndex === w.player));
+    if (!involvesPlayer || w.day >= conf.deadlineDay) {
+      finalizePeaceConference(w, conf.id);
+    }
+  }
+}
+
+/** 30-day deterministic settlement of active 3-year War Reparations treaties (treasury + resources). */
+export function settleMonthlyWarReparationsTick(w: WorldState): void {
+  if (!w.warReparations || w.warReparations.length === 0) return;
+
+  for (const rep of w.warReparations) {
+    if (!rep.active) continue;
+    if (w.day >= rep.expiresDay) {
+      rep.active = false;
+      continue;
+    }
+    const payer = rep.payerIndex;
+    const receiver = rep.receiverIndex;
+
+    // Transfer percentage of monthly income (or available treasury floor)
+    const baseIncome = Math.max(0.5, w.monthlyIncome[payer]);
+    const payment = r2(clamp(baseIncome * rep.treasurySharePct, 0.1, 45));
+    w.treasury[payer] = r2(clamp(w.treasury[payer] - payment, -500, 100_000));
+    w.treasury[receiver] = r2(clamp(w.treasury[receiver] + payment, -500, 100_000));
+
+    // Transfer percentage of strategic resource production into receiver's stockpile
+    const pBase = payer * STRATEGIC_RESOURCE_COUNT;
+    const rBase = receiver * STRATEGIC_RESOURCE_COUNT;
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const amt = r2(Math.max(0, w.resourceBaseProd[pBase + ri]) * rep.resourceSharePct * 0.25);
+      if (amt > 0) {
+        w.resourceStockpile[pBase + ri] = r2(Math.max(0, w.resourceStockpile[pBase + ri] - amt));
+        w.resourceStockpile[rBase + ri] = r2(Math.min(500, w.resourceStockpile[rBase + ri] + amt));
+      }
+    }
+  }
+}

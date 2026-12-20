@@ -14,21 +14,27 @@ import type {
   BlocVoteRecord,
   BuildQueueItem,
   CampaignMode,
+  CasusBelli,
   CausalEvent,
   CausalLink,
   CommandErrorNotice,
   ConvoyRoute,
   CustomTankExportListing,
+  DefensiveGuarantee,
+  DemilitarizationTreaty,
   DivisionTemplate,
   DivisionTrainingOrder,
   DivisionUnit,
   EconomicCyclePhase,
   ForeignInvestment,
+  MercenaryContract,
   MilitaryOfficer,
   NavalFleet,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
+  PeaceConference,
+  PuppetRelation,
   ResourceTradeContract,
   ShadowWarOperation,
   SimStats,
@@ -37,14 +43,16 @@ import type {
   VetoProtection,
   VictoryStatus,
   War,
+  WarReparationTreaty,
   WorldState,
+  ZoneOccupationState,
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface SerializedWorldState {
   version: number;
@@ -58,6 +66,20 @@ export interface SerializedWorldState {
   lastGlobalEnergyEventId: number;
   lastEconomicCycleEventId?: number;
   tension: number;
+  worldTension?: number;
+  casusBellis?: CasusBelli[];
+  nextCasusBelliId?: number;
+  defensiveGuarantees?: DefensiveGuarantee[];
+  nextGuaranteeId?: number;
+  peaceConferences?: PeaceConference[];
+  nextPeaceConferenceId?: number;
+  puppets?: PuppetRelation[];
+  warReparations?: WarReparationTreaty[];
+  demilitarized?: DemilitarizationTreaty[];
+  nextTreatyId?: number;
+  zoneOccupation?: Record<string, ZoneOccupationState>;
+  mercenaryContracts?: MercenaryContract[];
+  nextMercenaryContractId?: number;
   economicCycle?: EconomicCyclePhase;
   economicCycleDaysInPhase?: number;
   economicCycleNextShiftDay?: number;
@@ -228,6 +250,27 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     lastGlobalEnergyEventId: w.lastGlobalEnergyEventId,
     lastEconomicCycleEventId: w.lastEconomicCycleEventId,
     tension: w.tension,
+    worldTension: w.worldTension,
+    casusBellis: (w.casusBellis ?? []).map((cb) => ({ ...cb })),
+    nextCasusBelliId: w.nextCasusBelliId,
+    defensiveGuarantees: (w.defensiveGuarantees ?? []).map((g) => ({ ...g })),
+    nextGuaranteeId: w.nextGuaranteeId,
+    peaceConferences: (w.peaceConferences ?? []).map((pc) => ({
+      ...pc,
+      victors: pc.victors.map((v) => ({ ...v, occupiedZoneIds: v.occupiedZoneIds.slice() })),
+      zoneOccupiers: { ...pc.zoneOccupiers },
+      demands: pc.demands.map((d) => ({ ...d })),
+    })),
+    nextPeaceConferenceId: w.nextPeaceConferenceId,
+    puppets: (w.puppets ?? []).map((p) => ({ ...p })),
+    warReparations: (w.warReparations ?? []).map((r) => ({ ...r })),
+    demilitarized: (w.demilitarized ?? []).map((dm) => ({ ...dm })),
+    nextTreatyId: w.nextTreatyId,
+    zoneOccupation: Object.fromEntries(
+      Object.entries(w.zoneOccupation ?? {}).map(([k, v]) => [k, { ...v }]),
+    ),
+    mercenaryContracts: (w.mercenaryContracts ?? []).map((mc) => ({ ...mc })),
+    nextMercenaryContractId: w.nextMercenaryContractId,
     economicCycle: w.economicCycle,
     economicCycleDaysInPhase: w.economicCycleDaysInPhase,
     economicCycleNextShiftDay: w.economicCycleNextShiftDay,
@@ -374,7 +417,12 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     relations: Array.from(w.relations),
     alliances: Array.from(w.alliances),
     sanctions: Array.from(w.sanctions),
-    wars: w.wars.map((war) => ({ ...war })),
+    wars: w.wars.map((war) => ({
+      ...war,
+      contributions: war.contributions
+        ? Object.fromEntries(Object.entries(war.contributions).map(([k, v]) => [Number(k), { ...v }]))
+        : undefined,
+    })),
     unscResolutions: w.unscResolutions.map((r) => ({ ...r, votes: { ...r.votes } })),
     unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
     vetoProtection: w.vetoProtection.map((v) => (v ? { ...v } : null)),
@@ -428,6 +476,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 11 &&
       data.version !== 10 &&
       data.version !== 9 &&
       data.version !== 8 &&
@@ -452,6 +501,37 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.lastGlobalEnergyEventId = data.lastGlobalEnergyEventId;
   w.lastEconomicCycleEventId = data.lastEconomicCycleEventId ?? -1;
   w.tension = data.tension;
+  w.worldTension = data.worldTension ?? data.tension;
+  if (Array.isArray(data.casusBellis)) {
+    w.casusBellis = data.casusBellis.map((cb) => ({ ...cb }));
+  }
+  if (data.nextCasusBelliId !== undefined) w.nextCasusBelliId = data.nextCasusBelliId;
+  if (Array.isArray(data.defensiveGuarantees)) {
+    w.defensiveGuarantees = data.defensiveGuarantees.map((g) => ({ ...g }));
+  }
+  if (data.nextGuaranteeId !== undefined) w.nextGuaranteeId = data.nextGuaranteeId;
+  if (Array.isArray(data.peaceConferences)) {
+    w.peaceConferences = data.peaceConferences.map((pc) => ({
+      ...pc,
+      victors: pc.victors.map((v) => ({ ...v, occupiedZoneIds: v.occupiedZoneIds.slice() })),
+      zoneOccupiers: { ...pc.zoneOccupiers },
+      demands: pc.demands.map((d) => ({ ...d })),
+    }));
+  }
+  if (data.nextPeaceConferenceId !== undefined) w.nextPeaceConferenceId = data.nextPeaceConferenceId;
+  if (Array.isArray(data.puppets)) w.puppets = data.puppets.map((p) => ({ ...p }));
+  if (Array.isArray(data.warReparations)) w.warReparations = data.warReparations.map((r) => ({ ...r }));
+  if (Array.isArray(data.demilitarized)) w.demilitarized = data.demilitarized.map((dm) => ({ ...dm }));
+  if (data.nextTreatyId !== undefined) w.nextTreatyId = data.nextTreatyId;
+  if (data.zoneOccupation) {
+    w.zoneOccupation = Object.fromEntries(
+      Object.entries(data.zoneOccupation).map(([k, v]) => [k, { ...v }]),
+    );
+  }
+  if (Array.isArray(data.mercenaryContracts)) {
+    w.mercenaryContracts = data.mercenaryContracts.map((mc) => ({ ...mc }));
+  }
+  if (data.nextMercenaryContractId !== undefined) w.nextMercenaryContractId = data.nextMercenaryContractId;
   w.economicCycle = data.economicCycle ?? 'STABLE';
   w.economicCycleDaysInPhase = data.economicCycleDaysInPhase ?? 0;
   w.economicCycleNextShiftDay = data.economicCycleNextShiftDay ?? w.day + 540;
@@ -667,7 +747,12 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.relations.set(data.relations);
   w.alliances.set(data.alliances);
   w.sanctions.set(data.sanctions);
-  w.wars = data.wars.map((war) => ({ ...war }));
+  w.wars = data.wars.map((war) => ({
+    ...war,
+    contributions: war.contributions
+      ? Object.fromEntries(Object.entries(war.contributions).map(([k, v]) => [Number(k), { ...v }]))
+      : undefined,
+  }));
   w.unscResolutions = (data.unscResolutions ?? []).map((r) => ({ ...r, votes: { ...r.votes } }));
   w.unscActiveMeasures = (data.unscActiveMeasures ?? []).map((m) => ({ ...m }));
   w.vetoProtection = (data.vetoProtection ?? Array.from({ length: w.n }, () => null)).map((v) =>
@@ -757,6 +842,13 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     convoysRaided: st?.convoysRaided ?? 0,
     airdropsExecuted: st?.airdropsExecuted ?? 0,
     casStrikes: st?.casStrikes ?? 0,
+    casusBellisJustified: st?.casusBellisJustified ?? 0,
+    surpriseWarsDeclared: st?.surpriseWarsDeclared ?? 0,
+    peaceConferencesResolved: st?.peaceConferencesResolved ?? 0,
+    zonesLooted: st?.zonesLooted ?? 0,
+    scorchedEarthActions: st?.scorchedEarthActions ?? 0,
+    mercenariesHired: st?.mercenariesHired ?? 0,
+    mercenariesDisbanded: st?.mercenariesDisbanded ?? 0,
   };
   w.commands = [];
   if (!data.treasury || !data.monthlyIncome || !data.politicalPower) {

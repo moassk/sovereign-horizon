@@ -92,6 +92,43 @@ export function hashWorld(w: WorldState): string {
     w.lastGlobalEnergyEventId,
     w.lastEconomicCycleEventId,
     w.tension,
+    w.worldTension,
+    w.nextCasusBelliId,
+    w.nextGuaranteeId,
+    w.nextPeaceConferenceId,
+    w.nextTreatyId,
+    w.nextMercenaryContractId,
+    w.casusBellis.reduce(
+      (acc, cb) => acc + cb.id * 5 + cb.daysDone * 3 + (cb.status === 'ready' ? 17 : cb.status === 'used' ? 31 : 7),
+      0,
+    ),
+    w.defensiveGuarantees.reduce((acc, g) => acc + g.id * 7 + (g.active ? 13 : 0) + g.targetIndex * 3, 0),
+    w.peaceConferences.reduce(
+      (acc, pc) =>
+        acc +
+        pc.id * 11 +
+        (pc.status === 'open' ? 23 : 5) +
+        pc.demands.length * 17 +
+        pc.victors.reduce((s, v) => s + v.remainingWarScore * 3 + v.countryIndex, 0),
+      0,
+    ),
+    w.puppets.reduce((acc, p) => acc + p.id * 5 + (p.active ? 11 : 0) + p.puppetIndex, 0),
+    w.warReparations.reduce((acc, r) => acc + r.id * 5 + (r.active ? 13 : 0) + r.payerIndex, 0),
+    w.demilitarized.reduce((acc, d) => acc + d.id * 5 + (d.active ? 19 : 0) + d.targetIndex, 0),
+    Object.values(w.zoneOccupation).reduce(
+      (acc, o) =>
+        acc +
+        Math.round(o.resistance) * 7 +
+        Math.round(o.compliance) * 11 +
+        (o.looted ? 29 : 0) +
+        (o.scorched ? 37 : 0) +
+        Math.round(o.infraDamage * 100),
+      0,
+    ),
+    w.mercenaryContracts.reduce(
+      (acc, mc) => acc + mc.id * 7 + (mc.active ? 19 : 0) + mc.divisionId * 3,
+      0,
+    ),
     cycleNum,
     w.economicCycleDaysInPhase,
     w.economicCycleNextShiftDay,
@@ -137,6 +174,13 @@ export function hashWorld(w: WorldState): string {
     w.stats.convoysRaided,
     w.stats.airdropsExecuted,
     w.stats.casStrikes,
+    w.stats.casusBellisJustified,
+    w.stats.surpriseWarsDeclared,
+    w.stats.peaceConferencesResolved,
+    w.stats.zonesLooted,
+    w.stats.scorchedEarthActions,
+    w.stats.mercenariesHired,
+    w.stats.mercenariesDisbanded,
     w.nextBattleId,
     w.nextConvoyRouteId,
     w.nextFleetId,

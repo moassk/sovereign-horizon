@@ -11,6 +11,13 @@ import {
   stockpileStrategicMunitions,
 } from './deterrence';
 import {
+  cancelCasusBelli,
+  declareWarWithCasusBelli,
+  issueDefensiveGuarantee,
+  revokeDefensiveGuarantee,
+  startCasusBelliJustification,
+} from './diplomacyWar';
+import {
   cancelDivisionTraining,
   disbandDivision,
   queueDivisionTraining,
@@ -24,7 +31,14 @@ import {
 } from './generals';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { setConscriptionLaw } from './manpower';
+import { dismissMercenaryContract, hireMercenaryContract } from './mercenaries';
 import { deployFleet, purchaseMerchantConvoys, setFleetMission } from './naval';
+import { lootZone, scorchedEarth } from './occupation';
+import {
+  finalizePeaceConference,
+  passPeaceConference,
+  submitPeaceDemand,
+} from './peaceConference';
 import { resolveNewspaperChoice } from './pulse';
 import { launchCyberOperation } from './shadowWar';
 import { cancelResourceTrade, createResourceTrade } from './strategicResources';
@@ -95,7 +109,46 @@ export function applyCommands(w: WorldState): void {
         if (valid(w, cmd.target)) act.liftSanctions(w, c, cmd.target);
         break;
       case 'declareWar':
-        if (valid(w, cmd.target)) act.startWar(w, c, cmd.target, [], 0.8);
+        if (valid(w, cmd.target)) {
+          declareWarWithCasusBelli(w, c, cmd.target, {
+            allowSurprise: cmd.allowSurprise,
+            casusBelliId: cmd.casusBelliId,
+            intensity: 0.8,
+          });
+        }
+        break;
+      case 'justifyCasusBelli':
+        if (valid(w, cmd.target)) startCasusBelliJustification(w, c, cmd.target, cmd.cbType);
+        break;
+      case 'cancelCasusBelli':
+        cancelCasusBelli(w, c, cmd.cbId);
+        break;
+      case 'issueGuarantee':
+        if (valid(w, cmd.target)) issueDefensiveGuarantee(w, c, cmd.target);
+        break;
+      case 'revokeGuarantee':
+        if (valid(w, cmd.target)) revokeDefensiveGuarantee(w, c, cmd.target);
+        break;
+      case 'submitPeaceDemand':
+        submitPeaceDemand(w, cmd.conferenceId, c, cmd.demand);
+        break;
+      case 'passPeaceConference':
+        passPeaceConference(w, cmd.conferenceId, c);
+        break;
+      case 'finalizePeaceConference':
+        finalizePeaceConference(w, cmd.conferenceId);
+        break;
+      case 'lootZone':
+        lootZone(w, c, cmd.zoneId);
+        break;
+      case 'scorchedEarth':
+        scorchedEarth(w, c, cmd.zoneId);
+        break;
+      case 'hireMercenary':
+        hireMercenaryContract(w, c, cmd.contractType);
+        break;
+      case 'dismissMercenary':
+        dismissMercenaryContract(w, c, cmd.contractId, 'dismissed');
         break;
       case 'proposePeace':
         if (valid(w, cmd.target)) act.proposePeace(w, c, cmd.target);

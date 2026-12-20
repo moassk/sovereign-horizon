@@ -69,11 +69,13 @@ function loop(): void {
   if (steps > 0) {
     dayAccumulator -= steps;
     const prevNewsId = world.activeNewspaper?.id ?? 0;
+    const prevOpenPeaceCount = world.peaceConferences.filter((pc) => pc.status === 'open').length;
     const prevOutcome = world.victory.outcome;
     for (let i = 0; i < steps && !isCampaignOver(world); i++) {
       stepDay(world);
-      // Immediately flush if a breaking newspaper event or campaign end occurs mid-batch
+      // Immediately flush if a breaking newspaper event, peace conference, or campaign end occurs mid-batch
       if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) break;
+      if (world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount) break;
       if (world.victory.outcome !== prevOutcome && !world.freeplayMode) break;
     }
     dirty = true;
@@ -86,7 +88,10 @@ function loop(): void {
       flush(true);
       return;
     }
-    if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) {
+    if (
+      (world.activeNewspaper?.id ?? 0) !== prevNewsId ||
+      world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount
+    ) {
       flush(true);
       return;
     }

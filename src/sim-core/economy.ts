@@ -15,6 +15,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { getNationContentPack } from './contentPacks';
 import { getDeterrenceCombatModifiers } from './deterrence';
 import { getConscriptionModifiers } from './manpower';
+import { getMercenaryMonthlyUpkeepB } from './mercenaries';
 import { getEconomicCycleModifiers } from './pulse';
 import { getCyberEconomicModifiers } from './shadowWar';
 import { nextGaussian } from './rng';
@@ -206,8 +207,9 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
 
   // Convert annual % of GDP into monthly (30-day) USD Billions
   const monthlyGdpScale = w.gdpBillions[c] / 1200;
+  const mercUpkeep = getMercenaryMonthlyUpkeepB(w, c);
   const income = r2(revenuePct * monthlyGdpScale);
-  const military = r2(milPct * monthlyGdpScale);
+  const military = r2(milPct * monthlyGdpScale + mercUpkeep);
   const investments = r2(investPct * monthlyGdpScale);
   const domestic = r2(domesticPct * monthlyGdpScale);
   const expenses = r2(military + investments + domestic);
@@ -223,11 +225,13 @@ export function syncCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown
   return cf;
 }
 
-/** Deterministic 30-day treasury settlement across all nations. */
+/** Deterministic 30-day treasury settlement across all nations (mercenary upkeep is settled separately with bankruptcy check). */
 export function settleMonthlyTreasuryTick(w: WorldState): void {
   for (let i = 0; i < w.n; i++) {
     const cf = syncCashflow(w, i);
-    w.treasury[i] = r2(clamp(w.treasury[i] + cf.net, -500, 100_000));
+    const mercUpkeep = getMercenaryMonthlyUpkeepB(w, i);
+    const nationalNet = r2(cf.net + mercUpkeep);
+    w.treasury[i] = r2(clamp(w.treasury[i] + nationalNet, -500, 100_000));
   }
 }
 
@@ -373,8 +377,9 @@ function computeBudgetAndCashflowCore(
   const domesticPct = Math.max(0, effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interest);
 
   const monthlyGdpScale = w.gdpBillions[c] / 1200;
+  const mercUpkeep = getMercenaryMonthlyUpkeepB(w, c);
   const income = r2(revenuePct * monthlyGdpScale);
-  const military = r2(milPct * monthlyGdpScale);
+  const military = r2(milPct * monthlyGdpScale + mercUpkeep);
   const investments = r2(investPct * monthlyGdpScale);
   const domestic = r2(domesticPct * monthlyGdpScale);
   const expenses = r2(military + investments + domestic);
