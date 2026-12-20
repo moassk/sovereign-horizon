@@ -6,8 +6,10 @@
  */
 import { runMonthlyAiTick } from './ai';
 import { monthlyNemesisTick } from './ai/nemesis';
+import { weeklyAirTick } from './air';
 import { monthlyBlocsTick, weeklyOilPriceSync } from './blocs';
 import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
+import { dailyTheaterAndCombatTick } from './combat';
 import { applyCommands } from './commands';
 import { dailyConstructionTick } from './construction';
 import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
@@ -21,6 +23,7 @@ import {
 import { weeklyEquipmentProductionTick } from './equipment';
 import { dailyIndustryTick } from './industry';
 import { weeklyManpowerTick } from './manpower';
+import { weeklyNavalTick } from './naval';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
@@ -62,6 +65,7 @@ export function stepDay(w: WorldState): void {
   dailyIndustryTick(w);
   dailyConstructionTick(w);
   dailyDivisionTrainingTick(w);
+  dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
   dailyVictoryLossTick(w);
@@ -74,6 +78,8 @@ export function stepDay(w: WorldState): void {
     weeklyEconomyTick(w);
     weeklyManpowerTick(w);
     weeklyEquipmentProductionTick(w);
+    weeklyNavalTick(w);
+    weeklyAirTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
     refreshDailyPoliticalPowerGain(w);

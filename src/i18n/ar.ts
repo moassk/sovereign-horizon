@@ -205,6 +205,18 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `نشر فرقة عسكرية جديدة في ${actor}: ${ev.label ?? 'فرقة قتالية'} (${Math.round(ev.value)} كتائب)`;
     case 'general_level_up':
       return `ترقية قائد عسكري في ${actor}: ${ev.label ?? `المستوى ${Math.round(ev.value)}`}`;
+    case 'battle_started':
+      return `اندلاع معركة برية بين ${actor} و${target} في قطاع ${ev.label ?? 'الحدود'}`;
+    case 'battle_resolved':
+      return `حسم المعركة البرية لصالح ${actor} ضد ${target}: ${ev.label ?? ''}`;
+    case 'convoy_raided':
+      return `اعتراض قوافل تجارية لـ ${target} بواسطة أسطول ${actor}: ${ev.label ?? ''}`;
+    case 'airdrop_executed':
+      return `عملية إنزال جوي للمظليين من ${actor}: ${ev.label ?? ''}`;
+    case 'cas_strike':
+      return `غارة إسناد جوي قريب (CAS) لـ ${actor} فوق ${ev.label ?? 'الجبهة'} (+${Math.round(ev.value)}% ضرر)`;
+    case 'sea_crossing_blocked':
+      return `رفض عبور بحري لـ ${actor}: ${ev.label ?? 'نقص سفن النقل أو السيادة'}`;
     default:
       return ev.label ? `${ev.label} (${actor})` : `حدث استراتيجي في ${actor}`;
   }

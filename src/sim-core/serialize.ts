@@ -6,7 +6,9 @@ import type { TankCalculatedStats, TankDesignConfig } from '../data/profiles/ext
 import { createInitialNemesisState } from './ai/nemesis';
 import { rebuildCausalLinks } from './causality';
 import type {
+  ActiveBattle,
   ActiveFocusState,
+  AirZoneAssignment,
   ArmsMarketDeal,
   BlocState,
   BlocVoteRecord,
@@ -14,6 +16,8 @@ import type {
   CampaignMode,
   CausalEvent,
   CausalLink,
+  CommandErrorNotice,
+  ConvoyRoute,
   CustomTankExportListing,
   DivisionTemplate,
   DivisionTrainingOrder,
@@ -21,6 +25,7 @@ import type {
   EconomicCyclePhase,
   ForeignInvestment,
   MilitaryOfficer,
+  NavalFleet,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
@@ -39,7 +44,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface SerializedWorldState {
   version: number;
@@ -136,6 +141,18 @@ export interface SerializedWorldState {
   fieldMarshals?: MilitaryOfficer[];
   generals?: MilitaryOfficer[][];
   nextOfficerId?: number;
+  zoneControl?: Record<string, number>;
+  zoneLogisticsDamage?: Record<string, number>;
+  activeBattles?: ActiveBattle[];
+  nextBattleId?: number;
+  merchantConvoys?: number[];
+  convoyRoutes?: ConvoyRoute[];
+  nextConvoyRouteId?: number;
+  fleets?: NavalFleet[];
+  nextFleetId?: number;
+  airAssignments?: AirZoneAssignment[];
+  nextAirAssignmentId?: number;
+  lastCommandError?: CommandErrorNotice | null;
   industryLevel: number[];
   industryUpgradeDaysLeft: number[];
   domesticEquipmentShare: number[];
@@ -326,6 +343,22 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
       })),
     ),
     nextOfficerId: w.nextOfficerId,
+    zoneControl: { ...w.zoneControl },
+    zoneLogisticsDamage: { ...w.zoneLogisticsDamage },
+    activeBattles: w.activeBattles.map((b) => ({
+      ...b,
+      attackerDivisionIds: b.attackerDivisionIds.slice(),
+      defenderDivisionIds: b.defenderDivisionIds.slice(),
+    })),
+    nextBattleId: w.nextBattleId,
+    merchantConvoys: Array.from(w.merchantConvoys),
+    convoyRoutes: w.convoyRoutes.map((r) => ({ ...r })),
+    nextConvoyRouteId: w.nextConvoyRouteId,
+    fleets: w.fleets.map((f) => ({ ...f })),
+    nextFleetId: w.nextFleetId,
+    airAssignments: w.airAssignments.map((a) => ({ ...a })),
+    nextAirAssignmentId: w.nextAirAssignmentId,
+    lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
     industryLevel: Array.from(w.industryLevel),
     industryUpgradeDaysLeft: Array.from(w.industryUpgradeDaysLeft),
     domesticEquipmentShare: Array.from(w.domesticEquipmentShare),
@@ -395,6 +428,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 10 &&
       data.version !== 9 &&
       data.version !== 8 &&
       data.version !== 7 &&
@@ -539,10 +573,15 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     );
   }
   if (Array.isArray(data.divisions) && data.divisions.length === w.n) {
-    w.divisions = data.divisions.map((list) =>
+    w.divisions = data.divisions.map((list, ci) =>
       Array.isArray(list)
         ? list.map((d) => ({
             ...d,
+            zoneId: d.zoneId ?? `${w.ids[ci]}_capital`,
+            targetZoneId: d.targetZoneId ?? null,
+            moveProgress: d.moveProgress ?? 0,
+            moveSeaZoneId: d.moveSeaZoneId ?? null,
+            supplyStatus: d.supplyStatus ?? 100,
             stats: {
               ...d.stats,
               equipmentCost: { ...d.stats.equipmentCost },
@@ -583,6 +622,34 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     );
   }
   if (data.nextOfficerId !== undefined) w.nextOfficerId = data.nextOfficerId;
+  if (data.zoneControl) w.zoneControl = { ...data.zoneControl };
+  if (data.zoneLogisticsDamage) w.zoneLogisticsDamage = { ...data.zoneLogisticsDamage };
+  if (Array.isArray(data.activeBattles)) {
+    w.activeBattles = data.activeBattles.map((b) => ({
+      ...b,
+      attackerDivisionIds: b.attackerDivisionIds.slice(),
+      defenderDivisionIds: b.defenderDivisionIds.slice(),
+    }));
+  }
+  if (data.nextBattleId !== undefined) w.nextBattleId = data.nextBattleId;
+  if (data.merchantConvoys && data.merchantConvoys.length === w.merchantConvoys.length) {
+    w.merchantConvoys.set(data.merchantConvoys);
+  }
+  if (Array.isArray(data.convoyRoutes)) {
+    w.convoyRoutes = data.convoyRoutes.map((r) => ({ ...r }));
+  }
+  if (data.nextConvoyRouteId !== undefined) w.nextConvoyRouteId = data.nextConvoyRouteId;
+  if (Array.isArray(data.fleets)) {
+    w.fleets = data.fleets.map((f) => ({ ...f }));
+  }
+  if (data.nextFleetId !== undefined) w.nextFleetId = data.nextFleetId;
+  if (Array.isArray(data.airAssignments)) {
+    w.airAssignments = data.airAssignments.map((a) => ({ ...a }));
+  }
+  if (data.nextAirAssignmentId !== undefined) w.nextAirAssignmentId = data.nextAirAssignmentId;
+  if (data.lastCommandError !== undefined) {
+    w.lastCommandError = data.lastCommandError ? { ...data.lastCommandError } : null;
+  }
   if (data.industryLevel) w.industryLevel.set(data.industryLevel);
   if (data.industryUpgradeDaysLeft) w.industryUpgradeDaysLeft.set(data.industryUpgradeDaysLeft);
   if (data.domesticEquipmentShare) w.domesticEquipmentShare.set(data.domesticEquipmentShare);
@@ -685,6 +752,11 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     conscriptionChanges: st?.conscriptionChanges ?? 0,
     divisionsDeployed: st?.divisionsDeployed ?? 0,
     officerLevelUps: st?.officerLevelUps ?? 0,
+    battlesStarted: st?.battlesStarted ?? 0,
+    battlesResolved: st?.battlesResolved ?? 0,
+    convoysRaided: st?.convoysRaided ?? 0,
+    airdropsExecuted: st?.airdropsExecuted ?? 0,
+    casStrikes: st?.casStrikes ?? 0,
   };
   w.commands = [];
   if (!data.treasury || !data.monthlyIncome || !data.politicalPower) {

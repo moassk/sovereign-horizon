@@ -6,17 +6,22 @@ import {
   createEmptyVictoryStatus,
   createInitialNemesisState,
   SYNC_FIELDS,
+  type ActiveBattle,
+  type AirZoneAssignment,
   type ArmsMarketDeal,
   type BlocState,
   type BlocVoteRecord,
   type CampaignMode,
   type CausalEvent,
   type CausalLink,
+  type CommandErrorNotice,
+  type ConvoyRoute,
   type CountryDetailView,
   type CrisisChapterStatus,
   type CustomTankExportListing,
   type EconomicCyclePhase,
   type ForeignInvestment,
+  type NavalFleet,
   type NemesisState,
   type NewspaperEvent,
   type NewspaperHistoryEntry,
@@ -171,6 +176,12 @@ interface SimStore {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  activeBattles: ActiveBattle[];
+  fleets: NavalFleet[];
+  convoyRoutes: ConvoyRoute[];
+  airAssignments: AirZoneAssignment[];
+  zoneControl: Record<string, number>;
+  lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
@@ -298,6 +309,12 @@ export const useSimStore = create<SimStore>((set, get) => ({
   armsDeals: [],
   customTankListings: [],
   shadowOps: [],
+  activeBattles: [],
+  fleets: [],
+  convoyRoutes: [],
+  airAssignments: [],
+  zoneControl: {},
+  lastCommandError: null,
   nemesis: createInitialNemesisState(),
   crisisChapters: [],
   events: [],
@@ -345,6 +362,12 @@ export const useSimStore = create<SimStore>((set, get) => ({
             armsDeals: snap.armsDeals,
             customTankListings: snap.customTankListings,
             shadowOps: snap.shadowOps,
+            activeBattles: snap.activeBattles,
+            fleets: snap.fleets,
+            convoyRoutes: snap.convoyRoutes,
+            airAssignments: snap.airAssignments,
+            zoneControl: snap.zoneControl,
+            lastCommandError: snap.lastCommandError,
             nemesis: snap.nemesis,
             crisisChapters: snap.crisisChapters,
             events: snap.events,
@@ -418,6 +441,12 @@ export const useSimStore = create<SimStore>((set, get) => ({
             armsDeals: msg.delta.armsDeals,
             customTankListings: msg.delta.customTankListings,
             shadowOps: msg.delta.shadowOps,
+            activeBattles: msg.delta.activeBattles,
+            fleets: msg.delta.fleets,
+            convoyRoutes: msg.delta.convoyRoutes,
+            airAssignments: msg.delta.airAssignments,
+            zoneControl: msg.delta.zoneControl,
+            lastCommandError: msg.delta.lastCommandError,
             nemesis: msg.delta.nemesis,
             crisisChapters: msg.delta.crisisChapters,
             events: nextEvents,

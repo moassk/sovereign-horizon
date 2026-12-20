@@ -26,6 +26,8 @@ import { initializeEquipmentForWorld } from './equipment';
 import { initializeCommandHierarchyForWorld } from './generals';
 import { calculateTankStats } from './industry';
 import { initializeManpowerForWorld } from './manpower';
+import { initializeNavalForWorld } from './naval';
+import { assignInitialDivisionZones } from './theater';
 import { computeGdpRanks } from './pulse';
 import { createRng, nextFloat } from './rng';
 import {
@@ -146,7 +148,9 @@ export function createWorld(
     manpowerPool,
     manpowerUsed,
   );
+  assignInitialDivisionZones(divisions, defs);
   const { fieldMarshals, generals, nextOfficerId } = initializeCommandHierarchyForWorld(defs, divisions);
+  const { merchantConvoys, fleets, nextFleetId } = initializeNavalForWorld(defs, equipmentStockpile);
   const domesticEquipmentShare = Float32Array.from(
     profiles.map((p) => {
       let own = 0;
@@ -252,6 +256,19 @@ export function createWorld(
     fieldMarshals,
     generals,
     nextOfficerId,
+
+    zoneControl: {},
+    zoneLogisticsDamage: {},
+    activeBattles: [],
+    nextBattleId: 1,
+    merchantConvoys,
+    convoyRoutes: [],
+    nextConvoyRouteId: 1,
+    fleets,
+    nextFleetId,
+    airAssignments: [],
+    nextAirAssignmentId: 1,
+    lastCommandError: null,
 
     industryLevel,
     industryUpgradeDaysLeft: new Int16Array(n),
@@ -362,6 +379,11 @@ export function createWorld(
       conscriptionChanges: 0,
       divisionsDeployed: 0,
       officerLevelUps: 0,
+      battlesStarted: 0,
+      battlesResolved: 0,
+      convoysRaided: 0,
+      airdropsExecuted: 0,
+      casStrikes: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,

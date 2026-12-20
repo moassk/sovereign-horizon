@@ -1,0 +1,416 @@
+/**
+ * Pure Headless Ground Combat, Movement Resolution & Battle Bubbles Engine (Phase 3-B).
+ * - Advances active division movement daily (fast O(n) skip for idle divisions).
+ * - Creates & resolves deterministic `ActiveBattle` bubbles with (lng, lat), progress (0..100),
+ *   terrain & Special Forces modifiers (mountaineer, marine, paratrooper),
+ *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import { applyCasStrikeInBattle } from './air';
+import { emitEvent, getCause, setCause } from './causality';
+import { getBuildingCombatBonuses } from './construction';
+import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
+import {
+  computeDivisionSupplyStatus,
+  getStrategicZoneById,
+  getZoneOwner,
+} from './theater';
+import {
+  CAUSE_SLOT,
+  type ActiveBattle,
+  type DivisionUnit,
+  type WorldState,
+  type ZoneTerrain,
+} from './types';
+import { clamp, findWar } from './util';
+
+const TERRAIN_MOVE_SPEED_MUL: Record<ZoneTerrain, number> = {
+  plains: 1.0,
+  desert: 0.85,
+  coastal: 0.95,
+  urban: 0.8,
+  mountain: 0.6,
+};
+
+const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
+  plains: 1.0,
+  desert: 1.05,
+  coastal: 1.08,
+  urban: 1.25,
+  mountain: 1.35,
+};
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+function findDivision(w: WorldState, countryIndex: number, divisionId: number): DivisionUnit | undefined {
+  return w.divisions[countryIndex]?.find((d) => d.id === divisionId);
+}
+
+/** Finds all defending divisions of `defenderIndex` currently positioned in `zoneId`. */
+function getDefendingDivisionsInZone(w: WorldState, defenderIndex: number, zoneId: string): DivisionUnit[] {
+  const list = w.divisions[defenderIndex];
+  if (!list) return [];
+  return list.filter((d) => d.zoneId === zoneId && d.strength > 0);
+}
+
+/** Creates or joins an `ActiveBattle` bubble at `zoneId`. */
+export function startOrJoinGroundBattle(
+  w: WorldState,
+  attackerDiv: DivisionUnit,
+  zoneId: string,
+  defenderIndex: number,
+  isAmphibious: boolean,
+  isAirdrop: boolean,
+): ActiveBattle | null {
+  const zone = getStrategicZoneById(zoneId);
+  if (!zone) return null;
+
+  const existing = w.activeBattles.find(
+    (b) => b.zoneId === zoneId && b.attackerIndex === attackerDiv.countryIndex && b.defenderIndex === defenderIndex,
+  );
+  if (existing) {
+    if (!existing.attackerDivisionIds.includes(attackerDiv.id)) {
+      existing.attackerDivisionIds.push(attackerDiv.id);
+    }
+    if (isAmphibious) existing.isAmphibious = true;
+    if (isAirdrop) existing.isAirdrop = true;
+    return existing;
+  }
+
+  const defenders = getDefendingDivisionsInZone(w, defenderIndex, zoneId);
+  const battle: ActiveBattle = {
+    id: w.nextBattleId++,
+    zoneId,
+    lng: zone.lng,
+    lat: zone.lat,
+    attackerIndex: attackerDiv.countryIndex,
+    defenderIndex,
+    attackerDivisionIds: [attackerDiv.id],
+    defenderDivisionIds: defenders.map((d) => d.id),
+    progress: 50,
+    isAmphibious,
+    isAirdrop,
+    startedDay: w.day,
+    attackerCasualties: 0,
+    defenderCasualties: 0,
+  };
+  w.activeBattles.push(battle);
+  w.stats.battlesStarted++;
+
+  const id = emitEvent(
+    w,
+    'battle_started',
+    attackerDiv.countryIndex,
+    defenderIndex,
+    [getCause(w, attackerDiv.countryIndex, CAUSE_SLOT.war)],
+    50,
+    zone.nameAr,
+  );
+  setCause(w, attackerDiv.countryIndex, CAUSE_SLOT.war, id);
+  setCause(w, defenderIndex, CAUSE_SLOT.war, id);
+  return battle;
+}
+
+/** Computes effective deterministic combat score for a set of divisions in a battle. */
+function computeSideCombatPower(
+  w: WorldState,
+  countryIndex: number,
+  divIds: number[],
+  terrain: ZoneTerrain,
+  isAttacker: boolean,
+  isAmphibious: boolean,
+  isAirdrop: boolean,
+): number {
+  let total = 0;
+  const bld = getBuildingCombatBonuses(w, countryIndex);
+
+  for (const id of divIds) {
+    const div = findDivision(w, countryIndex, id);
+    if (!div || div.strength <= 0) continue;
+
+    const strFrac = clamp(div.strength / 100, 0.1, 1);
+    const orgFrac = clamp(div.organization / Math.max(10, div.stats.organization), 0.15, 1);
+    const supFrac = clamp(div.supplyStatus / 100, 0.35, 1);
+
+    const genBonus = div.generalId !== null ? getEffectiveGeneralBonuses(w, countryIndex, div.generalId) : null;
+    const baseStat = isAttacker
+      ? div.stats.softAttack * 0.65 + div.stats.hardAttack * 0.35
+      : div.stats.defense * 0.75 + div.stats.softAttack * 0.25;
+
+    let terrainMul = 1.0;
+    if (isAttacker) {
+      if (terrain === 'mountain') {
+        // Mountaineer Special Forces excel in mountain terrain
+        terrainMul = clamp(0.75 + div.stats.terrainBonus.mountain * 1.4, 0.6, 1.35);
+      } else if (terrain === 'urban') {
+        terrainMul = clamp(0.85 + div.stats.terrainBonus.urban + (genBonus?.fortAttackBonusPct ?? 0), 0.75, 1.3);
+      }
+      if (isAmphibious) {
+        // Marine Special Forces negate amphibious landing penalty (-35% -> 0%+)
+        const landingPenalty = Math.max(0, 0.35 - div.stats.terrainBonus.amphibious);
+        terrainMul *= clamp(1 - landingPenalty, 0.55, 1.15);
+      }
+      if (isAirdrop) {
+        // Paratrooper airdrop shock bonus
+        terrainMul *= 1 + clamp(div.stats.terrainBonus.airdrop * 0.6, 0.05, 0.3);
+      }
+    } else {
+      terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
+      if (terrain === 'mountain') {
+        terrainMul *= 1 + Math.max(0, div.stats.terrainBonus.mountain * 0.5);
+      }
+    }
+
+    const officerMul = isAttacker
+      ? 1 + (genBonus?.attackBonusPct ?? 0)
+      : 1 + (genBonus?.defenseBonusPct ?? 0);
+
+    total += baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul;
+  }
+
+  return Math.max(0, total);
+}
+
+/**
+ * Daily deterministic theater movement + ground combat tick.
+ * Optimized to skip idle divisions and return immediately when no battles are active.
+ */
+export function dailyTheaterAndCombatTick(w: WorldState): void {
+  // 1. Advance active division movement (skips idle divisions in O(1))
+  for (let c = 0; c < w.n; c++) {
+    const divs = w.divisions[c];
+    if (!divs || divs.length === 0) continue;
+
+    for (const div of divs) {
+      if (!div.targetZoneId) {
+        // Passive organization recovery when stationary
+        if (div.organization < div.stats.organization) {
+          div.organization = r1(Math.min(div.stats.organization, div.organization + 1.5));
+        }
+        continue;
+      }
+
+      const targetZone = getStrategicZoneById(div.targetZoneId);
+      if (!targetZone) {
+        div.targetZoneId = null;
+        div.moveProgress = 0;
+        div.moveSeaZoneId = null;
+        continue;
+      }
+
+      div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
+      const speedMul = TERRAIN_MOVE_SPEED_MUL[targetZone.terrain] * clamp(div.supplyStatus / 100, 0.4, 1);
+      const dailyStep = (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul;
+      const wasAirdrop = div.moveProgress >= 100 && !div.moveSeaZoneId;
+      div.moveProgress = Math.min(100, r1(div.moveProgress + dailyStep));
+
+      if (div.moveProgress >= 100) {
+        const targetOwner = getZoneOwner(w, targetZone.id);
+        const isHostile = targetOwner !== c && (findWar(w, c, targetOwner) !== undefined || w.relations[c * w.n + targetOwner] < -40);
+
+        if (isHostile) {
+          const defenders = getDefendingDivisionsInZone(w, targetOwner, targetZone.id);
+          if (defenders.length > 0) {
+            startOrJoinGroundBattle(
+              w,
+              div,
+              targetZone.id,
+              targetOwner,
+              div.moveSeaZoneId !== null,
+              wasAirdrop,
+            );
+            continue;
+          }
+          // Undefended hostile zone -> capture immediately
+          w.zoneControl[targetZone.id] = c;
+        }
+
+        div.zoneId = targetZone.id;
+        div.targetZoneId = null;
+        div.moveProgress = 0;
+        div.moveSeaZoneId = null;
+        div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
+      }
+    }
+  }
+
+  // 2. Resolve active ground battles (zero overhead when no active battles)
+  if (!w.activeBattles || w.activeBattles.length === 0) return;
+
+  for (let bi = w.activeBattles.length - 1; bi >= 0; bi--) {
+    const battle = w.activeBattles[bi];
+    const zone = getStrategicZoneById(battle.zoneId);
+    if (!zone) {
+      w.activeBattles.splice(bi, 1);
+      continue;
+    }
+
+    // Refresh participating defender IDs (any reinforcements present in zone)
+    const liveDefenders = getDefendingDivisionsInZone(w, battle.defenderIndex, battle.zoneId);
+    battle.defenderDivisionIds = liveDefenders.map((d) => d.id);
+    battle.attackerDivisionIds = battle.attackerDivisionIds.filter((id) => {
+      const d = findDivision(w, battle.attackerIndex, id);
+      return Boolean(d && d.strength > 0);
+    });
+
+    if (battle.defenderDivisionIds.length === 0) {
+      // Attacker wins by default
+      w.zoneControl[battle.zoneId] = battle.attackerIndex;
+      for (const aid of battle.attackerDivisionIds) {
+        const d = findDivision(w, battle.attackerIndex, aid);
+        if (d) {
+          d.zoneId = battle.zoneId;
+          d.targetZoneId = null;
+          d.moveProgress = 0;
+          d.moveSeaZoneId = null;
+        }
+      }
+      w.activeBattles.splice(bi, 1);
+      w.stats.battlesResolved++;
+      emitEvent(
+        w,
+        'battle_resolved',
+        battle.attackerIndex,
+        battle.defenderIndex,
+        [getCause(w, battle.attackerIndex, CAUSE_SLOT.war)],
+        100,
+        `انتصار هجومي في ${zone.nameAr}`,
+      );
+      continue;
+    }
+
+    if (battle.attackerDivisionIds.length === 0) {
+      w.activeBattles.splice(bi, 1);
+      w.stats.battlesResolved++;
+      emitEvent(
+        w,
+        'battle_resolved',
+        battle.defenderIndex,
+        battle.attackerIndex,
+        [getCause(w, battle.defenderIndex, CAUSE_SLOT.war)],
+        0,
+        `صمود دفاعي في ${zone.nameAr}`,
+      );
+      continue;
+    }
+
+    const attCas = applyCasStrikeInBattle(w, battle.attackerIndex, battle.defenderIndex, battle.zoneId);
+    const defCas = applyCasStrikeInBattle(w, battle.defenderIndex, battle.attackerIndex, battle.zoneId);
+
+    const attPow =
+      computeSideCombatPower(
+        w,
+        battle.attackerIndex,
+        battle.attackerDivisionIds,
+        zone.terrain,
+        true,
+        battle.isAmphibious,
+        battle.isAirdrop,
+      ) *
+      (1 + attCas.damageBonus);
+
+    const defPow =
+      computeSideCombatPower(
+        w,
+        battle.defenderIndex,
+        battle.defenderDivisionIds,
+        zone.terrain,
+        false,
+        false,
+        false,
+      ) *
+      (1 + defCas.damageBonus);
+
+    const ratio = attPow / Math.max(1, attPow + defPow);
+    battle.progress = r1(clamp(battle.progress + (ratio - 0.5) * 26, 0, 100));
+
+    // Apply organization & strength losses deterministically
+    const attOrgLoss = r1(clamp((1 - ratio) * 9, 1.5, 9));
+    const attStrLoss = r1(clamp((1 - ratio) * 2.4, 0.3, 3.0));
+    const defOrgLoss = r1(clamp(ratio * 9, 1.5, 9));
+    const defStrLoss = r1(clamp(ratio * 2.4, 0.3, 3.0));
+
+    let attAliveOrg = 0;
+    for (const aid of battle.attackerDivisionIds) {
+      const d = findDivision(w, battle.attackerIndex, aid);
+      if (!d) continue;
+      d.organization = r1(Math.max(0, d.organization - attOrgLoss));
+      d.strength = r1(Math.max(5, d.strength - attStrLoss));
+      d.experience = r1(Math.min(100, d.experience + 0.8));
+      battle.attackerCasualties += Math.round(d.stats.manpowerCost * (attStrLoss / 100));
+      attAliveOrg += d.organization;
+    }
+
+    let defAliveOrg = 0;
+    for (const did of battle.defenderDivisionIds) {
+      const d = findDivision(w, battle.defenderIndex, did);
+      if (!d) continue;
+      d.organization = r1(Math.max(0, d.organization - defOrgLoss));
+      d.strength = r1(Math.max(5, d.strength - defStrLoss));
+      d.experience = r1(Math.min(100, d.experience + 0.8));
+      battle.defenderCasualties += Math.round(d.stats.manpowerCost * (defStrLoss / 100));
+      defAliveOrg += d.organization;
+    }
+
+    // Award XP to Generals & Field Marshal on both sides
+    awardCombatXp(w, battle.attackerIndex, 3.0);
+    awardCombatXp(w, battle.defenderIndex, 3.0);
+
+    // Check battle victory / defeat resolution
+    if (battle.progress >= 100 || defAliveOrg <= 0.1) {
+      w.zoneControl[battle.zoneId] = battle.attackerIndex;
+      for (const aid of battle.attackerDivisionIds) {
+        const d = findDivision(w, battle.attackerIndex, aid);
+        if (d) {
+          d.zoneId = battle.zoneId;
+          d.targetZoneId = null;
+          d.moveProgress = 0;
+          d.moveSeaZoneId = null;
+        }
+      }
+      // Retreat defeated defenders to a friendly adjacent zone if available
+      const retreatZoneId = zone.landNeighbors.find((nid) => getZoneOwner(w, nid) === battle.defenderIndex);
+      if (retreatZoneId) {
+        for (const did of battle.defenderDivisionIds) {
+          const d = findDivision(w, battle.defenderIndex, did);
+          if (d) {
+            d.zoneId = retreatZoneId;
+            d.targetZoneId = null;
+            d.moveProgress = 0;
+          }
+        }
+      }
+      w.activeBattles.splice(bi, 1);
+      w.stats.battlesResolved++;
+      emitEvent(
+        w,
+        'battle_resolved',
+        battle.attackerIndex,
+        battle.defenderIndex,
+        [getCause(w, battle.attackerIndex, CAUSE_SLOT.war)],
+        100,
+        `سيطرة على ${zone.nameAr}`,
+      );
+    } else if (battle.progress <= 0 || attAliveOrg <= 0.1) {
+      for (const aid of battle.attackerDivisionIds) {
+        const d = findDivision(w, battle.attackerIndex, aid);
+        if (d) {
+          d.targetZoneId = null;
+          d.moveProgress = 0;
+          d.moveSeaZoneId = null;
+        }
+      }
+      w.activeBattles.splice(bi, 1);
+      w.stats.battlesResolved++;
+      emitEvent(
+        w,
+        'battle_resolved',
+        battle.defenderIndex,
+        battle.attackerIndex,
+        [getCause(w, battle.defenderIndex, CAUSE_SLOT.war)],
+        0,
+        `صد الهجوم في ${zone.nameAr}`,
+      );
+    }
+  }
+}

@@ -428,6 +428,11 @@ export function initializeDivisionsForWorld(
         experience: d.aiTier === 1 ? 20 : 10,
         stats: { ...infStats, equipmentCost: { ...infStats.equipmentCost }, terrainBonus: { ...infStats.terrainBonus } },
         createdDay: 0,
+        zoneId: `${d.countryId}_capital`,
+        targetZoneId: null,
+        moveProgress: 0,
+        moveSeaZoneId: null,
+        supplyStatus: 100,
       });
       manpowerUsed[c] += infStats.manpowerCost;
     }
@@ -444,6 +449,11 @@ export function initializeDivisionsForWorld(
         experience: d.aiTier === 1 ? 25 : 12,
         stats: { ...armStats, equipmentCost: { ...armStats.equipmentCost }, terrainBonus: { ...armStats.terrainBonus } },
         createdDay: 0,
+        zoneId: `${d.countryId}_capital`,
+        targetZoneId: null,
+        moveProgress: 0,
+        moveSeaZoneId: null,
+        supplyStatus: 100,
       });
       manpowerUsed[c] += armStats.manpowerCost;
     }
@@ -652,6 +662,7 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
         const tpl =
           w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
         const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+        const homeZone = w.divisions[c][0]?.zoneId ?? `${w.ids[c]}_capital`;
         const unit: DivisionUnit = {
           id: w.nextDivisionId++,
           countryIndex: c,
@@ -663,6 +674,11 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
           experience: 10,
           stats,
           createdDay: w.day,
+          zoneId: homeZone,
+          targetZoneId: null,
+          moveProgress: 0,
+          moveSeaZoneId: null,
+          supplyStatus: 100,
         };
         w.divisions[c].push(unit);
         w.stats.divisionsDeployed++;

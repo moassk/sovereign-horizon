@@ -375,7 +375,13 @@ export type CausalEventKind =
   | 'conscription_law_changed'
   | 'equipment_purchased'
   | 'division_deployed'
-  | 'general_level_up';
+  | 'general_level_up'
+  | 'battle_started'
+  | 'battle_resolved'
+  | 'convoy_raided'
+  | 'airdrop_executed'
+  | 'cas_strike'
+  | 'sea_crossing_blocked';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -684,6 +690,12 @@ export interface DivisionUnit {
   experience: number;
   stats: DivisionStats;
   createdDay: number;
+  /** Phase 3-B theater position & movement state. */
+  zoneId: string;
+  targetZoneId: string | null;
+  moveProgress: number;
+  moveSeaZoneId: SeaZoneId | null;
+  supplyStatus: number;
 }
 
 export interface DivisionTrainingOrder {
@@ -705,6 +717,114 @@ export const GENERAL_TRAITS = [
   'fortressBuster',
 ] as const;
 export type GeneralTraitId = (typeof GENERAL_TRAITS)[number];
+
+export const ZONE_TERRAINS = ['plains', 'desert', 'mountain', 'urban', 'coastal'] as const;
+export type ZoneTerrain = (typeof ZONE_TERRAINS)[number];
+
+export const SEA_ZONES = [
+  'arabian_gulf',
+  'strait_of_hormuz',
+  'red_sea',
+  'bab_el_mandeb',
+  'mediterranean',
+  'black_sea',
+  'south_china_sea',
+  'atlantic',
+  'pacific',
+  'indian_ocean',
+] as const;
+export type SeaZoneId = (typeof SEA_ZONES)[number];
+
+export interface SeaCrossingLink {
+  targetZoneId: string;
+  seaZoneId: SeaZoneId;
+}
+
+export interface StrategicZoneDef {
+  id: string;
+  countryIndex: number;
+  countryId: string;
+  nameAr: string;
+  lng: number;
+  lat: number;
+  terrain: ZoneTerrain;
+  hasPort: boolean;
+  hasAirbase: boolean;
+  landNeighbors: string[];
+  seaLinks: SeaCrossingLink[];
+}
+
+export interface ActiveBattle {
+  id: number;
+  zoneId: string;
+  lng: number;
+  lat: number;
+  attackerIndex: number;
+  defenderIndex: number;
+  attackerDivisionIds: number[];
+  defenderDivisionIds: number[];
+  /** 0..100 (>50 attacker advantage, <50 defender advantage). */
+  progress: number;
+  isAmphibious: boolean;
+  isAirdrop: boolean;
+  startedDay: number;
+  attackerCasualties: number;
+  defenderCasualties: number;
+}
+
+export const NAVAL_MISSIONS = [
+  'supremacy',
+  'escortConvoys',
+  'raidConvoys',
+  'amphibiousSupport',
+] as const;
+export type NavalMissionType = (typeof NAVAL_MISSIONS)[number];
+
+export interface NavalFleet {
+  id: number;
+  countryIndex: number;
+  nameAr: string;
+  seaZoneId: SeaZoneId;
+  lng: number;
+  lat: number;
+  warships: number;
+  transportShips: number;
+  mission: NavalMissionType;
+}
+
+export interface ConvoyRoute {
+  id: number;
+  ownerIndex: number;
+  partnerIndex: number;
+  kind: 'trade' | 'supply';
+  seaZoneId: SeaZoneId;
+  lng: number;
+  lat: number;
+  /** Number of commercial merchant ships assigned to this route. */
+  count: number;
+  status: 'active' | 'raided' | 'disrupted';
+  efficiency: number;
+}
+
+export const AIR_MISSIONS = ['airSuperiority', 'cas'] as const;
+export type AirMissionType = (typeof AIR_MISSIONS)[number];
+
+export interface AirZoneAssignment {
+  id: number;
+  countryIndex: number;
+  /** Either a StrategicZoneDef.id or a SeaZoneId. */
+  targetZoneId: string;
+  mission: AirMissionType;
+  fighters: number;
+  casBombers: number;
+}
+
+export interface CommandErrorNotice {
+  code: string;
+  messageAr: string;
+  day: number;
+  countryIndex: number;
+}
 
 export interface MilitaryOfficer {
   id: number;
@@ -796,7 +916,41 @@ export type PlayerCommand =
   | { type: 'disbandDivision'; country: number; divisionId: number }
   | { type: 'assignDivisionToGeneral'; country: number; divisionId: number; generalId: number | null }
   | { type: 'selectOfficerTrait'; country: number; officerId: number; trait: GeneralTraitId }
-  | { type: 'recruitGeneral'; country: number; nameAr?: string };
+  | { type: 'recruitGeneral'; country: number; nameAr?: string }
+  | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean }
+  | {
+      type: 'assignFrontline';
+      country: number;
+      targetCountry: number;
+      generalId?: number;
+      divisionIds?: number[];
+    }
+  | {
+      type: 'deployFleet';
+      country: number;
+      seaZoneId: SeaZoneId;
+      warships: number;
+      transportShips: number;
+      mission: NavalMissionType;
+      nameAr?: string;
+    }
+  | {
+      type: 'setFleetMission';
+      country: number;
+      fleetId: number;
+      seaZoneId?: SeaZoneId;
+      mission: NavalMissionType;
+    }
+  | { type: 'purchaseConvoys'; country: number; amount: number }
+  | {
+      type: 'assignAirMission';
+      country: number;
+      targetZoneId: string;
+      mission: AirMissionType;
+      fighters: number;
+      casBombers: number;
+    }
+  | { type: 'recallAirMission'; country: number; assignmentId: number };
 
 export interface SimStats {
   warsStarted: number;
@@ -824,6 +978,11 @@ export interface SimStats {
   conscriptionChanges: number;
   divisionsDeployed: number;
   officerLevelUps: number;
+  battlesStarted: number;
+  battlesResolved: number;
+  convoysRaided: number;
+  airdropsExecuted: number;
+  casStrikes: number;
 }
 
 export interface MonthlyCashflowBreakdown {
@@ -961,6 +1120,23 @@ export interface WorldState {
   fieldMarshals: MilitaryOfficer[]; // length n (1 per nation)
   generals: MilitaryOfficer[][]; // length n
   nextOfficerId: number;
+
+  // Strategic Zones, Ground Battles, Naval Fleets/Convoys & Air/CAS (Phase 3-B)
+  /** Occupied zone overrides: zoneId -> controlling countryIndex (only stored when != default owner). */
+  zoneControl: Record<string, number>;
+  /** CAS-damaged logistics penalty per zoneId (0..0.45). */
+  zoneLogisticsDamage: Record<string, number>;
+  activeBattles: ActiveBattle[];
+  nextBattleId: number;
+  /** Commercial / Merchant ships pool per nation (distinct from military warships/transportShips). */
+  merchantConvoys: Float64Array;
+  convoyRoutes: ConvoyRoute[];
+  nextConvoyRouteId: number;
+  fleets: NavalFleet[];
+  nextFleetId: number;
+  airAssignments: AirZoneAssignment[];
+  nextAirAssignmentId: number;
+  lastCommandError: CommandErrorNotice | null;
 
   // Defense Industry (L0–L3) & National Tank Customizer (M2)
   industryLevel: Uint8Array;

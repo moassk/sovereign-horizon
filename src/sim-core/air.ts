@@ -1,0 +1,253 @@
+/**
+ * Pure Headless Air Zones, Air Superiority & Close Air Support (CAS) Engine (Phase 3-B).
+ * - Assigns fighters (Air Superiority) and casBombers (CAS) to theater land or sea zones
+ *   bounded by available equipmentStockpile and airbase capacity.
+ * - Computes deterministic air superiority (0..1) and CAS ground-battle & logistics-interdiction effects,
+ *   countered by enemy fighters, antiAir, and radar detection.
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import { emitEvent, getCause, setCause } from './causality';
+import { getBuildingCombatBonuses, getBuildingCount } from './construction';
+import { addEquipment, getEquipmentCount } from './equipment';
+import {
+  CAUSE_SLOT,
+  type AirMissionType,
+  type AirZoneAssignment,
+  type WorldState,
+} from './types';
+import { clamp, findWar } from './util';
+
+export const AIRCRAFT_PER_AIRBASE = 60;
+export const MIN_AIRBASE_CAPACITY = 40;
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Total aircraft capacity supported by a nation's airbases. */
+export function getAirbaseCapacity(w: WorldState, c: number): number {
+  if (c < 0 || c >= w.n) return 0;
+  return Math.max(MIN_AIRBASE_CAPACITY, getBuildingCount(w, c, 'airbase') * AIRCRAFT_PER_AIRBASE);
+}
+
+/** Counts currently deployed aircraft across all active air zone assignments for a country. */
+export function getAssignedAirTotals(
+  w: WorldState,
+  c: number,
+): { fighters: number; casBombers: number; total: number } {
+  let fighters = 0;
+  let casBombers = 0;
+  if (w.airAssignments) {
+    for (const a of w.airAssignments) {
+      if (a.countryIndex === c) {
+        fighters += a.fighters;
+        casBombers += a.casBombers;
+      }
+    }
+  }
+  return { fighters, casBombers, total: fighters + casBombers };
+}
+
+/**
+ * Assigns fighters and/or CAS bombers to a land or sea zone up to airbase capacity and stockpile availability.
+ */
+export function assignAirMission(
+  w: WorldState,
+  c: number,
+  targetZoneId: string,
+  mission: AirMissionType,
+  fightersRaw: number,
+  casBombersRaw: number,
+): AirZoneAssignment | null {
+  if (c < 0 || c >= w.n || !targetZoneId) return null;
+
+  const cap = getAirbaseCapacity(w, c);
+  const existing = w.airAssignments.find(
+    (a) => a.countryIndex === c && a.targetZoneId === targetZoneId && a.mission === mission,
+  );
+  const assigned = getAssignedAirTotals(w, c);
+  const prevFighters = existing?.fighters ?? 0;
+  const prevCas = existing?.casBombers ?? 0;
+
+  const stockFighters = Math.floor(getEquipmentCount(w, c, 'fighters'));
+  const stockCas = Math.floor(getEquipmentCount(w, c, 'casBombers'));
+
+  const availFighters = Math.max(0, stockFighters - (assigned.fighters - prevFighters));
+  const availCas = Math.max(0, stockCas - (assigned.casBombers - prevCas));
+  const availCap = Math.max(0, cap - (assigned.total - prevFighters - prevCas));
+
+  let fighters = mission === 'airSuperiority' ? Math.floor(clamp(fightersRaw, 0, availFighters)) : Math.floor(clamp(fightersRaw, 0, availFighters));
+  let casBombers = mission === 'cas' ? Math.floor(clamp(casBombersRaw, 0, availCas)) : Math.floor(clamp(casBombersRaw, 0, availCas));
+
+  if (fighters + casBombers > availCap) {
+    const scale = availCap / Math.max(1, fighters + casBombers);
+    fighters = Math.floor(fighters * scale);
+    casBombers = Math.floor(casBombers * scale);
+  }
+  if (fighters <= 0 && casBombers <= 0) return null;
+
+  if (existing) {
+    existing.fighters = fighters;
+    existing.casBombers = casBombers;
+    return existing;
+  }
+
+  const assignment: AirZoneAssignment = {
+    id: w.nextAirAssignmentId++,
+    countryIndex: c,
+    targetZoneId,
+    mission,
+    fighters,
+    casBombers,
+  };
+  w.airAssignments.push(assignment);
+  return assignment;
+}
+
+export function recallAirMission(w: WorldState, c: number, assignmentId: number): boolean {
+  const idx = w.airAssignments.findIndex((a) => a.id === assignmentId && a.countryIndex === c);
+  if (idx < 0) return false;
+  w.airAssignments.splice(idx, 1);
+  return true;
+}
+
+/**
+ * Deterministic Air Superiority ratio (0..1) for country `c` over `targetZoneId`.
+ * Compares friendly fighters (+ radar bonus) against hostile fighters (+ enemy radar/antiAir).
+ */
+export function getAirSuperiority(w: WorldState, c: number, targetZoneId: string): number {
+  if (c < 0 || c >= w.n || !w.airAssignments || w.airAssignments.length === 0) return 0;
+
+  let friendlyFighters = 0;
+  let hostileFighters = 0;
+
+  for (const a of w.airAssignments) {
+    if (a.targetZoneId !== targetZoneId || a.fighters <= 0) continue;
+    if (a.countryIndex === c) {
+      const radarBoost = 1 + getBuildingCombatBonuses(w, c).radarIntelBonus * 0.01;
+      friendlyFighters += a.fighters * radarBoost;
+    } else if (findWar(w, c, a.countryIndex) || w.relations[c * w.n + a.countryIndex] < -20) {
+      const enemyRadar = 1 + getBuildingCombatBonuses(w, a.countryIndex).radarIntelBonus * 0.01;
+      hostileFighters += a.fighters * enemyRadar;
+    }
+  }
+
+  if (friendlyFighters <= 0) return 0;
+  if (hostileFighters <= 0) return 1.0;
+  return r2(friendlyFighters / (friendlyFighters + hostileFighters));
+}
+
+export interface CasBattleEffect {
+  /** Multiplier bonus to friendly ground battle damage (0..0.45). */
+  damageBonus: number;
+  /** Logistics/railway disruption inflicted on enemy zone (0..0.12 per battle tick). */
+  logisticsDamage: number;
+  /** Deterministic CAS bomber losses inflicted by enemy fighters, antiAir & radar. */
+  casLosses: number;
+}
+
+/**
+ * Computes Close Air Support (CAS) impact for `attacker` striking `defender` in `zoneId`.
+ * Countered deterministically by enemy fighters, antiAir, and radar detection.
+ */
+export function computeCasBattleEffect(
+  w: WorldState,
+  attacker: number,
+  defender: number,
+  zoneId: string,
+): CasBattleEffect {
+  if (!w.airAssignments || w.airAssignments.length === 0) {
+    return { damageBonus: 0, logisticsDamage: 0, casLosses: 0 };
+  }
+
+  let casCount = 0;
+  let defenderFighters = 0;
+  for (const a of w.airAssignments) {
+    if (a.targetZoneId !== zoneId) continue;
+    if (a.countryIndex === attacker && a.mission === 'cas') {
+      casCount += a.casBombers;
+    } else if (a.countryIndex === defender && a.fighters > 0) {
+      defenderFighters += a.fighters;
+    }
+  }
+  if (casCount <= 0) return { damageBonus: 0, logisticsDamage: 0, casLosses: 0 };
+
+  const defBld = getBuildingCombatBonuses(w, defender);
+  const airSup = getAirSuperiority(w, attacker, zoneId);
+  const fighterCounter = clamp(defenderFighters / Math.max(10, casCount * 1.6), 0, 0.72);
+  const aaCounter = clamp(defBld.antiAirInterceptBonus * 0.75 + defBld.radarIntelBonus * 0.006, 0, 0.55);
+  const survivalFactor = clamp(1 - fighterCounter * 0.65 - aaCounter * 0.55, 0.12, 1.0);
+  const airSupMul = 0.65 + airSup * 0.55;
+
+  const rawPower = clamp(casCount / 110, 0.04, 0.45);
+  const damageBonus = r2(clamp(rawPower * survivalFactor * airSupMul, 0, 0.45));
+  const logisticsDamage = r2(clamp(damageBonus * 0.18, 0, 0.08));
+  const casLosses = r2(clamp(casCount * (fighterCounter * 0.04 + aaCounter * 0.03), 0, Math.min(casCount, 8)));
+
+  return { damageBonus, logisticsDamage, casLosses };
+}
+
+/** Applies CAS attrition and logistics damage during an active ground battle tick. */
+export function applyCasStrikeInBattle(
+  w: WorldState,
+  attacker: number,
+  defender: number,
+  zoneId: string,
+): CasBattleEffect {
+  const eff = computeCasBattleEffect(w, attacker, defender, zoneId);
+  if (eff.damageBonus <= 0 && eff.casLosses <= 0) return eff;
+
+  if (eff.logisticsDamage > 0) {
+    const prev = w.zoneLogisticsDamage[zoneId] ?? 0;
+    w.zoneLogisticsDamage[zoneId] = r2(clamp(prev + eff.logisticsDamage, 0, 0.45));
+    w.stats.casStrikes++;
+  }
+
+  if (eff.casLosses > 0) {
+    addEquipment(w, attacker, 'casBombers', -eff.casLosses);
+    let rem = eff.casLosses;
+    for (const a of w.airAssignments) {
+      if (a.countryIndex === attacker && a.targetZoneId === zoneId && a.mission === 'cas' && rem > 0) {
+        const lost = Math.min(a.casBombers, Math.ceil(rem));
+        a.casBombers = Math.max(0, a.casBombers - lost);
+        rem -= lost;
+      }
+    }
+    w.airAssignments = w.airAssignments.filter((a) => a.fighters > 0 || a.casBombers > 0);
+  }
+
+  if (eff.damageBonus >= 0.15 && w.day % 5 === 0) {
+    const id = emitEvent(
+      w,
+      'cas_strike',
+      attacker,
+      defender,
+      [getCause(w, attacker, CAUSE_SLOT.war)],
+      Math.round(eff.damageBonus * 100),
+      zoneId,
+    );
+    setCause(w, attacker, CAUSE_SLOT.war, id);
+  }
+
+  return eff;
+}
+
+/** Weekly deterministic air maintenance tick: decays zone logistics damage & clamps assignments to stockpile. */
+export function weeklyAirTick(w: WorldState): void {
+  // Gently repair CAS-damaged railways/supply hubs each week
+  for (const zId of Object.keys(w.zoneLogisticsDamage)) {
+    const next = r2(w.zoneLogisticsDamage[zId] - 0.04);
+    if (next <= 0.005) {
+      delete w.zoneLogisticsDamage[zId];
+    } else {
+      w.zoneLogisticsDamage[zId] = next;
+    }
+  }
+
+  if (!w.airAssignments || w.airAssignments.length === 0) return;
+  for (const a of w.airAssignments) {
+    const maxF = Math.floor(getEquipmentCount(w, a.countryIndex, 'fighters'));
+    const maxC = Math.floor(getEquipmentCount(w, a.countryIndex, 'casBombers'));
+    if (a.fighters > maxF) a.fighters = maxF;
+    if (a.casBombers > maxC) a.casBombers = maxC;
+  }
+  w.airAssignments = w.airAssignments.filter((a) => a.fighters > 0 || a.casBombers > 0);
+}

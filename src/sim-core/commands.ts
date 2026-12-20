@@ -1,5 +1,6 @@
 import * as act from './actions';
 import { evaluateNemesis } from './ai/nemesis';
+import { assignAirMission, recallAirMission } from './air';
 import { proposeBlocMotion } from './blocs';
 import { upgradeCompany } from './companies';
 import { cancelBuilding, queueBuilding } from './construction';
@@ -23,9 +24,11 @@ import {
 } from './generals';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
 import { setConscriptionLaw } from './manpower';
+import { deployFleet, purchaseMerchantConvoys, setFleetMission } from './naval';
 import { resolveNewspaperChoice } from './pulse';
 import { launchCyberOperation } from './shadowWar';
 import { cancelResourceTrade, createResourceTrade } from './strategicResources';
+import { assignFrontline, moveDivision } from './theater';
 import {
   buyArmsPackage,
   launchForeignInvestment,
@@ -188,6 +191,29 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'recruitGeneral':
         recruitGeneral(w, c, cmd.nameAr);
+        break;
+      case 'moveDivision':
+        moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop));
+        break;
+      case 'assignFrontline':
+        if (valid(w, cmd.targetCountry)) {
+          assignFrontline(w, c, cmd.targetCountry, cmd.generalId, cmd.divisionIds);
+        }
+        break;
+      case 'deployFleet':
+        deployFleet(w, c, cmd.seaZoneId, cmd.warships, cmd.transportShips, cmd.mission, cmd.nameAr);
+        break;
+      case 'setFleetMission':
+        setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId);
+        break;
+      case 'purchaseConvoys':
+        purchaseMerchantConvoys(w, c, cmd.amount);
+        break;
+      case 'assignAirMission':
+        assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers);
+        break;
+      case 'recallAirMission':
+        recallAirMission(w, c, cmd.assignmentId);
         break;
     }
   }

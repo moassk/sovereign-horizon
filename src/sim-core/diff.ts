@@ -4,6 +4,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { getAirbaseCapacity } from './air';
 import { getCountryCompanyLevels } from './companies';
 import {
   getBuildingSlotsUsed,
@@ -22,9 +23,11 @@ import { getConscriptionLaw, getCountryMaxManpower } from './manpower';
 import { getCountryStrategicResourceSummary } from './strategicResources';
 import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
 import type {
+  ActiveBattle,
   ActiveFocusState,
   ActiveLeaderSummary,
   ActiveMinisterSummary,
+  AirZoneAssignment,
   ArmsLeverageReport,
   ArmsMarketDeal,
   BlocState,
@@ -34,9 +37,11 @@ import type {
   CampaignMode,
   CausalEvent,
   CausalLink,
+  CommandErrorNotice,
   CompanyLevel,
   CompanySectorId,
   ConscriptionLawId,
+  ConvoyRoute,
   CrisisChapterStatus,
   CustomTankExportListing,
   DeterrenceDoctrine,
@@ -50,6 +55,7 @@ import type {
   IndustryUpgradeQuote,
   MilitaryOfficer,
   MonthlyCashflowBreakdown,
+  NavalFleet,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
@@ -162,6 +168,8 @@ export interface CountryDetailView {
   specialForcesCap: number;
   fieldMarshal: MilitaryOfficer | null;
   generals: MilitaryOfficer[];
+  merchantConvoys: number;
+  airbaseCapacity: number;
 }
 
 export interface WorldSnapshot {
@@ -197,6 +205,12 @@ export interface WorldSnapshot {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  activeBattles: ActiveBattle[];
+  fleets: NavalFleet[];
+  convoyRoutes: ConvoyRoute[];
+  airAssignments: AirZoneAssignment[];
+  zoneControl: Record<string, number>;
+  lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
@@ -234,6 +248,12 @@ export interface WorldDelta {
   armsDeals: ArmsMarketDeal[];
   customTankListings: CustomTankExportListing[];
   shadowOps: ShadowWarOperation[];
+  activeBattles: ActiveBattle[];
+  fleets: NavalFleet[];
+  convoyRoutes: ConvoyRoute[];
+  airAssignments: AirZoneAssignment[];
+  zoneControl: Record<string, number>;
+  lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
@@ -342,6 +362,8 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
       traits: g.traits.slice(),
       assignedDivisionIds: g.assignedDivisionIds.slice(),
     })),
+    merchantConvoys: Math.floor(w.merchantConvoys?.[c] ?? 0),
+    airbaseCapacity: getAirbaseCapacity(w, c),
   };
 }
 
@@ -443,6 +465,16 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
+        activeBattles: (w.activeBattles ?? []).map((b) => ({
+          ...b,
+          attackerDivisionIds: b.attackerDivisionIds.slice(),
+          defenderDivisionIds: b.defenderDivisionIds.slice(),
+        })),
+        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
+        airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
+        zoneControl: { ...(w.zoneControl ?? {}) },
+        lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
         events: snapEvents,
@@ -514,6 +546,16 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         armsDeals: w.armsDeals.slice(-20).map((d) => ({ ...d })),
         customTankListings: w.customTankListings.map((l) => ({ ...l })),
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
+        activeBattles: (w.activeBattles ?? []).map((b) => ({
+          ...b,
+          attackerDivisionIds: b.attackerDivisionIds.slice(),
+          defenderDivisionIds: b.defenderDivisionIds.slice(),
+        })),
+        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
+        airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
+        zoneControl: { ...(w.zoneControl ?? {}) },
+        lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
         events,
