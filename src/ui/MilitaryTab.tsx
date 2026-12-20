@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
+import { getGeneralPortraitSrc, getTechEraYear, UnitSprite, WarshipSvg } from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
 import { countryNameAr } from '../i18n/ar';
 import {
@@ -146,23 +147,26 @@ function SupportIcon({ type, size = 13 }: { type: SupportCompanyType; size?: num
 function GeneralPortrait({
   generalId,
   nameAr,
+  traits = [],
   isFieldMarshal = false,
   size = 'md',
 }: {
   generalId: number;
   nameAr: string;
+  traits?: readonly string[];
   isFieldMarshal?: boolean;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const portraitMode = useSimStore((s) => s.portraitMode);
   const [imgFailed, setImgFailed] = useState(false);
 
-  const publicPath = `/public/assets/generals/${generalId}.webp`;
+  const src = getGeneralPortraitSrc(isFieldMarshal, generalId, traits);
+  const publicPath = `/public${src}`;
   const hasAsset = DISCOVERED_GENERAL_FILES.includes(publicPath);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [generalId]);
+  }, [src]);
 
   const sizeClass = size === 'lg' ? 'h-14 w-14' : size === 'sm' ? 'h-9 w-9' : 'h-11 w-11';
   const showImg = portraitMode !== 'svg_only' && hasAsset && !imgFailed;
@@ -175,7 +179,7 @@ function GeneralPortrait({
         } bg-slate-900 shadow-inner ${sizeClass}`}
       >
         <img
-          src={`/assets/generals/${generalId}.webp`}
+          src={src}
           alt={nameAr}
           className="h-full w-full object-cover"
           onError={() => setImgFailed(true)}
@@ -373,6 +377,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   );
 
   const industryLevel = detail?.industryLevel ?? profile.initialIndustryLevel;
+  const techEraYear = getTechEraYear(industryLevel);
   const draftStats = useMemo(
     () => computeDivisionStats(draftTemplate, detail?.customTankStats ?? null, industryLevel),
     [draftTemplate, detail?.customTankStats, industryLevel],
@@ -793,7 +798,29 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   })}
 
                   {group.extraMerchant && (
-                    <div className="col-span-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+                    <>
+                      <div className="col-span-2 flex items-center gap-2.5 rounded-lg border border-cyan-500/30 bg-[#070f1d] p-2">
+                        <UnitSprite
+                          src={`/assets/tech/warship_${techEraYear}.webp`}
+                          alt={`الأسطول البحري جيل ${techEraYear}`}
+                          className="h-14 w-24 shrink-0 rounded-md border border-cyan-500/30 object-cover"
+                          fallback={<WarshipSvg className="h-10 w-20 shrink-0" />}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] font-bold text-cyan-200">
+                              الأسطول البحري (L{industryLevel})
+                            </span>
+                            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300">
+                              {techEraYear}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[9px] text-slate-400">
+                            يتطور مظهر القطع البحرية تلقائياً مع ترقية الصناعة الدفاعية.
+                          </div>
+                        </div>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
                       <div>
                         <div className="text-[10px] font-bold text-slate-200">سفن تجارية (قوافل إمداد)</div>
                         <div className="font-mono text-sm font-bold text-cyan-300">
@@ -814,6 +841,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         </button>
                       )}
                     </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -1291,6 +1319,37 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   );
                 })}
               </div>
+              {/* Era-evolving Support Tech Cards (Medical & Radio/Comms) */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1">
+                {(
+                  [
+                    ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`],
+                    ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`],
+                  ] as const
+                ).map(([kind, label, src]) => (
+                  <div
+                    key={kind}
+                    className={`overflow-hidden rounded-lg border bg-slate-950/80 ${
+                      draftSupport.includes(kind) ? 'border-emerald-400/50' : 'border-slate-800'
+                    }`}
+                  >
+                    <UnitSprite
+                      src={src}
+                      alt={`${label} ${techEraYear}`}
+                      className="h-14 w-full object-cover"
+                      fallback={
+                        <div className="flex h-14 w-full items-center justify-center bg-slate-900">
+                          <SupportIcon type={kind} size={20} />
+                        </div>
+                      }
+                    />
+                    <div className="flex items-center justify-between px-1.5 py-1 text-[9px] font-bold">
+                      <span className="text-slate-200">{label}</span>
+                      <span className="font-mono text-sky-300">{techEraYear}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Linked Active TankSvg when armor is included */}
@@ -1484,6 +1543,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <GeneralPortrait
                   generalId={fieldMarshal.id}
                   nameAr={fieldMarshal.nameAr}
+                  traits={fieldMarshal.traits}
                   isFieldMarshal
                   size="lg"
                 />
@@ -1573,7 +1633,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   className="rounded-xl border border-slate-800 bg-slate-900/85 p-2.5"
                 >
                   <div className="flex items-start gap-2.5">
-                    <GeneralPortrait generalId={gen.id} nameAr={gen.nameAr} size="md" />
+                    <GeneralPortrait generalId={gen.id} nameAr={gen.nameAr} traits={gen.traits} size="md" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-bold text-slate-100">{gen.nameAr}</span>

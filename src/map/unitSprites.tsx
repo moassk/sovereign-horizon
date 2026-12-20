@@ -1,5 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BattalionType, DivisionTemplate } from '../sim-core';
+
+export type TechEraYear = 2000 | 2008 | 2016 | 2026;
+
+/** Maps defense/tech tier (L0–L3) to era-evolving visual asset year. */
+export function getTechEraYear(level: number): TechEraYear {
+  if (level >= 3) return 2026;
+  if (level === 2) return 2016;
+  if (level === 1) return 2008;
+  return 2000;
+}
+
+/** Maps a military officer to one of the 4 sliced offline WebP portraits. */
+export function getGeneralPortraitSrc(
+  isFieldMarshal: boolean,
+  generalId: number,
+  traits: readonly string[] = [],
+): string {
+  if (isFieldMarshal) return '/assets/generals/gen_marshal.webp';
+  if (traits.includes('logistics_wizard') || traits.includes('supply')) {
+    return '/assets/generals/gen_logistics.webp';
+  }
+  if (traits.includes('panzer_leader') || traits.includes('armor')) {
+    return '/assets/generals/gen_armor.webp';
+  }
+  const slot = Math.abs(generalId) % 3;
+  if (slot === 0) return '/assets/generals/gen_logistics.webp';
+  if (slot === 1) return '/assets/generals/gen_armor.webp';
+  return '/assets/generals/gen_desert.webp';
+}
 
 interface UnitSpriteProps {
   src: string;
@@ -14,6 +43,10 @@ interface UnitSpriteProps {
  */
 export function UnitSprite({ src, alt, className = 'h-6 w-6 object-contain', fallback }: UnitSpriteProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return <>{fallback}</>;

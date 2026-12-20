@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
+import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
 import { useSimStore } from './store';
 
 /**
@@ -134,7 +134,7 @@ export function ArmyBar() {
               className="relative h-9 w-9 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
             >
               <UnitSprite
-                src={`/assets/generals/${fieldMarshal.id}.webp`}
+                src={getGeneralPortraitSrc(true, fieldMarshal.id, fieldMarshal.traits)}
                 alt={fieldMarshal.nameAr}
                 className="h-full w-full object-cover"
                 fallback={<OfficerPortraitSvg isMarshal />}
@@ -180,7 +180,7 @@ export function ArmyBar() {
                 className="relative h-9 w-9 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
               >
                 <UnitSprite
-                  src={`/assets/generals/${gen.id}.webp`}
+                  src={getGeneralPortraitSrc(false, gen.id, gen.traits)}
                   alt={gen.nameAr}
                   className="h-full w-full object-cover"
                   fallback={<OfficerPortraitSvg />}

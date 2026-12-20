@@ -22,6 +22,7 @@ import {
   type DecisionNode,
   type TraitModifiers,
 } from '../sim-core';
+import { UnitSprite } from '../map/unitSprites';
 import { useSimStore } from './store';
 
 type TreeBranchId = 'historical' | 'industrial' | 'military';
@@ -166,6 +167,32 @@ const ROW_H = 158;
 const HEADER_TOP = 24;
 const FIRST_ROW_Y = 92;
 const CANVAS_PAD_X = 48;
+
+function getFocusEmblemSrc(node: UnifiedTreeNode): string {
+  const key = `${node.id} ${node.nameAr} ${node.descriptionAr}`.toLowerCase();
+  if (node.unlockSatellite || /sat|فضاء|قمر|اتصال|رادار|سيبر/.test(key)) return '/assets/focus/focus_01.webp';
+  if (/oil|gas|energy|نفط|غاز|طاقة|بترول/.test(key)) return '/assets/focus/focus_02.webp';
+  if (/nav|sea|port|ship|بحر|ميناء|أسطول|سفن/.test(key)) return '/assets/focus/focus_03.webp';
+  if (/air|jet|plane|جو|طيران|مقاتل/.test(key)) return '/assets/focus/focus_04.webp';
+  if (/missile|nuke|deter|صاروخ|نووي|ردع/.test(key)) return '/assets/focus/focus_05.webp';
+  if (/intel|spy|sigint|استخبار|أمن|مخابرات/.test(key)) return '/assets/focus/focus_06.webp';
+  if (/tank|armor|army|ground|مدرع|دباب|جيش|بري|عسكر/.test(key)) return '/assets/focus/focus_07.webp';
+  if (/indus|factory|steel|صناع|مصنع|إنتاج|توطين/.test(key)) return '/assets/focus/focus_08.webp';
+  if (/rail|infra|road|port|بنية|طرق|سكة|نقل/.test(key)) return '/assets/focus/focus_09.webp';
+  if (/research|tech|sci|بحث|تقن|علم|تطوير/.test(key)) return '/assets/focus/focus_10.webp';
+  if (/trade|export|market|تجار|سوق|تصدير|اقتصاد/.test(key)) return '/assets/focus/focus_11.webp';
+  if (/bank|tax|treasury|بنك|مال|ضريب|استثمار|تمويل/.test(key)) return '/assets/focus/focus_12.webp';
+  if (/diplo|ally|treaty|دبلوم|حلف|معاهد|شراك|سلم/.test(key)) return '/assets/focus/focus_13.webp';
+  if (/agri|water|food|زراع|مياه|غذاء|سد/.test(key)) return '/assets/focus/focus_14.webp';
+  if (/reform|law|constit|إصلاح|قانون|دستور|إدار|حكم/.test(key)) return '/assets/focus/focus_15.webp';
+  if (/stab|unity|cult|استقرار|وحدة|ثقاف|وطن/.test(key)) return '/assets/focus/focus_16.webp';
+
+  // Deterministic spread by branch + id hash so every node gets a crisp emblem
+  let hash = node.era;
+  for (let i = 0; i < node.id.length; i++) hash = (hash * 31 + node.id.charCodeAt(i)) >>> 0;
+  const idx = (hash % 16) + 1;
+  return `/assets/focus/focus_${String(idx).padStart(2, '0')}.webp`;
+}
 
 export function FocusTreeModal() {
   const open = useSimStore((s) => s.focusTreeOpen);
@@ -571,11 +598,23 @@ export function FocusTreeModal() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <div className="line-clamp-2 text-[11px] leading-snug font-extrabold text-slate-100">
-                      {node.unlockSatellite && (
-                        <Satellite size={11} className="ml-1 inline text-cyan-300" />
-                      )}
-                      {node.nameAr}
+                    <div className="flex min-w-0 items-start gap-2">
+                      <UnitSprite
+                        src={getFocusEmblemSrc(node)}
+                        alt={node.nameAr}
+                        className="h-7 w-7 shrink-0 rounded-md border border-slate-700/80 bg-slate-900 object-cover"
+                        fallback={
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900 text-sky-300">
+                            <Landmark size={13} />
+                          </div>
+                        }
+                      />
+                      <div className="line-clamp-2 text-[11px] leading-snug font-extrabold text-slate-100">
+                        {node.unlockSatellite && (
+                          <Satellite size={11} className="ml-1 inline text-cyan-300" />
+                        )}
+                        {node.nameAr}
+                      </div>
                     </div>
                     {isDone ? (
                       <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
@@ -637,10 +676,22 @@ export function FocusTreeModal() {
             className="pointer-events-none fixed right-6 bottom-6 z-50 w-88 rounded-xl border border-sky-400/55 bg-[#0b1120]/96 p-3.5 text-right shadow-2xl backdrop-blur-md"
           >
             <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
-              <div>
-                <div className="text-xs font-extrabold text-slate-100">{hoveredNode.nameAr}</div>
-                <div className={`text-[10px] font-bold ${BRANCH_META[hoveredNode.branch].headerText}`}>
-                  {BRANCH_META[hoveredNode.branch].titleAr} · الحقبة {hoveredNode.era}
+              <div className="flex items-center gap-2">
+                <UnitSprite
+                  src={getFocusEmblemSrc(hoveredNode)}
+                  alt={hoveredNode.nameAr}
+                  className="h-9 w-9 shrink-0 rounded-lg border border-sky-400/40 bg-slate-900 object-cover"
+                  fallback={
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-sky-400/40 bg-slate-900 text-sky-300">
+                      <Landmark size={16} />
+                    </div>
+                  }
+                />
+                <div>
+                  <div className="text-xs font-extrabold text-slate-100">{hoveredNode.nameAr}</div>
+                  <div className={`text-[10px] font-bold ${BRANCH_META[hoveredNode.branch].headerText}`}>
+                    {BRANCH_META[hoveredNode.branch].titleAr} · الحقبة {hoveredNode.era}
+                  </div>
                 </div>
               </div>
               <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">

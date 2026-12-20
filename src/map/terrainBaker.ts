@@ -447,14 +447,14 @@ export function bakeNaturalTerrain(geo: WorldFeatureCollection): BakedTerrain {
         const seaTex = smoothNoise(lon * 0.14 + 5, lat * 0.14 - 3) * 0.08;
         const shelf = Math.min(1, sNear * 1.45 + sWide * 0.65);
 
-        // Deep ocean RGB (12, 31, 52) -> Shelf RGB (30, 86, 108) -> Immediate shore foam glow
-        let r = 11 + shelf * 22 + sNear * 18 + seaTex * 28;
-        let g = 29 + shelf * 56 + sNear * 34 + seaTex * 44;
-        let b = 50 + shelf * 62 + sNear * 32 + seaTex * 52;
+        // Deep satellite sapphire-indigo ocean -> sunlit turquoise-slate continental shelf
+        let r = 6 + shelf * 20 + sNear * 18 + seaTex * 20;
+        let g = 21 + shelf * 54 + sNear * 34 + seaTex * 36;
+        let b = 42 + shelf * 66 + sNear * 32 + seaTex * 46;
         if (absLat > 68) {
           const polar = Math.min(1, (absLat - 68) / 14);
-          r += polar * 22;
-          g += polar * 28;
+          r += polar * 20;
+          g += polar * 26;
           b += polar * 30;
         }
         data[p] = r > 255 ? 255 : r;
@@ -469,27 +469,27 @@ export function bakeNaturalTerrain(geo: WorldFeatureCollection): BakedTerrain {
       const lu = lush[idx];
       const tex = smoothNoise(lon * 0.45, lat * 0.45) - 0.5;
 
-      // Base temperate grassland / savanna color
-      let r = 82 + tex * 14;
-      let g = 104 + tex * 16;
-      let b = 68 + tex * 10;
+      // Base temperate grassland / savanna color (richer satellite olive-slate)
+      let r = 74 + tex * 15;
+      let g = 96 + tex * 16;
+      let b = 60 + tex * 10;
 
-      // Blend lush green forests & river valleys
+      // Blend lush green forests & river valleys (deep satellite emerald)
       if (lu > 0.01) {
-        const fR = 46 + tex * 12;
-        const fG = 86 + tex * 14;
-        const fB = 48 + tex * 8;
+        const fR = 38 + tex * 12;
+        const fG = 78 + tex * 14;
+        const fB = 42 + tex * 8;
         r = r + (fR - r) * lu;
         g = g + (fG - g) * lu;
         b = b + (fB - b) * lu;
       }
 
-      // Blend golden/ochre deserts (reduced slightly where river valleys/lush zones intersect)
+      // Blend golden/ochre deserts (warm arid satellite contrast)
       const effArid = Math.max(0, ar - lu * 0.55);
       if (effArid > 0.01) {
-        const dR = 176 + tex * 20;
-        const dG = 148 + tex * 16;
-        const dB = 102 + tex * 12;
+        const dR = 186 + tex * 22;
+        const dG = 152 + tex * 18;
+        const dB = 98 + tex * 13;
         r = r + (dR - r) * effArid;
         g = g + (dG - g) * effArid;
         b = b + (dB - b) * effArid;
@@ -529,20 +529,20 @@ export function bakeNaturalTerrain(geo: WorldFeatureCollection): BakedTerrain {
         b = b + (232 - b) * peakSnow * 0.85;
       }
 
-      // Directional NW hillshade from surface elevation gradient
+      // Directional NW hillshade from surface elevation gradient (crisp satellite relief)
       const xL = (x - 1 + TEX_W) % TEX_W;
       const xR = (x + 1) % TEX_W;
-      const dzdx = (elev[row + xR] - elev[row + xL]) * 6.8;
-      const dzdy = (elev[yDn + x] - elev[yUp + x]) * 6.8;
+      const dzdx = (elev[row + xR] - elev[row + xL]) * 8.2;
+      const dzdy = (elev[yDn + x] - elev[yUp + x]) * 8.2;
       const invLen = 1 / Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
       const nx = -dzdx * invLen;
       const ny = -dzdy * invLen;
       const nz = invLen;
-      const ndotl = Math.max(0.18, nx * lx + ny * ly + nz * lz);
-      const shade = 0.62 + ndotl * 0.78;
+      const ndotl = Math.max(0.16, nx * lx + ny * ly + nz * lz);
+      const shade = 0.58 + ndotl * 0.86;
 
-      // Subtle warm coastal shoreline crispness
-      const coastEdge = shelfNear[idx] < 0.72 ? 0.92 : 1.0;
+      // Crisp coastal shoreline darkening for clear land-sea separation
+      const coastEdge = shelfNear[idx] < 0.72 ? 0.88 : 1.0;
       const mul = shade * coastEdge;
 
       data[p] = Math.max(0, Math.min(255, Math.round(r * mul)));
