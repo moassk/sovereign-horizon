@@ -1,0 +1,111 @@
+/**
+ * DAILY TICK — Active wars: 6 Force Packages combat balance, commander bonus,
+ * missile/drone/interceptor ammo economy, and adjacency/projection factor.
+ */
+import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
+import { endWar } from '../actions';
+import { emitEvent, setCause } from '../causality';
+import { nextGaussian } from '../rng';
+import { CAUSE_SLOT, type War, type WorldState } from '../types';
+import { hasActiveUnscMeasure } from '../unsc';
+import {
+  clamp,
+  commanderBonuses,
+  groundAttack,
+  groundDefense,
+  interceptPower,
+  projectionScore,
+  totalForces,
+} from '../util';
+
+function strike(w: WorldState, war: War, from: number, to: number): number {
+  const fromCmd = commanderBonuses(w, from);
+  const supplyEff = 1 - fromCmd.supply * 0.45; // Better supply commander burns less ammo per salvo
+
+  const missilesBefore = w.missiles[from];
+  const interceptorsBefore = w.interceptors[to];
+  const salvoM = Math.min(w.missiles[from], Math.max(0.5, w.missiles[from] * 0.012) * war.intensity * supplyEff);
+  const salvoD = Math.min(w.drones[from], Math.max(1.0, w.drones[from] * 0.02) * war.intensity * supplyEff);
+  w.missiles[from] = Math.max(0, w.missiles[from] - salvoM);
+  w.drones[from] = Math.max(0, w.drones[from] - salvoD);
+
+  const ad = interceptPower(w, to);
+  const coverage = ad / (ad + 14);
+  const wanted = (salvoM + salvoD * 0.5) * coverage;
+  const used = Math.min(w.interceptors[to], wanted);
+  w.interceptors[to] = Math.max(0, w.interceptors[to] - used);
+  const intercepted = used * 0.85;
+  const noFlyStrikeMul = hasActiveUnscMeasure(w, from, 'NO_FLY_ZONE') ? 0.72 : 1.0;
+  const hits = Math.max(
+    0,
+    (salvoM + salvoD * 0.35) * (1 + fromCmd.combat * 0.5 + fromCmd.airPower * 0.35) * noFlyStrikeMul - intercepted,
+  );
+
+  if (missilesBefore >= 1 && w.missiles[from] < 1) {
+    const id = emitEvent(w, 'ammo_depleted', from, to, [war.eventId], 0);
+    setCause(w, from, CAUSE_SLOT.war, id);
+  }
+  if (interceptorsBefore >= 1 && w.interceptors[to] < 1) {
+    const id = emitEvent(w, 'interceptors_depleted', to, from, [war.eventId], 0);
+    setCause(w, to, CAUSE_SLOT.war, id);
+  }
+  return hits;
+}
+
+function applyLosses(w: WorldState, c: number, frac: number): number {
+  const cmd = commanderBonuses(w, c);
+  const f = clamp(frac * (1 - cmd.supply * 0.35), 0, 0.045);
+  let lost = 0;
+  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
+    const i = c * FORCE_PACKAGE_COUNT + k;
+    const l = w.forces[i] * f;
+    w.forces[i] = Math.max(0, w.forces[i] - l);
+    lost += l;
+  }
+  return lost;
+}
+
+function resolveWar(w: WorldState, war: War): void {
+  const { attacker: a, defender: d } = war;
+  const hitsOnD = strike(w, war, a, d);
+  const hitsOnA = war.expeditionary ? strike(w, war, d, a) * 0.45 : strike(w, war, d, a);
+
+  w.warDamage[d] = clamp(w.warDamage[d] + hitsOnD * 2e-6, 0, 0.45);
+  w.warDamage[a] = clamp(w.warDamage[a] + hitsOnA * 2e-6, 0, 0.45);
+
+  const aAmmoPenalty = w.missiles[a] < 1 && w.drones[a] < 2 ? 0.78 : 1.0;
+  const dAmmoPenalty = w.missiles[d] < 1 && w.drones[d] < 2 ? 0.82 : 1.0;
+
+  const mandateVsD = hasActiveUnscMeasure(w, d, 'INTERVENTION_MANDATE') ? 1.12 : 1.0;
+  const mandateVsA = hasActiveUnscMeasure(w, a, 'INTERVENTION_MANDATE') ? 1.12 : 1.0;
+
+  const proj = war.expeditionary ? 0.38 + 0.62 * projectionScore(w, a) : 1.0;
+  const attPow = groundAttack(w, a) * proj * aAmmoPenalty * mandateVsD + hitsOnD * 0.55 + 1;
+  const defPow = groundDefense(w, d) * 1.22 * dAmmoPenalty * mandateVsA + hitsOnA * 0.55 + 1;
+  const ratio = attPow / (attPow + defPow);
+
+  const drift = (ratio - 0.5) * 2.4 * war.intensity + nextGaussian(w.rng) * 0.32;
+  war.front = clamp(war.front + drift, -100, 100);
+
+  const baseAttr = 0.0014 * war.intensity;
+  war.attackerLosses += applyLosses(w, a, baseAttr * (1 - ratio) * 2 + hitsOnA / (totalForces(w, a) * 400 + 1));
+  war.defenderLosses += applyLosses(w, d, baseAttr * ratio * 2 + hitsOnD / (totalForces(w, d) * 400 + 1));
+
+  const milestone = Math.floor(Math.abs(war.front) / 25);
+  if (milestone > war.lastMilestone) {
+    const gainer = war.front > 0 ? a : d;
+    const loser = gainer === a ? d : a;
+    const id = emitEvent(w, 'front_shift', gainer, loser, [war.eventId], Math.round(war.front));
+    setCause(w, gainer, CAUSE_SLOT.war, id);
+    setCause(w, loser, CAUSE_SLOT.war, id);
+  }
+  war.lastMilestone = Math.max(war.lastMilestone, milestone);
+
+  if (war.front >= 100) endWar(w, war, 'attacker', []);
+  else if (war.front <= -75) endWar(w, war, 'defender', []);
+}
+
+export function dailyWarTick(w: WorldState): void {
+  const wars = w.wars.slice();
+  for (const war of wars) resolveWar(w, war);
+}

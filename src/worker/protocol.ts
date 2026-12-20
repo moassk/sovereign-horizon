@@ -1,0 +1,22 @@
+import type { PlayerCommand, SerializedWorldState, WorldDelta, WorldSnapshot } from '../sim-core';
+
+export type SimSpeed = 0 | 1 | 2 | 3 | 4 | 5;
+
+export type WorkerCommand =
+  | { type: 'INIT'; seed: number; playerCountry?: number }
+  | { type: 'START_CAMPAIGN'; playerCountry: number }
+  | { type: 'SELECT_COUNTRY'; countryIndex: number | null }
+  | { type: 'COMMAND'; command: PlayerCommand }
+  | { type: 'SET_SPEED'; speed: SimSpeed }
+  | { type: 'PAUSE' }
+  | { type: 'RESUME' }
+  | { type: 'STEP_DAY' }
+  | { type: 'EXPORT_SAVE'; requestId: number }
+  | { type: 'LOAD_SAVE'; save: SerializedWorldState };
+
+export type WorkerMessage =
+  | { type: 'SNAPSHOT'; snapshot: WorldSnapshot; paused: boolean; speed: SimSpeed }
+  | { type: 'DELTA'; delta: WorldDelta }
+  | { type: 'STATUS'; paused: boolean; speed: SimSpeed }
+  | { type: 'SAVE_EXPORTED'; requestId: number; save: SerializedWorldState }
+  | { type: 'ERROR'; message: string };

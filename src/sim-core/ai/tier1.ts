@@ -1,0 +1,169 @@
+/**
+ * TIER 1 AI — Utility AI for the 15 major powers.
+ * Monthly evaluation of economy policies, alliances, sanctions, rearmament, focus decisions, and war/peace.
+ */
+import { getCountryProfile } from '../../data/profiles';
+import * as act from '../actions';
+import { emitEvent, getCause } from '../causality';
+import { chance, nextGaussian } from '../rng';
+import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
+import { hasSanctions, isAllied, rel } from '../util';
+import { deterrence, enemiesAtWar, myFront, powerRatio, threat, warTargets } from './assess';
+
+interface Option {
+  score: number;
+  run: () => void;
+}
+
+export function tier1Decide(w: WorldState, c: number): void {
+  // Automatically pick an eligible focus tree decision if idle
+  if (w.activeFocus[c] === null && chance(w.rng, 0.55)) {
+    const profile = getCountryProfile(w.ids[c]);
+    const available = profile.focusTree.filter((f) => act.canStartFocus(w, c, f.id));
+    if (available.length > 0) {
+      const idx = Math.floor(Math.abs(nextGaussian(w.rng)) * available.length) % available.length;
+      act.startFocus(w, c, available[idx].id);
+    }
+  }
+
+  const options: Option[] = [];
+  const debtPressure = Math.max(0, w.debtToGdp[c] - 90) / 55 + Math.max(0, -w.budgetBalance[c] - 3) / 6;
+  const th = threat(w, c);
+  const noise = () => nextGaussian(w.rng) * 0.06;
+  const enemies = enemiesAtWar(w, c);
+
+  // 1. Rearm / defense spending adjustment
+  options.push({
+    score: th * 0.55 + (enemies.length > 0 ? 0.45 : 0) - debtPressure * 0.4 - 0.12 + noise(),
+    run: () => {
+      act.setPolicies(w, c, { milSpendPct: w.milSpendPct[c] + 0.35 }, false);
+      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.war)], w.milSpendPct[c]);
+    },
+  });
+
+  // 2. Fiscal consolidation (raise tax / debt repayment, trim infra)
+  options.push({
+    score: debtPressure * 0.72 - (w.stability[c] < 45 ? 0.3 : 0) - 0.1 + noise(),
+    run: () => {
+      act.setPolicies(
+        w,
+        c,
+        {
+          taxLevel: Math.min(34, w.taxLevel[c] + 0.8),
+          debtRepayment: Math.min(3.5, w.debtRepayment[c] + 0.5),
+          infraInvestment: Math.max(0.8, w.infraInvestment[c] - 0.3),
+        },
+        false,
+      );
+      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.debt)], w.debtToGdp[c]);
+    },
+  });
+
+  // 3. Growth & stability investment (raise infra, modest stimulus)
+  options.push({
+    score:
+      Math.max(0, 2.0 - w.gdpTrendPct[c]) / 3 +
+      Math.max(0, 55 - w.stability[c]) / 55 -
+      debtPressure * 0.55 +
+      noise(),
+    run: () => {
+      act.setPolicies(
+        w,
+        c,
+        {
+          infraInvestment: Math.min(4.5, w.infraInvestment[c] + 0.5),
+          taxLevel: Math.max(14, w.taxLevel[c] - 0.5),
+        },
+        false,
+      );
+      w.stimulus[c] = Math.min(2.5, w.stimulus[c] + 0.9);
+      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.gdpTrendPct[c]);
+    },
+  });
+
+  // 4. Peace negotiation when exhausted or losing
+  for (const e of enemies) {
+    const front = myFront(w, c, e);
+    options.push({
+      score:
+        -0.25 +
+        w.warWeariness[c] / 55 +
+        (front < -15 ? 0.45 : 0) +
+        (w.missiles[c] < 5 ? 0.35 : 0) -
+        (front > 20 ? 0.55 : 0) +
+        noise(),
+      run: () => {
+        act.proposePeace(w, c, e, [getCause(w, c, CAUSE_SLOT.stability)]);
+      },
+    });
+  }
+
+  // 5. Diplomacy: improve relations, form alliance, or impose sanctions on hostile rivals
+  let bestDip = -1;
+  let bestDipScore = -Infinity;
+  let bestAlly = -1;
+  let bestAllyScore = -Infinity;
+  let bestSanction = -1;
+  let bestSanctionScore = -Infinity;
+
+  const pool = new Set<number>(w.adjacency[c]);
+  for (let o = 0; o < w.n; o++) {
+    if (w.aiTier[o] === 1 && o !== c) pool.add(o);
+  }
+  for (const o of pool) {
+    const r = rel(w, c, o);
+    if (r > -55 && r < 40) {
+      const s = 0.16 + (40 - r) / 300 + (w.aiTier[o] === 1 ? 0.05 : 0);
+      if (s > bestDipScore) [bestDipScore, bestDip] = [s, o];
+    }
+    if (act.canFormAlliance(w, c, o) && r >= 52) {
+      const s = 0.22 + (r - 52) / 140 + th * 0.15;
+      if (s > bestAllyScore) [bestAllyScore, bestAlly] = [s, o];
+    }
+    if (r < -55 && !hasSanctions(w, c, o) && !isAllied(w, c, o)) {
+      const s = 0.12 + (-r - 55) / 140 + (w.warExposure[o] > 0 ? 0.18 : 0);
+      if (s > bestSanctionScore) [bestSanctionScore, bestSanction] = [s, o];
+    }
+  }
+
+  if (bestDip >= 0) {
+    const t = bestDip;
+    options.push({ score: bestDipScore + noise(), run: () => act.improveRelations(w, c, t) });
+  }
+  if (bestAlly >= 0) {
+    const t = bestAlly;
+    options.push({ score: bestAllyScore + noise(), run: () => act.formAlliance(w, c, t) });
+  }
+  if (bestSanction >= 0) {
+    const t = bestSanction;
+    options.push({ score: bestSanctionScore + noise(), run: () => act.imposeSanctions(w, c, t) });
+  }
+
+  // 6. War evaluation — deliberate & bounded so world stays balanced over multi-year runs
+  if (enemies.length === 0 && w.stability[c] > 45 && !(w.flags[c] & FLAG.debtStress)) {
+    for (const t of warTargets(w, c, -62)) {
+      if (!act.canDeclareWar(w, c, t)) continue;
+      const score =
+        -0.98 +
+        (powerRatio(w, c, t) - 1.85) * 0.28 +
+        (-rel(w, c, t) - 62) / 100 +
+        w.tension / 260 -
+        w.warWeariness[c] / 75 -
+        (w.gov[c] === GOV.dem ? 0.38 : 0) -
+        (deterrence(w, c, t) > 1 ? 0.65 : 0) +
+        noise();
+      options.push({
+        score,
+        run: () => {
+          act.startWar(w, c, t, [getCause(w, c, CAUSE_SLOT.diplomacy)]);
+        },
+      });
+    }
+  }
+
+  let best: Option | null = null;
+  for (const o of options) {
+    if (!best || o.score > best.score) best = o;
+  }
+  if (best && best.score > 0.15) best.run();
+}

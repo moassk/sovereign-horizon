@@ -1,0 +1,169 @@
+import { COUNTRIES, type GeoRegion } from '../data';
+import { dayToDate, type CausalEvent } from '../sim-core';
+
+export type MapLens = 'political' | 'economy' | 'conflict';
+
+const MONTHS_AR = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+export function formatSimDateAr(dayIndex: number): string {
+  const { year, month, day } = dayToDate(dayIndex);
+  return `${day} ${MONTHS_AR[month]} ${year}`;
+}
+
+export function formatGdpAr(billions: number): string {
+  if (billions >= 1000) return `${(billions / 1000).toFixed(2)} تريليون $`;
+  if (billions >= 10) return `${billions.toFixed(0)} مليار $`;
+  return `${billions.toFixed(1)} مليار $`;
+}
+
+export function formatPct(val: number, signed = false): string {
+  const prefix = signed && val > 0 ? '+' : '';
+  return `${prefix}${val.toFixed(1)}%`;
+}
+
+export const TIER_LABEL_AR: Record<number, string> = {
+  1: 'قوة عظمى · المستوى 1',
+  2: 'قوة إقليمية · المستوى 2',
+  3: 'دولة · المستوى 3',
+};
+
+export const GEO_REGION_AR: Record<GeoRegion, string> = {
+  mena: 'الشرق الأوسط وشمال أفريقيا',
+  europe: 'أوروبا',
+  asia: 'آسيا',
+  americas: 'الأمريكتان',
+  africa: 'أفريقيا',
+  oceania: 'أوقيانوسيا',
+};
+
+export const LENS_LABEL_AR: Record<MapLens, string> = {
+  political: 'السياسي والتضاريس',
+  economy: 'الاقتصادي',
+  conflict: 'التوتر والحروب',
+};
+
+export function countryNameAr(index: number): string {
+  if (index < 0 || index >= COUNTRIES.length) return 'النظام العالمي';
+  return COUNTRIES[index].nameAr;
+}
+
+export function formatCausalEventAr(ev: CausalEvent): string {
+  const actor = countryNameAr(ev.countryIndex);
+  const target = ev.targetIndex >= 0 ? countryNameAr(ev.targetIndex) : '';
+
+  switch (ev.kind) {
+    case 'energy_shock':
+      return `صدمة طاقة عالمية ترفع ضغوط الإمداد (مؤشر ${Math.round(ev.value)})`;
+    case 'price_shock':
+      return `قفزة حادة في أسعار ${ev.label ?? 'الموارد'} العالمية (${Math.round(ev.value)}% من الأساس)`;
+    case 'inflation_spike':
+      return `ارتفاع حاد في التضخم داخل ${actor} إلى ${ev.value.toFixed(1)}%`;
+    case 'inflation_cooled':
+      return `تراجع وتباطؤ التضخم في ${actor} إلى ${ev.value.toFixed(1)}%`;
+    case 'debt_stress':
+      return `ضغوط ديون سيادية في ${actor} (${Math.round(ev.value)}% من الناتج)`;
+    case 'gdp_expansion':
+      return `تسارع النمو الاقتصادي في ${actor} (+${ev.value.toFixed(1)}%)`;
+    case 'gdp_contraction':
+      return `انكماش اقتصادي مسجّل في ${actor} (${ev.value.toFixed(1)}%)`;
+    case 'stability_drop':
+      return `تراجع ملحوظ في الاستقرار الداخلي في ${actor} (${Math.round(ev.value)}/100)`;
+    case 'stability_recovery':
+      return `تعافٍ وتحسن في الاستقرار الداخلي في ${actor} (${Math.round(ev.value)}/100)`;
+    case 'policy_change':
+      return ev.label
+        ? `${ev.label} في ${actor}`
+        : `تعديل السياسة المالية والاقتصادية في ${actor}`;
+    case 'focus_completed':
+      return `إنجاز قرار استراتيجي في ${actor}: «${ev.label ?? 'مشروع وطني'}»`;
+    case 'relations_improved':
+      return `تقارب دبلوماسي بين ${actor} و${target} (العلاقات ${Math.round(ev.value)})${ev.label ? ` — ${ev.label}` : ''}`;
+    case 'alliance_formed':
+      return `توقيع تحالف عسكري مشترك بين ${actor} و${target}`;
+    case 'alliance_broken':
+      return `إلغاء التحالف العسكري بين ${actor} و${target}`;
+    case 'sanctions_imposed':
+      return `${actor} تفرض عقوبات اقتصادية على ${target}`;
+    case 'sanctions_lifted':
+      return `${actor} ترفع العقوبات الاقتصادية عن ${target}`;
+    case 'force_recruited':
+      return `تجنيد وتشكيل وحدات ${ev.label ?? 'عسكرية'} جديدة في ${actor}`;
+    case 'ammo_stockpiled':
+      return `تعزيز مخزون ${ev.label ?? 'الذخائر'} في ${actor} (+${Math.round(ev.value)})`;
+    case 'war_declared':
+      return `اندلاع حرب بين ${actor} و${target}!`;
+    case 'war_ended':
+      if (ev.value > 0) return `انتصار ${actor} على ${target} في ختام الحرب`;
+      if (ev.value < 0) return `نجاح ${target} في صد هجوم ${actor} وحسم الحرب`;
+      return `توقيع اتفاق سلام وإنهاء القتال بين ${actor} و${target}`;
+    case 'front_shift':
+      return `تحوّل ميداني لصالح ${actor} على جبهة ${target} (الجبهة ${Math.round(ev.value)})`;
+    case 'ammo_depleted':
+      return `نفاد مخزون الصواريخ لدى ${actor} في المواجهة ضد ${target}`;
+    case 'interceptors_depleted':
+      return `استنزاف الصواريخ الاعتراضية للدفاع الجوي في ${actor}`;
+    case 'ai_policy_stabilize':
+      return `إجراءات استقرار اقتصادي ودفاعي للقيادة في ${actor}`;
+    case 'victory_achieved':
+      return `تحقيق النصر الاستراتيجي لـ ${actor}: مسار ${ev.label ?? 'الهيمنة'}!`;
+    case 'industry_upgraded':
+      return `ترقية الصناعة الدفاعية في ${actor} إلى المستوى L${Math.round(ev.value)}${ev.label ? ` (${ev.label})` : ''}`;
+    case 'tank_designed':
+      return `تدشين تصميم دبابة وطنية جديدة في ${actor}: «${ev.label ?? 'دبابة وطنية'}» (تقييم ${Math.round(ev.value)})`;
+    case 'unsc_resolution_passed':
+      return `مجلس الأمن يقرّ «${ev.label ?? 'قرار دولي'}» ضد ${target} بمبادرة من ${actor}`;
+    case 'unsc_resolution_vetoed':
+      return `تعطيل قرار مجلس الأمن ضد ${target}: ${ev.label ?? `استخدام حق النقض (الفيتو) من ${actor}`}`;
+    case 'unsc_lobby_success':
+      return `نجاح حشد دبلوماسي لـ ${actor} للحصول على حماية الفيتو من ${target}`;
+    case 'arms_leverage_cutoff':
+      return `ضغط مورّد السلاح: ${actor} يعلّق قطع الغيار عن ${target} (اعتماد ${Math.round(ev.value)}% · -25% اعتمادية)`;
+    case 'leader_trait_impact':
+      return `أثر سمات القيادة في ${actor}: ${ev.label ?? 'تحسين الأداء الاستراتيجي'}`;
+  }
+}
+
+export const UI_AR = {
+  title: 'ميزان القوى 2000',
+  subtitle: 'Sovereign Horizon 2000 · غرفة العمليات',
+  noCountrySelected: 'اختر دولة على الخريطة',
+  stepDay: 'تقديم يوم واحد',
+  play: 'تشغيل المحاكاة',
+  pause: 'إيقاف مؤقت',
+  close: 'إغلاق',
+  coreMetrics: 'المؤشرات الأساسية',
+  causalityLog: 'سجل السببية',
+  whyHappened: 'لماذا حدث هذا؟',
+  rootCause: 'حدث جذري مباشر (لا يسبقه سبب مسجّل)',
+  noEventsYet: 'لا توجد أحداث سببية مسجّلة بعد — شغّل الزمن لمراقبة العالم.',
+  linkedCause: 'السبب المرتبط',
+  gdp: 'الناتج المحلي الإجمالي',
+  debtToGdp: 'الدين إلى الناتج',
+  inflation: 'التضخم السنوي',
+  stability: 'الاستقرار الداخلي',
+  energyBalance: 'ميزان الطاقة',
+  budgetBalance: 'فائض / عجز الميزانية',
+  energyExporter: 'مصدّر صافٍ',
+  energyImporter: 'مستورد صافٍ',
+  energyBalanced: 'متوازن',
+  activeWars: 'الحروب النشطة',
+  noActiveWars: 'لا توجد حروب نشطة حالياً — العالم في حالة سلام نسبي.',
+  focusTree: 'شجرة القرارات',
+  unscCouncil: 'مجلس الأمن والضغوط',
+  tankCustomizer: 'مُصمّم الدبابة الوطنية',
+  startCampaign: 'ابدأ الحملة',
+  saveLoad: 'حفظ / تحميل',
+} as const;

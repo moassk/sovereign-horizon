@@ -1,0 +1,64 @@
+/**
+ * Pure Headless M1.5/M2 Multi-Rate Simulation Engine (Year 2000–2040).
+ * - Daily tick: commands, focus progress, defense industry upgrades, active war combat.
+ * - Weekly tick: 5-resource global market, policy-driven economy, defense industry production.
+ * - Monthly tick: stability & war weariness, UNSC/Arms Leverage upkeep, 3-Tier AI, Victory tracking.
+ */
+import { runMonthlyAiTick } from './ai';
+import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
+import { applyCommands } from './commands';
+import { dailyIndustryTick } from './industry';
+import { weeklyEconomyTick } from './systems/economy';
+import { dailyFocusTick } from './systems/focus';
+import { marketTick } from './systems/market';
+import { militaryProductionTick } from './systems/military';
+import { monthlyPoliticsTick } from './systems/politics';
+import { computeVictoryStatus } from './systems/victory';
+import { dailyWarTick } from './systems/war';
+import type { PlayerCommand, WorldState } from './types';
+import { monthlyUnscTick } from './unsc';
+
+export const CAMPAIGN_DAYS = totalCampaignDays();
+
+export function isCampaignOver(w: WorldState): boolean {
+  return w.day >= CAMPAIGN_DAYS;
+}
+
+export function enqueueCommand(w: WorldState, cmd: PlayerCommand): void {
+  w.commands.push(cmd);
+}
+
+/** Applies queued commands immediately (useful when paused so UI policy/focus/diplomacy clicks respond right away). */
+export function flushCommands(w: WorldState): void {
+  applyCommands(w);
+  w.victory = computeVictoryStatus(w);
+}
+
+export function stepDay(w: WorldState): void {
+  if (isCampaignOver(w)) return;
+
+  applyCommands(w);
+  w.dailyTicks++;
+  dailyFocusTick(w);
+  dailyIndustryTick(w);
+  dailyWarTick(w);
+
+  if (isWeekBoundary(w.day)) {
+    marketTick(w);
+    weeklyEconomyTick(w);
+    militaryProductionTick(w);
+  }
+  if (isMonthBoundary(w.day)) {
+    monthlyPoliticsTick(w);
+    monthlyUnscTick(w);
+    runMonthlyAiTick(w);
+    w.victory = computeVictoryStatus(w);
+  }
+  w.day++;
+}
+
+export function runDays(w: WorldState, days: number): void {
+  for (let i = 0; i < days && !isCampaignOver(w); i++) {
+    stepDay(w);
+  }
+}

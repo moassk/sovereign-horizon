@@ -1,0 +1,62 @@
+import type { WorldState } from '../types';
+import { isAllied, militaryPower, projectionScore, rel } from '../util';
+
+export function enemiesAtWar(w: WorldState, c: number): number[] {
+  const out: number[] = [];
+  for (const war of w.wars) {
+    if (war.attacker === c) out.push(war.defender);
+    else if (war.defender === c) out.push(war.attacker);
+  }
+  return out;
+}
+
+export function myFront(w: WorldState, c: number, enemy: number): number {
+  for (const war of w.wars) {
+    if (war.attacker === c && war.defender === enemy) return war.front;
+    if (war.defender === c && war.attacker === enemy) return -war.front;
+  }
+  return 0;
+}
+
+export function powerRatio(w: WorldState, a: number, b: number): number {
+  return (militaryPower(w, a) + 1) / (militaryPower(w, b) + 1);
+}
+
+/** Deterrence score from target's alliances (especially Tier-1 allies). */
+export function deterrence(w: WorldState, attacker: number, target: number): number {
+  let det = 0;
+  for (let o = 0; o < w.n; o++) {
+    if (o !== attacker && o !== target && isAllied(w, o, target)) {
+      det += w.aiTier[o] === 1 ? 1.2 : 0.45;
+    }
+  }
+  return det;
+}
+
+/** Perceived neighbor/major-power threat score (0..2). */
+export function threat(w: WorldState, c: number): number {
+  let th = 0;
+  for (const nb of w.adjacency[c]) {
+    const r = rel(w, c, nb);
+    if (r < -25) {
+      th += ((-r - 25) / 75) * Math.min(1.5, powerRatio(w, nb, c) * 0.5);
+    }
+  }
+  return Math.min(2, th);
+}
+
+export function warTargets(w: WorldState, c: number, relThreshold: number): number[] {
+  const candidates = new Set<number>(w.adjacency[c]);
+  if (projectionScore(w, c) > 0.45) {
+    for (let o = 0; o < w.n; o++) {
+      if (o !== c && w.aiTier[o] <= 2 && rel(w, c, o) < relThreshold - 10) {
+        candidates.add(o);
+      }
+    }
+  }
+  const out: number[] = [];
+  for (const t of candidates) {
+    if (t !== c && rel(w, c, t) < relThreshold && !isAllied(w, c, t)) out.push(t);
+  }
+  return out;
+}

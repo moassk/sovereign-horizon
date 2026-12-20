@@ -1,0 +1,71 @@
+/**
+ * TIER 2 AI — Rule-based logic for the 40 regional powers.
+ */
+import * as act from '../actions';
+import { getCause } from '../causality';
+import { chance } from '../rng';
+import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
+import { hasSanctions, rel } from '../util';
+import { deterrence, enemiesAtWar, myFront, powerRatio, threat } from './assess';
+
+export function tier2Decide(w: WorldState, c: number): void {
+  const enemies = enemiesAtWar(w, c);
+
+  // Fiscal stabilization
+  if (w.debtToGdp[c] > 105 && w.budgetBalance[c] < -2.5 && chance(w.rng, 0.45)) {
+    act.setPolicies(
+      w,
+      c,
+      {
+        taxLevel: Math.min(32, w.taxLevel[c] + 0.7),
+        debtRepayment: Math.min(3.0, w.debtRepayment[c] + 0.4),
+      },
+      false,
+    );
+  } else if (w.stability[c] < 40 && w.debtToGdp[c] < 95 && chance(w.rng, 0.4)) {
+    act.setPolicies(w, c, { infraInvestment: Math.min(3.8, w.infraInvestment[c] + 0.4) }, false);
+    w.stimulus[c] = Math.min(2.0, w.stimulus[c] + 0.7);
+  }
+
+  // Peace when losing or exhausted
+  for (const e of enemies) {
+    const losing = myFront(w, c, e) < -15;
+    if ((losing || w.warWeariness[c] > 38 || w.missiles[c] < 3) && chance(w.rng, 0.35)) {
+      act.proposePeace(w, c, e, [getCause(w, c, CAUSE_SLOT.stability)]);
+    }
+  }
+
+  // Rearm if threatened
+  if (threat(w, c) > 0.75 && w.milSpendPct[c] < 8 && chance(w.rng, 0.28)) {
+    act.setPolicies(w, c, { milSpendPct: w.milSpendPct[c] + 0.25 }, false);
+  }
+
+  // Regional alliances & sanctions
+  for (const nb of w.adjacency[c]) {
+    const r = rel(w, c, nb);
+    if (r >= 58 && act.canFormAlliance(w, c, nb) && chance(w.rng, 0.12)) {
+      act.formAlliance(w, c, nb);
+      break;
+    }
+    if (r < -68 && !hasSanctions(w, c, nb) && chance(w.rng, 0.06)) {
+      act.imposeSanctions(w, c, nb);
+      break;
+    }
+  }
+
+  // Opportunistic regional war (strict guards)
+  if (enemies.length === 0 && w.stability[c] > 48 && !(w.flags[c] & FLAG.debtStress)) {
+    for (const t of w.adjacency[c]) {
+      if (
+        rel(w, c, t) < -74 &&
+        powerRatio(w, c, t) > 2.3 &&
+        deterrence(w, c, t) < 1 &&
+        act.canDeclareWar(w, c, t) &&
+        chance(w.rng, 0.035)
+      ) {
+        act.startWar(w, c, t, [getCause(w, c, CAUSE_SLOT.diplomacy)], 0.65);
+        break;
+      }
+    }
+  }
+}

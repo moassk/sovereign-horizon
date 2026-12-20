@@ -1,0 +1,95 @@
+import { Swords, X } from 'lucide-react';
+import { TankMapIcon } from '../assets/units/TankSvg';
+import { countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { useSimStore } from './store';
+
+export function WarsDrawer() {
+  const warsOpen = useSimStore((s) => s.warsOpen);
+  const wars = useSimStore((s) => s.wars);
+  const selectCountry = useSimStore((s) => s.selectCountry);
+  const setWarsOpen = useSimStore((s) => s.setWarsOpen);
+
+  if (!warsOpen) return null;
+
+  return (
+    <section className="fixed bottom-18 left-3 z-25 flex max-h-[55vh] w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-rose-500/35 bg-[#0b1120]/94 shadow-2xl backdrop-blur-md">
+      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
+          <Swords size={15} className="text-rose-400" />
+          <span>
+            {UI_AR.activeWars} ({wars.length})
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setWarsOpen(false)}
+          aria-label={UI_AR.close}
+          className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-700 text-slate-400 hover:text-slate-100"
+        >
+          <X size={13} />
+        </button>
+      </div>
+
+      <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
+        {wars.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 px-3 py-5 text-center text-xs text-slate-400">
+            {UI_AR.noActiveWars}
+          </div>
+        ) : (
+          wars.map((w) => {
+            const pct = Math.max(0, Math.min(100, ((w.front + 100) / 200) * 100));
+            return (
+              <div
+                key={w.id}
+                className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2 font-bold">
+                  <button
+                    type="button"
+                    onClick={() => selectCountry(w.attacker)}
+                    className="flex items-center gap-1.5 text-rose-300 hover:underline"
+                  >
+                    <TankMapIcon color="#fb7185" size={16} />
+                    <span>{countryNameAr(w.attacker)}</span>
+                  </button>
+                  <span className="text-[10px] text-slate-500">ضد</span>
+                  <button
+                    type="button"
+                    onClick={() => selectCountry(w.defender)}
+                    className="flex items-center gap-1.5 text-sky-300 hover:underline"
+                  >
+                    <span>{countryNameAr(w.defender)}</span>
+                    <TankMapIcon color="#38bdf8" size={16} />
+                  </button>
+                </div>
+
+                {/* Frontline Progress Bar */}
+                <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full bg-gradient-to-l from-rose-500 to-amber-500 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                  <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-slate-200/70" />
+                </div>
+
+                <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+                  <span>بدأت: {formatSimDateAr(w.startDay)}</span>
+                  <span>
+                    الجبهة:{' '}
+                    <strong className={w.front >= 0 ? 'text-rose-300' : 'text-sky-300'}>
+                      {w.front > 0 ? `+${w.front.toFixed(0)}` : w.front.toFixed(0)}
+                    </strong>
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
+                  <span>خسائر المهاجم: {w.attackerLosses.toFixed(1)}</span>
+                  <span>خسائر المدافع: {w.defenderLosses.toFixed(1)}</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}

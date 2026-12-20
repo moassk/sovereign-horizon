@@ -1,0 +1,306 @@
+import { ADJACENCY } from '../data/adjacency';
+import { COUNTRIES } from '../data/countries';
+import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
+import { getCountryProfile } from '../data/profiles';
+import { RESOURCES } from '../data/resources';
+import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scenario2000';
+import type { CountryMetadata, ScenarioDef } from '../data/types';
+import { calculateTankStats } from './industry';
+import { createRng } from './rng';
+import { computeBudget, interestCost } from './systems/economy';
+import { computeVictoryStatus } from './systems/victory';
+import {
+  BLOCS,
+  CAUSE_SLOT_COUNT,
+  DOCTRINES,
+  FLAG,
+  GOV,
+  type MarketState,
+  type WorldState,
+} from './types';
+import { clamp } from './util';
+
+const f64 = (n: number) => new Float64Array(n);
+
+function pppFactor(def: CountryMetadata): number {
+  const perCapK = def.gdpBillions / Math.max(0.1, def.populationM);
+  return clamp(Math.pow(35 / Math.max(perCapK, 0.4), 0.38), 1, 3.4);
+}
+
+function blocBaseline(a: CountryMetadata, b: CountryMetadata): number {
+  if (a.bloc === b.bloc && a.bloc !== 'none') return SAME_BLOC_RELATION;
+  for (const [x, y, v] of BLOC_RELATIONS) {
+    if ((x === a.bloc && y === b.bloc) || (x === b.bloc && y === a.bloc)) return v;
+  }
+  return 0;
+}
+
+function createMarket(defs: readonly CountryMetadata[], index: Record<string, number>): MarketState {
+  const n = defs.length;
+  const R = RESOURCES.length;
+  const prodShare = f64(R * n);
+  const consShare = f64(R * n);
+  let gdpW = 0;
+  let popW = 0;
+  for (const d of defs) {
+    gdpW += Math.pow(d.gdpBillions, 0.9);
+    popW += d.populationM;
+  }
+  RESOURCES.forEach((r, ri) => {
+    for (const [cid, share] of Object.entries(r.producers)) {
+      const ci = index[cid];
+      if (ci !== undefined) prodShare[ri * n + ci] = share;
+    }
+    defs.forEach((d, ci) => {
+      consShare[ri * n + ci] =
+        r.consumptionBasis === 'gdp' ? Math.pow(d.gdpBillions, 0.9) / gdpW : d.populationM / popW;
+    });
+  });
+  return {
+    price: Float64Array.from(RESOURCES.map((r) => r.basePrice)),
+    basePrice: Float64Array.from(RESOURCES.map((r) => r.basePrice)),
+    supplyShock: f64(R),
+    prodShare,
+    consShare,
+    worldGdp0: defs.reduce((s, d) => s + d.gdpBillions, 0),
+    shockFlag: new Uint8Array(R),
+    lastEvent: new Int32Array(R).fill(-1),
+  };
+}
+
+export function createWorld(seed: number, scenario: ScenarioDef = SCENARIO_2000): WorldState {
+  const defs = COUNTRIES;
+  const n = defs.length;
+  const ids = defs.map((d) => d.countryId);
+  const index: Record<string, number> = {};
+  ids.forEach((id, i) => (index[id] = i));
+
+  const profiles = defs.map((d) => getCountryProfile(d.countryId));
+
+  const gdpBillions = Float64Array.from(defs.map((d) => d.gdpBillions));
+  const initialGdp = Float64Array.from(gdpBillions);
+  const debtToGdp = Float64Array.from(defs.map((d) => d.debtToGdp));
+  const inflation = Float64Array.from(defs.map((d) => d.inflation));
+  const stability = Float64Array.from(defs.map((d) => d.stability));
+  const energyBalance = Float64Array.from(defs.map((d) => d.energyBalance));
+  const baseEnergyBalance = Float64Array.from(energyBalance);
+  const inflationAnchor = Float64Array.from(inflation);
+  const baseGrowthPct = Float64Array.from(
+    defs.map((d) => {
+      const raw = clamp(4.6 - Math.log10(Math.max(5, d.gdpBillions)) * 0.62, 1.3, 5.2);
+      if (d.countryId === 'CHN') return 7.4;
+      if (d.countryId === 'IND') return 5.8;
+      if (d.countryId === 'SAU' || d.countryId === 'ARE' || d.countryId === 'QAT') return 4.1;
+      if (d.countryId === 'JPN') return 1.2;
+      return raw;
+    }),
+  );
+
+  const industryLevel = Uint8Array.from(profiles.map((p) => p.initialIndustryLevel));
+  const domesticEquipmentShare = Float32Array.from(
+    profiles.map((p) => {
+      let own = 0;
+      let total = 0;
+      for (const item of p.arsenal) {
+        total += item.arsenalShare;
+        if (item.originCountryId === p.countryId) own += item.arsenalShare;
+      }
+      return total > 0 ? clamp(own / total, 0, 0.98) : 0;
+    }),
+  );
+
+  const w: WorldState = {
+    seed,
+    rng: createRng(seed),
+    day: 0,
+    n,
+    ids,
+    index,
+    player: index[scenario.defaultPlayer] ?? 0,
+    aiTier: Uint8Array.from(defs.map((d) => d.aiTier)),
+    gov: Uint8Array.from(defs.map((d) => GOV[d.gov])),
+    bloc: Uint8Array.from(defs.map((d) => BLOCS.indexOf(d.bloc))),
+    doctrine: Uint8Array.from(defs.map((d) => DOCTRINES.indexOf(d.doctrine))),
+    adjacency: ids.map((id) =>
+      (ADJACENCY[id] ?? []).map((x) => index[x]).filter((x): x is number => x !== undefined),
+    ),
+
+    gdpBillions,
+    initialGdp,
+    debtToGdp,
+    inflation,
+    stability,
+    energyBalance,
+    budgetBalance: f64(n),
+
+    taxLevel: f64(n),
+    milSpendPct: Float64Array.from(defs.map((d) => d.milSpendPct)),
+    infraInvestment: Float64Array.from(defs.map((d) => (d.aiTier === 1 ? 2.2 : 1.6))),
+    debtRepayment: Float64Array.from(defs.map((d) => (d.debtToGdp > 80 ? 1.0 : 0.4))),
+
+    baseEnergyBalance,
+    baseGrowthPct,
+    baseSpending: f64(n),
+    inflationAnchor,
+    populationM: Float64Array.from(defs.map((d) => d.populationM)),
+    ppp: Float64Array.from(defs.map(pppFactor)),
+    stimulus: f64(n),
+    warDamage: f64(n),
+    warExposure: f64(n),
+    warWeariness: f64(n),
+    gdpTrendPct: Float64Array.from(baseGrowthPct),
+    debtTrend: f64(n),
+    inflationTrend: f64(n),
+    stabilityTrend: f64(n),
+    energyTrend: f64(n),
+
+    forces: f64(n * FORCE_PACKAGE_COUNT),
+    missiles: f64(n),
+    drones: f64(n),
+    interceptors: f64(n),
+    activeCommander: profiles.map((p) => p.militaryCommanders[0]?.id ?? null),
+
+    industryLevel,
+    industryUpgradeDaysLeft: new Int16Array(n),
+    domesticEquipmentShare,
+    customTank: profiles.map((p) => (p.initialIndustryLevel >= 2 ? { ...p.defaultTankVisual } : null)),
+    customTankStats: profiles.map((p) =>
+      p.initialIndustryLevel >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
+    ),
+
+    relations: new Float32Array(n * n),
+    baseRelations: new Float32Array(n * n),
+    alliances: new Uint8Array(n * n),
+    sanctions: new Uint8Array(n * n),
+    wars: [],
+    nextWarId: 1,
+
+    unscResolutions: [],
+    unscActiveMeasures: [],
+    nextResolutionId: 1,
+    vetoProtection: Array.from({ length: n }, () => null),
+
+    activeFocus: Array.from({ length: n }, () => null),
+    completedFocuses: Array.from({ length: n }, () => []),
+
+    market: createMarket(defs, index),
+    globalEnergyCycle: 0,
+    lastGlobalEnergyEventId: -1,
+    tension: 26,
+
+    flags: new Uint16Array(n),
+    lastCause: new Int32Array(n * CAUSE_SLOT_COUNT),
+    events: [],
+    nextEventId: 1,
+    victory: {
+      achieved: false,
+      path: 'none',
+      economicPct: 0,
+      regionalPct: 0,
+      gdpRank: 1,
+      gdpMultiple: 1,
+      regionalMilRank: 1,
+      allianceCount: 0,
+      completedFocusCount: 0,
+    },
+    commands: [],
+    stats: {
+      warsStarted: 0,
+      warsEnded: 0,
+      alliancesFormed: 0,
+      sanctionsImposed: 0,
+      focusesCompleted: 0,
+      industryUpgrades: 0,
+      unscPassed: 0,
+      unscVetoed: 0,
+    },
+    dailyTicks: 0,
+    weeklyTicks: 0,
+    monthlyTicks: 0,
+  };
+
+  // Initialize fiscal baselines, hysteresis flags, and starting forces/ammo
+  defs.forEach((d, i) => {
+    const perCapK = d.gdpBillions / Math.max(0.1, d.populationM);
+    w.taxLevel[i] = clamp(15 + 7.5 * Math.log10(perCapK + 1), 13, 32);
+    const energyRev = Math.max(0, d.energyBalance / 100) * 3.5;
+    w.baseSpending[i] = Math.max(
+      4,
+      w.taxLevel[i] + energyRev + 1.2 - w.milSpendPct[i] - w.infraInvestment[i] - interestCost(w, i),
+    );
+    w.budgetBalance[i] = computeBudget(w, i);
+
+    if (d.inflation >= 12) w.flags[i] |= FLAG.highInflation;
+    if (d.debtToGdp >= 120) w.flags[i] |= FLAG.debtStress;
+    if (d.stability <= 40) w.flags[i] |= FLAG.lowStability;
+
+    const effBudget = ((d.gdpBillions * d.milSpendPct) / 100) * w.ppp[i];
+    const units = 3.2 * Math.pow(Math.max(effBudget, 0.05), 0.72);
+    let mixSum = 0;
+    for (const p of FORCE_PACKAGES) mixSum += p.doctrineMix[d.doctrine];
+    FORCE_PACKAGES.forEach((p, k) => {
+      w.forces[i * FORCE_PACKAGE_COUNT + k] = (units * p.doctrineMix[d.doctrine]) / mixSum;
+    });
+    const asym = d.doctrine === 'a' ? 3.2 : 1;
+    w.missiles[i] = Math.max(10, effBudget * 7 * asym);
+    w.drones[i] = Math.max(15, effBudget * 14 * (d.doctrine === 'a' ? 2.5 : 1));
+    w.interceptors[i] = Math.max(15, w.forces[i * FORCE_PACKAGE_COUNT + FP_INDEX.ad] * 28);
+  });
+
+  // Relations matrix: bloc baselines + Year 2000 overrides
+  for (let a = 0; a < n; a++) {
+    for (let b = 0; b < n; b++) {
+      const v = a === b ? 100 : blocBaseline(defs[a], defs[b]);
+      w.relations[a * n + b] = v;
+      w.baseRelations[a * n + b] = v;
+    }
+  }
+  for (const [x, y, v] of scenario.relationOverrides) {
+    const a = index[x];
+    const b = index[y];
+    if (a === undefined || b === undefined) continue;
+    w.relations[a * n + b] = v;
+    w.relations[b * n + a] = v;
+    w.baseRelations[a * n + b] = v;
+    w.baseRelations[b * n + a] = v;
+  }
+
+  for (const [x, y] of scenario.initialAlliances) {
+    const a = index[x];
+    const b = index[y];
+    if (a === undefined || b === undefined) continue;
+    w.alliances[a * n + b] = 1;
+    w.alliances[b * n + a] = 1;
+  }
+
+  for (const [x, y] of scenario.initialSanctions) {
+    const a = index[x];
+    const b = index[y];
+    if (a === undefined || b === undefined) continue;
+    w.sanctions[a * n + b] = 1;
+  }
+
+  // Year-2000 Historical UNSC Sanctions & No-Fly Zone on Iraq (UNSCR 661 / 687)
+  const irqIdx = index['IRQ'];
+  if (irqIdx !== undefined) {
+    w.unscActiveMeasures.push(
+      {
+        resolutionId: 0,
+        targetIndex: irqIdx,
+        type: 'ARMS_EMBARGO_SANCTIONS',
+        startedDay: 0,
+        expiresDay: 1825,
+      },
+      {
+        resolutionId: 0,
+        targetIndex: irqIdx,
+        type: 'NO_FLY_ZONE',
+        startedDay: 0,
+        expiresDay: 1460,
+      },
+    );
+  }
+
+  w.victory = computeVictoryStatus(w);
+  return w;
+}

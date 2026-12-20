@@ -1,0 +1,367 @@
+/**
+ * State-changing geopolitical, economic, focus, and military actions
+ * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
+ */
+import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT } from '../data/forcePackages';
+import { getCountryProfile, getFocusNode } from '../data/profiles';
+import { emitEvent, getCause, setCause } from './causality';
+import { chance } from './rng';
+import { CAUSE_SLOT, type War, type WorldState } from './types';
+import {
+  addRelation,
+  clamp,
+  findWar,
+  hasSanctions,
+  isAdjacent,
+  isAllied,
+  leaderBonuses,
+  projectionScore,
+  rel,
+} from './util';
+
+export function setPolicies(
+  w: WorldState,
+  c: number,
+  patch: {
+    taxLevel?: number;
+    milSpendPct?: number;
+    infraInvestment?: number;
+    debtRepayment?: number;
+  },
+  emitLog = true,
+): void {
+  let changed = false;
+  if (patch.taxLevel !== undefined) {
+    const v = clamp(patch.taxLevel, 10, 38);
+    if (Math.abs(v - w.taxLevel[c]) > 1e-4) {
+      w.taxLevel[c] = v;
+      changed = true;
+    }
+  }
+  if (patch.milSpendPct !== undefined) {
+    const v = clamp(patch.milSpendPct, 0.5, 15);
+    if (Math.abs(v - w.milSpendPct[c]) > 1e-4) {
+      w.milSpendPct[c] = v;
+      changed = true;
+    }
+  }
+  if (patch.infraInvestment !== undefined) {
+    const v = clamp(patch.infraInvestment, 0, 6);
+    if (Math.abs(v - w.infraInvestment[c]) > 1e-4) {
+      w.infraInvestment[c] = v;
+      changed = true;
+    }
+  }
+  if (patch.debtRepayment !== undefined) {
+    const v = clamp(patch.debtRepayment, 0, 5);
+    if (Math.abs(v - w.debtRepayment[c]) > 1e-4) {
+      w.debtRepayment[c] = v;
+      changed = true;
+    }
+  }
+  if (changed && emitLog) {
+    const id = emitEvent(
+      w,
+      'policy_change',
+      c,
+      -1,
+      [getCause(w, c, CAUSE_SLOT.debt), getCause(w, c, CAUSE_SLOT.gdp)],
+      w.taxLevel[c],
+    );
+    setCause(w, c, CAUSE_SLOT.gdp, id);
+  }
+}
+
+export function canStartFocus(w: WorldState, c: number, focusId: string): boolean {
+  if (w.activeFocus[c] !== null) return false;
+  const node = getFocusNode(w.ids[c], focusId);
+  if (!node) return false;
+  const done = w.completedFocuses[c];
+  if (done.includes(focusId)) return false;
+  for (const pre of node.prerequisites) {
+    if (!done.includes(pre)) return false;
+  }
+  if (node.mutuallyExclusive) {
+    for (const ex of node.mutuallyExclusive) {
+      if (done.includes(ex)) return false;
+    }
+  }
+  return true;
+}
+
+export function startFocus(w: WorldState, c: number, focusId: string): boolean {
+  if (!canStartFocus(w, c, focusId)) return false;
+  const node = getFocusNode(w.ids[c], focusId)!;
+  w.activeFocus[c] = {
+    focusId: node.id,
+    daysDone: 0,
+    durationDays: node.durationDays,
+  };
+  return true;
+}
+
+export function assignCommander(w: WorldState, c: number, commanderId: string): boolean {
+  const profile = getCountryProfile(w.ids[c]);
+  if (!profile.militaryCommanders.some((cmd) => cmd.id === commanderId)) return false;
+  w.activeCommander[c] = commanderId;
+  return true;
+}
+
+export function recruitForcePackage(
+  w: WorldState,
+  c: number,
+  packageIndex: number,
+  amount = 1,
+): boolean {
+  if (packageIndex < 0 || packageIndex >= FORCE_PACKAGE_COUNT || amount <= 0) return false;
+  const pkg = FORCE_PACKAGES[packageIndex];
+  const leader = leaderBonuses(w, c);
+  const discount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount, 0, 0.35);
+  const costRatio = (pkg.recruitCostB * amount * (1 - discount)) / Math.max(10, w.gdpBillions[c]);
+  const debtHit = clamp(costRatio * 100, 0.2, 6.5);
+  if (w.debtToGdp[c] + debtHit > 290) return false;
+
+  w.forces[c * FORCE_PACKAGE_COUNT + packageIndex] += amount;
+  w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtHit, 0, 300);
+  const id = emitEvent(
+    w,
+    'force_recruited',
+    c,
+    -1,
+    [getCause(w, c, CAUSE_SLOT.war)],
+    amount,
+    pkg.nameAr,
+  );
+  setCause(w, c, CAUSE_SLOT.debt, id);
+  return true;
+}
+
+export function stockpileAmmo(
+  w: WorldState,
+  c: number,
+  kind: 'missiles' | 'drones' | 'interceptors',
+): boolean {
+  const leader = leaderBonuses(w, c);
+  const debtHit = 1.2 * (1 - leader.defenseEfficiency);
+  if (w.debtToGdp[c] + debtHit > 290) return false;
+
+  const scale = clamp(Math.pow(w.gdpBillions[c] / 120, 0.45), 0.7, 3.0);
+  let added = 0;
+  let label = '';
+  if (kind === 'missiles') {
+    added = Math.round(35 * scale);
+    w.missiles[c] += added;
+    label = 'صواريخ دقيقة';
+  } else if (kind === 'drones') {
+    added = Math.round(70 * scale);
+    w.drones[c] += added;
+    label = 'طائرات مسيّرة';
+  } else {
+    added = Math.round(65 * scale);
+    w.interceptors[c] += added;
+    label = 'صواريخ اعتراضية';
+  }
+  w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtHit, 0, 300);
+  emitEvent(w, 'ammo_stockpiled', c, -1, [getCause(w, c, CAUSE_SLOT.war)], added, label);
+  return true;
+}
+
+export function improveRelations(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
+  if (a === b || a < 0 || b < 0 || findWar(w, a, b)) return false;
+  const dipMod = leaderBonuses(w, a).diplomacyBonus;
+  const bonus = clamp(1 + dipMod, 0.5, 1.8);
+  const gain = Math.round(10 * bonus);
+  addRelation(w, a, b, gain);
+  const id = emitEvent(
+    w,
+    'relations_improved',
+    a,
+    b,
+    causes,
+    w.relations[a * w.n + b],
+    Math.abs(dipMod) >= 0.08
+      ? dipMod > 0
+        ? `تأثير القيادة الدبلوماسية (+${Math.round(dipMod * 100)}%)`
+        : `عبء السمات الدبلوماسية (${Math.round(dipMod * 100)}%)`
+      : undefined,
+  );
+  setCause(w, b, CAUSE_SLOT.diplomacy, id);
+  setCause(w, a, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+export function canFormAlliance(w: WorldState, a: number, b: number): boolean {
+  if (a === b || a < 0 || b < 0) return false;
+  if (isAllied(w, a, b) || findWar(w, a, b)) return false;
+  if (hasSanctions(w, a, b) || hasSanctions(w, b, a)) return false;
+  return rel(w, a, b) >= 35;
+}
+
+export function formAlliance(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
+  if (!canFormAlliance(w, a, b)) return false;
+  w.alliances[a * w.n + b] = 1;
+  w.alliances[b * w.n + a] = 1;
+  addRelation(w, a, b, 15);
+  w.stats.alliancesFormed++;
+  const id = emitEvent(
+    w,
+    'alliance_formed',
+    a,
+    b,
+    [...causes, getCause(w, a, CAUSE_SLOT.diplomacy)],
+    w.relations[a * w.n + b],
+  );
+  setCause(w, a, CAUSE_SLOT.diplomacy, id);
+  setCause(w, b, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+export function breakAlliance(w: WorldState, a: number, b: number): boolean {
+  if (!isAllied(w, a, b)) return false;
+  w.alliances[a * w.n + b] = 0;
+  w.alliances[b * w.n + a] = 0;
+  addRelation(w, a, b, -22);
+  const id = emitEvent(w, 'alliance_broken', a, b, [], w.relations[a * w.n + b]);
+  setCause(w, a, CAUSE_SLOT.diplomacy, id);
+  setCause(w, b, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+export function imposeSanctions(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
+  if (a === b || a < 0 || b < 0 || hasSanctions(w, a, b)) return false;
+  if (isAllied(w, a, b)) {
+    w.alliances[a * w.n + b] = 0;
+    w.alliances[b * w.n + a] = 0;
+  }
+  w.sanctions[a * w.n + b] = 1;
+  addRelation(w, a, b, -24);
+  w.stats.sanctionsImposed++;
+  const id = emitEvent(
+    w,
+    'sanctions_imposed',
+    a,
+    b,
+    [...causes, getCause(w, a, CAUSE_SLOT.diplomacy), getCause(w, b, CAUSE_SLOT.war)],
+    w.relations[a * w.n + b],
+  );
+  setCause(w, b, CAUSE_SLOT.gdp, id);
+  setCause(w, b, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+export function liftSanctions(w: WorldState, a: number, b: number): boolean {
+  if (!hasSanctions(w, a, b)) return false;
+  w.sanctions[a * w.n + b] = 0;
+  addRelation(w, a, b, 12);
+  const id = emitEvent(w, 'sanctions_lifted', a, b, [], w.relations[a * w.n + b]);
+  setCause(w, b, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+export function canDeclareWar(w: WorldState, a: number, d: number): boolean {
+  if (a === d || a < 0 || d < 0) return false;
+  if (findWar(w, a, d)) return false;
+  if (isAllied(w, a, d)) return false;
+  return isAdjacent(w, a, d) || projectionScore(w, a) > 0.3;
+}
+
+export function startWar(
+  w: WorldState,
+  a: number,
+  d: number,
+  causes: Array<number | null> = [],
+  intensity = 0.8,
+): War | null {
+  if (!canDeclareWar(w, a, d)) return null;
+  const expeditionary = !isAdjacent(w, a, d);
+  const eventId = emitEvent(
+    w,
+    'war_declared',
+    a,
+    d,
+    [...causes, getCause(w, a, CAUSE_SLOT.diplomacy), getCause(w, d, CAUSE_SLOT.diplomacy)],
+    intensity,
+  );
+  const war: War = {
+    id: w.nextWarId++,
+    attacker: a,
+    defender: d,
+    startDay: w.day,
+    front: 0,
+    intensity: clamp(intensity, 0.25, 1),
+    expeditionary,
+    lastMilestone: 0,
+    attackerLosses: 0,
+    defenderLosses: 0,
+    eventId,
+  };
+  w.wars.push(war);
+  w.warExposure[a] += war.intensity;
+  w.warExposure[d] += war.intensity;
+  setCause(w, a, CAUSE_SLOT.war, eventId);
+  setCause(w, d, CAUSE_SLOT.war, eventId);
+  w.relations[a * w.n + d] = -100;
+  w.relations[d * w.n + a] = -100;
+
+  // Allies of defender sour sharply on the attacker
+  for (let c = 0; c < w.n; c++) {
+    if (c !== a && c !== d && isAllied(w, c, d)) {
+      addRelation(w, c, a, -28);
+    }
+  }
+  const tensionCool = 1 - clamp(leaderBonuses(w, a).tensionReduction + leaderBonuses(w, d).tensionReduction, 0, 0.35);
+  w.tension = clamp(w.tension + 8 * tensionCool, 0, 100);
+  w.stats.warsStarted++;
+  return war;
+}
+
+export type WarOutcome = 'attacker' | 'defender' | 'peace';
+
+export function endWar(
+  w: WorldState,
+  war: War,
+  outcome: WarOutcome,
+  causes: Array<number | null> = [],
+): number {
+  const idx = w.wars.indexOf(war);
+  if (idx >= 0) w.wars.splice(idx, 1);
+  const { attacker: a, defender: d } = war;
+  w.warExposure[a] = Math.max(0, w.warExposure[a] - war.intensity);
+  w.warExposure[d] = Math.max(0, w.warExposure[d] - war.intensity);
+  const outcomeCode = outcome === 'attacker' ? 1 : outcome === 'defender' ? -1 : 0;
+  const eventId = emitEvent(w, 'war_ended', a, d, [war.eventId, ...causes], outcomeCode);
+
+  const winner = outcome === 'attacker' ? a : outcome === 'defender' ? d : -1;
+  const loser = outcome === 'attacker' ? d : outcome === 'defender' ? a : -1;
+  if (winner >= 0) {
+    w.stability[winner] = clamp(w.stability[winner] + 5, 0, 100);
+    w.stability[loser] = clamp(w.stability[loser] - 11, 0, 100);
+    w.warDamage[loser] = clamp(w.warDamage[loser] + 0.03, 0, 0.45);
+    setCause(w, loser, CAUSE_SLOT.stability, eventId);
+  }
+  setCause(w, a, CAUSE_SLOT.war, eventId);
+  setCause(w, d, CAUSE_SLOT.war, eventId);
+  w.relations[a * w.n + d] = -55;
+  w.relations[d * w.n + a] = -55;
+  w.stats.warsEnded++;
+  return eventId;
+}
+
+/** Peace negotiation: succeeds if opponent is exhausted, losing, or player offers favorable terms. */
+export function proposePeace(
+  w: WorldState,
+  from: number,
+  to: number,
+  causes: Array<number | null> = [],
+): boolean {
+  const war = findWar(w, from, to);
+  if (!war) return false;
+  const other = war.attacker === from ? war.defender : war.attacker;
+  const fromFront = war.attacker === from ? war.front : -war.front;
+  const otherWinning = -fromFront > 25;
+  const durationBonus = Math.min(0.25, (w.day - war.startDay) / 600);
+  const p = clamp(0.28 + w.warWeariness[other] / 75 + durationBonus + (fromFront > 10 ? 0.35 : 0) - (otherWinning ? 0.35 : 0), 0.08, 0.95);
+  if (!chance(w.rng, p)) return false;
+  endWar(w, war, 'peace', causes);
+  return true;
+}

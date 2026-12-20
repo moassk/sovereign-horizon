@@ -1,0 +1,78 @@
+import * as act from './actions';
+import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
+import type { WorldState } from './types';
+import { lobbyP5Veto, proposeUnscResolution } from './unsc';
+
+const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
+
+export function applyCommands(w: WorldState): void {
+  if (w.commands.length === 0) return;
+  const queue = w.commands;
+  w.commands = [];
+
+  for (const cmd of queue) {
+    if (!valid(w, cmd.country)) continue;
+    if (cmd.type === 'setPlayer') {
+      w.player = cmd.country;
+      continue;
+    }
+    if (w.player >= 0 && cmd.country !== w.player) continue;
+    const c = cmd.country;
+
+    switch (cmd.type) {
+      case 'setPolicy':
+        act.setPolicies(w, c, {
+          taxLevel: cmd.taxLevel,
+          milSpendPct: cmd.milSpendPct,
+          infraInvestment: cmd.infraInvestment,
+          debtRepayment: cmd.debtRepayment,
+        });
+        break;
+      case 'startFocus':
+        act.startFocus(w, c, cmd.focusId);
+        break;
+      case 'assignCommander':
+        act.assignCommander(w, c, cmd.commanderId);
+        break;
+      case 'recruitForce':
+        act.recruitForcePackage(w, c, cmd.packageIndex, cmd.amount);
+        break;
+      case 'stockpileAmmo':
+        act.stockpileAmmo(w, c, cmd.kind);
+        break;
+      case 'improveRelations':
+        if (valid(w, cmd.target)) act.improveRelations(w, c, cmd.target);
+        break;
+      case 'formAlliance':
+        if (valid(w, cmd.target)) act.formAlliance(w, c, cmd.target);
+        break;
+      case 'breakAlliance':
+        if (valid(w, cmd.target)) act.breakAlliance(w, c, cmd.target);
+        break;
+      case 'imposeSanctions':
+        if (valid(w, cmd.target)) act.imposeSanctions(w, c, cmd.target);
+        break;
+      case 'liftSanctions':
+        if (valid(w, cmd.target)) act.liftSanctions(w, c, cmd.target);
+        break;
+      case 'declareWar':
+        if (valid(w, cmd.target)) act.startWar(w, c, cmd.target, [], 0.8);
+        break;
+      case 'proposePeace':
+        if (valid(w, cmd.target)) act.proposePeace(w, c, cmd.target);
+        break;
+      case 'upgradeIndustry':
+        startIndustryUpgrade(w, c);
+        break;
+      case 'saveTankDesign':
+        saveCustomTankDesign(w, c, cmd.design);
+        break;
+      case 'proposeUnscResolution':
+        if (valid(w, cmd.target)) proposeUnscResolution(w, c, cmd.target, cmd.resolutionType);
+        break;
+      case 'lobbyP5Veto':
+        if (valid(w, cmd.p5Country)) lobbyP5Veto(w, c, cmd.p5Country);
+        break;
+    }
+  }
+}
