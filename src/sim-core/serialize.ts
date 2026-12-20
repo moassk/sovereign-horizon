@@ -15,8 +15,12 @@ import type {
   CausalEvent,
   CausalLink,
   CustomTankExportListing,
+  DivisionTemplate,
+  DivisionTrainingOrder,
+  DivisionUnit,
   EconomicCyclePhase,
   ForeignInvestment,
+  MilitaryOfficer,
   NemesisState,
   NewspaperEvent,
   NewspaperHistoryEntry,
@@ -35,7 +39,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface SerializedWorldState {
   version: number;
@@ -119,6 +123,19 @@ export interface SerializedWorldState {
   drones: number[];
   interceptors: number[];
   activeCommander: (string | null)[];
+  conscriptionLaw?: number[];
+  manpowerPool?: number[];
+  manpowerUsed?: number[];
+  equipmentStockpile?: number[];
+  equipmentWeeklyProd?: number[];
+  divisionTemplates?: DivisionTemplate[][];
+  divisions?: DivisionUnit[][];
+  divisionTrainingQueue?: DivisionTrainingOrder[][];
+  nextDivisionId?: number;
+  nextTrainingOrderId?: number;
+  fieldMarshals?: MilitaryOfficer[];
+  generals?: MilitaryOfficer[][];
+  nextOfficerId?: number;
   industryLevel: number[];
   industryUpgradeDaysLeft: number[];
   domesticEquipmentShare: number[];
@@ -266,6 +283,49 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     drones: Array.from(w.drones),
     interceptors: Array.from(w.interceptors),
     activeCommander: w.activeCommander.slice(),
+    conscriptionLaw: Array.from(w.conscriptionLaw),
+    manpowerPool: Array.from(w.manpowerPool),
+    manpowerUsed: Array.from(w.manpowerUsed),
+    equipmentStockpile: Array.from(w.equipmentStockpile),
+    equipmentWeeklyProd: Array.from(w.equipmentWeeklyProd),
+    divisionTemplates: w.divisionTemplates.map((list) =>
+      list.map((t) => ({
+        ...t,
+        battalions: t.battalions.slice(),
+        supportCompanies: t.supportCompanies.slice(),
+      })),
+    ),
+    divisions: w.divisions.map((list) =>
+      list.map((d) => ({
+        ...d,
+        stats: {
+          ...d.stats,
+          equipmentCost: { ...d.stats.equipmentCost },
+          terrainBonus: { ...d.stats.terrainBonus },
+        },
+      })),
+    ),
+    divisionTrainingQueue: w.divisionTrainingQueue.map((q) =>
+      q.map((o) => ({
+        ...o,
+        equipmentCommitted: { ...o.equipmentCommitted },
+      })),
+    ),
+    nextDivisionId: w.nextDivisionId,
+    nextTrainingOrderId: w.nextTrainingOrderId,
+    fieldMarshals: w.fieldMarshals.map((fm) => ({
+      ...fm,
+      traits: fm.traits.slice(),
+      assignedDivisionIds: fm.assignedDivisionIds.slice(),
+    })),
+    generals: w.generals.map((list) =>
+      list.map((g) => ({
+        ...g,
+        traits: g.traits.slice(),
+        assignedDivisionIds: g.assignedDivisionIds.slice(),
+      })),
+    ),
+    nextOfficerId: w.nextOfficerId,
     industryLevel: Array.from(w.industryLevel),
     industryUpgradeDaysLeft: Array.from(w.industryUpgradeDaysLeft),
     domesticEquipmentShare: Array.from(w.domesticEquipmentShare),
@@ -335,6 +395,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 9 &&
       data.version !== 8 &&
       data.version !== 7 &&
       data.version !== 6 &&
@@ -451,6 +512,77 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.drones.set(data.drones);
   w.interceptors.set(data.interceptors);
   w.activeCommander = data.activeCommander.slice();
+  if (data.conscriptionLaw && data.conscriptionLaw.length === w.conscriptionLaw.length) {
+    w.conscriptionLaw.set(data.conscriptionLaw);
+  }
+  if (data.manpowerPool && data.manpowerPool.length === w.manpowerPool.length) {
+    w.manpowerPool.set(data.manpowerPool);
+  }
+  if (data.manpowerUsed && data.manpowerUsed.length === w.manpowerUsed.length) {
+    w.manpowerUsed.set(data.manpowerUsed);
+  }
+  if (data.equipmentStockpile && data.equipmentStockpile.length === w.equipmentStockpile.length) {
+    w.equipmentStockpile.set(data.equipmentStockpile);
+  }
+  if (data.equipmentWeeklyProd && data.equipmentWeeklyProd.length === w.equipmentWeeklyProd.length) {
+    w.equipmentWeeklyProd.set(data.equipmentWeeklyProd);
+  }
+  if (Array.isArray(data.divisionTemplates) && data.divisionTemplates.length === w.n) {
+    w.divisionTemplates = data.divisionTemplates.map((list) =>
+      Array.isArray(list)
+        ? list.map((t) => ({
+            ...t,
+            battalions: t.battalions.slice(),
+            supportCompanies: t.supportCompanies.slice(),
+          }))
+        : [],
+    );
+  }
+  if (Array.isArray(data.divisions) && data.divisions.length === w.n) {
+    w.divisions = data.divisions.map((list) =>
+      Array.isArray(list)
+        ? list.map((d) => ({
+            ...d,
+            stats: {
+              ...d.stats,
+              equipmentCost: { ...d.stats.equipmentCost },
+              terrainBonus: { ...d.stats.terrainBonus },
+            },
+          }))
+        : [],
+    );
+  }
+  if (Array.isArray(data.divisionTrainingQueue) && data.divisionTrainingQueue.length === w.n) {
+    w.divisionTrainingQueue = data.divisionTrainingQueue.map((q) =>
+      Array.isArray(q)
+        ? q.map((o) => ({
+            ...o,
+            equipmentCommitted: { ...o.equipmentCommitted },
+          }))
+        : [],
+    );
+  }
+  if (data.nextDivisionId !== undefined) w.nextDivisionId = data.nextDivisionId;
+  if (data.nextTrainingOrderId !== undefined) w.nextTrainingOrderId = data.nextTrainingOrderId;
+  if (Array.isArray(data.fieldMarshals) && data.fieldMarshals.length === w.n) {
+    w.fieldMarshals = data.fieldMarshals.map((fm) => ({
+      ...fm,
+      traits: fm.traits.slice(),
+      assignedDivisionIds: fm.assignedDivisionIds.slice(),
+    }));
+  }
+  if (Array.isArray(data.generals) && data.generals.length === w.n) {
+    w.generals = data.generals.map((list) =>
+      Array.isArray(list)
+        ? list.map((g) => ({
+            ...g,
+            traits: g.traits.slice(),
+            assignedDivisionIds: g.assignedDivisionIds.slice(),
+          }))
+        : [],
+    );
+  }
+  if (data.nextOfficerId !== undefined) w.nextOfficerId = data.nextOfficerId;
   if (data.industryLevel) w.industryLevel.set(data.industryLevel);
   if (data.industryUpgradeDaysLeft) w.industryUpgradeDaysLeft.set(data.industryUpgradeDaysLeft);
   if (data.domesticEquipmentShare) w.domesticEquipmentShare.set(data.domesticEquipmentShare);
@@ -550,6 +682,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     buildingsCompleted: st?.buildingsCompleted ?? 0,
     companyUpgrades: st?.companyUpgrades ?? 0,
     resourceTradesCreated: st?.resourceTradesCreated ?? 0,
+    conscriptionChanges: st?.conscriptionChanges ?? 0,
+    divisionsDeployed: st?.divisionsDeployed ?? 0,
+    officerLevelUps: st?.officerLevelUps ?? 0,
   };
   w.commands = [];
   if (!data.treasury || !data.monthlyIncome || !data.politicalPower) {

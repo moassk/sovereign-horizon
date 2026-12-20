@@ -1,0 +1,682 @@
+/**
+ * Pure Headless Division Designer, Training Queue & Special Forces Engine (Phase 3-A).
+ * - Templates: up to 9 combat battalions (3x3 grid: infantry, armor, artillery,
+ *   mountaineer, marine, paratrooper) + up to 4 support companies (radio, engineer, logistics, medical).
+ * - Special Forces Cap: 6% of total army battalions (min floor of 2 battalions).
+ * - Deterministic training queue consuming manpowerPool & equipmentStockpile.
+ * ZERO React/DOM/MapLibre imports, ZERO Math.random().
+ */
+import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
+import type { CountryMetadata } from '../data/types';
+import { emitEvent, getCause, setCause } from './causality';
+import { addEquipment, getEquipmentCount } from './equipment';
+import {
+  CAUSE_SLOT,
+  SPECIAL_FORCES_BATTALIONS,
+  type BattalionType,
+  type DivisionEquipmentCost,
+  type DivisionStats,
+  type DivisionTemplate,
+  type DivisionTrainingOrder,
+  type DivisionUnit,
+  type SupportCompanyType,
+  type WorldState,
+} from './types';
+import { clamp } from './util';
+
+export const MAX_BATTALIONS_PER_DIVISION = 9;
+export const MAX_SUPPORT_COMPANIES = 4;
+export const SPECIAL_FORCES_CAP_RATIO = 0.06;
+export const SPECIAL_FORCES_MIN_BATTALIONS = 2;
+
+export interface BattalionDef {
+  type: BattalionType;
+  nameAr: string;
+  isSpecialForces: boolean;
+  softAttack: number;
+  hardAttack: number;
+  defense: number;
+  organization: number;
+  speed: number;
+  supplyUse: number;
+  manpower: number;
+  equipment: DivisionEquipmentCost;
+  extraTrainingDays: number;
+  terrainBonus: {
+    mountain: number;
+    amphibious: number;
+    airdrop: number;
+    urban: number;
+  };
+}
+
+export const BATTALION_DEFS: Readonly<Record<BattalionType, BattalionDef>> = {
+  infantry: {
+    type: 'infantry',
+    nameAr: 'كتيبة مشاة',
+    isSpecialForces: false,
+    softAttack: 12,
+    hardAttack: 3,
+    defense: 22,
+    organization: 60,
+    speed: 4.5,
+    supplyUse: 0.7,
+    manpower: 1000,
+    equipment: { infantryGear: 100, armor: 0, artillery: 0, supportGear: 0 },
+    extraTrainingDays: 5,
+    terrainBonus: { mountain: 0, amphibious: 0, airdrop: 0, urban: 0.05 },
+  },
+  armor: {
+    type: 'armor',
+    nameAr: 'كتيبة مدرعات ودبابات',
+    isSpecialForces: false,
+    softAttack: 18,
+    hardAttack: 24,
+    defense: 16,
+    organization: 30,
+    speed: 8.5,
+    supplyUse: 1.6,
+    manpower: 600,
+    equipment: { infantryGear: 30, armor: 40, artillery: 0, supportGear: 0 },
+    extraTrainingDays: 8,
+    terrainBonus: { mountain: -0.15, amphibious: -0.2, airdrop: 0, urban: -0.1 },
+  },
+  artillery: {
+    type: 'artillery',
+    nameAr: 'كتيبة مدفعية ميدانية',
+    isSpecialForces: false,
+    softAttack: 28,
+    hardAttack: 6,
+    defense: 10,
+    organization: 15,
+    speed: 4.0,
+    supplyUse: 1.4,
+    manpower: 550,
+    equipment: { infantryGear: 25, armor: 0, artillery: 36, supportGear: 0 },
+    extraTrainingDays: 6,
+    terrainBonus: { mountain: 0, amphibious: 0, airdrop: 0, urban: 0.08 },
+  },
+  mountaineer: {
+    type: 'mountaineer',
+    nameAr: 'قوات خاصة جبلية',
+    isSpecialForces: true,
+    softAttack: 15,
+    hardAttack: 4,
+    defense: 26,
+    organization: 72,
+    speed: 4.8,
+    supplyUse: 0.8,
+    manpower: 1000,
+    equipment: { infantryGear: 140, armor: 0, artillery: 0, supportGear: 15 },
+    extraTrainingDays: 16,
+    terrainBonus: { mountain: 0.35, amphibious: 0.05, airdrop: 0, urban: 0.1 },
+  },
+  marine: {
+    type: 'marine',
+    nameAr: 'مشاة بحرية (إنزال برمائي)',
+    isSpecialForces: true,
+    softAttack: 15,
+    hardAttack: 4,
+    defense: 24,
+    organization: 72,
+    speed: 4.6,
+    supplyUse: 0.85,
+    manpower: 1000,
+    equipment: { infantryGear: 140, armor: 0, artillery: 0, supportGear: 20 },
+    extraTrainingDays: 16,
+    terrainBonus: { mountain: 0.05, amphibious: 0.4, airdrop: 0, urban: 0.1 },
+  },
+  paratrooper: {
+    type: 'paratrooper',
+    nameAr: 'مظليون (إنزال جوي)',
+    isSpecialForces: true,
+    softAttack: 14,
+    hardAttack: 3,
+    defense: 22,
+    organization: 75,
+    speed: 5.0,
+    supplyUse: 0.75,
+    manpower: 900,
+    equipment: { infantryGear: 150, armor: 0, artillery: 0, supportGear: 25 },
+    extraTrainingDays: 18,
+    terrainBonus: { mountain: 0.1, amphibious: 0.05, airdrop: 0.45, urban: 0.15 },
+  },
+};
+
+export interface SupportCompanyDef {
+  type: SupportCompanyType;
+  nameAr: string;
+  attackMul: number;
+  defenseMul: number;
+  orgBonus: number;
+  speedBonus: number;
+  supplyMul: number;
+  supplyAdd: number;
+  manpower: number;
+  supportGear: number;
+  extraTrainingDays: number;
+  urbanBonus: number;
+  amphibiousBonus: number;
+}
+
+export const SUPPORT_COMPANY_DEFS: Readonly<Record<SupportCompanyType, SupportCompanyDef>> = {
+  radio: {
+    type: 'radio',
+    nameAr: 'سرية اتصالات وإشارة',
+    attackMul: 1.08,
+    defenseMul: 1.03,
+    orgBonus: 6,
+    speedBonus: 0,
+    supplyMul: 1.0,
+    supplyAdd: 0.25,
+    manpower: 150,
+    supportGear: 20,
+    extraTrainingDays: 4,
+    urbanBonus: 0,
+    amphibiousBonus: 0,
+  },
+  engineer: {
+    type: 'engineer',
+    nameAr: 'سرية هندسة عسكرية',
+    attackMul: 1.02,
+    defenseMul: 1.15,
+    orgBonus: 3,
+    speedBonus: 0,
+    supplyMul: 1.0,
+    supplyAdd: 0.25,
+    manpower: 200,
+    supportGear: 25,
+    extraTrainingDays: 5,
+    urbanBonus: 0.12,
+    amphibiousBonus: 0.12,
+  },
+  logistics: {
+    type: 'logistics',
+    nameAr: 'سرية لوجستيات وإمداد',
+    attackMul: 1.0,
+    defenseMul: 1.0,
+    orgBonus: 2,
+    speedBonus: 0.5,
+    supplyMul: 0.82,
+    supplyAdd: 0.1,
+    manpower: 180,
+    supportGear: 25,
+    extraTrainingDays: 4,
+    urbanBonus: 0,
+    amphibiousBonus: 0,
+  },
+  medical: {
+    type: 'medical',
+    nameAr: 'سرية طبية وإخلاء',
+    attackMul: 1.0,
+    defenseMul: 1.04,
+    orgBonus: 8,
+    speedBonus: 0,
+    supplyMul: 1.0,
+    supplyAdd: 0.2,
+    manpower: 160,
+    supportGear: 20,
+    extraTrainingDays: 4,
+    urbanBonus: 0,
+    amphibiousBonus: 0,
+  },
+};
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Computes deterministic division stats from template + active TankDesign + industry tier. */
+export function computeDivisionStats(
+  template: DivisionTemplate,
+  tankStats: TankCalculatedStats | null = null,
+  industryLevel = 0,
+): DivisionStats {
+  const battalions = template.battalions.slice(0, MAX_BATTALIONS_PER_DIVISION);
+  const supportSet = new Set(template.supportCompanies.slice(0, MAX_SUPPORT_COMPANIES));
+
+  const techMul = 1 + clamp(industryLevel, 0, 3) * 0.06;
+  const tankFireMul = tankStats ? clamp(0.85 + tankStats.firepower / 220, 0.9, 1.35) : 1.0;
+  const tankDefMul = tankStats ? clamp(0.85 + tankStats.protection / 220, 0.9, 1.35) : 1.0;
+  const tankSpeedMul = tankStats ? clamp(0.88 + tankStats.reliability / 260, 0.88, 1.25) : 1.0;
+
+  let softAttack = 0;
+  let hardAttack = 0;
+  let defense = 0;
+  let orgSum = 0;
+  let minSpeed = Infinity;
+  let supplyUse = 0;
+  let manpowerCost = 0;
+  let trainingDays = 20;
+  let sfCount = 0;
+  let mountainSum = 0;
+  let amphibiousSum = 0;
+  let airdropSum = 0;
+  let urbanSum = 0;
+
+  const equipmentCost: DivisionEquipmentCost = {
+    infantryGear: 0,
+    armor: 0,
+    artillery: 0,
+    supportGear: 0,
+  };
+
+  for (const bType of battalions) {
+    const def = BATTALION_DEFS[bType];
+    if (!def) continue;
+    const isArmor = bType === 'armor';
+    softAttack += def.softAttack * techMul * (isArmor ? tankFireMul : 1);
+    hardAttack += def.hardAttack * techMul * (isArmor ? tankFireMul : 1);
+    defense += def.defense * techMul * (isArmor ? tankDefMul : 1);
+    orgSum += def.organization;
+    const bSpeed = isArmor ? def.speed * tankSpeedMul : def.speed;
+    if (bSpeed < minSpeed) minSpeed = bSpeed;
+    supplyUse += def.supplyUse;
+    manpowerCost += def.manpower;
+    trainingDays += def.extraTrainingDays;
+    if (def.isSpecialForces) sfCount++;
+
+    equipmentCost.infantryGear += def.equipment.infantryGear;
+    equipmentCost.armor += def.equipment.armor;
+    equipmentCost.artillery += def.equipment.artillery;
+    equipmentCost.supportGear += def.equipment.supportGear;
+
+    mountainSum += def.terrainBonus.mountain;
+    amphibiousSum += def.terrainBonus.amphibious;
+    airdropSum += def.terrainBonus.airdrop;
+    urbanSum += def.terrainBonus.urban;
+  }
+
+  const count = Math.max(1, battalions.length);
+  let attackMul = 1;
+  let defenseMul = 1;
+  let orgBonus = 0;
+  let speedBonus = 0;
+  let supplyMul = 1;
+  let extraUrban = 0;
+  let extraAmphibious = 0;
+
+  for (const sType of supportSet) {
+    const sDef = SUPPORT_COMPANY_DEFS[sType];
+    if (!sDef) continue;
+    attackMul *= sDef.attackMul;
+    defenseMul *= sDef.defenseMul;
+    orgBonus += sDef.orgBonus;
+    speedBonus += sDef.speedBonus;
+    supplyMul *= sDef.supplyMul;
+    supplyUse += sDef.supplyAdd;
+    manpowerCost += sDef.manpower;
+    equipmentCost.supportGear += sDef.supportGear;
+    trainingDays += sDef.extraTrainingDays;
+    extraUrban += sDef.urbanBonus;
+    extraAmphibious += sDef.amphibiousBonus;
+  }
+
+  return {
+    softAttack: r1(softAttack * attackMul),
+    hardAttack: r1(hardAttack * attackMul),
+    defense: r1(defense * defenseMul),
+    organization: r1(orgSum / count + orgBonus),
+    speed: r1((Number.isFinite(minSpeed) ? minSpeed : 4.0) + speedBonus),
+    supplyUse: r2(supplyUse * supplyMul),
+    manpowerCost: Math.round(manpowerCost),
+    equipmentCost,
+    trainingDays: Math.round(trainingDays),
+    specialForcesBattalions: sfCount,
+    totalBattalions: battalions.length,
+    terrainBonus: {
+      mountain: r2(mountainSum / count),
+      amphibious: r2(amphibiousSum / count + extraAmphibious),
+      airdrop: r2(airdropSum / count),
+      urban: r2(urbanSum / count + extraUrban),
+    },
+  };
+}
+
+export function createDefaultDivisionTemplates(): DivisionTemplate[] {
+  return [
+    {
+      id: 'infantry_div',
+      nameAr: 'فرقة مشاة قياسية',
+      battalions: ['infantry', 'infantry', 'infantry', 'infantry', 'infantry', 'artillery'],
+      supportCompanies: ['radio', 'engineer'],
+    },
+    {
+      id: 'armored_bde',
+      nameAr: 'لواء مدرع هجومي',
+      battalions: ['armor', 'armor', 'armor', 'infantry', 'infantry', 'artillery'],
+      supportCompanies: ['radio', 'logistics'],
+    },
+    {
+      id: 'specops_bn',
+      nameAr: 'كتيبة قوات خاصة',
+      battalions: ['mountaineer', 'paratrooper'],
+      supportCompanies: ['radio', 'medical'],
+    },
+  ];
+}
+
+/** Computes current Special Forces battalion usage and strict cap (6% of total army battalions, min floor 2). */
+export function getSpecialForcesStatus(
+  w: WorldState,
+  c: number,
+): { used: number; cap: number; totalArmyBattalions: number } {
+  if (c < 0 || c >= w.n) return { used: 0, cap: SPECIAL_FORCES_MIN_BATTALIONS, totalArmyBattalions: 0 };
+  let totalArmyBattalions = 0;
+  let used = 0;
+
+  const divs = w.divisions?.[c] ?? [];
+  for (const d of divs) {
+    totalArmyBattalions += d.stats.totalBattalions;
+    used += d.stats.specialForcesBattalions;
+  }
+
+  const queue = w.divisionTrainingQueue?.[c] ?? [];
+  const templates = w.divisionTemplates?.[c] ?? [];
+  for (const order of queue) {
+    const tpl = templates.find((t) => t.id === order.templateId);
+    if (!tpl) continue;
+    totalArmyBattalions += tpl.battalions.length;
+    for (const b of tpl.battalions) {
+      if (SPECIAL_FORCES_BATTALIONS.has(b)) used++;
+    }
+  }
+
+  const cap = Math.max(SPECIAL_FORCES_MIN_BATTALIONS, Math.floor(totalArmyBattalions * SPECIAL_FORCES_CAP_RATIO));
+  return { used, cap, totalArmyBattalions };
+}
+
+/** Initializes default templates and realistic Year-2000 standing divisions for every nation. */
+export function initializeDivisionsForWorld(
+  defs: readonly CountryMetadata[],
+  industryLevel: Uint8Array,
+  customTankStats: (TankCalculatedStats | null)[],
+  manpowerPool: Float64Array,
+  manpowerUsed: Float64Array,
+): {
+  divisionTemplates: DivisionTemplate[][];
+  divisions: DivisionUnit[][];
+  divisionTrainingQueue: DivisionTrainingOrder[][];
+  nextDivisionId: number;
+} {
+  const n = defs.length;
+  const divisionTemplates: DivisionTemplate[][] = [];
+  const divisions: DivisionUnit[][] = [];
+  const divisionTrainingQueue: DivisionTrainingOrder[][] = Array.from({ length: n }, () => []);
+  let nextDivisionId = 1;
+
+  for (let c = 0; c < n; c++) {
+    const templates = createDefaultDivisionTemplates();
+    divisionTemplates.push(templates);
+    const countryDivs: DivisionUnit[] = [];
+
+    const infStats = computeDivisionStats(templates[0], customTankStats[c], industryLevel[c]);
+    const armStats = computeDivisionStats(templates[1], customTankStats[c], industryLevel[c]);
+
+    const d = defs[c];
+    const infCount = d.aiTier === 1 ? 4 : d.aiTier === 2 ? 2 : 1;
+    const armCount = d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0;
+
+    for (let i = 0; i < infCount; i++) {
+      countryDivs.push({
+        id: nextDivisionId++,
+        countryIndex: c,
+        templateId: templates[0].id,
+        nameAr: `فرقة المشاة ${i + 1}`,
+        generalId: null,
+        strength: 100,
+        organization: infStats.organization,
+        experience: d.aiTier === 1 ? 20 : 10,
+        stats: { ...infStats, equipmentCost: { ...infStats.equipmentCost }, terrainBonus: { ...infStats.terrainBonus } },
+        createdDay: 0,
+      });
+      manpowerUsed[c] += infStats.manpowerCost;
+    }
+
+    for (let i = 0; i < armCount; i++) {
+      countryDivs.push({
+        id: nextDivisionId++,
+        countryIndex: c,
+        templateId: templates[1].id,
+        nameAr: `اللواء المدرع ${i + 1}`,
+        generalId: null,
+        strength: 100,
+        organization: armStats.organization,
+        experience: d.aiTier === 1 ? 25 : 12,
+        stats: { ...armStats, equipmentCost: { ...armStats.equipmentCost }, terrainBonus: { ...armStats.terrainBonus } },
+        createdDay: 0,
+      });
+      manpowerUsed[c] += armStats.manpowerCost;
+    }
+
+    // Reserve standing division manpower from initial pool (keeping at least 50% of pool available on Day 0)
+    const deducted = Math.min(manpowerUsed[c], Math.floor(manpowerPool[c] * 0.5));
+    manpowerPool[c] = Math.max(0, manpowerPool[c] - deducted);
+    divisions.push(countryDivs);
+  }
+
+  return { divisionTemplates, divisions, divisionTrainingQueue, nextDivisionId };
+}
+
+/** Creates or updates a division template (up to 9 battalions, up to 4 unique support companies). */
+export function saveDivisionTemplate(w: WorldState, c: number, raw: DivisionTemplate): DivisionTemplate | null {
+  if (c < 0 || c >= w.n || !raw || !raw.id) return null;
+  const battalions = raw.battalions.filter((b) => Boolean(BATTALION_DEFS[b])).slice(0, MAX_BATTALIONS_PER_DIVISION);
+  if (battalions.length === 0) return null;
+
+  const uniqueSupport: SupportCompanyType[] = [];
+  for (const s of raw.supportCompanies ?? []) {
+    if (SUPPORT_COMPANY_DEFS[s] && !uniqueSupport.includes(s) && uniqueSupport.length < MAX_SUPPORT_COMPANIES) {
+      uniqueSupport.push(s);
+    }
+  }
+
+  const clean: DivisionTemplate = {
+    id: raw.id.trim().slice(0, 48),
+    nameAr: (raw.nameAr || 'فرقة مخصصة').trim().slice(0, 64),
+    battalions,
+    supportCompanies: uniqueSupport,
+  };
+
+  const list = w.divisionTemplates[c];
+  const idx = list.findIndex((t) => t.id === clean.id);
+  if (idx >= 0) {
+    list[idx] = clean;
+  } else {
+    if (list.length >= 12) return null;
+    list.push(clean);
+  }
+
+  // Refresh cached stats on existing divisions using this template
+  const updatedStats = computeDivisionStats(clean, w.customTankStats[c], w.industryLevel[c]);
+  for (const div of w.divisions[c]) {
+    if (div.templateId === clean.id) {
+      div.stats = {
+        ...updatedStats,
+        equipmentCost: { ...updatedStats.equipmentCost },
+        terrainBonus: { ...updatedStats.terrainBonus },
+      };
+      div.organization = Math.min(div.organization, div.stats.organization);
+    }
+  }
+  return clean;
+}
+
+export interface TrainDivisionQuote {
+  canTrain: boolean;
+  stats: DivisionStats | null;
+  reasonAr?: string;
+}
+
+export function getTrainDivisionQuote(w: WorldState, c: number, templateId: string): TrainDivisionQuote {
+  if (c < 0 || c >= w.n) return { canTrain: false, stats: null, reasonAr: 'دولة غير صالحة' };
+  const tpl = w.divisionTemplates[c]?.find((t) => t.id === templateId);
+  if (!tpl) return { canTrain: false, stats: null, reasonAr: 'قالب الفرقة غير موجود' };
+
+  const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+
+  if ((w.divisionTrainingQueue[c]?.length ?? 0) >= 8) {
+    return { canTrain: false, stats, reasonAr: 'طابور التدريب ممتلئ (الحد الأقصى 8 فرق)' };
+  }
+
+  // Enforce Special Forces cap strictly
+  if (stats.specialForcesBattalions > 0) {
+    const sf = getSpecialForcesStatus(w, c);
+    if (sf.used + stats.specialForcesBattalions > sf.cap) {
+      return {
+        canTrain: false,
+        stats,
+        reasonAr: `تجاوز سقف القوات الخاصة (${sf.used + stats.specialForcesBattalions}/${sf.cap} كتيبة)`,
+      };
+    }
+  }
+
+  if (w.manpowerPool[c] < stats.manpowerCost) {
+    return {
+      canTrain: false,
+      stats,
+      reasonAr: `القوى البشرية غير كافية (المطلوب ${stats.manpowerCost.toLocaleString('en-US')})`,
+    };
+  }
+
+  const eq = stats.equipmentCost;
+  if (getEquipmentCount(w, c, 'infantryGear') < eq.infantryGear) {
+    return { canTrain: false, stats, reasonAr: `نقص في عتاد المشاة (المطلوب ${eq.infantryGear})` };
+  }
+  if (getEquipmentCount(w, c, 'armor') < eq.armor) {
+    return { canTrain: false, stats, reasonAr: `نقص في الدبابات والمدرعات (المطلوب ${eq.armor})` };
+  }
+  if (getEquipmentCount(w, c, 'artillery') < eq.artillery) {
+    return { canTrain: false, stats, reasonAr: `نقص في المدفعية (المطلوب ${eq.artillery})` };
+  }
+  if (getEquipmentCount(w, c, 'supportGear') < eq.supportGear) {
+    return { canTrain: false, stats, reasonAr: `نقص في معدات الإسناد (المطلوب ${eq.supportGear})` };
+  }
+
+  return { canTrain: true, stats };
+}
+
+/** Queues a new division for training, consuming manpowerPool and equipmentStockpile immediately. */
+export function queueDivisionTraining(
+  w: WorldState,
+  c: number,
+  templateId: string,
+  customNameAr?: string,
+): DivisionTrainingOrder | null {
+  const quote = getTrainDivisionQuote(w, c, templateId);
+  if (!quote.canTrain || !quote.stats) return null;
+
+  const tpl = w.divisionTemplates[c].find((t) => t.id === templateId)!;
+  const stats = quote.stats;
+  const eq = stats.equipmentCost;
+
+  w.manpowerPool[c] = Math.max(0, w.manpowerPool[c] - stats.manpowerCost);
+  w.manpowerUsed[c] += stats.manpowerCost;
+  addEquipment(w, c, 'infantryGear', -eq.infantryGear);
+  addEquipment(w, c, 'armor', -eq.armor);
+  addEquipment(w, c, 'artillery', -eq.artillery);
+  addEquipment(w, c, 'supportGear', -eq.supportGear);
+
+  const order: DivisionTrainingOrder = {
+    id: w.nextTrainingOrderId++,
+    countryIndex: c,
+    templateId,
+    nameAr: (customNameAr || `${tpl.nameAr} #${w.divisions[c].length + w.divisionTrainingQueue[c].length + 1}`).slice(
+      0,
+      64,
+    ),
+    daysDone: 0,
+    totalDays: stats.trainingDays,
+    manpowerCommitted: stats.manpowerCost,
+    equipmentCommitted: { ...eq },
+    startedDay: w.day,
+  };
+  w.divisionTrainingQueue[c].push(order);
+  return order;
+}
+
+/** Cancels a queued training order, refunding manpower and 80% of committed equipment. */
+export function cancelDivisionTraining(w: WorldState, c: number, orderId: number): boolean {
+  if (c < 0 || c >= w.n) return false;
+  const q = w.divisionTrainingQueue[c];
+  const idx = q.findIndex((o) => o.id === orderId);
+  if (idx < 0) return false;
+
+  const [removed] = q.splice(idx, 1);
+  w.manpowerPool[c] += removed.manpowerCommitted;
+  w.manpowerUsed[c] = Math.max(0, w.manpowerUsed[c] - removed.manpowerCommitted);
+  addEquipment(w, c, 'infantryGear', Math.floor(removed.equipmentCommitted.infantryGear * 0.8));
+  addEquipment(w, c, 'armor', Math.floor(removed.equipmentCommitted.armor * 0.8));
+  addEquipment(w, c, 'artillery', Math.floor(removed.equipmentCommitted.artillery * 0.8));
+  addEquipment(w, c, 'supportGear', Math.floor(removed.equipmentCommitted.supportGear * 0.8));
+  return true;
+}
+
+/** Disbands an active division, unassigning it from any general and returning partial manpower & equipment. */
+export function disbandDivision(w: WorldState, c: number, divisionId: number): boolean {
+  if (c < 0 || c >= w.n) return false;
+  const list = w.divisions[c];
+  const idx = list.findIndex((d) => d.id === divisionId);
+  if (idx < 0) return false;
+
+  const [removed] = list.splice(idx, 1);
+  if (removed.generalId !== null && w.generals?.[c]) {
+    const gen = w.generals[c].find((g) => g.id === removed.generalId);
+    if (gen) {
+      gen.assignedDivisionIds = gen.assignedDivisionIds.filter((id) => id !== divisionId);
+    }
+  }
+
+  const returnManpower = Math.floor(removed.stats.manpowerCost * 0.7);
+  w.manpowerPool[c] += returnManpower;
+  w.manpowerUsed[c] = Math.max(0, w.manpowerUsed[c] - removed.stats.manpowerCost);
+  addEquipment(w, c, 'infantryGear', Math.floor(removed.stats.equipmentCost.infantryGear * 0.5));
+  addEquipment(w, c, 'armor', Math.floor(removed.stats.equipmentCost.armor * 0.5));
+  addEquipment(w, c, 'artillery', Math.floor(removed.stats.equipmentCost.artillery * 0.5));
+  addEquipment(w, c, 'supportGear', Math.floor(removed.stats.equipmentCost.supportGear * 0.5));
+  return true;
+}
+
+/** Daily deterministic training queue tick (O(n) fast-skip for empty queues). */
+export function dailyDivisionTrainingTick(w: WorldState): void {
+  if (!w.divisionTrainingQueue) return;
+
+  for (let c = 0; c < w.n; c++) {
+    const q = w.divisionTrainingQueue[c];
+    if (!q || q.length === 0) continue;
+
+    for (let i = q.length - 1; i >= 0; i--) {
+      const order = q[i];
+      order.daysDone++;
+      if (order.daysDone >= order.totalDays) {
+        q.splice(i, 1);
+        const tpl =
+          w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
+        const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+        const unit: DivisionUnit = {
+          id: w.nextDivisionId++,
+          countryIndex: c,
+          templateId: order.templateId,
+          nameAr: order.nameAr,
+          generalId: null,
+          strength: 100,
+          organization: stats.organization,
+          experience: 10,
+          stats,
+          createdDay: w.day,
+        };
+        w.divisions[c].push(unit);
+        w.stats.divisionsDeployed++;
+        const id = emitEvent(
+          w,
+          'division_deployed',
+          c,
+          -1,
+          [getCause(w, c, CAUSE_SLOT.war)],
+          stats.totalBattalions,
+          unit.nameAr,
+        );
+        setCause(w, c, CAUSE_SLOT.war, id);
+      }
+    }
+  }
+}

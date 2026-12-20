@@ -9,7 +9,20 @@ import {
   signalDeterrence,
   stockpileStrategicMunitions,
 } from './deterrence';
+import {
+  cancelDivisionTraining,
+  disbandDivision,
+  queueDivisionTraining,
+  saveDivisionTemplate,
+} from './divisions';
+import { purchaseEquipmentFromTreasury } from './equipment';
+import {
+  assignDivisionToGeneral,
+  recruitGeneral,
+  selectOfficerTrait,
+} from './generals';
 import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
+import { setConscriptionLaw } from './manpower';
 import { resolveNewspaperChoice } from './pulse';
 import { launchCyberOperation } from './shadowWar';
 import { cancelResourceTrade, createResourceTrade } from './strategicResources';
@@ -148,6 +161,33 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'upgradeCompany':
         upgradeCompany(w, c, cmd.sector);
+        break;
+      case 'setConscriptionLaw':
+        setConscriptionLaw(w, c, cmd.law);
+        break;
+      case 'purchaseEquipment':
+        purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount);
+        break;
+      case 'saveDivisionTemplate':
+        saveDivisionTemplate(w, c, cmd.template);
+        break;
+      case 'queueDivisionTraining':
+        queueDivisionTraining(w, c, cmd.templateId, cmd.nameAr);
+        break;
+      case 'cancelDivisionTraining':
+        cancelDivisionTraining(w, c, cmd.orderId);
+        break;
+      case 'disbandDivision':
+        disbandDivision(w, c, cmd.divisionId);
+        break;
+      case 'assignDivisionToGeneral':
+        assignDivisionToGeneral(w, c, cmd.divisionId, cmd.generalId);
+        break;
+      case 'selectOfficerTrait':
+        selectOfficerTrait(w, c, cmd.officerId, cmd.trait);
+        break;
+      case 'recruitGeneral':
+        recruitGeneral(w, c, cmd.nameAr);
         break;
     }
   }

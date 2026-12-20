@@ -6,6 +6,7 @@ import { COUNTRIES } from '../data/countries';
 import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
 import { spendTreasuryOrDebt } from './economy';
+import { addEquipment } from './equipment';
 import { chance, nextFloat } from './rng';
 import {
   CAUSE_SLOT,
@@ -481,6 +482,15 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
   const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[buyer] * 0.55, 0.25, 45) * 100) / 100;
   spendTreasuryOrDebt(w, buyer, costBillions, check.costDebtPct);
   w.forces[buyer * FORCE_PACKAGE_COUNT + pkg.forcePackageIndex] += pkg.units;
+  if (pkg.category === 'tanks') {
+    addEquipment(w, buyer, 'armor', Math.round(pkg.units * 35));
+  } else if (pkg.category === 'aircraft') {
+    addEquipment(w, buyer, 'fighters', Math.round(pkg.units * 14));
+    addEquipment(w, buyer, 'casBombers', Math.round(pkg.units * 6));
+  } else if (pkg.category === 'air_defense') {
+    addEquipment(w, buyer, 'supportGear', Math.round(pkg.units * 25));
+    addEquipment(w, buyer, 'artillery', Math.round(pkg.units * 12));
+  }
   if (pkg.ammoBonusKind && pkg.ammoBonusAmount) {
     if (pkg.ammoBonusKind === 'missiles') w.missiles[buyer] += pkg.ammoBonusAmount;
     else if (pkg.ammoBonusKind === 'drones') w.drones[buyer] += pkg.ammoBonusAmount;
@@ -660,6 +670,7 @@ export function executeCustomTankExportSale(
 
   w.debtToGdp[buyer] = clamp(w.debtToGdp[buyer] + buyerCostDebtPct, 0, 300);
   w.forces[buyer * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += 2.2;
+  addEquipment(w, buyer, 'armor', 80);
 
   w.debtToGdp[exp] = clamp(w.debtToGdp[exp] - exporterRevenuePct, 0, 300);
   w.stimulus[exp] = clamp(w.stimulus[exp] + 0.35, 0, 5);

@@ -13,6 +13,7 @@ import {
   initialDoctrineForCountry,
   initialStrategicMunitionsForCountry,
 } from './deterrence';
+import { initializeDivisionsForWorld } from './divisions';
 import {
   computeBudget,
   corruptionInfraCostMul,
@@ -21,7 +22,10 @@ import {
   initializeTreasuryAndPoliticalPower,
   interestCost,
 } from './economy';
+import { initializeEquipmentForWorld } from './equipment';
+import { initializeCommandHierarchyForWorld } from './generals';
 import { calculateTankStats } from './industry';
+import { initializeManpowerForWorld } from './manpower';
 import { computeGdpRanks } from './pulse';
 import { createRng, nextFloat } from './rng';
 import {
@@ -129,6 +133,20 @@ export function createWorld(
   );
   const { buildings, buildingSlotsMax } = initializeBuildingsForWorld(defs, industryLevel);
   const resourceBaseProd = initializeStrategicResourceBaselines(defs);
+  const customTank = profiles.map((p, i) => (industryLevel[i] >= 2 ? { ...p.defaultTankVisual } : null));
+  const customTankStats = profiles.map((p, i) =>
+    industryLevel[i] >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
+  );
+  const { conscriptionLaw, manpowerPool, manpowerUsed } = initializeManpowerForWorld(defs);
+  const { equipmentStockpile, equipmentWeeklyProd } = initializeEquipmentForWorld(defs, industryLevel);
+  const { divisionTemplates, divisions, divisionTrainingQueue, nextDivisionId } = initializeDivisionsForWorld(
+    defs,
+    industryLevel,
+    customTankStats,
+    manpowerPool,
+    manpowerUsed,
+  );
+  const { fieldMarshals, generals, nextOfficerId } = initializeCommandHierarchyForWorld(defs, divisions);
   const domesticEquipmentShare = Float32Array.from(
     profiles.map((p) => {
       let own = 0;
@@ -221,13 +239,25 @@ export function createWorld(
     interceptors: f64(n),
     activeCommander: profiles.map((p) => p.militaryCommanders[0]?.id ?? null),
 
+    conscriptionLaw,
+    manpowerPool,
+    manpowerUsed,
+    equipmentStockpile,
+    equipmentWeeklyProd,
+    divisionTemplates,
+    divisions,
+    divisionTrainingQueue,
+    nextDivisionId,
+    nextTrainingOrderId: 1,
+    fieldMarshals,
+    generals,
+    nextOfficerId,
+
     industryLevel,
     industryUpgradeDaysLeft: new Int16Array(n),
     domesticEquipmentShare,
-    customTank: profiles.map((p, i) => (industryLevel[i] >= 2 ? { ...p.defaultTankVisual } : null)),
-    customTankStats: profiles.map((p, i) =>
-      industryLevel[i] >= 2 ? calculateTankStats(p.defaultTankVisual, Boolean(p.sanctionedAtStart)) : null,
-    ),
+    customTank,
+    customTankStats,
     customTankDesigned: new Uint8Array(n),
     warsWon: new Uint16Array(n),
     lowStabilityDays: new Uint16Array(n),
@@ -329,6 +359,9 @@ export function createWorld(
       buildingsCompleted: 0,
       companyUpgrades: 0,
       resourceTradesCreated: 0,
+      conscriptionChanges: 0,
+      divisionsDeployed: 0,
+      officerLevelUps: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,

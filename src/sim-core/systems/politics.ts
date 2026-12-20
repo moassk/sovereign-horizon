@@ -2,6 +2,7 @@
  * MONTHLY TICK — Domestic stability, war weariness, diplomatic drift, and causal events.
  */
 import { emitEvent, getCause, setCause } from '../causality';
+import { getConscriptionModifiers } from '../manpower';
 import { nextGaussian } from '../rng';
 import { getCyberPoliticsModifiers } from '../shadowWar';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
@@ -53,6 +54,7 @@ export function monthlyPoliticsTick(w: WorldState): void {
     const welMonthlyBoost = welLevel === 2 ? 0.4 : welLevel === 0 ? -0.35 : 0;
 
     const intelStabBoost = leader.intelBonus * 14;
+    const conscriptionStabPenalty = getConscriptionModifiers(w, i).stabilityPenalty;
     const targetStab = clamp(
       68 +
         growthBonus +
@@ -64,7 +66,8 @@ export function monthlyPoliticsTick(w: WorldState): void {
         inflPenalty -
         debtPenalty -
         taxPenalty -
-        warPenalty,
+        warPenalty -
+        conscriptionStabPenalty,
       0,
       95,
     );

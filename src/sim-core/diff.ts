@@ -14,8 +14,11 @@ import {
   isCoastalCountry,
 } from './construction';
 import { getDeterrenceCountrySummary } from './deterrence';
+import { getSpecialForcesStatus } from './divisions';
 import { computeCashflow, computePoliticalPowerBreakdown } from './economy';
+import { getCountryEquipmentRecord, getCountryEquipmentWeeklyProdRecord } from './equipment';
 import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
+import { getConscriptionLaw, getCountryMaxManpower } from './manpower';
 import { getCountryStrategicResourceSummary } from './strategicResources';
 import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
 import type {
@@ -33,13 +36,19 @@ import type {
   CausalLink,
   CompanyLevel,
   CompanySectorId,
+  ConscriptionLawId,
   CrisisChapterStatus,
   CustomTankExportListing,
   DeterrenceDoctrine,
+  DivisionTemplate,
+  DivisionTrainingOrder,
+  DivisionUnit,
   EconomicCyclePhase,
+  EquipmentType,
   EscalationLevel,
   ForeignInvestment,
   IndustryUpgradeQuote,
+  MilitaryOfficer,
   MonthlyCashflowBreakdown,
   NemesisState,
   NewspaperEvent,
@@ -93,6 +102,7 @@ export const SYNC_FIELDS = [
   'drones',
   'interceptors',
   'strategicMunitions',
+  'manpowerPool',
 ] as const;
 
 export type SyncField = (typeof SYNC_FIELDS)[number];
@@ -139,6 +149,19 @@ export interface CountryDetailView {
   powerEfficiency: number;
   supplyThroughput: number;
   isCoastal: boolean;
+  conscriptionLaw: ConscriptionLawId;
+  manpowerPool: number;
+  manpowerMax: number;
+  manpowerUsed: number;
+  equipmentStockpile: Record<EquipmentType, number>;
+  equipmentWeeklyProd: Record<EquipmentType, number>;
+  divisionTemplates: DivisionTemplate[];
+  divisions: DivisionUnit[];
+  divisionTrainingQueue: DivisionTrainingOrder[];
+  specialForcesUsed: number;
+  specialForcesCap: number;
+  fieldMarshal: MilitaryOfficer | null;
+  generals: MilitaryOfficer[];
 }
 
 export interface WorldSnapshot {
@@ -282,6 +305,43 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     powerEfficiency: getPowerEfficiency(w, c),
     supplyThroughput: getSupplyThroughput(w, c),
     isCoastal: isCoastalCountry(w.ids[c]),
+    conscriptionLaw: getConscriptionLaw(w, c),
+    manpowerPool: Math.floor(w.manpowerPool?.[c] ?? 0),
+    manpowerMax: getCountryMaxManpower(w, c),
+    manpowerUsed: Math.floor(w.manpowerUsed?.[c] ?? 0),
+    equipmentStockpile: getCountryEquipmentRecord(w, c),
+    equipmentWeeklyProd: getCountryEquipmentWeeklyProdRecord(w, c),
+    divisionTemplates: (w.divisionTemplates?.[c] ?? []).map((t) => ({
+      ...t,
+      battalions: t.battalions.slice(),
+      supportCompanies: t.supportCompanies.slice(),
+    })),
+    divisions: (w.divisions?.[c] ?? []).map((d) => ({
+      ...d,
+      stats: {
+        ...d.stats,
+        equipmentCost: { ...d.stats.equipmentCost },
+        terrainBonus: { ...d.stats.terrainBonus },
+      },
+    })),
+    divisionTrainingQueue: (w.divisionTrainingQueue?.[c] ?? []).map((o) => ({
+      ...o,
+      equipmentCommitted: { ...o.equipmentCommitted },
+    })),
+    specialForcesUsed: getSpecialForcesStatus(w, c).used,
+    specialForcesCap: getSpecialForcesStatus(w, c).cap,
+    fieldMarshal: w.fieldMarshals?.[c]
+      ? {
+          ...w.fieldMarshals[c],
+          traits: w.fieldMarshals[c].traits.slice(),
+          assignedDivisionIds: w.fieldMarshals[c].assignedDivisionIds.slice(),
+        }
+      : null,
+    generals: (w.generals?.[c] ?? []).map((g) => ({
+      ...g,
+      traits: g.traits.slice(),
+      assignedDivisionIds: g.assignedDivisionIds.slice(),
+    })),
   };
 }
 

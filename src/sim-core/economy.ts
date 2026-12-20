@@ -14,6 +14,7 @@ import { dayToDate } from './calendar';
 import { emitEvent, getCause, setCause } from './causality';
 import { getNationContentPack } from './contentPacks';
 import { getDeterrenceCombatModifiers } from './deterrence';
+import { getConscriptionModifiers } from './manpower';
 import { getEconomicCycleModifiers } from './pulse';
 import { getCyberEconomicModifiers } from './shadowWar';
 import { nextGaussian } from './rng';
@@ -134,7 +135,8 @@ export function computeBudget(w: WorldState, c: number): number {
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
-  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit);
+  const conscription = getConscriptionModifiers(w, c);
+  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
   const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
@@ -179,7 +181,11 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
-  const revenuePct = Math.max(0, (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit));
+  const conscription = getConscriptionModifiers(w, c);
+  const revenuePct = Math.max(
+    0,
+    (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul,
+  );
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
   const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
@@ -338,7 +344,8 @@ function computeBudgetAndCashflowCore(
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionWeight * 0.06;
-  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit);
+  const conscription = getConscriptionModifiers(w, c);
+  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
   const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);

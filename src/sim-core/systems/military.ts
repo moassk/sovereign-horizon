@@ -12,6 +12,7 @@ import {
   getSupplyThroughput,
 } from '../construction';
 import { getCyberEconomicModifiers } from '../shadowWar';
+import { getConscriptionModifiers } from '../manpower';
 import { getResourceDeficitPenalty } from '../strategicResources';
 import { DOCTRINES, type WorldState } from '../types';
 import { clamp, leaderBonuses } from '../util';
@@ -40,12 +41,14 @@ export function militaryProductionTick(w: WorldState): void {
     const dockBoost = 1 + clamp(getBuildingCount(w, c, 'navalDockyard') * 0.06, 0, 0.65);
     const deficitMul = 1 - getResourceDeficitPenalty(w, c);
     const siloMul = getBuildingCombatBonuses(w, c).siloStorageMul;
+    const conscriptionMul = getConscriptionModifiers(w, c).factoryOutputMul;
     const indBoost =
       (1 + w.industryLevel[c] * 0.08 + leader.domesticIndustryBonus) *
       milFacBoost *
       comp.equipmentQualityMul *
       pwr *
-      deficitMul;
+      deficitMul *
+      conscriptionMul;
 
     let mixSum = 0;
     for (const p of FORCE_PACKAGES) mixSum += p.doctrineMix[doc];

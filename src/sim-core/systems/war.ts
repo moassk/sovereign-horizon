@@ -6,6 +6,7 @@ import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
 import { endWar } from '../actions';
 import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
+import { awardCombatXp } from '../generals';
 import { getSatelliteBonuses } from '../industry';
 import { nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
@@ -108,6 +109,9 @@ function resolveWar(w: WorldState, war: War): void {
   const baseAttr = 0.0014 * war.intensity;
   war.attackerLosses += applyLosses(w, a, baseAttr * (1 - ratio) * 2 + hitsOnA / (totalForces(w, a) * 400 + 1));
   war.defenderLosses += applyLosses(w, d, baseAttr * ratio * 2 + hitsOnD / (totalForces(w, d) * 400 + 1));
+
+  awardCombatXp(w, a, 1.5 * war.intensity);
+  awardCombatXp(w, d, 1.5 * war.intensity);
 
   const milestone = Math.floor(Math.abs(war.front) / 25);
   if (milestone > war.lastMilestone) {

@@ -7,6 +7,7 @@
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
+import { getConscriptionModifiers } from './manpower';
 import {
   BUILDING_INDEX,
   BUILDING_TYPES,
@@ -563,8 +564,9 @@ export function dailyConstructionTick(w: WorldState): void {
       deficitSum = w.resourceDeficit[rBase + 1] + w.resourceDeficit[rBase + 2];
     }
     const deficitMul = 1 - clamp(deficitSum / 80, 0, 0.35);
+    const conscriptionMul = getConscriptionModifiers(w, c).factoryOutputMul;
 
-    let budgetPts = availCiv * 10 * pwr * compMul * warMul * deficitMul;
+    let budgetPts = availCiv * 10 * pwr * compMul * warMul * deficitMul * conscriptionMul;
 
     while (budgetPts > 0.01 && q.length > 0) {
       const head = q[0];

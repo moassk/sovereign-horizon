@@ -197,6 +197,14 @@ export function formatCausalEventAr(ev: CausalEvent): string {
       return `اكتمال بناء ${ev.label ?? 'منشأة'} في ${actor} (العدد ${Math.round(ev.value)})`;
     case 'company_upgraded':
       return `ترقية شركة وطنية في ${actor}: ${ev.label ?? `المستوى ${Math.round(ev.value)}`}`;
+    case 'conscription_law_changed':
+      return `تعديل قانون التجنيد في ${actor} إلى: ${ev.label ?? 'تعبئة جديدة'} (${ev.value}% من السكان)`;
+    case 'equipment_purchased':
+      return `شراء عتاد عسكري عبر الخزينة في ${actor}: ${ev.label ?? `+${Math.round(ev.value)}`}`;
+    case 'division_deployed':
+      return `نشر فرقة عسكرية جديدة في ${actor}: ${ev.label ?? 'فرقة قتالية'} (${Math.round(ev.value)} كتائب)`;
+    case 'general_level_up':
+      return `ترقية قائد عسكري في ${actor}: ${ev.label ?? `المستوى ${Math.round(ev.value)}`}`;
     default:
       return ev.label ? `${ev.label} (${actor})` : `حدث استراتيجي في ${actor}`;
   }

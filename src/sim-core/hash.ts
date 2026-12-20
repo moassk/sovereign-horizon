@@ -45,6 +45,11 @@ export function hashWorld(w: WorldState): string {
     w.missiles,
     w.drones,
     w.interceptors,
+    w.conscriptionLaw,
+    w.manpowerPool,
+    w.manpowerUsed,
+    w.equipmentStockpile,
+    w.equipmentWeeklyProd,
     w.industryLevel,
     w.industryUpgradeDaysLeft,
     w.domesticEquipmentShare,
@@ -123,6 +128,35 @@ export function hashWorld(w: WorldState): string {
     w.stats.buildingsCompleted,
     w.stats.companyUpgrades,
     w.stats.resourceTradesCreated,
+    w.stats.conscriptionChanges,
+    w.stats.divisionsDeployed,
+    w.stats.officerLevelUps,
+    w.nextDivisionId,
+    w.nextTrainingOrderId,
+    w.nextOfficerId,
+    w.divisions.reduce(
+      (acc, list) =>
+        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions, 0),
+      0,
+    ),
+    w.divisionTrainingQueue.reduce(
+      (acc, q) => acc + q.length * 7 + q.reduce((s, o) => s + o.id * 3 + o.daysDone, 0),
+      0,
+    ),
+    w.fieldMarshals.reduce(
+      (acc, fm) => acc + fm.id * 3 + fm.level * 13 + Math.round(fm.xp) + fm.traits.length * 17,
+      0,
+    ),
+    w.generals.reduce(
+      (acc, list) =>
+        acc +
+        list.length * 5 +
+        list.reduce(
+          (s, g) => s + g.id * 3 + g.level * 11 + Math.round(g.xp) + g.traits.length * 19 + g.assignedDivisionIds.length * 23,
+          0,
+        ),
+      0,
+    ),
     w.nextTradeContractId,
     w.resourceTrades.reduce((acc, t) => acc + t.id * 5 + (t.active ? 1 : 0) * 11 + t.amount, 0),
     w.nextBuildItemId,

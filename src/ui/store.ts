@@ -561,6 +561,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
       set((s) => ({ guideProgress: { ...s.guideProgress, answeredNews: true } }));
     } else if (command.type === 'declareWar') {
       playUiSfx('war', st.sfxEnabled, st.sfxVolume);
+    } else if (
+      command.type === 'setConscriptionLaw' ||
+      command.type === 'queueDivisionTraining' ||
+      command.type === 'selectOfficerTrait' ||
+      command.type === 'recruitGeneral'
+    ) {
+      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
     }
     client?.sendCommand(command);
   },

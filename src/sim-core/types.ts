@@ -371,7 +371,11 @@ export type CausalEventKind =
   | 'building_completed'
   | 'company_upgraded'
   | 'resource_trade_created'
-  | 'resource_trade_cancelled';
+  | 'resource_trade_cancelled'
+  | 'conscription_law_changed'
+  | 'equipment_purchased'
+  | 'division_deployed'
+  | 'general_level_up';
 
 /** Structured causal link (`causes -> id`) powering the "Why did this happen?" lens. */
 export interface CausalEvent {
@@ -573,6 +577,153 @@ export const COMPANY_SECTOR_INDEX: Record<CompanySectorId, number> = {
 
 export type CompanyLevel = 1 | 2 | 3;
 
+export const CONSCRIPTION_LAWS = [
+  'volunteer',
+  'limited',
+  'extensive',
+  'totalMobilization',
+] as const;
+export type ConscriptionLawId = (typeof CONSCRIPTION_LAWS)[number];
+export const CONSCRIPTION_LAW_INDEX: Record<ConscriptionLawId, number> = {
+  volunteer: 0,
+  limited: 1,
+  extensive: 2,
+  totalMobilization: 3,
+};
+
+export const EQUIPMENT_TYPES = [
+  'infantryGear',
+  'armor',
+  'artillery',
+  'supportGear',
+  'transportShips',
+  'warships',
+  'fighters',
+  'casBombers',
+  'transportPlanes',
+] as const;
+export type EquipmentType = (typeof EQUIPMENT_TYPES)[number];
+export const EQUIPMENT_TYPE_COUNT = 9;
+export const EQUIPMENT_INDEX: Record<EquipmentType, number> = {
+  infantryGear: 0,
+  armor: 1,
+  artillery: 2,
+  supportGear: 3,
+  transportShips: 4,
+  warships: 5,
+  fighters: 6,
+  casBombers: 7,
+  transportPlanes: 8,
+};
+
+export const BATTALION_TYPES = [
+  'infantry',
+  'armor',
+  'artillery',
+  'mountaineer',
+  'marine',
+  'paratrooper',
+] as const;
+export type BattalionType = (typeof BATTALION_TYPES)[number];
+
+export const SPECIAL_FORCES_BATTALIONS: ReadonlySet<BattalionType> = new Set([
+  'mountaineer',
+  'marine',
+  'paratrooper',
+]);
+
+export const SUPPORT_COMPANY_TYPES = ['radio', 'engineer', 'logistics', 'medical'] as const;
+export type SupportCompanyType = (typeof SUPPORT_COMPANY_TYPES)[number];
+
+export interface DivisionEquipmentCost {
+  infantryGear: number;
+  armor: number;
+  artillery: number;
+  supportGear: number;
+}
+
+export interface DivisionTerrainBonus {
+  mountain: number;
+  amphibious: number;
+  airdrop: number;
+  urban: number;
+}
+
+export interface DivisionStats {
+  softAttack: number;
+  hardAttack: number;
+  defense: number;
+  organization: number;
+  speed: number;
+  supplyUse: number;
+  manpowerCost: number;
+  equipmentCost: DivisionEquipmentCost;
+  trainingDays: number;
+  specialForcesBattalions: number;
+  totalBattalions: number;
+  terrainBonus: DivisionTerrainBonus;
+}
+
+export interface DivisionTemplate {
+  id: string;
+  nameAr: string;
+  /** Up to 9 combat battalions (3x3 grid). */
+  battalions: BattalionType[];
+  /** Up to 4 unique support companies. */
+  supportCompanies: SupportCompanyType[];
+}
+
+export interface DivisionUnit {
+  id: number;
+  countryIndex: number;
+  templateId: string;
+  nameAr: string;
+  generalId: number | null;
+  strength: number;
+  organization: number;
+  experience: number;
+  stats: DivisionStats;
+  createdDay: number;
+}
+
+export interface DivisionTrainingOrder {
+  id: number;
+  countryIndex: number;
+  templateId: string;
+  nameAr: string;
+  daysDone: number;
+  totalDays: number;
+  manpowerCommitted: number;
+  equipmentCommitted: DivisionEquipmentCost;
+  startedDay: number;
+}
+
+export const GENERAL_TRAITS = [
+  'desertFox',
+  'armorExpert',
+  'logisticsWizard',
+  'fortressBuster',
+] as const;
+export type GeneralTraitId = (typeof GENERAL_TRAITS)[number];
+
+export interface MilitaryOfficer {
+  id: number;
+  countryIndex: number;
+  nameAr: string;
+  role: 'fieldMarshal' | 'general';
+  level: number;
+  xp: number;
+  xpToNext: number;
+  attack: number;
+  defense: number;
+  planning: number;
+  logistics: number;
+  traits: GeneralTraitId[];
+  availableTraitPoints: number;
+  /** Only used by generals: up to 4 assigned division IDs. */
+  assignedDivisionIds: number[];
+}
+
 export interface StrategicResourceSummary {
   resource: StrategicResourceId;
   baseProd: number;
@@ -636,7 +787,16 @@ export type PlayerCommand =
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
   | { type: 'queueBuilding'; country: number; buildingType: BuildingType }
   | { type: 'cancelBuilding'; country: number; itemId: number }
-  | { type: 'upgradeCompany'; country: number; sector: CompanySectorId };
+  | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
+  | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'purchaseEquipment'; country: number; equipmentType: EquipmentType; amount: number }
+  | { type: 'saveDivisionTemplate'; country: number; template: DivisionTemplate }
+  | { type: 'queueDivisionTraining'; country: number; templateId: string; nameAr?: string }
+  | { type: 'cancelDivisionTraining'; country: number; orderId: number }
+  | { type: 'disbandDivision'; country: number; divisionId: number }
+  | { type: 'assignDivisionToGeneral'; country: number; divisionId: number; generalId: number | null }
+  | { type: 'selectOfficerTrait'; country: number; officerId: number; trait: GeneralTraitId }
+  | { type: 'recruitGeneral'; country: number; nameAr?: string };
 
 export interface SimStats {
   warsStarted: number;
@@ -661,6 +821,9 @@ export interface SimStats {
   buildingsCompleted: number;
   companyUpgrades: number;
   resourceTradesCreated: number;
+  conscriptionChanges: number;
+  divisionsDeployed: number;
+  officerLevelUps: number;
 }
 
 export interface MonthlyCashflowBreakdown {
@@ -783,6 +946,21 @@ export interface WorldState {
   drones: Float64Array;
   interceptors: Float64Array;
   activeCommander: (string | null)[];
+
+  // Manpower & Conscription Laws, Equipment Stockpile, Divisions & Command Hierarchy (Phase 3-A)
+  conscriptionLaw: Uint8Array; // length n (0..3)
+  manpowerPool: Float64Array; // length n (available personnel)
+  manpowerUsed: Float64Array; // length n (deployed + training personnel)
+  equipmentStockpile: Float64Array; // length n * 9
+  equipmentWeeklyProd: Float64Array; // length n * 9 (cached weekly production)
+  divisionTemplates: DivisionTemplate[][]; // length n
+  divisions: DivisionUnit[][]; // length n
+  divisionTrainingQueue: DivisionTrainingOrder[][]; // length n
+  nextDivisionId: number;
+  nextTrainingOrderId: number;
+  fieldMarshals: MilitaryOfficer[]; // length n (1 per nation)
+  generals: MilitaryOfficer[][]; // length n
+  nextOfficerId: number;
 
   // Defense Industry (L0–L3) & National Tank Customizer (M2)
   industryLevel: Uint8Array;

@@ -11,13 +11,16 @@ import { isMonthBoundary, isWeekBoundary, totalCampaignDays } from './calendar';
 import { applyCommands } from './commands';
 import { dailyConstructionTick } from './construction';
 import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
+import { dailyDivisionTrainingTick } from './divisions';
 import {
   dailyPoliticalPowerTick,
   refreshDailyPoliticalPowerGain,
   settleMonthlyTreasuryTick,
   weeklyEconomyTick,
 } from './economy';
+import { weeklyEquipmentProductionTick } from './equipment';
 import { dailyIndustryTick } from './industry';
+import { weeklyManpowerTick } from './manpower';
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
@@ -58,6 +61,7 @@ export function stepDay(w: WorldState): void {
   dailyPoliticalPowerTick(w);
   dailyIndustryTick(w);
   dailyConstructionTick(w);
+  dailyDivisionTrainingTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
   dailyVictoryLossTick(w);
@@ -68,6 +72,8 @@ export function stepDay(w: WorldState): void {
     weeklyOilPriceSync(w);
     recomputeStrategicResources(w);
     weeklyEconomyTick(w);
+    weeklyManpowerTick(w);
+    weeklyEquipmentProductionTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
     refreshDailyPoliticalPowerGain(w);
