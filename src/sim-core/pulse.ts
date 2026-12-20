@@ -9,7 +9,7 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
-import { emitEvent, setCause } from './causality';
+import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
 import { chance, nextFloat } from './rng';
 import { applyCrisisChapterChoice } from './succession';
@@ -95,6 +95,7 @@ function enqueueNewspaper(
     bodyAr: string;
     countryIndex: number;
     targetIndex?: number;
+    triggerEventId?: number;
     choices: NewspaperChoice[];
     allowRepeat?: boolean;
   },
@@ -116,6 +117,9 @@ function enqueueNewspaper(
     bodyAr: payload.bodyAr,
     countryIndex: payload.countryIndex,
     targetIndex: payload.targetIndex ?? -1,
+    ...(payload.triggerEventId && payload.triggerEventId > 0
+      ? { triggerEventId: payload.triggerEventId }
+      : {}),
     choices: payload.choices,
   };
   w.activeNewspaper = ev;
@@ -136,15 +140,19 @@ export function shiftEconomicCycle(
   const mod = ECONOMIC_CYCLE_MODIFIERS[nextPhase];
   const cycleCode =
     nextPhase === 'BOOM' ? 2 : nextPhase === 'STABLE' ? 1 : nextPhase === 'SLOWDOWN' ? -1 : -2;
-  emitEvent(
+  const cycleEvId = emitEvent(
     w,
     'economic_cycle_shift',
     -1,
     -1,
-    w.lastGlobalEnergyEventId > 0 ? [w.lastGlobalEnergyEventId] : [],
+    [
+      w.lastGlobalEnergyEventId > 0 ? w.lastGlobalEnergyEventId : null,
+      w.lastEconomicCycleEventId > 0 ? w.lastEconomicCycleEventId : null,
+    ],
     cycleCode,
     `${mod.labelAr} (${reasonAr})`,
   );
+  w.lastEconomicCycleEventId = cycleEvId;
 
   if (nextPhase === 'RECESSION' && w.day - w.lastRecessionNewsDay >= 730) {
     const shown = enqueueNewspaper(w, {
@@ -154,6 +162,7 @@ export function shiftEconomicCycle(
       subheadlineAr: 'انكماش الطلب العالمي وتراجع الإيرادات الضريبية يضعان الحكومات أمام اختبار مالي صعب',
       bodyAr: `دخل الاقتصاد العالمي مرحلة «الركود» (${reasonAr})، مما يخفض النمو السنوي بنحو 2.25% ويقلّص حصيلة الضرائب بنحو 14%. كيف ستواجه قيادتك هذه الموجة؟`,
       countryIndex: w.player,
+      triggerEventId: cycleEvId,
       choices: [
         {
           id: 'recession_stimulus',
@@ -283,7 +292,12 @@ function buildEarlyDilemmaForPlayer(w: WorldState): {
   };
 }
 
-export function triggerWarNewspaper(w: WorldState, attacker: number, defender: number): void {
+export function triggerWarNewspaper(
+  w: WorldState,
+  attacker: number,
+  defender: number,
+  triggerEventId?: number,
+): void {
   if (w.player < 0) return;
   const involvesPlayer = attacker === w.player || defender === w.player;
   const involvesMajor = w.aiTier[attacker] === 1 || w.aiTier[defender] === 1;
@@ -301,6 +315,7 @@ export function triggerWarNewspaper(w: WorldState, attacker: number, defender: n
     bodyAr: `تحولت التوترات إلى اشتباك عسكري مفتوح بين ${attName} و${defName}. تتابع غرف العمليات تطورات الجبهة ومخزون الصواريخ والاعتراضيات وسط ترقب دولي.`,
     countryIndex: attacker,
     targetIndex: defender,
+    triggerEventId,
     choices: [
       {
         id: 'ack_readiness',
@@ -318,7 +333,12 @@ export function triggerWarNewspaper(w: WorldState, attacker: number, defender: n
   });
 }
 
-export function triggerUnscSanctionNewspaper(w: WorldState, target: number, labelAr: string): void {
+export function triggerUnscSanctionNewspaper(
+  w: WorldState,
+  target: number,
+  labelAr: string,
+  triggerEventId?: number,
+): void {
   if (w.player < 0) return;
   const targetName = COUNTRIES[target].nameAr;
   enqueueNewspaper(w, {
@@ -328,6 +348,7 @@ export function triggerUnscSanctionNewspaper(w: WorldState, target: number, labe
     subheadlineAr: 'توافق الأعضاء الدائمين يفرض ضغوطاً اقتصادية وتسليحية صارمة',
     bodyAr: `مرّر مجلس الأمن قراراً ملزماً (${labelAr}) بحق ${targetName} دون استخدام حق النقض (الفيتو)، مما يقيّد سلاسل التوريد العسكري ويرفع الضغوط التضخمية.`,
     countryIndex: target,
+    triggerEventId,
     choices: [
       {
         id: 'ack_neutral',
@@ -339,7 +360,11 @@ export function triggerUnscSanctionNewspaper(w: WorldState, target: number, labe
   });
 }
 
-export function triggerIndustryL3Newspaper(w: WorldState, c: number): void {
+export function triggerIndustryL3Newspaper(
+  w: WorldState,
+  c: number,
+  triggerEventId?: number,
+): void {
   if (w.player < 0 || w.day < 5) return;
   const nameAr = COUNTRIES[c].nameAr;
   enqueueNewspaper(w, {
@@ -349,6 +374,7 @@ export function triggerIndustryL3Newspaper(w: WorldState, c: number): void {
     subheadlineAr: 'قدرة كاملة على التصميم الوطني وتصدير المنظومات وكسر التبعية للمورّدين',
     bodyAr: `نجحت ${nameAr} في تدشين مجمعها الصناعي الدفاعي من المستوى الثالث (L3)، ما يفتح الباب لتطوير منظومات مدرعة سيادية ويعزز مسار السيادة العسكرية والتقنية.`,
     countryIndex: c,
+    triggerEventId,
     choices: [
       {
         id: 'ack_industry_l3',
@@ -364,6 +390,7 @@ export function triggerOilShockNewspaper(
   w: WorldState,
   oilPrice: number,
   direction: 'spike' | 'crash',
+  triggerEventId?: number,
 ): void {
   if (w.player < 0) return;
   const isSpike = direction === 'spike';
@@ -380,6 +407,7 @@ export function triggerOilShockNewspaper(
       ? `تجاوز سعر النفط العالمي حاجز $${oilPrice.toFixed(1)} للبرميل، ما يرفع إيرادات مصدّري الطاقة ويضغط بشدة على معدلات التضخم والنمو في الدول المستوردة.`
       : `تراجع سعر النفط العالمي إلى $${oilPrice.toFixed(1)} للبرميل، مما يقلص عوائد الطاقة للدول المنتجة ويمنح الاقتصادات المستوردة متنفساً ضد التضخم.`,
     countryIndex: w.player,
+    triggerEventId,
     choices: [
       {
         id: isSpike ? 'ack_oil_spike_buffer' : 'ack_oil_crash_reform',
@@ -404,6 +432,7 @@ export function triggerShadowWarNewspaper(
   target: number,
   framed: number,
   opNameAr: string,
+  triggerEventId?: number,
 ): void {
   if (w.player < 0) return;
   const actorName = actor >= 0 && actor < w.n ? COUNTRIES[actor].nameAr : 'جهة مجهولة';
@@ -419,6 +448,7 @@ export function triggerShadowWarNewspaper(
       bodyAr: `كشفت أجهزة الاستخبارات المضادة عن البصمة الحقيقية لهجوم «${opNameAr}» الذي حاولت ${actorName} نسبته إلى ${framedName}. أدى الانكشاف إلى ارتداد دبلوماسي حاد وتصاعد التوتر الإقليمي.`,
       countryIndex: actor,
       targetIndex: target,
+      triggerEventId,
       choices: [
         {
           id: 'ack_diplomatic_note',
@@ -445,6 +475,7 @@ export function triggerShadowWarNewspaper(
     bodyAr: `تعرضت شبكات حيوية في ${targetName} لعملية «${opNameAr}»، ما يضغط على النمو والميزانية والاستقرار. يُنصح بتعزيز ميزانية الأمن أو إطلاق قمر الاستطلاع (SIGINT) لكشف المهاجمين بدقة.`,
     countryIndex: target,
     targetIndex: actor,
+    triggerEventId,
     choices: [
       {
         id: 'ack_readiness',
@@ -468,6 +499,7 @@ export function triggerDeterrenceNewspaper(
   target: number,
   stage: EscalationLevel,
   stageLabelAr: string,
+  triggerEventId?: number,
 ): boolean {
   if (w.player < 0) return false;
   const actorName = actor >= 0 && actor < w.n ? COUNTRIES[actor].nameAr : 'قوة استراتيجية';
@@ -486,6 +518,7 @@ export function triggerDeterrenceNewspaper(
     bodyAr: `وصلت أزمة التصعيد بين ${actorName} و${targetName} إلى المرحلة ${stage}/4 («${stageLabelAr}»). يمكنك فتح قناة تهدئة دبلوماسية فورية لخفض سلّم التصعيد، أو التمسك بردع حازم لتعزيز مخزونك الاستراتيجي.`,
     countryIndex: actor,
     targetIndex: target,
+    triggerEventId,
     choices: [
       {
         id: 'deterrence_backchannel_deescalate',
@@ -511,6 +544,7 @@ export function triggerCrisisChapterNewspaper(
     subheadlineAr: string;
     bodyAr: string;
     countryIndex: number;
+    triggerEventId?: number;
     choices: NewspaperChoice[];
   },
 ): boolean {
@@ -521,6 +555,7 @@ export function triggerCrisisChapterNewspaper(
     subheadlineAr: payload.subheadlineAr,
     bodyAr: payload.bodyAr,
     countryIndex: payload.countryIndex,
+    triggerEventId: payload.triggerEventId,
     choices: payload.choices,
   });
 }
@@ -766,8 +801,28 @@ export function resolveNewspaperChoice(
   }
   w.activeNewspaper = null;
 
-  const id = emitEvent(w, 'newspaper_decision', c, ev.targetIndex, [], ev.id, choice.labelAr);
+  const fallbackCause =
+    ev.category === 'economy'
+      ? w.lastEconomicCycleEventId > 0
+        ? w.lastEconomicCycleEventId
+        : w.lastGlobalEnergyEventId > 0
+          ? w.lastGlobalEnergyEventId
+          : getCause(w, c, CAUSE_SLOT.gdp)
+      : ev.category === 'war' || ev.category === 'deterrence'
+        ? getCause(w, c, CAUSE_SLOT.war)
+        : getCause(w, c, CAUSE_SLOT.diplomacy) ?? getCause(w, c, CAUSE_SLOT.gdp);
+
+  const id = emitEvent(
+    w,
+    'newspaper_decision',
+    c,
+    ev.targetIndex,
+    [ev.triggerEventId, fallbackCause],
+    ev.id,
+    choice.labelAr,
+  );
   setCause(w, c, CAUSE_SLOT.gdp, id);
   setCause(w, c, CAUSE_SLOT.stability, id);
+  setCause(w, c, CAUSE_SLOT.diplomacy, id);
   return true;
 }

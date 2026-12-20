@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { GitBranch, X } from 'lucide-react';
 import { formatCausalEventAr, formatSimDateAr, UI_AR } from '../i18n/ar';
-import { causalChain, type CausalEvent } from '../sim-core';
+import { causalTrace, type CausalEvent } from '../sim-core';
 import { useSimStore } from './store';
 
 type FilterMode = 'all' | 'selected' | 'war' | 'economy' | 'focus';
@@ -20,6 +20,13 @@ const WAR_KINDS = new Set([
   'cyber_op_detected',
   'shadow_false_flag_misattributed',
   'shadow_false_flag_exposed',
+  'deterrence_doctrine_changed',
+  'strategic_munitions_produced',
+  'escalation_alert',
+  'deterrence_standoff',
+  'crisis_deescalated',
+  'bloc_collective_defense',
+  'nemesis_counter_move',
 ]);
 
 const ECON_KINDS = new Set([
@@ -38,10 +45,30 @@ const ECON_KINDS = new Set([
   'unsc_resolution_vetoed',
   'unsc_lobby_success',
   'leader_trait_impact',
+  'economic_cycle_shift',
+  'corruption_drain',
+  'budget_pillar_shift',
+  'foreign_investment',
+  'arms_market_purchase',
+  'tank_export_listed',
+  'tank_export_sold',
+  'opec_vote_passed',
+  'oil_price_shock',
+]);
+
+const DECISION_KINDS = new Set([
+  'focus_completed',
+  'alliance_formed',
+  'satellite_unlocked',
+  'newspaper_decision',
+  'bloc_vote_passed',
+  'crisis_chapter_triggered',
+  'leader_succession',
 ]);
 
 function toneBorder(ev: CausalEvent): string {
-  if (WAR_KINDS.has(ev.kind) || ev.kind === 'stability_drop') return 'border-r-rose-400/80';
+  if (WAR_KINDS.has(ev.kind) || ev.kind === 'stability_drop' || ev.kind === 'campaign_defeat')
+    return 'border-r-rose-400/80';
   if (ev.kind === 'focus_completed' || ev.kind === 'victory_achieved' || ev.kind === 'satellite_unlocked')
     return 'border-r-amber-400/85';
   if (ev.kind === 'gdp_expansion' || ev.kind === 'alliance_formed' || ev.kind === 'stability_recovery')
@@ -54,11 +81,27 @@ export function CausalityPanel() {
   const [filter, setFilter] = useState<FilterMode>('all');
   const open = useSimStore((s) => s.causalityOpen);
   const events = useSimStore((s) => s.events);
+  const causalLinks = useSimStore((s) => s.causalLinks);
   const selected = useSimStore((s) => s.selectedCountry);
   const selectedEventId = useSimStore((s) => s.selectedEventId);
   const selectEvent = useSimStore((s) => s.selectEvent);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
+
+  const effectCountByCause = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const edge of causalLinks) {
+      counts.set(edge.causeId, (counts.get(edge.causeId) ?? 0) + 1);
+    }
+    if (counts.size === 0) {
+      for (const ev of events) {
+        for (const cid of ev.causes) {
+          counts.set(cid, (counts.get(cid) ?? 0) + 1);
+        }
+      }
+    }
+    return counts;
+  }, [events, causalLinks]);
 
   const filtered = useMemo(() => {
     const out: CausalEvent[] = [];
@@ -67,22 +110,17 @@ export function CausalityPanel() {
       if (filter === 'selected' && ev.countryIndex !== selected && ev.targetIndex !== selected) continue;
       if (filter === 'war' && !WAR_KINDS.has(ev.kind)) continue;
       if (filter === 'economy' && !ECON_KINDS.has(ev.kind)) continue;
-      if (
-        filter === 'focus' &&
-        ev.kind !== 'focus_completed' &&
-        ev.kind !== 'alliance_formed' &&
-        ev.kind !== 'satellite_unlocked'
-      )
-        continue;
+      if (filter === 'focus' && !DECISION_KINDS.has(ev.kind)) continue;
       out.push(ev);
     }
     return out;
   }, [events, filter, selected]);
 
-  const chain = useMemo(() => {
-    if (selectedEventId === null) return [];
-    return causalChain(events, selectedEventId, 5);
-  }, [events, selectedEventId]);
+  const trace = useMemo(() => {
+    if (selectedEventId === null) return null;
+    const g = causalTrace(events, selectedEventId, 5, causalLinks);
+    return g.focus ? g : null;
+  }, [events, selectedEventId, causalLinks]);
 
   if (!open) return null;
 
@@ -130,9 +168,9 @@ export function CausalityPanel() {
         ))}
       </div>
 
-      {/* Selected Event Causal Chain ("Why did this happen?") */}
-      {chain.length > 0 && (
-        <div className="border-b border-cyan-500/30 bg-slate-900/90 p-3">
+      {/* Selected Event Bidirectional Causal Graph (`causeId -> effectId`) */}
+      {trace && trace.focus && (
+        <div className="max-h-[46%] overflow-y-auto border-b border-cyan-500/30 bg-slate-900/90 p-3">
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-cyan-300">
             <span>سلسلة الأسباب والنتائج</span>
             <button
@@ -144,27 +182,75 @@ export function CausalityPanel() {
             </button>
           </div>
           <div className="space-y-1.5">
-            {chain.map((node, idx) => (
-              <div
-                key={node.id}
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                  idx === 0
-                    ? 'border-cyan-400/50 bg-cyan-500/10 text-slate-100'
-                    : 'border-slate-700/80 bg-slate-950/75 text-slate-300'
-                }`}
+            {/* Focus event */}
+            <div className="rounded-lg border border-cyan-400/50 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-slate-100">
+              <div className="mb-0.5 flex items-center justify-between text-[10px]">
+                <span className="font-bold text-cyan-300">الحدث المختار</span>
+                <span className="font-mono text-slate-400">
+                  {formatSimDateAr(trace.focus.day)} · #{trace.focus.id}
+                </span>
+              </div>
+              <div>{formatCausalEventAr(trace.focus)}</div>
+              {trace.links.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {trace.links.slice(0, 6).map((edge) => (
+                    <span
+                      key={`${edge.causeId}-${edge.effectId}`}
+                      dir="ltr"
+                      className="rounded bg-slate-950/80 px-1.5 py-0.5 font-mono text-[9px] text-cyan-300/90"
+                    >
+                      #{edge.causeId} → #{edge.effectId}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Upstream Causes */}
+            {trace.ancestors.map((node, idx) => (
+              <button
+                key={`anc-${node.id}`}
+                type="button"
+                onClick={() => {
+                  selectEvent(node.id);
+                  if (node.countryIndex >= 0) selectCountry(node.countryIndex);
+                }}
+                className="w-full rounded-lg border border-slate-700/80 bg-slate-950/75 px-2.5 py-1.5 text-right text-[11px] text-slate-300 transition hover:border-amber-400/50"
               >
                 <div className="mb-0.5 flex items-center justify-between text-[10px]">
-                  <span className={idx === 0 ? 'font-bold text-cyan-300' : 'font-bold text-amber-300'}>
-                    {idx === 0 ? 'الأثر' : `السبب #${idx}`}
-                  </span>
-                  <span className="text-slate-500">
+                  <span className="font-bold text-amber-300">السبب #{idx + 1}</span>
+                  <span className="font-mono text-slate-500">
                     {formatSimDateAr(node.day)} · #{node.id}
                   </span>
                 </div>
                 <div>{formatCausalEventAr(node)}</div>
-              </div>
+              </button>
             ))}
-            {chain.length === 1 && <div className="text-[10px] text-slate-400">{UI_AR.rootCause}</div>}
+
+            {/* Downstream Effects (`causeId -> effectId`) */}
+            {trace.descendants.slice(0, 5).map((node, idx) => (
+              <button
+                key={`desc-${node.id}`}
+                type="button"
+                onClick={() => {
+                  selectEvent(node.id);
+                  if (node.countryIndex >= 0) selectCountry(node.countryIndex);
+                }}
+                className="w-full rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-2.5 py-1.5 text-right text-[11px] text-slate-200 transition hover:border-emerald-400/60"
+              >
+                <div className="mb-0.5 flex items-center justify-between text-[10px]">
+                  <span className="font-bold text-emerald-300">أثر لاحق #{idx + 1}</span>
+                  <span className="font-mono text-slate-400">
+                    {formatSimDateAr(node.day)} · #{node.id}
+                  </span>
+                </div>
+                <div>{formatCausalEventAr(node)}</div>
+              </button>
+            ))}
+
+            {trace.ancestors.length === 0 && (
+              <div className="text-[10px] text-slate-400">{UI_AR.rootCause}</div>
+            )}
           </div>
         </div>
       )}
@@ -176,34 +262,42 @@ export function CausalityPanel() {
             {UI_AR.noEventsYet}
           </div>
         ) : (
-          filtered.map((ev) => (
-            <button
-              key={ev.id}
-              type="button"
-              onClick={() => {
-                selectEvent(ev.id);
-                if (ev.countryIndex >= 0) selectCountry(ev.countryIndex);
-              }}
-              className={`w-full rounded-lg border border-r-2 p-2 text-right text-xs transition ${toneBorder(ev)} ${
-                selectedEventId === ev.id
-                  ? 'border-cyan-400/60 bg-cyan-500/12'
-                  : 'border-slate-800 bg-slate-900/75 hover:border-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
-                <span>{formatSimDateAr(ev.day)}</span>
-                <div className="flex items-center gap-1.5">
-                  {ev.causes.length > 0 && (
-                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
-                      {ev.causes.length} سبب
-                    </span>
-                  )}
-                  <span className="font-mono text-slate-500">#{ev.id}</span>
+          filtered.map((ev) => {
+            const outCount = effectCountByCause.get(ev.id) ?? 0;
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => {
+                  selectEvent(ev.id);
+                  if (ev.countryIndex >= 0) selectCountry(ev.countryIndex);
+                }}
+                className={`w-full rounded-lg border border-r-2 p-2 text-right text-xs transition ${toneBorder(ev)} ${
+                  selectedEventId === ev.id
+                    ? 'border-cyan-400/60 bg-cyan-500/12'
+                    : 'border-slate-800 bg-slate-900/75 hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>{formatSimDateAr(ev.day)}</span>
+                  <div className="flex items-center gap-1.5">
+                    {ev.causes.length > 0 && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+                        {ev.causes.length} سبب
+                      </span>
+                    )}
+                    {outCount > 0 && (
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                        {outCount} أثر
+                      </span>
+                    )}
+                    <span className="font-mono text-slate-500">#{ev.id}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-1 text-slate-100">{formatCausalEventAr(ev)}</div>
-            </button>
-          ))
+                <div className="mt-1 text-slate-100">{formatCausalEventAr(ev)}</div>
+              </button>
+            );
+          })
         )}
       </div>
     </aside>

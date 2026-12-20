@@ -3,4 +3,5 @@ dist
 *.log
 .vite
 coverage
-src-tauri/target
+target/
+src-tauri/target/

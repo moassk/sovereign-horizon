@@ -355,6 +355,9 @@ export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId):
     def.titleAr,
   );
   setCause(w, w.player, CAUSE_SLOT.diplomacy, evId);
+  if (w.activeNewspaper && w.activeNewspaper.key === def.id) {
+    w.activeNewspaper.triggerEventId = evId;
+  }
   return true;
 }
 

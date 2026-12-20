@@ -312,7 +312,7 @@ export function promoteIndustryLevel(
   );
   setCause(w, c, CAUSE_SLOT.focus, id);
   if (clamped === 3) {
-    triggerIndustryL3Newspaper(w, c);
+    triggerIndustryL3Newspaper(w, c, id);
   }
   return true;
 }

@@ -274,6 +274,7 @@ export function weeklyEconomyTick(w: WorldState): void {
     const warCause = getCause(w, i, CAUSE_SLOT.war);
     const energyCause =
       w.energyBalance[i] < -15 && w.lastGlobalEnergyEventId > 0 ? w.lastGlobalEnergyEventId : null;
+    const cycleCause = w.lastEconomicCycleEventId > 0 ? w.lastEconomicCycleEventId : null;
 
     if (!(fl & FLAG.highCorruption) && w.corruption[i] >= 60) {
       setFlag(w, i, FLAG.highCorruption, true);
@@ -294,7 +295,15 @@ export function weeklyEconomyTick(w: WorldState): void {
 
     if (!(fl & FLAG.highInflation) && w.inflation[i] >= 12) {
       setFlag(w, i, FLAG.highInflation, true);
-      const id = emitEvent(w, 'inflation_spike', i, -1, [energyCause, warCause, ...priceCauses], w.inflation[i]);
+      const boomCause = w.economicCycle === 'BOOM' ? cycleCause : null;
+      const id = emitEvent(
+        w,
+        'inflation_spike',
+        i,
+        -1,
+        [energyCause, warCause, boomCause, ...priceCauses],
+        w.inflation[i],
+      );
       setCause(w, i, CAUSE_SLOT.inflation, id);
     } else if (fl & FLAG.highInflation && w.inflation[i] <= 7.5) {
       setFlag(w, i, FLAG.highInflation, false);
@@ -304,12 +313,13 @@ export function weeklyEconomyTick(w: WorldState): void {
 
     if (!(fl & FLAG.debtStress) && w.debtToGdp[i] >= 120) {
       setFlag(w, i, FLAG.debtStress, true);
+      const recCause = w.economicCycle === 'RECESSION' ? cycleCause : null;
       const id = emitEvent(
         w,
         'debt_stress',
         i,
         -1,
-        [getCause(w, i, CAUSE_SLOT.gdp), getCause(w, i, CAUSE_SLOT.debt), warCause],
+        [getCause(w, i, CAUSE_SLOT.gdp), getCause(w, i, CAUSE_SLOT.debt), warCause, recCause],
         w.debtToGdp[i],
       );
       setCause(w, i, CAUSE_SLOT.debt, id);
@@ -319,6 +329,8 @@ export function weeklyEconomyTick(w: WorldState): void {
 
     if (!(fl & FLAG.contraction) && w.gdpTrendPct[i] <= -0.5) {
       setFlag(w, i, FLAG.contraction, true);
+      const downturnCause =
+        w.economicCycle === 'RECESSION' || w.economicCycle === 'SLOWDOWN' ? cycleCause : null;
       const id = emitEvent(
         w,
         'gdp_contraction',
@@ -326,6 +338,7 @@ export function weeklyEconomyTick(w: WorldState): void {
         -1,
         [
           warCause,
+          downturnCause,
           getCause(w, i, CAUSE_SLOT.inflation),
           getCause(w, i, CAUSE_SLOT.debt),
           energyCause,
@@ -340,12 +353,13 @@ export function weeklyEconomyTick(w: WorldState): void {
 
     if (!(fl & FLAG.expansion) && w.gdpTrendPct[i] >= 5.2) {
       setFlag(w, i, FLAG.expansion, true);
+      const boomCause = w.economicCycle === 'BOOM' ? cycleCause : null;
       const id = emitEvent(
         w,
         'gdp_expansion',
         i,
         -1,
-        [getCause(w, i, CAUSE_SLOT.focus)],
+        [getCause(w, i, CAUSE_SLOT.focus), boomCause],
         w.gdpTrendPct[i],
       );
       setCause(w, i, CAUSE_SLOT.gdp, id);

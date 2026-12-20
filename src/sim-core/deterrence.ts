@@ -255,7 +255,7 @@ export function signalDeterrence(w: WorldState, c: number, target: number): bool
   setCause(w, target, CAUSE_SLOT.war, evId);
 
   if (nextStage >= 2 && (c === w.player || target === w.player || w.aiTier[c] === 1)) {
-    maybeEmitDeterrenceNewspaper(w, c, target, nextStage);
+    maybeEmitDeterrenceNewspaper(w, c, target, nextStage, evId);
   }
   return true;
 }
@@ -337,10 +337,18 @@ function maybeEmitDeterrenceNewspaper(
   actor: number,
   target: number,
   stage: EscalationLevel,
+  triggerEventId?: number,
 ): void {
   if (w.player < 0) return;
   if (w.day - w.lastDeterrenceNewsDay < 120) return;
-  const shown = triggerDeterrenceNewspaper(w, actor, target, stage, ESCALATION_STAGE_LABELS_AR[stage]);
+  const shown = triggerDeterrenceNewspaper(
+    w,
+    actor,
+    target,
+    stage,
+    ESCALATION_STAGE_LABELS_AR[stage],
+    triggerEventId,
+  );
   if (shown) {
     w.lastDeterrenceNewsDay = w.day;
   }
@@ -430,7 +438,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
           setCause(w, primaryOpponent, CAUSE_SLOT.war, evId);
         }
         if (c === w.player || primaryOpponent === w.player || w.aiTier[c] === 1) {
-          maybeEmitDeterrenceNewspaper(w, c, primaryOpponent, stage);
+          maybeEmitDeterrenceNewspaper(w, c, primaryOpponent, stage, evId);
         }
       }
     }
@@ -459,7 +467,16 @@ export function applyDeterrenceNewspaperChoice(
       }
       w.tension = clamp(w.tension - 8, 5, 100);
       w.stability[c] = clamp(w.stability[c] + 2.5, 0, 100);
-      emitEvent(w, 'crisis_deescalated', c, target, [], w.escalationLevel[c], 'قناة تهدئة دبلوماسية عاجلة');
+      const deescId = emitEvent(
+        w,
+        'crisis_deescalated',
+        c,
+        target,
+        [getCause(w, c, CAUSE_SLOT.war)],
+        w.escalationLevel[c],
+        'قناة تهدئة دبلوماسية عاجلة',
+      );
+      setCause(w, c, CAUSE_SLOT.diplomacy, deescId);
       return true;
     }
     case 'deterrence_hold_firm': {

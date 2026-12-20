@@ -1,4 +1,10 @@
-import { CAUSE_SLOT_COUNT, type CausalEvent, type CausalEventKind, type WorldState } from './types';
+import {
+  CAUSE_SLOT_COUNT,
+  type CausalEvent,
+  type CausalEventKind,
+  type CausalLink,
+  type WorldState,
+} from './types';
 
 export const MAX_CAUSAL_LOG = 5000;
 
@@ -14,7 +20,7 @@ export function emitEvent(
   const id = w.nextEventId++;
   const clean: number[] = [];
   for (const c of causes) {
-    if (typeof c === 'number' && c > 0 && !clean.includes(c)) clean.push(c);
+    if (typeof c === 'number' && c > 0 && c < id && !clean.includes(c)) clean.push(c);
   }
   const ev: CausalEvent = {
     id,
@@ -28,8 +34,25 @@ export function emitEvent(
     ...(label ? { label } : {}),
   };
   w.events.push(ev);
+  for (const cid of clean) {
+    w.causalLinks.push({
+      causeId: cid,
+      effectId: id,
+      day: w.day,
+      countryIndex,
+      kind,
+    });
+  }
   if (w.events.length > MAX_CAUSAL_LOG + 500) {
     w.events.splice(0, w.events.length - MAX_CAUSAL_LOG);
+    const minEventId = w.events[0]?.id ?? 0;
+    let keepFrom = 0;
+    while (keepFrom < w.causalLinks.length && w.causalLinks[keepFrom].effectId < minEventId) {
+      keepFrom++;
+    }
+    if (keepFrom > 0) {
+      w.causalLinks.splice(0, keepFrom);
+    }
   }
   return id;
 }
@@ -46,7 +69,26 @@ export function setCause(w: WorldState, c: number, slot: number, id: number): vo
   }
 }
 
-/** Walks the structured cause graph backwards from an event for the Causality Lens. */
+/** Rebuilds explicit directed `causeId -> effectId` ledger edges deterministically from events. */
+export function rebuildCausalLinks(events: readonly CausalEvent[]): CausalLink[] {
+  const links: CausalLink[] = [];
+  for (const ev of events) {
+    for (const cid of ev.causes) {
+      if (cid > 0 && cid < ev.id) {
+        links.push({
+          causeId: cid,
+          effectId: ev.id,
+          day: ev.day,
+          countryIndex: ev.countryIndex,
+          kind: ev.kind,
+        });
+      }
+    }
+  }
+  return links;
+}
+
+/** Walks the structured cause graph backwards (`effectId -> causeId`) for the Causality Lens. */
 export function causalChain(events: readonly CausalEvent[], eventId: number, maxDepth = 6): CausalEvent[] {
   const byId = new Map<number, CausalEvent>();
   for (const e of events) byId.set(e.id, e);
@@ -66,4 +108,91 @@ export function causalChain(events: readonly CausalEvent[], eventId: number, max
     frontier = next;
   }
   return out;
+}
+
+/** Walks the structured cause graph forwards (`causeId -> effectId`) to find downstream consequences. */
+export function causalEffects(
+  events: readonly CausalEvent[],
+  causeId: number,
+  maxDepth = 4,
+  links?: readonly CausalLink[],
+): CausalEvent[] {
+  const byId = new Map<number, CausalEvent>();
+  for (const e of events) byId.set(e.id, e);
+  const edgeSource = links && links.length > 0 ? links : rebuildCausalLinks(events);
+  const outgoing = new Map<number, number[]>();
+  for (const edge of edgeSource) {
+    let list = outgoing.get(edge.causeId);
+    if (!list) {
+      list = [];
+      outgoing.set(edge.causeId, list);
+    }
+    if (!list.includes(edge.effectId)) list.push(edge.effectId);
+  }
+
+  const out: CausalEvent[] = [];
+  const seen = new Set<number>([causeId]);
+  let frontier = outgoing.get(causeId) ?? [];
+  for (let depth = 1; depth <= maxDepth && frontier.length > 0; depth++) {
+    const next: number[] = [];
+    for (const effId of frontier) {
+      if (seen.has(effId)) continue;
+      seen.add(effId);
+      const ev = byId.get(effId);
+      if (!ev) continue;
+      out.push(ev);
+      const children = outgoing.get(effId);
+      if (children) {
+        for (const ch of children) {
+          if (!seen.has(ch)) next.push(ch);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
+
+export interface CausalTraceGraph {
+  focus: CausalEvent | null;
+  /** Upstream causes (excluding focus, ordered nearest-first). */
+  ancestors: CausalEvent[];
+  /** Downstream effects caused by focus (ordered nearest-first). */
+  descendants: CausalEvent[];
+  /** Directed `causeId -> effectId` edges touching nodes in this trace. */
+  links: CausalLink[];
+}
+
+/** Full bidirectional `causeId -> effectId` trace graph around a selected event. */
+export function causalTrace(
+  events: readonly CausalEvent[],
+  eventId: number,
+  maxDepth = 5,
+  links?: readonly CausalLink[],
+): CausalTraceGraph {
+  const backward = causalChain(events, eventId, maxDepth);
+  if (backward.length === 0) {
+    return { focus: null, ancestors: [], descendants: [], links: [] };
+  }
+  const focus = backward[0];
+  const ancestors = backward.slice(1);
+  const edgeSource = links && links.length > 0 ? links : rebuildCausalLinks(events);
+  const descendants = causalEffects(events, eventId, Math.max(2, maxDepth - 1), edgeSource);
+
+  const nodeIds = new Set<number>([focus.id]);
+  for (const a of ancestors) nodeIds.add(a.id);
+  for (const d of descendants) nodeIds.add(d.id);
+
+  const traceLinks: CausalLink[] = [];
+  const seenEdge = new Set<string>();
+  for (const edge of edgeSource) {
+    if (nodeIds.has(edge.causeId) && nodeIds.has(edge.effectId)) {
+      const k = `${edge.causeId}->${edge.effectId}`;
+      if (!seenEdge.has(k)) {
+        seenEdge.add(k);
+        traceLinks.push(edge);
+      }
+    }
+  }
+  return { focus, ancestors, descendants, links: traceLinks };
 }

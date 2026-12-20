@@ -17,6 +17,7 @@ import type {
   BlocVoteRecord,
   CampaignMode,
   CausalEvent,
+  CausalLink,
   CrisisChapterStatus,
   CustomTankExportListing,
   DeterrenceDoctrine,
@@ -139,6 +140,7 @@ export interface WorldSnapshot {
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
+  causalLinks: CausalLink[];
 }
 
 export interface WorldDelta {
@@ -174,6 +176,7 @@ export interface WorldDelta {
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
+  causalLinks: CausalLink[];
 }
 
 export interface DiffTracker {
@@ -297,6 +300,9 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
       lastEventId = w.nextEventId - 1;
       w.victory = computeVictoryStatus(w);
       const ledger = buildLedgerArrays(w);
+      const snapEvents = w.events.slice(-250);
+      const minSnapId = snapEvents[0]?.id ?? 0;
+      const snapLinks = w.causalLinks.filter((l) => l.effectId >= minSnapId);
       return {
         day: w.day,
         n: w.n,
@@ -329,7 +335,8 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         shadowOps: w.shadowOps.slice(-30).map((op) => ({ ...op })),
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
-        events: w.events.slice(-250),
+        events: snapEvents,
+        causalLinks: snapLinks,
       };
     },
     collect(w, selectedCountry = null) {
@@ -360,6 +367,11 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         events.push(w.events[i]);
       }
       events.reverse();
+      const causalLinks: CausalLink[] = [];
+      for (let i = w.causalLinks.length - 1; i >= 0 && w.causalLinks[i].effectId > lastEventId; i--) {
+        causalLinks.push(w.causalLinks[i]);
+      }
+      causalLinks.reverse();
       lastEventId = w.nextEventId - 1;
 
       const ledger = buildLedgerArrays(w);
@@ -394,6 +406,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
         events,
+        causalLinks,
       };
     },
   };

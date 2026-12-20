@@ -92,6 +92,8 @@ export interface NewspaperEvent {
   bodyAr: string;
   countryIndex: number;
   targetIndex: number;
+  /** Optional causal event ID that triggered this newspaper item (`triggerEventId -> newspaper_decision`). */
+  triggerEventId?: number;
   choices: NewspaperChoice[];
 }
 
@@ -383,6 +385,15 @@ export interface CausalEvent {
   value: number;
   /** Optional Arabic label (e.g. completed focus name, tank name, vetoing power, or trait effect). */
   label?: string;
+}
+
+/** Explicit directed edge (`causeId -> effectId`) stored in the deterministic causality ledger. */
+export interface CausalLink {
+  causeId: number;
+  effectId: number;
+  day: number;
+  countryIndex: number;
+  kind: CausalEventKind;
 }
 
 export const FLAG = {
@@ -692,6 +703,7 @@ export interface WorldState {
   market: MarketState;
   globalEnergyCycle: number;
   lastGlobalEnergyEventId: number;
+  lastEconomicCycleEventId: number;
   tension: number;
   economicCycle: EconomicCyclePhase;
   economicCycleDaysInPhase: number;
@@ -707,6 +719,7 @@ export interface WorldState {
   flags: Uint16Array;
   lastCause: Int32Array;
   events: CausalEvent[];
+  causalLinks: CausalLink[];
   nextEventId: number;
   victory: VictoryStatus;
   commands: PlayerCommand[];

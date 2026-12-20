@@ -47,6 +47,7 @@ export function hashWorld(w: WorldState): string {
     w.strategicMunitions,
     w.deterrenceDoctrine,
     w.escalationLevel,
+    w.lastCause,
     w.market.price,
   ];
   for (const arr of arrays) {
@@ -67,6 +68,8 @@ export function hashWorld(w: WorldState): string {
     w.campaignMode === 'sandbox' ? 1 : 0,
     w.rng.s,
     w.globalEnergyCycle,
+    w.lastGlobalEnergyEventId,
+    w.lastEconomicCycleEventId,
     w.tension,
     cycleNum,
     w.economicCycleDaysInPhase,

@@ -19,13 +19,14 @@
  *  3) سباق الذكاء الاصطناعي (AI Victory): A Tier-1 AI competitor reaches 100% on any path first.
  */
 import { COUNTRIES } from '../data/countries';
-import { emitEvent } from './causality';
-import type {
-  AiRivalProgress,
-  DefeatReason,
-  VictoryPath,
-  VictoryStatus,
-  WorldState,
+import { emitEvent, getCause } from './causality';
+import {
+  CAUSE_SLOT,
+  type AiRivalProgress,
+  type DefeatReason,
+  type VictoryPath,
+  type VictoryStatus,
+  type WorldState,
 } from './types';
 import { clamp, countAlliances, militaryPower } from './util';
 
@@ -256,6 +257,46 @@ export function evaluateCountryVictory(
   };
 }
 
+export interface Tier1VictoryRaceSnapshot {
+  firstWinnerIndex: number;
+  firstWinnerPath: VictoryPath;
+  achievedPaths: Record<Exclude<VictoryPath, 'none'>, boolean>;
+  peakPct: Record<Exclude<VictoryPath, 'none'>, number>;
+}
+
+/** Pure read-only evaluation of all Tier-1 nations' victory progress for headless batch metrics. */
+export function evaluateTier1VictoryRace(w: WorldState): Tier1VictoryRaceSnapshot {
+  const ctx = buildGlobalContext(w);
+  let firstWinnerIndex = -1;
+  let firstWinnerPath: VictoryPath = 'none';
+  const achievedPaths: Record<Exclude<VictoryPath, 'none'>, boolean> = {
+    economic: false,
+    bloc: false,
+    military: false,
+  };
+  const peakPct: Record<Exclude<VictoryPath, 'none'>, number> = {
+    economic: 0,
+    bloc: 0,
+    military: 0,
+  };
+
+  for (let i = 0; i < w.n; i++) {
+    if (w.aiTier[i] !== 1) continue;
+    const ev = evaluateCountryVictory(w, i, ctx);
+    if (ev.economicPct > peakPct.economic) peakPct.economic = ev.economicPct;
+    if (ev.blocPct > peakPct.bloc) peakPct.bloc = ev.blocPct;
+    if (ev.militaryPct > peakPct.military) peakPct.military = ev.militaryPct;
+    if (ev.economicPct >= 100) achievedPaths.economic = true;
+    if (ev.blocPct >= 100) achievedPaths.bloc = true;
+    if (ev.militaryPct >= 100) achievedPaths.military = true;
+    if (ev.achievedPath !== 'none' && firstWinnerIndex < 0) {
+      firstWinnerIndex = i;
+      firstWinnerPath = ev.achievedPath;
+    }
+  }
+  return { firstWinnerIndex, firstWinnerPath, achievedPaths, peakPct };
+}
+
 /** Daily tracker for Internal Collapse (stability < 10 for 180 consecutive days). */
 export function dailyVictoryLossTick(w: WorldState): void {
   const p = w.player;
@@ -319,19 +360,41 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
       outcome = 'defeat';
       defeatReason = 'internal_collapse';
       winnerCountryIndex = -1;
-      emitEvent(w, 'campaign_defeat', p, -1, [], w.lowStabilityDays[p], DEFEAT_REASON_LABELS_AR.internal_collapse);
+      emitEvent(
+        w,
+        'campaign_defeat',
+        p,
+        -1,
+        [getCause(w, p, CAUSE_SLOT.stability), getCause(w, p, CAUSE_SLOT.war)],
+        w.lowStabilityDays[p],
+        DEFEAT_REASON_LABELS_AR.internal_collapse,
+      );
     } else if (w.playerMilitaryDefeat) {
       outcome = 'defeat';
       defeatReason = 'military_collapse';
       winnerCountryIndex = -1;
-      emitEvent(w, 'campaign_defeat', p, -1, [], 1, DEFEAT_REASON_LABELS_AR.military_collapse);
+      emitEvent(
+        w,
+        'campaign_defeat',
+        p,
+        -1,
+        [getCause(w, p, CAUSE_SLOT.war)],
+        1,
+        DEFEAT_REASON_LABELS_AR.military_collapse,
+      );
     } else if (pe.achievedPath !== 'none') {
       // 2. Check Player Victory (3 paths)
       outcome = 'victory';
       achieved = true;
       path = pe.achievedPath;
       winnerCountryIndex = p;
-      emitEvent(w, 'victory_achieved', p, -1, [], 1, VICTORY_PATH_LABELS_AR[pe.achievedPath]);
+      const winCauses =
+        pe.achievedPath === 'economic'
+          ? [getCause(w, p, CAUSE_SLOT.gdp), getCause(w, p, CAUSE_SLOT.focus)]
+          : pe.achievedPath === 'bloc'
+            ? [getCause(w, p, CAUSE_SLOT.diplomacy)]
+            : [getCause(w, p, CAUSE_SLOT.war), getCause(w, p, CAUSE_SLOT.focus)];
+      emitEvent(w, 'victory_achieved', p, -1, winCauses, 1, VICTORY_PATH_LABELS_AR[pe.achievedPath]);
     } else if (aiWinnerIdx >= 0 && aiWinnerPath !== 'none') {
       // 3. Check Tier-1 AI Victory Race
       outcome = 'defeat';
@@ -343,7 +406,11 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
         'campaign_defeat',
         p,
         aiWinnerIdx,
-        [],
+        [
+          getCause(w, aiWinnerIdx, CAUSE_SLOT.gdp),
+          getCause(w, aiWinnerIdx, CAUSE_SLOT.diplomacy),
+          getCause(w, aiWinnerIdx, CAUSE_SLOT.focus),
+        ],
         100,
         `${VICTORY_PATH_LABELS_AR[aiWinnerPath]} — سبقنا منافس دولي`,
       );

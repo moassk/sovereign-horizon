@@ -11,6 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "sim:batch": "tsx scripts/batch.ts",
+    "sim:batch:2y": "tsx scripts/batch.ts --2y",
+    "sim:batch:10y": "tsx scripts/batch.ts --10y",
     "portraits:optimize": "node scripts/optimize-portraits.mjs",
     "tauri:dev": "npx @tauri-apps/cli dev",
     "tauri:build": "npx @tauri-apps/cli build"

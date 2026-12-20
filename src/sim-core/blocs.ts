@@ -497,7 +497,7 @@ function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
   if (w.day - w.lastOilNewsDay < 365) return;
   if (w.oilPrice >= 44) {
     w.lastOilNewsDay = w.day;
-    emitEvent(
+    const shockEvId = emitEvent(
       w,
       'oil_price_shock',
       -1,
@@ -506,10 +506,10 @@ function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
       w.oilPrice,
       `قفزة حادة في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
     );
-    triggerOilShockNewspaper(w, w.oilPrice, 'spike');
+    triggerOilShockNewspaper(w, w.oilPrice, 'spike', shockEvId);
   } else if (w.oilPrice <= 17) {
     w.lastOilNewsDay = w.day;
-    emitEvent(
+    const shockEvId = emitEvent(
       w,
       'oil_price_shock',
       -1,
@@ -518,7 +518,7 @@ function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
       w.oilPrice,
       `هبوط حاد في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
     );
-    triggerOilShockNewspaper(w, w.oilPrice, 'crash');
+    triggerOilShockNewspaper(w, w.oilPrice, 'crash', shockEvId);
   }
 }
 

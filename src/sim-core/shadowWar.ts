@@ -321,7 +321,7 @@ export function launchCyberOperation(
     setCause(w, target, CAUSE_SLOT.diplomacy, blowId);
 
     if (actor === w.player || target === w.player || falseFlagTarget === w.player) {
-      triggerShadowWarNewspaper(w, 'false_flag_exposed', actor, target, falseFlagTarget, def.nameAr);
+      triggerShadowWarNewspaper(w, 'false_flag_exposed', actor, target, falseFlagTarget, def.nameAr, blowId);
     }
   } else if (useFalseFlag && apparentActorIndex === falseFlagTarget) {
     // Successful false flag: shift target's diplomatic hostility & AI threat perception toward framed nation!
@@ -367,7 +367,7 @@ export function launchCyberOperation(
     setCause(w, target, CAUSE_SLOT.diplomacy, detId);
 
     if (target === w.player && (opType === 'GRID_DISRUPTION' || opType === 'LOGISTICS_FREEZE')) {
-      triggerShadowWarNewspaper(w, 'cyber_attack_on_player', actor, target, -1, def.nameAr);
+      triggerShadowWarNewspaper(w, 'cyber_attack_on_player', actor, target, -1, def.nameAr, detId);
     }
   } else {
     // Ambiguous / unattributed attack (Attribution Fog!)

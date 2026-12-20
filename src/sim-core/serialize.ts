@@ -4,6 +4,7 @@
  */
 import type { TankCalculatedStats, TankDesignConfig } from '../data/profiles/extendedTypes';
 import { createInitialNemesisState } from './ai/nemesis';
+import { rebuildCausalLinks } from './causality';
 import type {
   ActiveFocusState,
   ArmsMarketDeal,
@@ -11,6 +12,7 @@ import type {
   BlocVoteRecord,
   CampaignMode,
   CausalEvent,
+  CausalLink,
   CustomTankExportListing,
   EconomicCyclePhase,
   ForeignInvestment,
@@ -41,6 +43,7 @@ export interface SerializedWorldState {
   player: number;
   globalEnergyCycle: number;
   lastGlobalEnergyEventId: number;
+  lastEconomicCycleEventId?: number;
   tension: number;
   economicCycle?: EconomicCyclePhase;
   economicCycleDaysInPhase?: number;
@@ -146,11 +149,17 @@ export interface SerializedWorldState {
   flags: number[];
   lastCause: number[];
   events: CausalEvent[];
+  causalLinks?: CausalLink[];
   victory: VictoryStatus;
   stats: SimStats;
 }
 
 export function exportWorldState(w: WorldState): SerializedWorldState {
+  const savedEvents = w.events.slice(-600).map((e) => ({ ...e, causes: e.causes.slice() }));
+  const minSavedId = savedEvents[0]?.id ?? 0;
+  const savedLinks = w.causalLinks
+    .filter((l) => l.effectId >= minSavedId)
+    .map((l) => ({ ...l }));
   return {
     version: SAVE_VERSION,
     seed: w.seed,
@@ -160,6 +169,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     player: w.player,
     globalEnergyCycle: w.globalEnergyCycle,
     lastGlobalEnergyEventId: w.lastGlobalEnergyEventId,
+    lastEconomicCycleEventId: w.lastEconomicCycleEventId,
     tension: w.tension,
     economicCycle: w.economicCycle,
     economicCycleDaysInPhase: w.economicCycleDaysInPhase,
@@ -272,7 +282,8 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     marketLastEvent: Array.from(w.market.lastEvent),
     flags: Array.from(w.flags),
     lastCause: Array.from(w.lastCause),
-    events: w.events.slice(-600).map((e) => ({ ...e, causes: e.causes.slice() })),
+    events: savedEvents,
+    causalLinks: savedLinks,
     victory: { ...w.victory, topAiRival: w.victory.topAiRival ? { ...w.victory.topAiRival } : null },
     stats: { ...w.stats },
   };
@@ -300,6 +311,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.player = data.player;
   w.globalEnergyCycle = data.globalEnergyCycle;
   w.lastGlobalEnergyEventId = data.lastGlobalEnergyEventId;
+  w.lastEconomicCycleEventId = data.lastEconomicCycleEventId ?? -1;
   w.tension = data.tension;
   w.economicCycle = data.economicCycle ?? 'STABLE';
   w.economicCycleDaysInPhase = data.economicCycleDaysInPhase ?? 0;
@@ -421,6 +433,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.flags.set(data.flags);
   w.lastCause.set(data.lastCause);
   w.events = data.events.map((e) => ({ ...e, causes: e.causes.slice() }));
+  w.causalLinks = Array.isArray(data.causalLinks)
+    ? data.causalLinks.map((l) => ({ ...l }))
+    : rebuildCausalLinks(w.events);
   w.victory = {
     ...createEmptyVictoryStatus(),
     ...data.victory,

@@ -368,7 +368,7 @@ export function startWar(
   const tensionCool = 1 - clamp(leaderBonuses(w, a).tensionReduction + leaderBonuses(w, d).tensionReduction, 0, 0.35);
   w.tension = clamp(w.tension + 8 * tensionCool, 0, 100);
   w.stats.warsStarted++;
-  triggerWarNewspaper(w, a, d);
+  triggerWarNewspaper(w, a, d, eventId);
 
   if (!skipCollectiveDefense) {
     triggerCollectiveDefense(w, a, d, eventId, (member, targetAttacker, causeId) => {

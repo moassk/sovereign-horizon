@@ -11,6 +11,7 @@ import {
   type BlocVoteRecord,
   type CampaignMode,
   type CausalEvent,
+  type CausalLink,
   type CountryDetailView,
   type CrisisChapterStatus,
   type CustomTankExportListing,
@@ -171,6 +172,7 @@ interface SimStore {
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
   events: CausalEvent[];
+  causalLinks: CausalLink[];
 
   boot: (seed?: number) => void;
   setPreviewPlayer: (countryIndex: number) => void;
@@ -296,6 +298,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   nemesis: createInitialNemesisState(),
   crisisChapters: [],
   events: [],
+  causalLinks: [],
 
   boot(seed = DEFAULT_SEED) {
     if (client) client.dispose();
@@ -341,6 +344,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             nemesis: snap.nemesis,
             crisisChapters: snap.crisisChapters,
             events: snap.events,
+            causalLinks: snap.causalLinks,
             dataVersion: st.dataVersion + 1,
           }));
           break;
@@ -357,10 +361,18 @@ export const useSimStore = create<SimStore>((set, get) => ({
             }
           }
           let nextEvents = st.events;
+          let nextLinks = st.causalLinks;
           if (msg.delta.events.length) {
             nextEvents = st.events.concat(msg.delta.events);
             if (nextEvents.length > MAX_UI_EVENTS) {
               nextEvents = nextEvents.slice(nextEvents.length - MAX_UI_EVENTS);
+            }
+          }
+          if (msg.delta.causalLinks.length) {
+            nextLinks = st.causalLinks.concat(msg.delta.causalLinks);
+            const minEventId = nextEvents[0]?.id ?? 0;
+            if (nextLinks.length > MAX_UI_EVENTS * 2) {
+              nextLinks = nextLinks.filter((l) => l.effectId >= minEventId);
             }
           }
 
@@ -404,6 +416,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             nemesis: msg.delta.nemesis,
             crisisChapters: msg.delta.crisisChapters,
             events: nextEvents,
+            causalLinks: nextLinks,
             dataVersion: st.dataVersion + 1,
           });
           break;
