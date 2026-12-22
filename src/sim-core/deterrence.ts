@@ -17,7 +17,7 @@ import {
   type EscalationLevel,
   type WorldState,
 } from './types';
-import { addRelation, clamp, findWar, isAllied, isAtWar, rel } from './util';
+import { addRelation, adjustWorldTension, clamp, findWar, isAllied, isAtWar, rel } from './util';
 
 export const DETERRENCE_DOCTRINE_LABELS_AR: Record<DeterrenceDoctrine, string> = {
   CONVENTIONAL_ONLY: 'ردع تقليدي فقط',
@@ -148,7 +148,7 @@ export function setDeterrenceDoctrine(
   if (quote.debtCostPct > 0) {
     w.debtToGdp[c] = clamp(w.debtToGdp[c] + quote.debtCostPct, 0, 300);
   }
-  w.tension = clamp(w.tension + quote.tensionDelta, 5, 100);
+  adjustWorldTension(w, quote.tensionDelta, 'deterrence_doctrine_change');
 
   if (nextIdx > prevIdx) {
     // Escalating doctrine creates friction with non-allied major powers
@@ -228,7 +228,7 @@ export function signalDeterrence(w: WorldState, c: number, target: number): bool
 
   w.escalationLevel[c] = nextStage;
   w.escalationLevel[target] = targetNext;
-  w.tension = clamp(w.tension + (nextStage >= 3 ? 11 : 7), 5, 100);
+  adjustWorldTension(w, nextStage >= 3 ? 11 : 7, 'deterrence_signal');
   addRelation(w, c, target, -10);
 
   // Brinkmanship imposes war weariness / stability pressure on the rival proportional to doctrine & munitions
@@ -275,8 +275,7 @@ export function deescalateCrisis(w: WorldState, c: number, target: number): bool
     w.escalationLevel[target] = Math.max(0, curTarget - 1);
     addRelation(w, c, target, 8);
   }
-  w.tension = clamp(w.tension - 7, 5, 100);
-  w.worldTension = w.tension;
+  adjustWorldTension(w, -7, 'deterrence_deescalate');
   w.stability[c] = clamp(w.stability[c] + 1.8, 0, 100);
 
   const evId = emitEvent(
@@ -424,7 +423,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
       const stage = next as EscalationLevel;
       if (stage >= 2) {
         w.stats.deterrenceAlerts++;
-        w.tension = clamp(w.tension + (stage >= 3 ? 9 : 5), 5, 100);
+        adjustWorldTension(w, stage >= 3 ? 9 : 5, 'deterrence_escalation_tick');
         const evId = emitEvent(
           w,
           stage >= 3 ? 'deterrence_standoff' : 'escalation_alert',
@@ -447,7 +446,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
     // Standoff stability drag when stuck at stage >= 3
     if (w.escalationLevel[c] >= 3) {
       w.stability[c] = clamp(w.stability[c] - 1.2, 0, 100);
-      w.tension = clamp(w.tension + 1.5, 5, 100);
+      adjustWorldTension(w, 1.5, 'deterrence_standoff_drag');
     }
   }
 }
@@ -466,7 +465,7 @@ export function applyDeterrenceNewspaperChoice(
         w.escalationLevel[target] = Math.max(0, w.escalationLevel[target] - 1);
         addRelation(w, c, target, 10);
       }
-      w.tension = clamp(w.tension - 8, 5, 100);
+      adjustWorldTension(w, -8, 'deterrence_backchannel_deescalate');
       w.stability[c] = clamp(w.stability[c] + 2.5, 0, 100);
       const deescId = emitEvent(
         w,
@@ -484,7 +483,7 @@ export function applyDeterrenceNewspaperChoice(
       w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + 8, 0, 100);
       w.interceptors[c] += 20;
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.2, 0, 300);
-      w.tension = clamp(w.tension + 4, 5, 100);
+      adjustWorldTension(w, 4, 'deterrence_hold_firm');
       if (target >= 0 && target < w.n && target !== c) {
         w.warWeariness[target] = clamp(w.warWeariness[target] + 6, 0, 100);
       }

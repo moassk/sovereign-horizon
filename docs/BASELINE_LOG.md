@@ -39,3 +39,23 @@
   - `winPathRates` (`avgFirstWinDay`): `1605` → `1489`
   - `inflation >=12%` avg crossing/run: `28.15` → `24.8`
 - **Reason:** P1.6 lowered historical starting `worldTension` and `tension` from `26` to `6`. Year-1 tension dropped from `63.6` to `56.1` (no spike above old baseline).
+
+## P2.12 — Single world-tension adjuster (2026-12-22)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After:**
+  - `worldTensionPerYear`:
+    - Before (P1.6):  `[56.1, 72.3, 56.3, 32.8, 24.2, 29.8, 33.6, 23.3, 37.6, 25.8]`
+    - After (P2.12):  `[60.4, 76.4, 61.5, 33.9, 24.5, 29.8, 34.3, 23, 37.9, 26.9]`
+  - `avgWarsStarted`: `20.5` → `21.05`
+  - `avgWarsActive`: `0.2` → `0.3`
+  - `avgAlliancesFormed`: `58.8` → `58.9`
+  - `avgSanctionsImposed`: `21.05` → `20.9`
+  - `avgWorldGdpT`: `48.19` → `48.38`
+  - `avgStability`: `73.9` → `74.1`
+  - `avgOilPriceUsd`: `37.6` → `36.1`
+  - `avgMaxInflationPct`: `17.1` → `16.9`
+  - `collapses`: `72` (`AGO: 20, ECU: 20, BLR: 19, IRQ: 13`) → `73` (`AGO: 20, ECU: 20, BLR: 19, IRQ: 14`)
+  - `winPathRates` (`avgFirstWinDay`): `1489` → `1497`
+  - `inflation >=12%` avg crossing/run: `24.8` → `16.45`
+- **Reason:** P2.12 routed all direct `w.tension` mutators (`blocs.ts`, `shadowWar.ts`, `unsc.ts`, `deterrence.ts`, `pulse.ts`, `succession.ts`, `diplomacyWar.ts`) through `adjustWorldTension()` in `util.ts`. Previously, OPEC votes, shadow-war detections, UNSC resolutions, and deterrence escalations updated only `w.tension` and were overwritten at month-end by `w.worldTension`; those deltas now persist immediately and keep the UI globe in sync.
