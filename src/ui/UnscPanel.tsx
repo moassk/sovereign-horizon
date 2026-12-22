@@ -12,10 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import { countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR } from '../i18n/ar';
 import {
   P5_IDS,
+  UNSC_RESOLUTION_COOLDOWN_DAYS,
   UNSC_RESOLUTION_LABELS_AR,
+  UNSC_RESOLUTION_PP_COST,
+  estimateUnscVotesForUi,
   type P5Vote,
   type UnscResolutionType,
 } from '../sim-core';
@@ -69,16 +72,21 @@ function voteBadge(vote: P5Vote): { label: string; cls: string } {
 export function UnscPanel() {
   const open = useSimStore((s) => s.unscOpen);
   const day = useSimStore((s) => s.day);
+  const tension = useSimStore((s) => s.tension);
+  const fields = useSimStore((s) => s.fields);
+  const wars = useSimStore((s) => s.wars);
+  const blocs = useSimStore((s) => s.blocs);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const selectedCountry = useSimStore((s) => s.selectedCountry);
   const playerRelations = useSimStore((s) => s.playerRelations);
+  const playerInfluence = useSimStore((s) => s.playerInfluence);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const selectedDetail = useSimStore((s) => s.selectedDetail);
   const unscActiveMeasures = useSimStore((s) => s.unscActiveMeasures);
   const unscResolutions = useSimStore((s) => s.unscResolutions);
   const setUnscOpen = useSimStore((s) => s.setUnscOpen);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   const defaultTarget = useMemo(() => {
     if (selectedCountry !== null && selectedCountry !== playerCountry) return selectedCountry;
@@ -94,27 +102,66 @@ export function UnscPanel() {
   const effectiveTarget = targetIdx === playerCountry ? defaultTarget : targetIdx;
   const leverage = playerDetail?.armsLeverage;
   const vetoShield = playerDetail?.vetoProtection;
+  const playerPp = fields.politicalPower[playerCountry] ?? 0;
+
+  let cooldownDaysRemaining = 0;
+  for (let i = unscResolutions.length - 1; i >= 0; i--) {
+    const r = unscResolutions[i];
+    if (r.proposerIndex === playerCountry) {
+      const elapsed = day - r.day;
+      if (elapsed < UNSC_RESOLUTION_COOLDOWN_DAYS) {
+        cooldownDaysRemaining = UNSC_RESOLUTION_COOLDOWN_DAYS - elapsed;
+      }
+      break;
+    }
+  }
+  const hasEnoughPp = playerPp >= UNSC_RESOLUTION_PP_COST;
+  const proposalDisabledReason =
+    cooldownDaysRemaining > 0
+      ? UNSC_UI_AR.cooldownBlocked(cooldownDaysRemaining)
+      : !hasEnoughPp
+        ? UNSC_UI_AR.ppBlocked(UNSC_RESOLUTION_PP_COST, playerPp)
+        : null;
+
+  const targetDetailMatch = selectedDetail && selectedDetail.countryIndex === effectiveTarget ? selectedDetail : null;
+  const votePreview = estimateUnscVotesForUi({
+    proposer: playerCountry,
+    target: effectiveTarget,
+    type: selectedType,
+    day,
+    tension,
+    energyBalance: fields.energyBalance,
+    wars,
+    playerRelations,
+    playerInfluence,
+    targetVetoProtection: targetDetailMatch?.vetoProtection ?? null,
+    targetAllies: targetDetailMatch?.allies ?? null,
+    blocs,
+    unscActiveMeasures,
+  });
 
   const targetCandidates = COUNTRIES.map((c, idx) => ({ idx, c }))
     .filter(({ idx, c }) => idx !== playerCountry && (c.aiTier <= 2 || idx === effectiveTarget))
     .slice(0, 35);
 
   const handlePropose = () => {
-    sendCommand({
-      type: 'proposeUnscResolution',
-      country: playerCountry,
-      target: effectiveTarget,
-      resolutionType: selectedType,
-    });
-    showToast(`طُرح مشروع «${UNSC_RESOLUTION_LABELS_AR[selectedType]}» ضد ${countryNameAr(effectiveTarget)} للتصويت`);
+    sendCommand(
+      {
+        type: 'proposeUnscResolution',
+        country: playerCountry,
+        target: effectiveTarget,
+        resolutionType: selectedType,
+      },
+      UNSC_UI_AR.proposalSubmitted(UNSC_RESOLUTION_LABELS_AR[selectedType], countryNameAr(effectiveTarget)),
+    );
   };
 
   const handleLobby = (p5Index: number, p5Name: string) => {
-    sendCommand({ type: 'lobbyP5Veto', country: playerCountry, p5Country: p5Index });
-    showToast(`طلب حشد دبلوماسي لحماية الفيتو من ${p5Name}`);
+    sendCommand(
+      { type: 'lobbyP5Veto', country: playerCountry, p5Country: p5Index },
+      UNSC_UI_AR.lobbySubmitted(p5Name),
+    );
   };
-
-  const irnIdx = COUNTRY_INDEX_BY_ID['IRN'];
 
   return (
     <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
@@ -318,22 +365,6 @@ export function UnscPanel() {
                   </div>
                 ))}
 
-                {irnIdx !== undefined && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectCountry(irnIdx);
-                        setUnscOpen(false);
-                      }}
-                      className="font-bold text-amber-200 hover:underline"
-                    >
-                      إيران — عقوبات أحادية أمريكية (عام 2000)
-                    </button>
-                    <span className="text-[10px] text-amber-300">تقييد تقني ومالي</span>
-                  </div>
-                )}
-
                 {unscActiveMeasures.length === 0 && (
                   <p className="text-[11px] text-slate-500">لا توجد قرارات أممية عقابية نافذة حالياً.</p>
                 )}
@@ -391,13 +422,70 @@ export function UnscPanel() {
                 })}
               </div>
 
+              {/* P5 Vote Preview Before Submitting */}
+              <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/75 p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                  <span className="font-bold text-indigo-200">{UNSC_UI_AR.votePreviewTitle}</span>
+                  <span className="font-mono text-slate-400">
+                    {UNSC_UI_AR.costAndCooldown(UNSC_RESOLUTION_PP_COST, UNSC_RESOLUTION_COOLDOWN_DAYS)}
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-5 gap-1">
+                  {P5_IDS.map((p5Id) => {
+                    const p5Idx = COUNTRY_INDEX_BY_ID[p5Id];
+                    const vote = votePreview.votes[p5Id] ?? 'ABSTAIN';
+                    const badge = voteBadge(vote);
+                    return (
+                      <div
+                        key={p5Id}
+                        className="flex flex-col items-center gap-1 rounded-md border border-slate-800 bg-slate-900/70 px-1 py-1.5 text-center"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-slate-200">{p5Id}</span>
+                        <span className="truncate text-[9px] text-slate-400">
+                          {p5Idx !== undefined ? countryNameAr(p5Idx) : p5Id}
+                        </span>
+                        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div
+                  className={`mt-2 rounded-md border px-2 py-1 text-[10px] font-bold ${
+                    votePreview.projectedOutcome === 'passed'
+                      ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-200'
+                      : votePreview.projectedOutcome === 'vetoed'
+                        ? 'border-rose-500/45 bg-rose-500/15 text-rose-200'
+                        : 'border-amber-500/40 bg-amber-500/12 text-amber-200'
+                  }`}
+                >
+                  {votePreview.projectedOutcome === 'passed'
+                    ? UNSC_UI_AR.projectedPassed(votePreview.yesCount)
+                    : votePreview.projectedOutcome === 'vetoed'
+                      ? UNSC_UI_AR.projectedVetoed(votePreview.vetoedById ?? '')
+                      : UNSC_UI_AR.projectedFailed(votePreview.yesCount)}
+                </div>
+              </div>
+
+              {proposalDisabledReason && (
+                <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/12 px-2.5 py-1.5 text-[10px] font-bold text-amber-200">
+                  <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-400" />
+                  <span>{proposalDisabledReason}</span>
+                </div>
+              )}
+
               <button
                 type="button"
+                disabled={Boolean(proposalDisabledReason)}
+                title={proposalDisabledReason ?? undefined}
                 onClick={handlePropose}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 to-sky-600 py-2.5 text-xs font-extrabold text-white shadow-lg transition hover:brightness-110"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 to-sky-600 py-2.5 text-xs font-extrabold text-white shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Gavel size={15} />
-                <span>طرح القرار للتصويت ضد {countryNameAr(effectiveTarget)}</span>
+                <span>
+                  طرح القرار للتصويت ضد {countryNameAr(effectiveTarget)} ({UNSC_RESOLUTION_PP_COST} ن.س)
+                </span>
               </button>
             </section>
 

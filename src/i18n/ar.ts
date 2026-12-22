@@ -336,3 +336,19 @@ export const DIVISION_DESIGNER_AR = {
   eqArtillery: 'المدفعية',
   eqSupportGear: 'معدات الإسناد',
 } as const;
+
+export const UNSC_UI_AR = {
+  votePreviewTitle: 'معاينة تصويت الأعضاء الخمسة الدائمين (P5) قبل الطرح',
+  projectedPassed: (yesCount: number) => `النتيجة المتوقعة: يُمرَّر القرار (${yesCount}/5 موافق، دون فيتو)`,
+  projectedVetoed: (vetoId: string) => `النتيجة المتوقعة: تعطيل بالفيتو (${vetoId})`,
+  projectedFailed: (yesCount: number) => `النتيجة المتوقعة: فشل الأغلبية (${yesCount}/5 موافق، يتطلب 2 على الأقل)`,
+  costAndCooldown: (ppCost: number, cooldownDays: number) =>
+    `الكلفة: ${ppCost} نقطة سياسية · التهدئة: ${cooldownDays} يوماً`,
+  cooldownBlocked: (daysLeft: number) =>
+    `فترة التهدئة نشطة — يمكنك طرح مشروع قرار جديد بعد ${daysLeft} يوماً`,
+  ppBlocked: (required: number, available: number) =>
+    `تحتاج إلى ${required} نقطة سياسية لطرح القرار (المتوفر: ${Math.floor(available)})`,
+  proposalSubmitted: (label: string, targetName: string) =>
+    `طُرح مشروع «${label}» ضد ${targetName} للتصويت`,
+  lobbySubmitted: (p5Name: string) => `تم حشد حماية الفيتو من ${p5Name}`,
+} as const;

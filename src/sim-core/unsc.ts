@@ -3,7 +3,14 @@
  * & Arms Supplier Leverage Engine.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { getCountryProfile } from '../data/profiles';
+import {
+  BLOC_RELATIONS,
+  COUNTRIES,
+  COUNTRY_INDEX_BY_ID,
+  SAME_BLOC_RELATION,
+  SCENARIO_2000,
+  getCountryProfile,
+} from '../data';
 import { endWar } from './actions';
 import { emitEvent, getCause, setCause } from './causality';
 import { triggerUnscSanctionNewspaper } from './pulse';
@@ -12,14 +19,20 @@ import {
   FLAG,
   type ArmsLeverageReport,
   type ArmsSupplierShare,
+  type BlocState,
   type P5Vote,
+  type UnscActiveMeasure,
   type UnscResolution,
   type UnscResolutionType,
+  type VetoProtection,
+  type War,
   type WorldState,
 } from './types';
 import { addRelation, clamp, isAllied, isAtWar, leaderBonuses, rel } from './util';
 
 export const P5_IDS = ['USA', 'RUS', 'CHN', 'GBR', 'FRA'] as const;
+export const UNSC_RESOLUTION_PP_COST = 35;
+export const UNSC_RESOLUTION_COOLDOWN_DAYS = 90;
 
 export const UNSC_RESOLUTION_LABELS_AR: Record<UnscResolutionType, string> = {
   ARMS_EMBARGO_SANCTIONS: 'حظر تسليح وعقوبات دولية',
@@ -49,38 +62,59 @@ export function isUnderAnySanctions(w: WorldState, c: number): boolean {
   return false;
 }
 
-/** Deterministic P5 stance evaluation for any proposed resolution against `target`. */
-export function evaluateP5Vote(
-  w: WorldState,
-  p5Index: number,
-  proposer: number,
-  target: number,
-  type: UnscResolutionType,
-): P5Vote {
+interface P5VoteScoreInput {
+  p5Index: number;
+  target: number;
+  type: UnscResolutionType;
+  hasVetoShield: boolean;
+  rTarget: number;
+  rProp: number;
+  alliedToTarget: boolean;
+  targetIsAttacker: boolean;
+  targetInWar: boolean;
+  p5EnergyBalance: number;
+  targetEnergyBalance: number;
+  tension: number;
+  proposerDiplomacyBonus: number;
+  infOverP5: number;
+}
+
+function scoreP5Vote(input: P5VoteScoreInput): P5Vote {
+  const {
+    p5Index,
+    target,
+    type,
+    hasVetoShield,
+    rTarget,
+    rProp,
+    alliedToTarget,
+    targetIsAttacker,
+    targetInWar,
+    p5EnergyBalance,
+    targetEnergyBalance,
+    tension,
+    proposerDiplomacyBonus,
+    infOverP5,
+  } = input;
+
   // A P5 power always vetoes punitive resolutions against itself
   if (p5Index === target && type !== 'CEASEFIRE_PEACEKEEPERS') {
     return 'VETO';
   }
 
   // Active Veto Protection earned via lobbying blocks punitive resolutions
-  const shield = w.vetoProtection[target];
-  if (shield && shield.p5Index === p5Index && shield.expiresDay > w.day && type !== 'CEASEFIRE_PEACEKEEPERS') {
+  if (hasVetoShield && type !== 'CEASEFIRE_PEACEKEEPERS') {
     return 'VETO';
   }
 
-  const rTarget = rel(w, p5Index, target);
-  const rProp = p5Index === proposer ? 60 : rel(w, p5Index, proposer);
-  const alliedToTarget = isAllied(w, p5Index, target);
-  const targetIsAttacker = w.wars.some((war) => war.attacker === target);
-  const targetInWar = isAtWar(w, target);
-  const p5EnergyImporter = w.energyBalance[p5Index] < -10;
-  const targetEnergyGiant = w.energyBalance[target] > 55;
+  const p5EnergyImporter = p5EnergyBalance < -10;
+  const targetEnergyGiant = targetEnergyBalance > 55;
   const oilTieBrake = p5EnergyImporter && targetEnergyGiant && rTarget > -35 ? -18 : 0;
 
   if (type === 'CEASEFIRE_PEACEKEEPERS') {
     if (!targetInWar) return 'ABSTAIN';
     // P5 supports ceasefires when tension is high or friendly to defender
-    const score = 15 + (w.tension - 30) * 0.6 + rProp * 0.25 - (alliedToTarget && targetIsAttacker ? 35 : 0);
+    const score = 15 + (tension - 30) * 0.6 + rProp * 0.25 - (alliedToTarget && targetIsAttacker ? 35 : 0);
     if (score < -25) return 'VETO';
     return score >= 5 ? 'YES' : 'ABSTAIN';
   }
@@ -96,14 +130,12 @@ export function evaluateP5Vote(
     return 'VETO';
   }
 
-  const proposerBonus = leaderBonuses(w, proposer).diplomacyBonus * 35;
-  const infOverP5 =
-    w.influence[proposer * w.n + p5Index] * 0.45 - w.influence[target * w.n + p5Index] * 0.45;
+  const proposerBonus = proposerDiplomacyBonus * 35;
   const score =
     -rTarget * 0.85 +
     rProp * 0.25 +
     (targetIsAttacker ? 28 : 0) +
-    (w.tension - 30) * 0.35 +
+    (tension - 30) * 0.35 +
     proposerBonus +
     infOverP5 +
     oilTieBrake +
@@ -113,6 +145,42 @@ export function evaluateP5Vote(
   if (score <= -15) return 'NO';
   if (score >= 12) return 'YES';
   return 'ABSTAIN';
+}
+
+/** Deterministic P5 stance evaluation for any proposed resolution against `target`. */
+export function evaluateP5Vote(
+  w: WorldState,
+  p5Index: number,
+  proposer: number,
+  target: number,
+  type: UnscResolutionType,
+): P5Vote {
+  const shield = w.vetoProtection[target];
+  const hasVetoShield = Boolean(shield && shield.p5Index === p5Index && shield.expiresDay > w.day);
+  const rTarget = rel(w, p5Index, target);
+  const rProp = p5Index === proposer ? 60 : rel(w, p5Index, proposer);
+  const alliedToTarget = isAllied(w, p5Index, target);
+  const targetIsAttacker = w.wars.some((war) => war.attacker === target);
+  const targetInWar = isAtWar(w, target);
+  const infOverP5 =
+    w.influence[proposer * w.n + p5Index] * 0.45 - w.influence[target * w.n + p5Index] * 0.45;
+
+  return scoreP5Vote({
+    p5Index,
+    target,
+    type,
+    hasVetoShield,
+    rTarget,
+    rProp,
+    alliedToTarget,
+    targetIsAttacker,
+    targetInWar,
+    p5EnergyBalance: w.energyBalance[p5Index],
+    targetEnergyBalance: w.energyBalance[target],
+    tension: w.tension,
+    proposerDiplomacyBonus: leaderBonuses(w, proposer).diplomacyBonus,
+    infOverP5,
+  });
 }
 
 export function previewUnscVotes(
@@ -130,15 +198,241 @@ export function previewUnscVotes(
   return votes;
 }
 
+export interface UnscUiVotePreviewInput {
+  proposer: number;
+  target: number;
+  type: UnscResolutionType;
+  day: number;
+  tension: number;
+  energyBalance: ArrayLike<number>;
+  wars: readonly War[];
+  playerRelations: readonly number[];
+  playerInfluence: readonly number[];
+  targetVetoProtection?: VetoProtection | null;
+  targetAllies?: readonly number[] | null;
+  blocs?: readonly BlocState[];
+  unscActiveMeasures?: readonly UnscActiveMeasure[];
+  proposerDiplomacyBonus?: number;
+}
+
+export interface UnscVotePreviewSummary {
+  votes: Record<string, P5Vote>;
+  yesCount: number;
+  vetoedById: string | null;
+  projectedOutcome: 'passed' | 'vetoed' | 'failed';
+}
+
+function baselinePairRelation(aIdx: number, bIdx: number): number {
+  if (aIdx === bIdx) return 100;
+  const a = COUNTRIES[aIdx];
+  const b = COUNTRIES[bIdx];
+  if (!a || !b) return 0;
+  for (const [x, y, val] of SCENARIO_2000.relationOverrides) {
+    if ((x === a.countryId && y === b.countryId) || (x === b.countryId && y === a.countryId)) {
+      return val;
+    }
+  }
+  let v = 0;
+  if (a.bloc === b.bloc && a.bloc !== 'nonaligned') {
+    v = SAME_BLOC_RELATION;
+  } else {
+    for (const [x, y, relVal] of BLOC_RELATIONS) {
+      if ((a.bloc === x && b.bloc === y) || (a.bloc === y && b.bloc === x)) {
+        v = relVal;
+        break;
+      }
+    }
+  }
+  if (a.gov === b.gov) v += 5;
+  return clamp(v, -95, 95);
+}
+
+function isBaselineAllied(aIdx: number, bIdx: number): boolean {
+  const a = COUNTRIES[aIdx];
+  const b = COUNTRIES[bIdx];
+  if (!a || !b) return false;
+  return SCENARIO_2000.initialAlliances.some(
+    ([x, y]) => (x === a.countryId && y === b.countryId) || (x === b.countryId && y === a.countryId),
+  );
+}
+
+/**
+ * Pure UI-side preview of how the 5 permanent members (P5) are projected to vote
+ * before submitting a UNSC resolution, using the same scoring formula as `evaluateP5Vote`.
+ */
+export function estimateUnscVotesForUi(input: UnscUiVotePreviewInput): UnscVotePreviewSummary {
+  const {
+    proposer,
+    target,
+    type,
+    day,
+    tension,
+    energyBalance,
+    wars,
+    playerRelations,
+    playerInfluence,
+    targetVetoProtection = null,
+    targetAllies = null,
+    blocs = [],
+    unscActiveMeasures = [],
+    proposerDiplomacyBonus = 0,
+  } = input;
+
+  const targetIsAttacker = wars.some((war) => war.attacker === target);
+  const targetInWar = wars.some((war) => war.attacker === target || war.defender === target);
+  const targetUnderUnscSanctions = unscActiveMeasures.some(
+    (m) => m.targetIndex === target && m.expiresDay > day && m.type !== 'CEASEFIRE_PEACEKEEPERS',
+  );
+
+  const votes: Record<string, P5Vote> = {};
+  let yesCount = 0;
+  let vetoedById: string | null = null;
+
+  for (const p5Id of P5_IDS) {
+    const p5Index = COUNTRY_INDEX_BY_ID[p5Id];
+    if (p5Index === undefined) continue;
+
+    const atWarWithTarget = wars.some(
+      (war) => (war.attacker === p5Index && war.defender === target) || (war.attacker === target && war.defender === p5Index),
+    );
+    const sharedDefenseBloc = blocs.some(
+      (b) => b.collectiveDefense && b.members.includes(p5Index) && b.members.includes(target),
+    );
+    const alliedToTarget = atWarWithTarget
+      ? false
+      : targetAllies
+        ? targetAllies.includes(p5Index)
+        : isBaselineAllied(p5Index, target) || sharedDefenseBloc;
+
+    let rTarget: number;
+    if (p5Index === proposer) {
+      rTarget = playerRelations[target] ?? 0;
+    } else if (atWarWithTarget) {
+      rTarget = -100;
+    } else {
+      rTarget = baselinePairRelation(p5Index, target);
+      if (targetUnderUnscSanctions && !alliedToTarget && rTarget < 20) {
+        rTarget = clamp(rTarget - 10, -100, 100);
+      }
+    }
+
+    const rProp = p5Index === proposer ? 60 : (playerRelations[p5Index] ?? 0);
+    const hasVetoShield = Boolean(
+      targetVetoProtection && targetVetoProtection.p5Index === p5Index && targetVetoProtection.expiresDay > day,
+    );
+    const infOverP5 = (playerInfluence[p5Index] ?? 0) * 0.45;
+
+    const vote = scoreP5Vote({
+      p5Index,
+      target,
+      type,
+      hasVetoShield,
+      rTarget,
+      rProp,
+      alliedToTarget,
+      targetIsAttacker,
+      targetInWar,
+      p5EnergyBalance: energyBalance[p5Index] ?? 0,
+      targetEnergyBalance: energyBalance[target] ?? 0,
+      tension,
+      proposerDiplomacyBonus,
+      infOverP5,
+    });
+    votes[p5Id] = vote;
+    if (vote === 'VETO' && vetoedById === null) vetoedById = p5Id;
+    if (vote === 'YES') yesCount++;
+  }
+
+  const projectedOutcome: 'passed' | 'vetoed' | 'failed' =
+    vetoedById !== null ? 'vetoed' : yesCount >= 2 ? 'passed' : 'failed';
+
+  return { votes, yesCount, vetoedById, projectedOutcome };
+}
+
+/** Days remaining before `proposer` may submit another UNSC resolution (0 = ready). */
+export function getUnscCooldownRemainingDays(w: WorldState, proposer: number): number {
+  let latestDay = -Infinity;
+  for (let i = w.unscResolutions.length - 1; i >= 0; i--) {
+    const r = w.unscResolutions[i];
+    if (r.proposerIndex === proposer) {
+      latestDay = r.day;
+      break;
+    }
+  }
+  if (latestDay === -Infinity) return 0;
+  const elapsed = w.day - latestDay;
+  return elapsed < UNSC_RESOLUTION_COOLDOWN_DAYS ? UNSC_RESOLUTION_COOLDOWN_DAYS - elapsed : 0;
+}
+
+export interface UnscProposalQuote {
+  canPropose: boolean;
+  ppCost: number;
+  cooldownDaysRemaining: number;
+  code?: string;
+  reasonAr?: string;
+}
+
+export function getUnscProposalQuote(
+  w: WorldState,
+  proposer: number,
+  target: number,
+): UnscProposalQuote {
+  if (proposer < 0 || target < 0 || proposer === target || proposer >= w.n || target >= w.n) {
+    return {
+      canPropose: false,
+      ppCost: UNSC_RESOLUTION_PP_COST,
+      cooldownDaysRemaining: 0,
+      code: 'UNSC_INVALID_TARGET',
+      reasonAr: 'الدولة المستهدفة غير صالحة لطرح قرار في مجلس الأمن',
+    };
+  }
+  const cooldownDaysRemaining = getUnscCooldownRemainingDays(w, proposer);
+  if (cooldownDaysRemaining > 0) {
+    return {
+      canPropose: false,
+      ppCost: UNSC_RESOLUTION_PP_COST,
+      cooldownDaysRemaining,
+      code: 'UNSC_COOLDOWN_ACTIVE',
+      reasonAr: `مجلس الأمن في فترة تهدئة — يمكنك طرح قرار جديد بعد ${cooldownDaysRemaining} يوماً`,
+    };
+  }
+  if (w.politicalPower[proposer] < UNSC_RESOLUTION_PP_COST) {
+    return {
+      canPropose: false,
+      ppCost: UNSC_RESOLUTION_PP_COST,
+      cooldownDaysRemaining: 0,
+      code: 'UNSC_INSUFFICIENT_PP',
+      reasonAr: `تحتاج إلى ${UNSC_RESOLUTION_PP_COST} نقطة سياسية لطرح مشروع قرار (المتوفر: ${Math.floor(w.politicalPower[proposer])})`,
+    };
+  }
+  return {
+    canPropose: true,
+    ppCost: UNSC_RESOLUTION_PP_COST,
+    cooldownDaysRemaining: 0,
+  };
+}
+
 export function proposeUnscResolution(
   w: WorldState,
   proposer: number,
   target: number,
   type: UnscResolutionType,
 ): UnscResolution | null {
-  if (proposer < 0 || target < 0 || proposer === target || proposer >= w.n || target >= w.n) {
+  const quote = getUnscProposalQuote(w, proposer, target);
+  if (!quote.canPropose) {
+    if (proposer >= 0 && proposer < w.n) {
+      w.lastCommandError = {
+        code: quote.code ?? 'UNSC_PROPOSAL_REJECTED',
+        messageAr: quote.reasonAr ?? 'تعذر طرح مشروع القرار في مجلس الأمن',
+        day: w.day,
+        countryIndex: proposer,
+      };
+    }
     return null;
   }
+
+  w.politicalPower[proposer] =
+    Math.round(Math.max(0, w.politicalPower[proposer] - UNSC_RESOLUTION_PP_COST) * 100) / 100;
 
   const votes = previewUnscVotes(w, proposer, target, type);
   let vetoedById: string | null = null;

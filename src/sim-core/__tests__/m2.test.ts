@@ -25,6 +25,8 @@ import {
   saveCustomTankDesign,
   startIndustryUpgrade,
   startWar,
+  UNSC_RESOLUTION_COOLDOWN_DAYS,
+  UNSC_RESOLUTION_PP_COST,
   validateWorld,
 } from '../index';
 
@@ -212,6 +214,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
     const prk = COUNTRY_INDEX_BY_ID['PRK'];
 
     // 1. P5 self-veto: proposing sanctions against RUS must be VETOed by RUS
+    w.politicalPower[usa] = UNSC_RESOLUTION_PP_COST * 5;
     const resVsRus = proposeUnscResolution(w, usa, rus, 'ARMS_EMBARGO_SANCTIONS');
     expect(resVsRus?.status).toBe('vetoed');
     expect(resVsRus?.vetoedById).toBe('RUS');
@@ -219,6 +222,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
 
     // 2. Lobbying P5 for Veto protection blocks punitive resolutions against the lobbied nation
     // Ensure IRN has positive relations with RUS and lobbies RUS for Veto protection
+    w.day += UNSC_RESOLUTION_COOLDOWN_DAYS;
     expect(lobbyP5Veto(w, irn, rus)).toBe(true);
     expect(w.vetoProtection[irn]?.p5Id).toBe('RUS');
     const resVsIrn = proposeUnscResolution(w, usa, irn, 'INTERVENTION_MANDATE');
@@ -226,6 +230,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
     expect(resVsIrn?.vetoedById).toBe('RUS');
 
     // 3. Passing UNSC sanctions when P5 consensus exists (e.g., against PRK with low P5 relations)
+    w.day += UNSC_RESOLUTION_COOLDOWN_DAYS;
     for (const p5 of ['USA', 'GBR', 'FRA', 'RUS', 'CHN']) {
       const p5Idx = COUNTRY_INDEX_BY_ID[p5];
       w.relations[p5Idx * w.n + prk] = -70;
@@ -260,6 +265,7 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
     expect(levDomestic.sparePartsCutoffActive).toBe(false);
 
     // 5. UNSC Ceasefire command ends active war cleanly
+    w.day += UNSC_RESOLUTION_COOLDOWN_DAYS;
     w.sanctions[usa * w.n + sau] = 0;
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     const war = startWar(w, sau, irq);
