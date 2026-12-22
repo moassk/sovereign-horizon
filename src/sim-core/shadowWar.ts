@@ -17,7 +17,7 @@ import {
   type ShadowWarOperation,
   type WorldState,
 } from './types';
-import { addRelation, clamp, isAllied, leaderBonuses, rel } from './util';
+import { addRelation, adjustWorldTension, clamp, isAllied, leaderBonuses, rel } from './util';
 
 export const CYBER_OP_DEFS: readonly CyberOpDef[] = [
   {
@@ -305,7 +305,7 @@ export function launchCyberOperation(
     addRelation(w, target, actor, -28);
     addRelation(w, falseFlagTarget, actor, -24);
     w.stability[actor] = clamp(w.stability[actor] - 3.0, 0, 100);
-    w.tension = clamp(w.tension + 5, 5, 100);
+    adjustWorldTension(w, 5, 'shadow_false_flag_exposed');
     w.shadowThreatBias[target * w.n + actor] = clamp(w.shadowThreatBias[target * w.n + actor] + 45, 0, 100);
     w.shadowThreatBias[falseFlagTarget * w.n + actor] = clamp(
       w.shadowThreatBias[falseFlagTarget * w.n + actor] + 35,
@@ -331,7 +331,7 @@ export function launchCyberOperation(
   } else if (useFalseFlag && apparentActorIndex === falseFlagTarget) {
     // Successful false flag: shift target's diplomatic hostility & AI threat perception toward framed nation!
     addRelation(w, target, falseFlagTarget, -18);
-    w.tension = clamp(w.tension + 3, 5, 100);
+    adjustWorldTension(w, 3, 'shadow_false_flag_misattributed');
     w.shadowThreatBias[target * w.n + falseFlagTarget] = clamp(
       w.shadowThreatBias[target * w.n + falseFlagTarget] + 40,
       0,
@@ -353,7 +353,7 @@ export function launchCyberOperation(
     // Standard detection of true perpetrator
     const relHit = op.attributionConfidence >= 75 ? -16 : -9;
     addRelation(w, target, actor, relHit);
-    w.tension = clamp(w.tension + 2, 5, 100);
+    adjustWorldTension(w, 2, 'shadow_cyber_op_detected');
     w.shadowThreatBias[target * w.n + actor] = clamp(
       w.shadowThreatBias[target * w.n + actor] + (op.attributionConfidence >= 75 ? 30 : 16),
       0,

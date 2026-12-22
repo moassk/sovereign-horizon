@@ -28,7 +28,7 @@ import {
   type War,
   type WorldState,
 } from './types';
-import { addRelation, clamp, isAllied, isAtWar, leaderBonuses, rel } from './util';
+import { addRelation, adjustWorldTension, clamp, isAllied, isAtWar, leaderBonuses, rel } from './util';
 
 export const P5_IDS = ['USA', 'RUS', 'CHN', 'GBR', 'FRA'] as const;
 export const UNSC_RESOLUTION_PP_COST = 35;
@@ -495,21 +495,21 @@ export function proposeUnscResolution(
     if (type === 'ARMS_EMBARGO_SANCTIONS') {
       w.inflation[target] = clamp(w.inflation[target] + 2.2, -2, 120);
       w.stability[target] = clamp(w.stability[target] - 3.5, 0, 100);
-      w.tension = clamp(w.tension + 4, 0, 100);
+      adjustWorldTension(w, 4, 'unsc_arms_embargo_sanctions');
       triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type], eventId);
     } else if (type === 'NO_FLY_ZONE') {
       w.stability[target] = clamp(w.stability[target] - 4, 0, 100);
-      w.tension = clamp(w.tension + 5, 0, 100);
+      adjustWorldTension(w, 5, 'unsc_no_fly_zone');
     } else if (type === 'INTERVENTION_MANDATE') {
       w.stability[target] = clamp(w.stability[target] - 6, 0, 100);
-      w.tension = clamp(w.tension + 7, 0, 100);
+      adjustWorldTension(w, 7, 'unsc_intervention_mandate');
       triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type], eventId);
     } else if (type === 'CEASEFIRE_PEACEKEEPERS') {
       const targetWars = w.wars.filter((war) => war.attacker === target || war.defender === target);
       for (const war of targetWars) {
         endWar(w, war, 'peace', [eventId]);
       }
-      w.tension = clamp(w.tension - 8, 5, 100);
+      adjustWorldTension(w, -8, 'unsc_ceasefire_peacekeepers');
     }
   } else {
     status = 'failed';
