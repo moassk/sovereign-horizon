@@ -1,5 +1,7 @@
 # AGENTS.md — Sovereign Horizon 2000 (ميزان القوى 2000)
 
+> **Precedence:** `docs/ROADMAP_RULES.md` wins on any conflict with this file.
+
 ## 1. Project Identity
 - **Genre:** Single-player PC Grand Strategy & Modern Geopolitics (2000–2040), Real-Time with Pause (1x–5x).
 - **UI Language:** Arabic-first (`dir="rtl"`), clean modern "War Room" dark aesthetic. All user-facing UI strings must be in natural Arabic (prepared for optional i18n later).
@@ -37,4 +39,4 @@
 - Keep components modular; no monolithic 1000-line files.
 - Never use unverified external or stock raster images; local stylized cartoon leader portraits in `public/assets/portraits/` (automatically checking `.png`, `.webp`, `.jpg` with a clean culturally-styled SVG fallback) are explicitly allowed.
 - Multi-layer stylized SVG military equipment (`src/assets/units/TankSvg.tsx`), crisp map unit icons, `lucide-react` icons, and clean data visualizations are encouraged.
-- Keep UI panels uncluttered (glassmorphic dark slate `#0b1120`, crisp borders, high-contrast Arabic typography like Cairo/IBM Plex Sans Arabic with system fallbacks for offline use).
+- Keep UI panels uncluttered using the visual tokens from `docs/ROADMAP_RULES.md`: ocean `#2C4A63`, surface `#161B22`, panel `#1E2530`, border `#2E3744`, gold accent `#D4A13E`, air-superiority green `#16A34A`, contested red `#DC2626`, supply/tension amber `#D97706`; bundled local fonts: `IBM Plex Sans Arabic` (UI), `Amiri` (newspaper and modal titles), and `IBM Plex Mono` with tabular numbers; hover transitions `<= 200 ms`; never show state by color alone; top bar stays single-line.
