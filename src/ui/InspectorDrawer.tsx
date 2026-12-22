@@ -116,14 +116,14 @@ export function InspectorDrawer() {
     energy > 12 ? UI_AR.energyExporter : energy < -12 ? UI_AR.energyImporter : UI_AR.energyBalanced;
 
   return (
-    <aside className="fixed top-20 right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b1120]/92 shadow-2xl backdrop-blur-md">
+    <aside className="fixed top-20 right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-border bg-surface/94 shadow-2xl backdrop-blur-md">
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">
+      <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-slate-50">{def.nameAr}</h2>
+            <h2 className="font-editorial text-lg font-bold text-slate-50">{def.nameAr}</h2>
             {isPlayer && (
-              <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+              <span className="rounded-full border border-gold/55 bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                 دولتك
               </span>
             )}
@@ -151,14 +151,14 @@ export function InspectorDrawer() {
           type="button"
           onClick={() => selectCountry(null)}
           aria-label={UI_AR.close}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/80 text-slate-400 transition hover:border-sky-400/50 hover:text-slate-100"
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-panel/90 text-slate-400 transition duration-150 hover:border-gold/55 hover:text-slate-100"
         >
           <X size={15} />
         </button>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="grid grid-cols-4 gap-1 border-b border-slate-800 bg-slate-950/50 p-1.5 text-[11px] font-bold">
+      <div className="grid grid-cols-4 gap-1 border-b border-border bg-panel/70 p-1.5 text-[11px] font-bold">
         {(
           [
             ['overview', 'نظرة عامة', Crown],
@@ -171,10 +171,10 @@ export function InspectorDrawer() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
+            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 transition duration-150 ${
               tab === id
-                ? 'bg-sky-500/20 text-sky-200 shadow-inner'
-                : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                ? 'border border-gold/45 bg-gold/18 text-amber-100 shadow-inner'
+                : 'border border-transparent text-slate-400 hover:bg-surface/80 hover:text-slate-200'
             }`}
           >
             <Icon size={12} />
@@ -232,7 +232,7 @@ export function InspectorDrawer() {
                 <span className="text-[10px] font-normal text-slate-500">{TIER_LABEL_AR[def.aiTier]}</span>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
+              <div className="rounded-lg border border-border bg-panel/85 p-2.5">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs text-slate-400">
                     <TrendingUp size={13} className="text-sky-400" />
@@ -240,10 +240,10 @@ export function InspectorDrawer() {
                   </span>
                   <TrendBadge delta={gdpTrend} positiveIsGood suffix="% سنوياً" />
                 </div>
-                <div className="mt-0.5 text-base font-bold text-slate-100">{formatGdpAr(gdp)}</div>
+                <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-slate-100">{formatGdpAr(gdp)}</div>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
+              <div className="rounded-lg border border-border bg-panel/85 p-2.5">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs text-slate-400">
                     <ShieldCheck size={13} className="text-emerald-400" />

@@ -54,17 +54,17 @@ export function SettingsModal() {
       onClick={() => setSettingsOpen(false)}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/85 bg-[#0b1120] text-right shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-surface text-right shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-border bg-panel/90 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold/45 bg-gold/15 text-gold">
               <Settings size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-50">إعدادات غرفة العمليات والصوت</h2>
+              <h2 className="font-editorial text-base font-bold text-slate-50">إعدادات غرفة العمليات والصوت</h2>
               <p className="text-[11px] text-slate-400">
                 تعمل 100% محلياً دون إنترنت · تُحفظ التفضيلات تلقائياً على جهازك
               </p>
@@ -74,7 +74,7 @@ export function SettingsModal() {
             type="button"
             onClick={() => setSettingsOpen(false)}
             aria-label="إغلاق الإعدادات"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-slate-300 transition duration-150 hover:border-contested-red/60 hover:text-rose-200"
           >
             <X size={16} />
           </button>

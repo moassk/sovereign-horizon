@@ -49,16 +49,16 @@ export function NewspaperModal() {
       aria-modal="true"
       aria-label={UI_AR.worldNewspaper}
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-amber-400/45 bg-[#0b1120] shadow-2xl">
+      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-gold/55 bg-surface shadow-2xl">
         {/* Masthead */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/25 bg-gradient-to-l from-amber-500/15 via-slate-900 to-slate-900 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold/25 bg-gradient-to-l from-gold/15 via-panel to-panel px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-gold/45 bg-gold/15 text-gold">
               <Newspaper size={19} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold tracking-tight text-amber-200">
+                <h2 className="font-editorial text-lg font-bold tracking-tight text-amber-200">
                   {UI_AR.worldNewspaper}
                 </h2>
                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.tone}`}>
@@ -66,38 +66,38 @@ export function NewspaperModal() {
                 </span>
               </div>
               <div className="text-[11px] text-slate-400">
-                العدد #{activeNewspaper.id} · {formatSimDateAr(activeNewspaper.day)} · محور الخبر: {actorName}
+                العدد <span className="font-mono tabular-nums">#{activeNewspaper.id}</span> · {formatSimDateAr(activeNewspaper.day)} · محور الخبر: {actorName}
               </div>
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-amber-400/40">
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition duration-150 hover:border-gold/50">
             <input
               type="checkbox"
               checked={autoPauseNewspaper}
               onChange={(e) => setAutoPauseNewspaper(e.target.checked)}
-              className="accent-amber-400"
+              className="accent-[#D4A13E]"
             />
-            <PauseCircle size={13} className="text-amber-300" />
+            <PauseCircle size={13} className="text-gold" />
             <span>إيقاف تلقائي</span>
           </label>
         </div>
 
         {/* Editorial Body */}
         <div className="px-5 py-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-4">
+          <div className="rounded-xl border border-border bg-panel/85 p-4">
             <div className="flex items-start gap-2.5">
               {activeNewspaper.category === 'war' || activeNewspaper.category === 'deterrence' ? (
-                <ShieldAlert size={20} className="mt-0.5 shrink-0 text-rose-400" />
+                <ShieldAlert size={20} className="mt-0.5 shrink-0 text-contested-red" />
               ) : activeNewspaper.category === 'economy' ? (
-                <TrendingDown size={20} className="mt-0.5 shrink-0 text-rose-400" />
+                <TrendingDown size={20} className="mt-0.5 shrink-0 text-contested-red" />
               ) : activeNewspaper.category === 'dilemma' || activeNewspaper.category === 'crisis' ? (
-                <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-400" />
+                <AlertTriangle size={20} className="mt-0.5 shrink-0 text-tension-amber" />
               ) : (
                 <Globe2 size={20} className="mt-0.5 shrink-0 text-sky-400" />
               )}
               <div>
-                <h3 className="text-lg font-extrabold leading-snug text-slate-50">
+                <h3 className="font-editorial text-xl font-bold leading-snug text-slate-50">
                   {activeNewspaper.headlineAr}
                 </h3>
                 <p className="mt-1 text-xs font-semibold text-amber-300/90">

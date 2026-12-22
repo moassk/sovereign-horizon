@@ -13,19 +13,19 @@ export function WarsDrawer() {
   if (!warsOpen) return null;
 
   return (
-    <section className="fixed bottom-18 left-3 z-25 flex max-h-[55vh] w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-rose-500/35 bg-[#0b1120]/94 shadow-2xl backdrop-blur-md">
-      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
+    <section className="fixed bottom-18 left-3 z-25 flex max-h-[55vh] w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-contested-red/45 bg-surface/95 shadow-2xl backdrop-blur-md">
+      <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
-          <Swords size={15} className="text-rose-400" />
+          <Swords size={15} className="text-contested-red" />
           <span>
-            {UI_AR.activeWars} ({wars.length})
+            {UI_AR.activeWars} (<span className="font-mono tabular-nums">{wars.length}</span>)
           </span>
         </div>
         <button
           type="button"
           onClick={() => setWarsOpen(false)}
           aria-label={UI_AR.close}
-          className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-700 text-slate-400 hover:text-slate-100"
+          className="flex h-6 w-6 items-center justify-center rounded-md border border-border bg-panel text-slate-400 transition duration-150 hover:border-gold/50 hover:text-slate-100"
         >
           <X size={13} />
         </button>
@@ -33,7 +33,7 @@ export function WarsDrawer() {
 
       <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
         {wars.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 px-3 py-5 text-center text-xs text-slate-400">
+          <div className="rounded-lg border border-dashed border-border bg-panel/60 px-3 py-5 text-center text-xs text-slate-400">
             {UI_AR.noActiveWars}
           </div>
         ) : (
@@ -42,7 +42,7 @@ export function WarsDrawer() {
             return (
               <div
                 key={w.id}
-                className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 text-xs"
+                className="rounded-lg border border-border bg-panel/90 p-2.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2 font-bold">
                   <button

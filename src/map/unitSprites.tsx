@@ -219,45 +219,133 @@ export function getDivisionIconKind(template?: DivisionTemplate): BattalionType 
   return 'infantry';
 }
 
-/** NATO/HOI4-style compact unit type icon inside division counter. */
-export function DivisionIconSvg({ kind }: { kind: BattalionType }) {
+/** Semantic accent class for each battalion/division icon kind (paired with distinct SVG silhouette). */
+export const DIVISION_ICON_TONE: Record<BattalionType, string> = {
+  infantry: 'text-sky-300',
+  armor: 'text-gold',
+  artillery: 'text-rose-400',
+  mountaineer: 'text-emerald-400',
+  marine: 'text-cyan-300',
+  paratrooper: 'text-violet-300',
+};
+
+/**
+ * Standardized NATO-inspired inline SVG unit type icon for both
+ * division designer / military tab and tactical map counters (zero external assets).
+ */
+export function DivisionIconSvg({
+  kind,
+  className = 'h-3.5 w-5',
+}: {
+  kind: BattalionType;
+  className?: string;
+}) {
   switch (kind) {
     case 'armor':
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="8" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="4.5" y="4.5" width="15" height="7" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="11.5" cy="8" r="1.4" fill="currentColor" />
+          <line x1="12.8" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     case 'artillery':
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <circle cx="12" cy="7" r="3.6" fill="currentColor" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="12" cy="8.5" r="3.2" fill="currentColor" />
+          <line x1="12" y1="3.2" x2="12" y2="5.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <line x1="6.5" y1="12.2" x2="17.5" y2="12.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
     case 'mountaineer':
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <path d="M3 12 L10 3 L14 8 L17 5 L21 12 Z" fill="currentColor" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M4 12.8 L9.5 4.2 L13.2 9.4 L15.8 6.2 L20 12.8 Z" fill="currentColor" fillOpacity="0.88" />
         </svg>
       );
     case 'marine':
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <path d="M12 2 L12 12 M7 5 L17 5 M6 9 Q12 14 18 9" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="12" cy="4.2" r="1.3" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M12 5.5 L12 12.5 M8.5 7.2 L15.5 7.2 M6.5 10.2 Q12 14.5 17.5 10.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case 'paratrooper':
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <path d="M4 7 Q12 0 20 7 M7 7 L12 13 L17 7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M5 7.5 Q12 1.8 19 7.5 Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M7.5 7.5 L12 13 L16.5 7.5 M12 7.5 L12 13" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
     default:
       return (
-        <svg viewBox="0 0 24 14" className="h-3 w-4" aria-hidden="true">
-          <line x1="4" y1="2" x2="20" y2="12" stroke="currentColor" strokeWidth="1.7" />
-          <line x1="20" y1="2" x2="4" y2="12" stroke="currentColor" strokeWidth="1.7" />
+        <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <line x1="2.2" y1="2.2" x2="21.8" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
+          <line x1="21.8" y1="2.2" x2="2.2" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       );
   }
+}
+
+/** Compact inline SVG air role indicator (air superiority fighter vs CAS strike). */
+export function AirRoleIconSvg({
+  kind,
+  className = 'h-4 w-4',
+}: {
+  kind: 'fighter' | 'cas';
+  className?: string;
+}) {
+  if (kind === 'cas') {
+    return (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+        <path
+          d="M12 2.5 L13.8 7.8 L21.5 10.5 L21.5 13 L13.8 12 L13.2 17.5 L17 20 L17 21.5 L12 20 L7 21.5 L7 20 L10.8 17.5 L10.2 12 L2.5 13 L2.5 10.5 L10.2 7.8 Z"
+          fill="currentColor"
+        />
+        <circle cx="8" cy="14.5" r="1.3" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="16" cy="14.5" r="1.3" fill="currentColor" fillOpacity="0.7" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M12 2 L13.8 8.5 L21 14 L21 15.8 L13.8 13.5 L13.2 18.5 L16.5 21 L16.5 22 L12 20.6 L7.5 22 L7.5 21 L10.8 18.5 L10.2 13.5 L3 15.8 L3 14 L10.2 8.5 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Compact inline SVG naval role indicator (surface combatant vs amphibious transport). */
+export function NavalRoleIconSvg({
+  kind,
+  className = 'h-4 w-5',
+}: {
+  kind: 'warship' | 'transport';
+  className?: string;
+}) {
+  if (kind === 'transport') {
+    return (
+      <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+        <path d="M2 10 L4 14 L20 14 L22 10 Z" fill="currentColor" fillOpacity="0.9" />
+        <rect x="5" y="6.5" width="9" height="3.5" rx="0.6" fill="currentColor" fillOpacity="0.6" />
+        <rect x="15" y="4.5" width="3.5" height="5.5" rx="0.5" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
+      <path d="M2 10.5 L4.5 14 L19.5 14 L23 10.5 L17 9.5 L4 9.5 Z" fill="currentColor" />
+      <path d="M8 9.5 L10 5.5 L14.5 5.5 L16 9.5 Z" fill="currentColor" fillOpacity="0.75" />
+      <line x1="12" y1="2.2" x2="12" y2="5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="16.5" y1="8.2" x2="20.5" y2="7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
 }

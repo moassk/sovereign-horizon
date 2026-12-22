@@ -23,12 +23,21 @@ import {
   Trash2,
   UserPlus,
   Users,
-  Wind,
   Wrench,
   X,
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
-import { FighterJetSvg, getGeneralPortraitSrc, getTechEraYear, UnitSprite, WarshipSvg } from '../map/unitSprites';
+import {
+  AirRoleIconSvg,
+  DIVISION_ICON_TONE,
+  DivisionIconSvg,
+  FighterJetSvg,
+  getGeneralPortraitSrc,
+  getTechEraYear,
+  NavalRoleIconSvg,
+  UnitSprite,
+  WarshipSvg,
+} from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
 import { countryNameAr, DIVISION_DESIGNER_AR } from '../i18n/ar';
 import {
@@ -115,19 +124,60 @@ const SUPPORT_SHORT_AR: Record<SupportCompanyType, string> = {
 };
 
 function BattalionIcon({ type, size = 14 }: { type: BattalionType; size?: number }) {
+  const sizeClass = size >= 15 ? 'h-4 w-6' : 'h-3.5 w-5';
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center ${DIVISION_ICON_TONE[type]}`}>
+      <DivisionIconSvg kind={type} className={sizeClass} />
+    </span>
+  );
+}
+
+function EquipmentUnitIcon({ type }: { type: EquipmentType }) {
   switch (type) {
-    case 'infantry':
-      return <Shield size={size} className="text-sky-300" />;
+    case 'infantryGear':
+      return (
+        <span className="inline-flex shrink-0 text-sky-300">
+          <DivisionIconSvg kind="infantry" className="h-3.5 w-5" />
+        </span>
+      );
     case 'armor':
-      return <Swords size={size} className="text-amber-300" />;
+      return (
+        <span className="inline-flex shrink-0 text-gold">
+          <DivisionIconSvg kind="armor" className="h-3.5 w-5" />
+        </span>
+      );
     case 'artillery':
-      return <Crosshair size={size} className="text-rose-300" />;
-    case 'mountaineer':
-      return <Mountain size={size} className="text-emerald-300" />;
-    case 'marine':
-      return <Anchor size={size} className="text-cyan-300" />;
-    case 'paratrooper':
-      return <Wind size={size} className="text-violet-300" />;
+      return (
+        <span className="inline-flex shrink-0 text-rose-400">
+          <DivisionIconSvg kind="artillery" className="h-3.5 w-5" />
+        </span>
+      );
+    case 'fighters':
+      return (
+        <span className="inline-flex shrink-0 text-sky-300">
+          <AirRoleIconSvg kind="fighter" className="h-3.5 w-3.5" />
+        </span>
+      );
+    case 'casBombers':
+      return (
+        <span className="inline-flex shrink-0 text-tension-amber">
+          <AirRoleIconSvg kind="cas" className="h-3.5 w-3.5" />
+        </span>
+      );
+    case 'warships':
+      return (
+        <span className="inline-flex shrink-0 text-cyan-300">
+          <NavalRoleIconSvg kind="warship" className="h-3.5 w-5" />
+        </span>
+      );
+    case 'transportShips':
+      return (
+        <span className="inline-flex shrink-0 text-sky-300">
+          <NavalRoleIconSvg kind="transport" className="h-3.5 w-5" />
+        </span>
+      );
+    default:
+      return <Package size={12} className="shrink-0 text-emerald-400" />;
   }
 }
 
@@ -854,11 +904,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     return (
                       <div
                         key={type}
-                        className="flex flex-col justify-between rounded-lg border border-slate-800 bg-slate-950/70 p-2"
+                        className="flex flex-col justify-between rounded-lg border border-border bg-panel/85 p-2"
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-bold text-slate-200">{shortAr}</span>
-                          <span className="font-mono text-[9px] text-emerald-400">
+                          <span className="flex min-w-0 items-center gap-1 text-[10px] font-bold text-slate-200">
+                            <EquipmentUnitIcon type={type} />
+                            <span className="truncate">{shortAr}</span>
+                          </span>
+                          <span className="font-mono text-[9px] tabular-nums text-emerald-400">
                             +{weekly.toFixed(1)}/أ
                           </span>
                         </div>
@@ -992,7 +1045,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               </span>
             </div>
 
-            <div className="rounded-lg border border-slate-800 bg-[#070d19] p-2 text-center">
+            <div className="rounded-lg border border-border bg-surface p-2 text-center">
               <TankSvg config={activeTank} className="mx-auto h-24 w-full max-w-[250px]" />
               <div className="mt-0.5 flex items-center justify-center gap-2 text-[11px] font-bold text-slate-200">
                 <span>{activeTank.nameAr}</span>
@@ -1541,8 +1594,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
             {/* Linked Active TankSvg when armor is included */}
             {hasArmorInDraft && (
-              <div className="rounded-lg border border-amber-500/35 bg-[#070d19] p-2 text-center">
-                <div className="mb-0.5 text-[9px] font-bold text-amber-300">
+              <div className="rounded-lg border border-gold/45 bg-surface p-2 text-center">
+                <div className="mb-0.5 text-[9px] font-bold text-gold">
                   الدبابة الوطنية المعتمدة في هذه الفرقة
                 </div>
                 <TankSvg config={activeTank} className="mx-auto h-20 w-full max-w-[230px]" />

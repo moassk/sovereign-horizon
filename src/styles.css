@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  /* Sovereign Horizon 2000 — Roadmap Visual Tokens */
+  --color-ocean: #2C4A63;
+  --color-surface: #161B22;
+  --color-panel: #1E2530;
+  --color-border: #2E3744;
+  --color-gold: #D4A13E;
+  --color-air-green: #16A34A;
+  --color-contested-red: #DC2626;
+  --color-tension-amber: #D97706;
+
+  /* Offline-first typography stacks (IBM Plex Sans Arabic bundled locally; Amiri & IBM Plex Mono safe offline fallbacks) */
+  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-editorial: 'Amiri', 'Traditional Arabic', 'Noto Naskh Arabic', Georgia, serif;
+  --font-serif: 'Amiri', 'Traditional Arabic', 'Noto Naskh Arabic', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
 @layer base {
   html,
   body,
@@ -9,15 +27,25 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #070d19;
+    background-color: var(--color-surface);
     color: #e2e8f0;
-    font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
   button {
     cursor: pointer;
+    transition-duration: 150ms;
   }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Subtle dark war-room scrollbars */
@@ -31,12 +59,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(46, 55, 68, 0.85);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.45);
+  background: rgba(212, 161, 62, 0.55);
 }
 
 /* Reduced visual effects mode for integrated GPUs / lightweight rendering */

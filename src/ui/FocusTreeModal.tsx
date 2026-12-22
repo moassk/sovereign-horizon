@@ -392,19 +392,19 @@ export function FocusTreeModal() {
 
   return (
     <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
-      <div className="relative flex h-[90vh] w-full max-w-[94vw] flex-col overflow-hidden rounded-2xl border border-slate-700/85 bg-[#070d1a]/98 shadow-2xl">
+      <div className="relative flex h-[90vh] w-full max-w-[94vw] flex-col overflow-hidden rounded-2xl border border-border bg-surface/98 shadow-2xl">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-panel/60 px-5 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-500/15 text-sky-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold/45 bg-gold/15 text-gold">
               <Landmark size={18} />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-50">
+              <h2 className="font-editorial text-lg font-bold text-slate-50">
                 {UI_AR.focusTree} — {country.nameAr}
               </h2>
               <p className="text-xs text-slate-400">
-                شجرة القرارات المتفرعة ({completed.size} / {nodes.length} منجز) · اسحب للتحريك وعجلة الفأرة للتكبير
+                شجرة القرارات المتفرعة (<span className="font-mono tabular-nums">{completed.size} / {nodes.length}</span> منجز) · اسحب للتحريك وعجلة الفأرة للتكبير
               </p>
             </div>
           </div>

@@ -91,26 +91,26 @@ export function PeaceConferenceModal() {
       dir="rtl"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-[#0b1120]/98 shadow-2xl">
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/98 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-amber-950/25 px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-panel/85 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-amber-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-gold/50 bg-gold/15 text-gold">
               <Scale size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-50">
+              <h2 className="font-editorial text-base font-bold text-slate-50">
                 مؤتمر السلام — استسلام {countryNameAr(activeConf.loserIndex)}
               </h2>
               <div className="text-[11px] text-amber-200/85">
-                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: {daysLeft} يوماً
+                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: <span className="font-mono tabular-nums">{daysLeft}</span> يوماً
               </div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setMinimized(true)}
-            className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+            className="flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition duration-150 hover:border-gold/55 hover:text-amber-200"
           >
             <Minimize2 size={13} />
             <span>تصغير</span>

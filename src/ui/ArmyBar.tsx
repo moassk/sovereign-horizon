@@ -61,16 +61,16 @@ export function ArmyBar() {
     >
       {/* Selected divisions quick banner */}
       {selectedDivisionIds.length > 0 && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-400/60 bg-[#0b1120]/95 px-2.5 py-1 text-[11px] font-bold text-amber-200 shadow-lg backdrop-blur-md">
-          <Crosshair size={12} className="text-amber-400" />
-          <span>محدد: {selectedDivisionIds.length} فرق</span>
+        <div className="flex items-center gap-2 rounded-lg border border-gold/65 bg-surface/96 px-2.5 py-1 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-md">
+          <Crosshair size={12} className="text-gold" />
+          <span>محدد: <span className="font-mono tabular-nums">{selectedDivisionIds.length}</span> فرق</span>
           <span className="text-[10px] font-normal text-slate-300">
             اضغط على منطقة مجاورة للتحريك
           </span>
           <button
             type="button"
             onClick={clearDivisionSelection}
-            className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded p-0.5 text-slate-400 transition duration-150 hover:bg-panel hover:text-slate-100"
             title="إلغاء التحديد"
           >
             <X size={12} />
@@ -80,7 +80,7 @@ export function ArmyBar() {
 
       {/* Frontline target popover */}
       {frontlinePickerOfficerId !== null && (
-        <div className="w-60 rounded-xl border border-rose-400/50 bg-[#0b1120]/95 p-2 shadow-2xl backdrop-blur-md">
+        <div className="w-60 rounded-xl border border-contested-red/55 bg-surface/96 p-2 shadow-2xl backdrop-blur-md">
           <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-rose-200">
             <span>اختر هدف خط الجبهة</span>
             <button
@@ -118,13 +118,13 @@ export function ArmyBar() {
       )}
 
       {/* Officers Bar: Field Marshal + Generals */}
-      <div className="flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0b1120]/92 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+      <div className="flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md">
         {fieldMarshal && (
           <div
             className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
               selectedGeneralId === null && selectedDivisionIds.length === allDivisions.length && allDivisions.length > 0
-                ? 'border-amber-400/80 bg-amber-500/15'
-                : 'border-amber-500/40 bg-slate-900/80'
+                ? 'border-gold/80 bg-gold/18'
+                : 'border-gold/40 bg-panel/90'
             }`}
           >
             <button
