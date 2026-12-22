@@ -13,10 +13,11 @@
  *     Defense Industry L3 + Custom National Tank designed during campaign
  *     AND (won a major war OR Top-3 global military power with strong deterrence).
  *
- * 2 Loss Conditions (plus AI Victory Race defeat):
+ * 2 Loss Conditions:
  *  1) الانهيار الداخلي (Internal Collapse): Stability < 10 for 6 consecutive months (180 days).
- *  2) السقوط العسكري (Military Collapse): Player loses a major war / capital falls.
- *  3) سباق الذكاء الاصطناعي (AI Victory): A Tier-1 AI competitor reaches 100% on any path first.
+ *  2) السقوط العسكري (Military Collapse): Player loses the capital or >= 75% of player zones.
+ *
+ * AI Victory Race progress is tracked only as a development indicator and NEVER ends the player's campaign.
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause } from './causality';
@@ -321,10 +322,8 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
   const ctx = buildGlobalContext(w);
   const pe = evaluateCountryVictory(w, p, ctx);
 
-  // Track Tier-1 AI competitors for the Victory Race
+  // Track Tier-1 AI competitors as a development indicator (never ends the player's campaign)
   let topAiRival: AiRivalProgress | null = null;
-  let aiWinnerIdx = -1;
-  let aiWinnerPath: VictoryPath = 'none';
 
   for (let i = 0; i < w.n; i++) {
     if (i === p || w.aiTier[i] !== 1) continue;
@@ -341,10 +340,6 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
     }
     if (!topAiRival || bestPct > topAiRival.pct) {
       topAiRival = { countryIndex: i, path: bestPath, pct: bestPct };
-    }
-    if (ae.achievedPath !== 'none' && aiWinnerIdx < 0) {
-      aiWinnerIdx = i;
-      aiWinnerPath = ae.achievedPath;
     }
   }
 
@@ -395,26 +390,8 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
             ? [getCause(w, p, CAUSE_SLOT.diplomacy)]
             : [getCause(w, p, CAUSE_SLOT.war), getCause(w, p, CAUSE_SLOT.focus)];
       emitEvent(w, 'victory_achieved', p, -1, winCauses, 1, VICTORY_PATH_LABELS_AR[pe.achievedPath]);
-    } else if (aiWinnerIdx >= 0 && aiWinnerPath !== 'none') {
-      // 3. Check Tier-1 AI Victory Race
-      outcome = 'defeat';
-      defeatReason = 'ai_victory';
-      path = aiWinnerPath;
-      winnerCountryIndex = aiWinnerIdx;
-      emitEvent(
-        w,
-        'campaign_defeat',
-        p,
-        aiWinnerIdx,
-        [
-          getCause(w, aiWinnerIdx, CAUSE_SLOT.gdp),
-          getCause(w, aiWinnerIdx, CAUSE_SLOT.diplomacy),
-          getCause(w, aiWinnerIdx, CAUSE_SLOT.focus),
-        ],
-        100,
-        `${VICTORY_PATH_LABELS_AR[aiWinnerPath]} — سبقنا منافس دولي`,
-      );
     }
+    // P1.3: Tier-1 AI progress is tracked only as a development indicator and never ends the player's campaign.
   }
 
   return {

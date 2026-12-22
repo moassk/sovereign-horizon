@@ -114,17 +114,18 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(v3.path).toBe('military');
     expect(v3.militaryPct).toBe(100);
 
-    // Tier-1 AI Victory Race: if CHN hits 100% Economic Hegemon first, player loses!
+    // P1.3: Tier-1 AI reaching 100% Economic Hegemon must NEVER end the player's campaign
     const wAi = createWorld(20000101);
     wAi.player = sau;
     wAi.gdpBillions[chn] = 6000;
     wAi.debtToGdp[chn] = 35;
     wAi.stability[chn] = 82;
     const vAi = computeVictoryStatus(wAi);
-    expect(vAi.outcome).toBe('defeat');
-    expect(vAi.defeatReason).toBe('ai_victory');
-    expect(vAi.winnerCountryIndex).toBe(chn);
-    expect(vAi.path).toBe('economic');
+    expect(vAi.outcome).toBe('ongoing');
+    expect(vAi.defeatReason).toBe('none');
+    expect(vAi.winnerCountryIndex).toBe(-1);
+    expect(vAi.topAiRival?.countryIndex).toBe(chn);
+    expect(vAi.topAiRival?.pct).toBe(100);
   });
 
   it('triggers both Loss Conditions: Internal Collapse (180 days <10 stability) and Military Collapse', () => {
