@@ -19,3 +19,23 @@
   - `avgFirstWinDay`: `1605`
   - `inflation >=12%`: started at day 0: `32` | avg crossing per run: `28.15` (earliest/median/avg first onset day: `7 / 21 / 31`)
 - **Reason:** Initial P1.1 regression harness 10-year baseline snapshot (no prior snapshot overwritten).
+
+## P1.6 — Starting world tension 26% → 6% (2026-12-22)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 12`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After:**
+  - `worldTensionPerYear`:
+    - Before (`26%` start): `[63.6, 75.1, 62.8, 37.8, 28.6, 31.6, 35.9, 20.9, 35.9, 25.4]`
+    - After (`6%` start):  `[56.1, 72.3, 56.3, 32.8, 24.2, 29.8, 33.6, 23.3, 37.6, 25.8]`
+  - `avgWarsStarted`: `21.1` → `20.5`
+  - `avgWarsActive`: `0.1` → `0.2`
+  - `avgAlliancesFormed`: `59.45` → `58.8`
+  - `avgSanctionsImposed`: `20.8` → `21.05`
+  - `avgWorldGdpT`: `48.69` → `48.19`
+  - `avgStability`: `74.1` → `73.9`
+  - `avgOilPriceUsd`: `33.6` → `37.6`
+  - `avgMaxInflationPct`: `16.2` → `17.1`
+  - `collapses`: `74` (`AGO: 20, BLR: 20, ECU: 20, IRQ: 14`) → `72` (`AGO: 20, ECU: 20, BLR: 19, IRQ: 13`)
+  - `winPathRates` (`avgFirstWinDay`): `1605` → `1489`
+  - `inflation >=12%` avg crossing/run: `28.15` → `24.8`
+- **Reason:** P1.6 lowered historical starting `worldTension` and `tension` from `26` to `6`. Year-1 tension dropped from `63.6` to `56.1` (no spike above old baseline).

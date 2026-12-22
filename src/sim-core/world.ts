@@ -290,7 +290,7 @@ export function createWorld(
     wars: [],
     nextWarId: 1,
 
-    worldTension: 26,
+    worldTension: 6,
     casusBellis: [],
     nextCasusBelliId: 1,
     defensiveGuarantees: [],
@@ -350,7 +350,7 @@ export function createWorld(
     globalEnergyCycle: 0,
     lastGlobalEnergyEventId: -1,
     lastEconomicCycleEventId: -1,
-    tension: 26,
+    tension: 6,
     economicCycle: 'STABLE',
     economicCycleDaysInPhase: 0,
     economicCycleNextShiftDay: 540,
