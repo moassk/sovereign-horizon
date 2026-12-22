@@ -46,8 +46,14 @@ export function getAssignedAirTotals(
   return { fighters, casBombers, total: fighters + casBombers };
 }
 
+function setAirCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
+  if (c < 0 || c >= w.n) return;
+  w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
+}
+
 /**
  * Assigns fighters and/or CAS bombers to a land or sea zone up to airbase capacity and stockpile availability.
+ * Air Superiority missions deploy fighters only; CAS missions deploy CAS bombers only.
  */
 export function assignAirMission(
   w: WorldState,
@@ -57,7 +63,10 @@ export function assignAirMission(
   fightersRaw: number,
   casBombersRaw: number,
 ): AirZoneAssignment | null {
-  if (c < 0 || c >= w.n || !targetZoneId) return null;
+  if (c < 0 || c >= w.n || !targetZoneId) {
+    setAirCommandError(w, c, 'AIR_ASSIGN_INVALID', 'تعذر إرسال السرب الجوي: منطقة الهدف غير صالحة.');
+    return null;
+  }
 
   const cap = getAirbaseCapacity(w, c);
   const existing = w.airAssignments.find(
@@ -74,15 +83,23 @@ export function assignAirMission(
   const availCas = Math.max(0, stockCas - (assigned.casBombers - prevCas));
   const availCap = Math.max(0, cap - (assigned.total - prevFighters - prevCas));
 
-  let fighters = mission === 'airSuperiority' ? Math.floor(clamp(fightersRaw, 0, availFighters)) : Math.floor(clamp(fightersRaw, 0, availFighters));
-  let casBombers = mission === 'cas' ? Math.floor(clamp(casBombersRaw, 0, availCas)) : Math.floor(clamp(casBombersRaw, 0, availCas));
+  let fighters = mission === 'airSuperiority' ? Math.floor(clamp(fightersRaw, 0, availFighters)) : 0;
+  let casBombers = mission === 'cas' ? Math.floor(clamp(casBombersRaw, 0, availCas)) : 0;
 
   if (fighters + casBombers > availCap) {
     const scale = availCap / Math.max(1, fighters + casBombers);
     fighters = Math.floor(fighters * scale);
     casBombers = Math.floor(casBombers * scale);
   }
-  if (fighters <= 0 && casBombers <= 0) return null;
+  if (fighters <= 0 && casBombers <= 0) {
+    setAirCommandError(
+      w,
+      c,
+      'AIR_ASSIGN_NO_CAPACITY',
+      'لا توجد طائرات متاحة أو سعة كافية في القواعد الجوية لهذه المهمة.',
+    );
+    return null;
+  }
 
   if (existing) {
     existing.fighters = fighters;
@@ -104,7 +121,10 @@ export function assignAirMission(
 
 export function recallAirMission(w: WorldState, c: number, assignmentId: number): boolean {
   const idx = w.airAssignments.findIndex((a) => a.id === assignmentId && a.countryIndex === c);
-  if (idx < 0) return false;
+  if (idx < 0) {
+    setAirCommandError(w, c, 'AIR_RECALL_NOT_FOUND', 'تعذر استدعاء السرب: المهمة الجوية غير موجودة.');
+    return false;
+  }
   w.airAssignments.splice(idx, 1);
   return true;
 }

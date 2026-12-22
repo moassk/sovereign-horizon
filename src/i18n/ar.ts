@@ -365,3 +365,30 @@ export const CEASEFIRE_OFFER_AR = {
   refusalCostHint: (stabilityCost: number, tensionCost: number) =>
     `كلفة الرفض: -${stabilityCost} استقرار، +${tensionCost} توتر عالمي`,
 } as const;
+
+export const AIR_WINGS_AR = {
+  sectionTitle: 'إدارة الأسراب الجوية والمهام',
+  airbaseCapacity: (used: number, cap: number) => `سعة القواعد: ${used}/${cap}`,
+  missionLabel: 'نوع المهمة',
+  missionAirSuperiority: 'سيادة جوية (مقاتلات)',
+  missionCas: 'دعم جوي قريب (CAS)',
+  missionAirSuperiorityShort: 'سيادة جوية',
+  missionCasShort: 'دعم جوي',
+  targetZoneLabel: 'منطقة العمليات',
+  groupOwnZones: 'مناطقنا الاستراتيجية',
+  groupWarZones: 'مناطق الجبهة والعدو',
+  groupSeaZones: 'المناطق البحرية',
+  aircraftCountLabel: 'عدد الطائرات',
+  availableHint: (availAircraft: number, availCap: number) =>
+    `المتاح: ${availAircraft} طائرة · سعة متبقية: ${availCap}`,
+  assignButton: 'إرسال السرب للمهمة',
+  recallButton: 'استدعاء السرب',
+  activeMissionsTitle: 'الأسراب المنتشرة حالياً',
+  noActiveMissions: 'لا توجد أسراب جوية منتشرة حالياً.',
+  noAircraftAvailable: 'لا توجد طائرات متاحة أو سعة قواعد كافية لهذه المهمة.',
+  assignedToast: (missionLabel: string, zoneName: string, count: number) =>
+    `تم إرسال ${count} طائرة في مهمة ${missionLabel} فوق ${zoneName}`,
+  recalledToast: (zoneName: string) => `تم استدعاء السرب الجوي من ${zoneName}`,
+  fightersCount: (n: number) => `${n} مقاتلة`,
+  casCount: (n: number) => `${n} قاذفة دعم`,
+} as const;

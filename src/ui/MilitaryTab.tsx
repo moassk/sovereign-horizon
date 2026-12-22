@@ -39,7 +39,7 @@ import {
   WarshipSvg,
 } from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
-import { countryNameAr, DIVISION_DESIGNER_AR } from '../i18n/ar';
+import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
   CONSCRIPTION_LAWS,
@@ -58,11 +58,17 @@ import {
   MAX_ACTIVE_MERCENARY_CONTRACTS,
   MERCENARY_CONTRACT_TYPES,
   MERCENARY_POOL,
+  MIN_AIRBASE_CAPACITY,
   RECRUIT_GENERAL_PP_COST,
+  SEA_ZONES,
+  SEA_ZONE_DEFS,
   SPECIAL_FORCES_BATTALIONS,
   SUPPORT_COMPANY_DEFS,
   computeDivisionStats,
   computeMaxManpowerForLaw,
+  getCountryStrategicZones,
+  getStrategicZoneById,
+  type AirMissionType,
   type BattalionType,
   type ConscriptionLawId,
   type DeterrenceDoctrine,
@@ -71,6 +77,7 @@ import {
   type GeneralTraitId,
   type MercenaryContractType,
   type MilitaryOfficer,
+  type SeaZoneId,
   type SupportCompanyType,
 } from '../sim-core';
 import { LeaderPortrait } from './components/LeaderPortrait';
@@ -373,6 +380,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const mercenaryContracts = useSimStore((s) => s.mercenaryContracts);
+  const airAssignments = useSimStore((s) => s.airAssignments);
+  const wars = useSimStore((s) => s.wars);
   const nemesis = useSimStore((s) => s.nemesis);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const dataVersion = useSimStore((s) => s.dataVersion);
@@ -387,6 +396,103 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
   const [subTab, setSubTab] = useState<MilSubTab>('manpower');
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
+
+  // Air Wings Assignment UI state (P3.1)
+  const ownZones = useMemo(() => getCountryStrategicZones(countryIndex), [countryIndex]);
+  const warEnemyZones = useMemo(() => {
+    const enemySet = new Set<number>();
+    for (const war of wars) {
+      if (war.attacker === countryIndex) enemySet.add(war.defender);
+      else if (war.defender === countryIndex) enemySet.add(war.attacker);
+    }
+    const zones: Array<{ id: string; nameAr: string }> = [];
+    for (const enemyIdx of enemySet) {
+      const cName = countryNameAr(enemyIdx);
+      for (const z of getCountryStrategicZones(enemyIdx)) {
+        zones.push({ id: z.id, nameAr: `${z.nameAr} (${cName})` });
+      }
+    }
+    return zones;
+  }, [wars, countryIndex]);
+
+  const [airMission, setAirMission] = useState<AirMissionType>('airSuperiority');
+  const [airTargetZoneId, setAirTargetZoneId] = useState<string>('');
+  const [airCount, setAirCount] = useState<number>(20);
+
+  useEffect(() => {
+    setAirTargetZoneId(ownZones[0]?.id ?? SEA_ZONES[0]);
+  }, [countryIndex, ownZones]);
+
+  const countryAirAssignments = useMemo(
+    () => airAssignments.filter((a) => a.countryIndex === countryIndex),
+    [airAssignments, countryIndex],
+  );
+  const assignedFighters = countryAirAssignments.reduce((s, a) => s + a.fighters, 0);
+  const assignedCas = countryAirAssignments.reduce((s, a) => s + a.casBombers, 0);
+  const assignedAirTotal = assignedFighters + assignedCas;
+  const airbaseCapacity = detail?.airbaseCapacity ?? MIN_AIRBASE_CAPACITY;
+  const stockFighters = Math.floor(detail?.equipmentStockpile?.fighters ?? 0);
+  const stockCas = Math.floor(detail?.equipmentStockpile?.casBombers ?? 0);
+  const existingAirTarget = countryAirAssignments.find(
+    (a) => a.targetZoneId === airTargetZoneId && a.mission === airMission,
+  );
+  const availFightersForMission = Math.max(
+    0,
+    stockFighters - (assignedFighters - (existingAirTarget?.fighters ?? 0)),
+  );
+  const availCasForMission = Math.max(
+    0,
+    stockCas - (assignedCas - (existingAirTarget?.casBombers ?? 0)),
+  );
+  const availAirCapForMission = Math.max(
+    0,
+    airbaseCapacity - (assignedAirTotal - (existingAirTarget?.fighters ?? 0) - (existingAirTarget?.casBombers ?? 0)),
+  );
+  const availAircraftForMission =
+    airMission === 'airSuperiority' ? availFightersForMission : availCasForMission;
+  const maxAssignableAir = Math.min(availAircraftForMission, availAirCapForMission);
+
+  const resolveAirZoneName = (zoneId: string): string => {
+    const land = getStrategicZoneById(zoneId);
+    if (land) return land.nameAr;
+    const sea = SEA_ZONE_DEFS[zoneId as SeaZoneId];
+    if (sea) return sea.nameAr;
+    return zoneId;
+  };
+
+  const handleAssignAirWing = () => {
+    if (!isPlayer || !airTargetZoneId || maxAssignableAir <= 0) return;
+    const count = Math.max(1, Math.min(maxAssignableAir, Math.floor(airCount) || 1));
+    const fighters = airMission === 'airSuperiority' ? count : 0;
+    const casBombers = airMission === 'cas' ? count : 0;
+    const missionLabel =
+      airMission === 'airSuperiority'
+        ? AIR_WINGS_AR.missionAirSuperiorityShort
+        : AIR_WINGS_AR.missionCasShort;
+    sendCommand(
+      {
+        type: 'assignAirMission',
+        country: countryIndex,
+        targetZoneId: airTargetZoneId,
+        mission: airMission,
+        fighters,
+        casBombers,
+      },
+      AIR_WINGS_AR.assignedToast(missionLabel, resolveAirZoneName(airTargetZoneId), count),
+    );
+  };
+
+  const handleRecallAirWing = (assignmentId: number, targetZoneId: string) => {
+    if (!isPlayer) return;
+    sendCommand(
+      {
+        type: 'recallAirMission',
+        country: countryIndex,
+        assignmentId,
+      },
+      AIR_WINGS_AR.recalledToast(resolveAirZoneName(targetZoneId)),
+    );
+  };
 
   // Division designer draft state
   const templates = detail?.divisionTemplates ?? [];
@@ -1031,6 +1137,167 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 )}
               </div>
             ))}
+          </section>
+
+          {/* Air Wings & Active Missions (P3.1) */}
+          <section className="space-y-2.5 rounded-xl border border-sky-500/35 bg-slate-900/85 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-sky-200">
+                <Plane size={14} className="text-sky-400" />
+                <span>{AIR_WINGS_AR.sectionTitle}</span>
+              </div>
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                {AIR_WINGS_AR.airbaseCapacity(assignedAirTotal, airbaseCapacity)}
+              </span>
+            </div>
+
+            {isPlayer && (
+              <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAirMission('airSuperiority')}
+                    className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                      airMission === 'airSuperiority'
+                        ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
+                        : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {AIR_WINGS_AR.missionAirSuperiority}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAirMission('cas')}
+                    className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                      airMission === 'cas'
+                        ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+                        : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {AIR_WINGS_AR.missionCas}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <div className="col-span-2">
+                    <label className="mb-1 block text-[9px] text-slate-400">
+                      {AIR_WINGS_AR.targetZoneLabel}
+                    </label>
+                    <select
+                      value={airTargetZoneId}
+                      onChange={(e) => setAirTargetZoneId(e.target.value)}
+                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-sky-400"
+                    >
+                      {ownZones.length > 0 && (
+                        <optgroup label={AIR_WINGS_AR.groupOwnZones}>
+                          {ownZones.map((z) => (
+                            <option key={z.id} value={z.id}>
+                              {z.nameAr}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {warEnemyZones.length > 0 && (
+                        <optgroup label={AIR_WINGS_AR.groupWarZones}>
+                          {warEnemyZones.map((z) => (
+                            <option key={z.id} value={z.id}>
+                              {z.nameAr}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <optgroup label={AIR_WINGS_AR.groupSeaZones}>
+                        {SEA_ZONES.map((szId) => (
+                          <option key={szId} value={szId}>
+                            {SEA_ZONE_DEFS[szId].nameAr}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[9px] text-slate-400">
+                      {AIR_WINGS_AR.aircraftCountLabel}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, maxAssignableAir)}
+                      value={airCount}
+                      onChange={(e) => setAirCount(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-sky-200 outline-none focus:border-sky-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[9px] text-slate-400">
+                  <span>{AIR_WINGS_AR.availableHint(availAircraftForMission, availAirCapForMission)}</span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!airTargetZoneId || maxAssignableAir <= 0}
+                  onClick={handleAssignAirWing}
+                  className="w-full rounded-md border border-sky-400/50 bg-sky-500/20 py-1.5 text-[10px] font-bold text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {maxAssignableAir <= 0 ? AIR_WINGS_AR.noAircraftAvailable : AIR_WINGS_AR.assignButton}
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold text-slate-300">
+                {AIR_WINGS_AR.activeMissionsTitle} ({countryAirAssignments.length})
+              </div>
+              {countryAirAssignments.length === 0 ? (
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-500">
+                  {AIR_WINGS_AR.noActiveMissions}
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {countryAirAssignments.map((a) => (
+                    <div
+                      key={a.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1.5 text-[10px]"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-bold text-slate-100">
+                          {resolveAirZoneName(a.targetZoneId)}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[9px] text-slate-400">
+                          <span
+                            className={`rounded px-1 py-0.5 font-bold ${
+                              a.mission === 'airSuperiority'
+                                ? 'bg-sky-500/20 text-sky-300'
+                                : 'bg-amber-500/20 text-amber-300'
+                            }`}
+                          >
+                            {a.mission === 'airSuperiority'
+                              ? AIR_WINGS_AR.missionAirSuperiorityShort
+                              : AIR_WINGS_AR.missionCasShort}
+                          </span>
+                          <span className="font-mono text-slate-300">
+                            {a.mission === 'airSuperiority'
+                              ? AIR_WINGS_AR.fightersCount(a.fighters)
+                              : AIR_WINGS_AR.casCount(a.casBombers)}
+                          </span>
+                        </div>
+                      </div>
+                      {isPlayer && (
+                        <button
+                          type="button"
+                          onClick={() => handleRecallAirWing(a.id, a.targetZoneId)}
+                          className="shrink-0 rounded border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[9px] font-bold text-rose-200 transition hover:bg-rose-500/25"
+                        >
+                          {AIR_WINGS_AR.recallButton}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
 
           {/* Defense Industry (L0-L3) & Real Tank Showcase */}
