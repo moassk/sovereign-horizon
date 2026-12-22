@@ -20,6 +20,7 @@ import {
 } from './types';
 import {
   addRelation,
+  adjustWorldTension,
   clamp,
   findWar,
   hasSanctions,
@@ -27,7 +28,10 @@ import {
   isAllied,
   leaderBonuses,
   rel,
+  setWorldTension,
 } from './util';
+
+export { adjustWorldTension, setWorldTension } from './util';
 
 export const WORLD_TENSION_THRESHOLDS = {
   /** World Tension at which nations unlock Defensive Guarantees. */
@@ -109,20 +113,6 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 function setCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
   w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
-}
-
-/** Keeps `w.worldTension` and legacy `w.tension` strictly synchronized in [0, 100]. */
-export function setWorldTension(w: WorldState, value: number): number {
-  const next = r2(clamp(value, 0, 100));
-  w.worldTension = next;
-  w.tension = next;
-  return next;
-}
-
-/** Deterministic World Tension adjustment (0..100). */
-export function adjustWorldTension(w: WorldState, delta: number): number {
-  const current = Number.isFinite(w.worldTension) ? w.worldTension : w.tension;
-  return setWorldTension(w, current + delta);
 }
 
 /** Returns true if country `c` is currently restricted by an active demilitarization treaty. */
@@ -239,7 +229,7 @@ export function startCasusBelliJustification(
   w.politicalPower[attacker] = r2(Math.max(0, w.politicalPower[attacker] - def.ppCost));
   const tensionCool = 1 - clamp(leaderBonuses(w, attacker).tensionReduction, 0, 0.3);
   const tensionAdded = r2(def.justifyTension * tensionCool);
-  adjustWorldTension(w, tensionAdded);
+  adjustWorldTension(w, tensionAdded, 'casus_belli_justification');
   addRelation(w, attacker, target, -14);
 
   const cb: CasusBelli = {

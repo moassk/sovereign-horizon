@@ -13,6 +13,25 @@ export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Keeps `w.worldTension` and legacy `w.tension` strictly synchronized in [0, 100]. */
+export function setWorldTension(w: WorldState, value: number): number {
+  const next = round2(clamp(value, 0, 100));
+  w.worldTension = next;
+  w.tension = next;
+  return next;
+}
+
+/**
+ * Single deterministic World Tension adjuster (0..100).
+ * Keeps `w.worldTension` and legacy `w.tension` synchronized immediately.
+ */
+export function adjustWorldTension(w: WorldState, delta: number, _reason?: string): number {
+  const current = Number.isFinite(w.worldTension) ? w.worldTension : w.tension;
+  return setWorldTension(w, current + delta);
+}
+
 export function rel(w: WorldState, a: number, b: number): number {
   return w.relations[a * w.n + b];
 }

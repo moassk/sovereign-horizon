@@ -23,7 +23,7 @@ import {
   type WorldState,
 } from './types';
 import { computeArmsLeverage } from './unsc';
-import { addRelation, clamp } from './util';
+import { addRelation, adjustWorldTension, clamp } from './util';
 
 export interface EconomicCycleModifiers {
   phase: EconomicCyclePhase;
@@ -722,14 +722,14 @@ export function resolveNewspaperChoice(
     }
     case 'dilemma_geo_diplomacy': {
       for (const nb of w.adjacency[c]) addRelation(w, c, nb, 9);
-      w.tension = clamp(w.tension - 6, 5, 100);
+      adjustWorldTension(w, -6, 'newspaper_dilemma_geo_diplomacy');
       w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
       break;
     }
     case 'dilemma_geo_deterrence': {
       w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += 2;
       w.missiles[c] += 35;
-      w.tension = clamp(w.tension + 5, 5, 100);
+      adjustWorldTension(w, 5, 'newspaper_dilemma_geo_deterrence');
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.8, 0, 300);
       break;
     }
@@ -757,7 +757,7 @@ export function resolveNewspaperChoice(
       break;
     }
     case 'ack_diplomatic_note': {
-      w.tension = clamp(w.tension - 2, 5, 100);
+      adjustWorldTension(w, -2, 'newspaper_ack_diplomatic_note');
       w.stability[c] = clamp(w.stability[c] + 1, 0, 100);
       break;
     }
