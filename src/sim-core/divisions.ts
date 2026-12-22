@@ -19,6 +19,7 @@ import {
   type DivisionTemplate,
   type DivisionTrainingOrder,
   type DivisionUnit,
+  type StrategicZoneDef,
   type SupportCompanyType,
   type WorldState,
 } from './types';
@@ -28,6 +29,10 @@ export const MAX_BATTALIONS_PER_DIVISION = 9;
 export const MAX_SUPPORT_COMPANIES = 4;
 export const SPECIAL_FORCES_CAP_RATIO = 0.06;
 export const SPECIAL_FORCES_MIN_BATTALIONS = 2;
+export const AIRDROP_MIN_TRANSPORT_PLANES = 8;
+export const AIRDROP_MIN_AIR_SUPERIORITY = 0.5;
+export const AIRDROP_MAX_RANGE_KM = 1500;
+export const AIRDROP_MIN_ORG_RATIO = 0.5;
 
 export interface BattalionDef {
   type: BattalionType;
@@ -825,4 +830,143 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
       }
     }
   }
+}
+
+export interface AirdropConditionReport {
+  ok: boolean;
+  code:
+    | 'OK'
+    | 'AIRDROP_NO_PARATROOPERS'
+    | 'AIRDROP_NO_TRANSPORT_PLANES'
+    | 'AIRDROP_NO_AIR_SUPERIORITY'
+    | 'AIRDROP_OUT_OF_RANGE'
+    | 'AIRDROP_LOW_ORGANIZATION';
+  reasonAr?: string;
+  hasParatroopers: boolean;
+  transportPlanes: number;
+  requiredTransportPlanes: number;
+  airSuperiority: number;
+  requiredAirSuperiority: number;
+  distanceKm: number;
+  maxRangeKm: number;
+  orgRatio: number;
+  requiredOrgRatio: number;
+  airSuperiorityMet: boolean;
+  rangeMet: boolean;
+  organizationMet: boolean;
+  transportPlanesMet: boolean;
+}
+
+/** Returns true if a division includes paratrooper battalions or airdrop capability. */
+export function isParatrooperDivision(
+  div: Pick<DivisionUnit, 'templateId' | 'stats'>,
+  templates?: readonly DivisionTemplate[],
+): boolean {
+  const tpl = templates?.find((t) => t.id === div.templateId);
+  return (tpl?.battalions.includes('paratrooper') ?? false) || div.stats.terrainBonus.airdrop > 0;
+}
+
+/** Deterministic great-circle distance (km) between two strategic zones. */
+export function computeZoneDistanceKm(
+  from: Pick<StrategicZoneDef, 'lng' | 'lat'>,
+  to: Pick<StrategicZoneDef, 'lng' | 'lat'>,
+): number {
+  const toRad = Math.PI / 180;
+  const dLat = (to.lat - from.lat) * toRad;
+  const dLng = (to.lng - from.lng) * toRad;
+  const lat1 = from.lat * toRad;
+  const lat2 = to.lat * toRad;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  return Math.round(6371 * c);
+}
+
+/**
+ * Evaluates all deterministic conditions required to launch a paratrooper airdrop:
+ * paratrooper unit, transport planes (>=8), local air superiority (>=50%),
+ * airlift range (<=1500 km), and division organization (>=50% of max).
+ */
+export function evaluateAirdropConditions(params: {
+  hasParatroopers: boolean;
+  transportPlanes: number;
+  airSuperiority: number;
+  fromZone: Pick<StrategicZoneDef, 'lng' | 'lat'>;
+  toZone: Pick<StrategicZoneDef, 'lng' | 'lat'>;
+  organization: number;
+  maxOrganization: number;
+}): AirdropConditionReport {
+  const transportPlanes = Math.floor(Math.max(0, params.transportPlanes));
+  const airSuperiority = clamp(params.airSuperiority, 0, 1);
+  const distanceKm = computeZoneDistanceKm(params.fromZone, params.toZone);
+  const orgRatio = clamp(params.organization / Math.max(1, params.maxOrganization), 0, 1);
+
+  const transportPlanesMet = transportPlanes >= AIRDROP_MIN_TRANSPORT_PLANES;
+  const airSuperiorityMet = airSuperiority >= AIRDROP_MIN_AIR_SUPERIORITY;
+  const rangeMet = distanceKm <= AIRDROP_MAX_RANGE_KM;
+  const organizationMet = orgRatio >= AIRDROP_MIN_ORG_RATIO;
+
+  const base = {
+    hasParatroopers: params.hasParatroopers,
+    transportPlanes,
+    requiredTransportPlanes: AIRDROP_MIN_TRANSPORT_PLANES,
+    airSuperiority,
+    requiredAirSuperiority: AIRDROP_MIN_AIR_SUPERIORITY,
+    distanceKm,
+    maxRangeKm: AIRDROP_MAX_RANGE_KM,
+    orgRatio,
+    requiredOrgRatio: AIRDROP_MIN_ORG_RATIO,
+    airSuperiorityMet,
+    rangeMet,
+    organizationMet,
+    transportPlanesMet,
+  };
+
+  if (!params.hasParatroopers) {
+    return {
+      ...base,
+      ok: false,
+      code: 'AIRDROP_NO_PARATROOPERS',
+      reasonAr: 'الإنزال الجوي يتطلب فرقة تحتوي على كتائب مظليين',
+    };
+  }
+  if (!transportPlanesMet) {
+    return {
+      ...base,
+      ok: false,
+      code: 'AIRDROP_NO_TRANSPORT_PLANES',
+      reasonAr: `الإنزال الجوي يتطلب ${AIRDROP_MIN_TRANSPORT_PLANES} طائرات نقل جوي على الأقل (المتاح ${transportPlanes})`,
+    };
+  }
+  if (!airSuperiorityMet) {
+    return {
+      ...base,
+      ok: false,
+      code: 'AIRDROP_NO_AIR_SUPERIORITY',
+      reasonAr: `الإنزال الجوي محظور: يتطلب تفوقاً جوياً محلياً (≥${Math.round(AIRDROP_MIN_AIR_SUPERIORITY * 100)}%) فوق منطقة الإنزال (الحالي ${Math.round(airSuperiority * 100)}%)`,
+    };
+  }
+  if (!rangeMet) {
+    return {
+      ...base,
+      ok: false,
+      code: 'AIRDROP_OUT_OF_RANGE',
+      reasonAr: `الإنزال الجوي محظور: الهدف خارج مدى طائرات النقل (${distanceKm} كم > ${AIRDROP_MAX_RANGE_KM} كم)`,
+    };
+  }
+  if (!organizationMet) {
+    return {
+      ...base,
+      ok: false,
+      code: 'AIRDROP_LOW_ORGANIZATION',
+      reasonAr: `الإنزال الجوي محظور: تنظيم الفرقة منخفض (${Math.round(orgRatio * 100)}% < ${Math.round(AIRDROP_MIN_ORG_RATIO * 100)}%)`,
+    };
+  }
+
+  return {
+    ...base,
+    ok: true,
+    code: 'OK',
+  };
 }

@@ -420,3 +420,21 @@ export const FLEETS_AR = {
     amphibiousSupport: 'إسناد برمائي',
   },
 } as const;
+
+export const AIRDROP_UI_AR = {
+  panelTitle: 'إنزال جوي للمظليين',
+  targetLabel: 'منطقة الإنزال',
+  noTargets: 'لا توجد مناطق إنزال متاحة (تتطلب حرباً رسمية أو منطقة صديقة).',
+  launchButton: 'تنفيذ الإنزال الجوي',
+  conditionAirSuperiority: 'التفوق الجوي فوق الهدف',
+  conditionRange: 'مدى النقل الجوي',
+  conditionOrganization: 'تنظيم الفرقة',
+  conditionTransportPlanes: 'طائرات النقل الجوي',
+  statusMet: 'مستوفى',
+  statusUnmet: 'غير مستوفى',
+  airSupValue: (pct: number, reqPct: number) => `${pct}% / ≥${reqPct}%`,
+  rangeValue: (km: number, maxKm: number) => `${km} كم / ≤${maxKm} كم`,
+  orgValue: (pct: number, reqPct: number) => `${pct}% / ≥${reqPct}%`,
+  planesValue: (have: number, req: number) => `${have} / ≥${req}`,
+  launchedToast: (zoneName: string) => `تم تنفيذ الإنزال الجوي للمظليين فوق ${zoneName}`,
+} as const;

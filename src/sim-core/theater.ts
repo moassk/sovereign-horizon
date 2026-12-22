@@ -14,6 +14,7 @@ import type { CountryMetadata, GeoRegion } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getSupplyThroughput, isCoastalCountry } from './construction';
+import { evaluateAirdropConditions, isParatrooperDivision } from './divisions';
 import { getEquipmentCount } from './equipment';
 import {
   canCrossSeaZone,
@@ -391,24 +392,19 @@ export function moveDivision(
 
   // Case 1: Paratrooper Airdrop into enemy rear zone
   if (airdrop) {
-    const tpl = w.divisionTemplates[c]?.find((t) => t.id === div.templateId);
-    const hasParatroopers = (tpl?.battalions.includes('paratrooper') ?? false) || div.stats.terrainBonus.airdrop > 0;
-    if (!hasParatroopers) {
-      const reasonAr = 'الإنزال الجوي يتطلب فرقة تحتوي على كتائب مظليين';
-      setCommandError(w, c, 'AIRDROP_NO_PARATROOPERS', reasonAr);
-      return { ok: false, code: 'AIRDROP_NO_PARATROOPERS', reasonAr };
-    }
-    const tPlanes = getEquipmentCount(w, c, 'transportPlanes');
-    if (tPlanes < 8) {
-      const reasonAr = `الإنزال الجوي يتطلب 8 طائرات نقل جوي على الأقل (المتاح ${Math.floor(tPlanes)})`;
-      setCommandError(w, c, 'AIRDROP_NO_TRANSPORT_PLANES', reasonAr);
-      return { ok: false, code: 'AIRDROP_NO_TRANSPORT_PLANES', reasonAr };
-    }
-    const airSup = getAirSuperiority(w, c, targetZoneId);
-    if (airSup < 0.5) {
-      const reasonAr = 'الإنزال الجوي محظور: يتطلب تفوقاً جوياً محلياً (≥50%) فوق منطقة الإنزال';
-      setCommandError(w, c, 'AIRDROP_NO_AIR_SUPERIORITY', reasonAr);
-      return { ok: false, code: 'AIRDROP_NO_AIR_SUPERIORITY', reasonAr };
+    const check = evaluateAirdropConditions({
+      hasParatroopers: isParatrooperDivision(div, w.divisionTemplates[c]),
+      transportPlanes: getEquipmentCount(w, c, 'transportPlanes'),
+      airSuperiority: getAirSuperiority(w, c, targetZoneId),
+      fromZone,
+      toZone,
+      organization: div.organization,
+      maxOrganization: div.stats.organization,
+    });
+    if (!check.ok) {
+      const reasonAr = check.reasonAr ?? 'تعذر تنفيذ الإنزال الجوي';
+      setCommandError(w, c, check.code, reasonAr);
+      return { ok: false, code: check.code, reasonAr };
     }
 
     div.targetZoneId = targetZoneId;

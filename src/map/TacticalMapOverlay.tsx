@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { AlertTriangle, Crosshair, Shield, Ship, X } from 'lucide-react';
+import { AlertTriangle, Crosshair, Plane, Shield, Ship, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
+import { AIRDROP_UI_AR, countryNameAr } from '../i18n/ar';
 import {
+  computeZoneDistanceKm,
+  evaluateAirdropConditions,
+  getCountryStrategicZones,
   getStrategicZoneById,
+  isParatrooperDivision,
   SEA_ZONE_DEFS,
   type ActiveBattle,
   type AirMissionType,
@@ -73,6 +78,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const [hoveredBattleId, setHoveredBattleId] = useState<number | null>(null);
   const [activeFleetPopoverId, setActiveFleetPopoverId] = useState<number | null>(null);
   const [airPopoverZoneId, setAirPopoverZoneId] = useState<string | null>(null);
+  const [airdropTargetZoneId, setAirdropTargetZoneId] = useState<string>('');
 
   const phase = useSimStore((s) => s.phase);
   const playerCountry = useSimStore((s) => s.playerCountry);
@@ -283,6 +289,121 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
     if (activeFleetPopoverId === null) return null;
     return fleets.find((f) => f.id === activeFleetPopoverId) ?? null;
   }, [fleets, activeFleetPopoverId]);
+
+  // Selected paratrooper divisions & airdrop condition evaluation (P3.3)
+  const selectedParatroopers = useMemo(() => {
+    if (selectedDivisionIds.length === 0 || !playerDetail) return [];
+    return playerDetail.divisions.filter(
+      (d) =>
+        selectedDivisionIds.includes(d.id) &&
+        isParatrooperDivision(d, playerDetail.divisionTemplates),
+    );
+  }, [selectedDivisionIds, playerDetail]);
+
+  const airdropCandidates = useMemo(() => {
+    if (selectedParatroopers.length === 0) return [];
+    const originZone = getStrategicZoneById(selectedParatroopers[0].zoneId);
+    if (!originZone) return [];
+
+    const enemySet = new Set<number>();
+    for (const w of wars) {
+      if (w.attacker === playerCountry) enemySet.add(w.defender);
+      else if (w.defender === playerCountry) enemySet.add(w.attacker);
+    }
+
+    const list: Array<{ zone: StrategicZoneDef; labelAr: string; distanceKm: number; isEnemy: boolean }> = [];
+    for (const enemyIdx of enemySet) {
+      const cName = countryNameAr(enemyIdx);
+      for (const z of getCountryStrategicZones(enemyIdx)) {
+        if (z.id === originZone.id) continue;
+        list.push({
+          zone: z,
+          labelAr: `${z.nameAr} (${cName})`,
+          distanceKm: computeZoneDistanceKm(originZone, z),
+          isEnemy: true,
+        });
+      }
+    }
+    for (const z of getCountryStrategicZones(playerCountry)) {
+      if (z.id === originZone.id) continue;
+      list.push({
+        zone: z,
+        labelAr: z.nameAr,
+        distanceKm: computeZoneDistanceKm(originZone, z),
+        isEnemy: false,
+      });
+    }
+    list.sort((a, b) => {
+      if (a.isEnemy !== b.isEnemy) return a.isEnemy ? -1 : 1;
+      return a.distanceKm - b.distanceKm;
+    });
+    return list;
+  }, [selectedParatroopers, wars, playerCountry]);
+
+  useEffect(() => {
+    if (airdropCandidates.length === 0) {
+      if (airdropTargetZoneId !== '') setAirdropTargetZoneId('');
+      return;
+    }
+    if (!airdropCandidates.some((c) => c.zone.id === airdropTargetZoneId)) {
+      setAirdropTargetZoneId(airdropCandidates[0].zone.id);
+    }
+  }, [airdropCandidates, airdropTargetZoneId]);
+
+  const airdropEvaluation = useMemo(() => {
+    if (selectedParatroopers.length === 0 || !playerDetail || !airdropTargetZoneId) return null;
+    const primaryPara = selectedParatroopers[0];
+    const fromZone = getStrategicZoneById(primaryPara.zoneId);
+    const toZone = getStrategicZoneById(airdropTargetZoneId);
+    if (!fromZone || !toZone) return null;
+
+    const enemySet = new Set<number>();
+    for (const w of wars) {
+      if (w.attacker === playerCountry) enemySet.add(w.defender);
+      else if (w.defender === playerCountry) enemySet.add(w.attacker);
+    }
+    let friendlyFighters = 0;
+    let hostileFighters = 0;
+    for (const a of airAssignments) {
+      if (a.targetZoneId !== airdropTargetZoneId || a.fighters <= 0) continue;
+      if (a.countryIndex === playerCountry) friendlyFighters += a.fighters;
+      else if (enemySet.has(a.countryIndex)) hostileFighters += a.fighters;
+    }
+    const airSuperiority =
+      friendlyFighters <= 0
+        ? 0
+        : hostileFighters <= 0
+          ? 1
+          : Math.round((friendlyFighters / (friendlyFighters + hostileFighters)) * 100) / 100;
+
+    return evaluateAirdropConditions({
+      hasParatroopers: true,
+      transportPlanes: playerDetail.equipmentStockpile.transportPlanes ?? 0,
+      airSuperiority,
+      fromZone,
+      toZone,
+      organization: primaryPara.organization,
+      maxOrganization: primaryPara.stats.organization,
+    });
+  }, [selectedParatroopers, playerDetail, airdropTargetZoneId, wars, playerCountry, airAssignments]);
+
+  const handleLaunchAirdrop = () => {
+    if (!airdropEvaluation?.ok || !airdropTargetZoneId || selectedParatroopers.length === 0) return;
+    const tz = getStrategicZoneById(airdropTargetZoneId);
+    const toast = tz ? AIRDROP_UI_AR.launchedToast(tz.nameAr) : undefined;
+    for (const div of selectedParatroopers) {
+      sendCommand(
+        {
+          type: 'moveDivision',
+          country: playerCountry,
+          divisionId: div.id,
+          targetZoneId: airdropTargetZoneId,
+          airdrop: true,
+        },
+        toast,
+      );
+    }
+  };
 
   if (phase !== 'playing') return null;
 
@@ -819,6 +940,129 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               <span>دعم CAS</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Paratrooper Airdrop Control Panel (P3.3) */}
+      {selectedParatroopers.length > 0 && (
+        <div
+          className="pointer-events-auto fixed bottom-4 left-4 z-30 w-72 rounded-xl border border-violet-400/55 bg-surface/96 p-3 shadow-2xl backdrop-blur-md"
+          dir="rtl"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-violet-200">
+              <Plane size={14} className="text-violet-400" />
+              <span>{AIRDROP_UI_AR.panelTitle}</span>
+            </div>
+            <button
+              type="button"
+              onClick={clearDivisionSelection}
+              className="text-slate-400 hover:text-slate-100"
+            >
+              <X size={13} />
+            </button>
+          </div>
+
+          <div className="mb-2 truncate text-[10px] font-bold text-slate-300">
+            {selectedParatroopers[0].nameAr}
+            {selectedParatroopers.length > 1 ? ` (+${selectedParatroopers.length - 1})` : ''}
+          </div>
+
+          {airdropCandidates.length === 0 ? (
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[10px] text-slate-400">
+              {AIRDROP_UI_AR.noTargets}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div>
+                <label className="mb-1 block text-[9px] text-slate-400">
+                  {AIRDROP_UI_AR.targetLabel}
+                </label>
+                <select
+                  value={airdropTargetZoneId}
+                  onChange={(e) => setAirdropTargetZoneId(e.target.value)}
+                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-violet-400"
+                >
+                  {airdropCandidates.map((c) => (
+                    <option key={c.zone.id} value={c.zone.id}>
+                      {c.labelAr} ({c.distanceKm} كم)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {airdropEvaluation && (
+                <>
+                  <div className="space-y-1 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[10px]">
+                    {(
+                      [
+                        [
+                          AIRDROP_UI_AR.conditionAirSuperiority,
+                          AIRDROP_UI_AR.airSupValue(
+                            Math.round(airdropEvaluation.airSuperiority * 100),
+                            Math.round(airdropEvaluation.requiredAirSuperiority * 100),
+                          ),
+                          airdropEvaluation.airSuperiorityMet,
+                        ],
+                        [
+                          AIRDROP_UI_AR.conditionRange,
+                          AIRDROP_UI_AR.rangeValue(
+                            airdropEvaluation.distanceKm,
+                            airdropEvaluation.maxRangeKm,
+                          ),
+                          airdropEvaluation.rangeMet,
+                        ],
+                        [
+                          AIRDROP_UI_AR.conditionOrganization,
+                          AIRDROP_UI_AR.orgValue(
+                            Math.round(airdropEvaluation.orgRatio * 100),
+                            Math.round(airdropEvaluation.requiredOrgRatio * 100),
+                          ),
+                          airdropEvaluation.organizationMet,
+                        ],
+                        [
+                          AIRDROP_UI_AR.conditionTransportPlanes,
+                          AIRDROP_UI_AR.planesValue(
+                            airdropEvaluation.transportPlanes,
+                            airdropEvaluation.requiredTransportPlanes,
+                          ),
+                          airdropEvaluation.transportPlanesMet,
+                        ],
+                      ] as const
+                    ).map(([label, val, met]) => (
+                      <div key={label} className="flex items-center justify-between gap-2">
+                        <span className="text-slate-300">{label}</span>
+                        <span
+                          className={`font-mono text-[9px] font-bold ${
+                            met ? 'text-emerald-300' : 'text-rose-300'
+                          }`}
+                        >
+                          {val} · {met ? AIRDROP_UI_AR.statusMet : AIRDROP_UI_AR.statusUnmet}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {!airdropEvaluation.ok && airdropEvaluation.reasonAr && (
+                    <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2 py-1.5 text-[10px] font-bold text-rose-200">
+                      <AlertTriangle size={12} className="mt-0.5 shrink-0 text-rose-400" />
+                      <span>{airdropEvaluation.reasonAr}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={!airdropEvaluation.ok}
+                    onClick={handleLaunchAirdrop}
+                    title={airdropEvaluation.ok ? AIRDROP_UI_AR.launchButton : airdropEvaluation.reasonAr}
+                    className="w-full rounded-md border border-violet-400/60 bg-violet-500/20 py-1.5 text-[11px] font-bold text-violet-100 transition hover:bg-violet-500/35 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {AIRDROP_UI_AR.launchButton}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
 
