@@ -21,14 +21,39 @@ import type { SimSpeed, WorkerCommand, WorkerMessage } from './protocol';
 const MIN_FLUSH_INTERVAL_MS = 167;
 const LOOP_TICK_MS = 40;
 
-const DAYS_PER_SECOND: Record<SimSpeed, number> = {
-  0: 0,
-  1: 1.5,
-  2: 4,
-  3: 10,
-  4: 24,
-  5: 55,
+/** Real-time seconds per simulated game day for each speed tier (0 = paused). */
+export const SECONDS_PER_DAY: Record<SimSpeed, number> = {
+  0: Infinity,
+  1: 3,
+  2: 2,
+  3: 1,
+  4: 0.75,
+  5: 0.5,
 };
+
+export const DAYS_PER_SECOND: Record<SimSpeed, number> = {
+  0: 0,
+  1: 1 / SECONDS_PER_DAY[1],
+  2: 1 / SECONDS_PER_DAY[2],
+  3: 1 / SECONDS_PER_DAY[3],
+  4: 1 / SECONDS_PER_DAY[4],
+  5: 1 / SECONDS_PER_DAY[5],
+};
+
+export function advanceDayAccumulator(
+  accumulator: number,
+  dtSec: number,
+  currentSpeed: SimSpeed,
+  maxSteps = 14,
+): { steps: number; nextAccumulator: number } {
+  if (currentSpeed === 0 || dtSec <= 0) {
+    return { steps: 0, nextAccumulator: accumulator };
+  }
+  const clampedDt = Math.min(0.25, dtSec);
+  const next = accumulator + clampedDt * DAYS_PER_SECOND[currentSpeed];
+  const steps = Math.min(Math.floor(next), maxSteps);
+  return { steps, nextAccumulator: next - steps };
+}
 
 let world: WorldState | null = null;
 let tracker: DiffTracker | null = null;
@@ -153,14 +178,13 @@ function loop(): void {
     lastLoopTs = now;
     return;
   }
-  const dtSec = Math.min(0.25, (now - lastLoopTs) / 1000);
+  const dtSec = (now - lastLoopTs) / 1000;
   lastLoopTs = now;
-  dayAccumulator += dtSec * DAYS_PER_SECOND[speed];
+  const { steps, nextAccumulator } = advanceDayAccumulator(dayAccumulator, dtSec, speed);
 
   try {
-    const steps = Math.min(Math.floor(dayAccumulator), 14);
     if (steps > 0) {
-      dayAccumulator -= steps;
+      dayAccumulator = nextAccumulator;
       const prevNewsId = world.activeNewspaper?.id ?? 0;
       const prevOpenPeaceCount = world.peaceConferences.filter((pc) => pc.status === 'open').length;
       const prevOutcome = world.victory.outcome;
@@ -198,6 +222,8 @@ function loop(): void {
         flush(true);
         return;
       }
+    } else {
+      dayAccumulator = nextAccumulator;
     }
     flush(false);
   } catch (err) {
@@ -205,9 +231,7 @@ function loop(): void {
   }
 }
 
-setInterval(loop, LOOP_TICK_MS);
-
-self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
+function handleWorkerMessage(ev: MessageEvent<WorkerCommand>): void {
   const cmd = ev.data;
   try {
     switch (cmd.type) {
@@ -391,4 +415,9 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
     }
     reportSimError(err);
   }
-};
+}
+
+if (typeof self !== 'undefined' && typeof self.postMessage === 'function') {
+  setInterval(loop, LOOP_TICK_MS);
+  self.onmessage = handleWorkerMessage;
+}
