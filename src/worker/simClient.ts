@@ -57,6 +57,18 @@ export class SimClient {
     this.send({ type: 'RESUME' });
   }
 
+  acquirePauseLock(lockId: string): void {
+    this.send({ type: 'ACQUIRE_PAUSE_LOCK', lockId });
+  }
+
+  releasePauseLock(lockId: string): void {
+    this.send({ type: 'RELEASE_PAUSE_LOCK', lockId });
+  }
+
+  setAutoPause(enabled: boolean): void {
+    this.send({ type: 'SET_AUTO_PAUSE', enabled });
+  }
+
   stepDay(): void {
     this.send({ type: 'STEP_DAY' });
   }

@@ -255,6 +255,8 @@ export const UI_AR = {
   stepDay: 'تقديم يوم واحد',
   play: 'تشغيل المحاكاة',
   pause: 'إيقاف مؤقت',
+  statusPaused: 'متوقف',
+  statusRunning: 'جارٍ',
   close: 'إغلاق',
   coreMetrics: 'المؤشرات الأساسية',
   causalityLog: 'سجل السببية',

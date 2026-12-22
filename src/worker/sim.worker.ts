@@ -36,6 +36,10 @@ let selectedCountry: number | null = null;
 let paused = true;
 let speed: SimSpeed = 2;
 let lastActiveSpeed: Exclude<SimSpeed, 0> = 2;
+let autoPauseNewspaper = true;
+const pauseLocks = new Set<string>();
+let resumeSpeedBeforeLock: SimSpeed | null = null;
+let resumePausedBeforeLock: boolean | null = null;
 let dayAccumulator = 0;
 let lastLoopTs = 0;
 let lastFlushTs = 0;
@@ -45,12 +49,91 @@ function post(msg: WorkerMessage): void {
   self.postMessage(msg);
 }
 
+function postStatus(): void {
+  post({ type: 'STATUS', paused, speed, pauseLocked: pauseLocks.size > 0 });
+}
+
+function clearPauseLocks(): void {
+  pauseLocks.clear();
+  resumeSpeedBeforeLock = null;
+  resumePausedBeforeLock = null;
+}
+
+function acquirePauseLock(lockId: string): boolean {
+  if (pauseLocks.has(lockId)) return false;
+  if (pauseLocks.size === 0) {
+    resumeSpeedBeforeLock = speed;
+    resumePausedBeforeLock = paused;
+  }
+  pauseLocks.add(lockId);
+  if (!paused) {
+    paused = true;
+    dayAccumulator = 0;
+  }
+  return true;
+}
+
+function releasePauseLock(lockId: string): boolean {
+  if (!pauseLocks.delete(lockId)) return false;
+  if (pauseLocks.size === 0) {
+    const prevSpeed = resumeSpeedBeforeLock;
+    const prevPaused = resumePausedBeforeLock;
+    resumeSpeedBeforeLock = null;
+    resumePausedBeforeLock = null;
+    if (prevSpeed !== null && prevSpeed !== 0) {
+      speed = prevSpeed;
+      lastActiveSpeed = prevSpeed;
+    }
+    if (prevPaused === false && world && !isCampaignOver(world)) {
+      paused = false;
+      dayAccumulator = 0;
+      lastLoopTs = performance.now();
+    }
+  }
+  return true;
+}
+
+function syncWorldPauseLocks(): boolean {
+  if (!world) return false;
+  let changed = false;
+
+  const activeNewsId = autoPauseNewspaper && world.activeNewspaper ? `news:${world.activeNewspaper.id}` : null;
+  for (const id of [...pauseLocks]) {
+    if (id.startsWith('news:') && id !== activeNewsId) {
+      if (releasePauseLock(id)) changed = true;
+    }
+  }
+  if (activeNewsId && acquirePauseLock(activeNewsId)) {
+    changed = true;
+  }
+
+  const openPlayerPeaceIds = new Set<string>();
+  for (const pc of world.peaceConferences) {
+    if (
+      pc.status === 'open' &&
+      (pc.loserIndex === world.player || pc.victors.some((v) => v.countryIndex === world!.player))
+    ) {
+      openPlayerPeaceIds.add(`peace:${pc.id}`);
+    }
+  }
+  for (const id of [...pauseLocks]) {
+    if (id.startsWith('peace:') && !openPlayerPeaceIds.has(id)) {
+      if (releasePauseLock(id)) changed = true;
+    }
+  }
+  for (const id of openPlayerPeaceIds) {
+    if (acquirePauseLock(id)) changed = true;
+  }
+
+  return changed;
+}
+
 function reportSimError(err: unknown): void {
   paused = true;
   dayAccumulator = 0;
   const message = err instanceof Error ? err.message : String(err);
   const stack = err instanceof Error ? err.stack : undefined;
-  post({ type: 'STATUS', paused: true, speed });
+  postStatus();
   post({ type: 'simError', message, stack });
 }
 
@@ -101,9 +184,12 @@ function loop(): void {
         (world.victory.outcome !== 'ongoing' && prevOutcome === 'ongoing' && !world.freeplayMode)
       ) {
         paused = true;
-        post({ type: 'STATUS', paused, speed });
+        postStatus();
         flush(true);
         return;
+      }
+      if (syncWorldPauseLocks()) {
+        postStatus();
       }
       if (
         (world.activeNewspaper?.id ?? 0) !== prevNewsId ||
@@ -135,6 +221,7 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
           selectedCountry = world.player;
         }
         tracker = createDiffTracker();
+        clearPauseLocks();
         paused = true;
         speed = 2;
         lastActiveSpeed = 2;
@@ -142,7 +229,7 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         lastLoopTs = performance.now();
         lastFlushTs = lastLoopTs;
         dirty = false;
-        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed });
+        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed, pauseLocked: false });
         break;
       }
       case 'START_CAMPAIGN': {
@@ -157,11 +244,12 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         world.nemesis = evaluateNemesis(world);
         selectedCountry = cmd.playerCountry;
         flushCommands(world);
-        paused = false;
+        clearPauseLocks();
+        paused = true;
         if (speed === 0) speed = lastActiveSpeed;
         dayAccumulator = 0;
         lastLoopTs = performance.now();
-        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed });
+        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed, pauseLocked: false });
         break;
       }
       case 'SELECT_COUNTRY': {
@@ -175,6 +263,9 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         if (!world) return;
         enqueueCommand(world, cmd.command);
         flushCommands(world);
+        if (syncWorldPauseLocks()) {
+          postStatus();
+        }
         dirty = true;
         flush(true);
         break;
@@ -185,30 +276,64 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
           paused = true;
         } else {
           lastActiveSpeed = speed;
-          paused = false;
+          if (pauseLocks.size > 0) {
+            resumeSpeedBeforeLock = speed;
+            resumePausedBeforeLock = false;
+            paused = true;
+          } else {
+            paused = false;
+          }
         }
         dayAccumulator = 0;
         lastLoopTs = performance.now();
-        post({ type: 'STATUS', paused, speed });
+        postStatus();
         break;
       }
       case 'PAUSE': {
         paused = true;
+        if (pauseLocks.size > 0) resumePausedBeforeLock = true;
         dayAccumulator = 0;
-        post({ type: 'STATUS', paused, speed });
+        postStatus();
         break;
       }
       case 'RESUME': {
         if (speed === 0) speed = lastActiveSpeed;
-        paused = false;
+        if (pauseLocks.size > 0) {
+          resumePausedBeforeLock = false;
+          paused = true;
+        } else {
+          paused = false;
+        }
         dayAccumulator = 0;
         lastLoopTs = performance.now();
-        post({ type: 'STATUS', paused, speed });
+        postStatus();
+        break;
+      }
+      case 'ACQUIRE_PAUSE_LOCK': {
+        if (acquirePauseLock(cmd.lockId)) {
+          postStatus();
+        }
+        break;
+      }
+      case 'RELEASE_PAUSE_LOCK': {
+        if (releasePauseLock(cmd.lockId)) {
+          postStatus();
+        }
+        break;
+      }
+      case 'SET_AUTO_PAUSE': {
+        autoPauseNewspaper = cmd.enabled;
+        if (syncWorldPauseLocks()) {
+          postStatus();
+        }
         break;
       }
       case 'STEP_DAY': {
         if (!world) return;
         stepDay(world);
+        if (syncWorldPauseLocks()) {
+          postStatus();
+        }
         dirty = true;
         flush(true);
         break;
@@ -224,12 +349,13 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         world = importWorldState(cmd.save);
         selectedCountry = world.player >= 0 ? world.player : 0;
         tracker = createDiffTracker();
+        clearPauseLocks();
         paused = true;
         dayAccumulator = 0;
         lastLoopTs = performance.now();
         lastFlushTs = lastLoopTs;
         dirty = false;
-        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed });
+        post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed, pauseLocked: false });
         break;
       }
     }

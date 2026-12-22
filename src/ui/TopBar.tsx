@@ -642,6 +642,19 @@ export function TopBar() {
 
       {/* Left: Clock & Speed Controls */}
       <div className="flex shrink-0 items-center gap-1 border-r border-slate-700/60 pr-2 2xl:gap-1.5 2xl:pr-2.5">
+        <div
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[10px] font-extrabold 2xl:px-2 2xl:text-[11px] ${
+            paused
+              ? 'border-amber-500/45 bg-amber-500/12 text-amber-200'
+              : 'border-emerald-500/45 bg-emerald-500/12 text-emerald-200'
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          {paused ? <Pause size={11} className="shrink-0" /> : <Play size={11} className="shrink-0" />}
+          <span>{paused ? UI_AR.statusPaused : UI_AR.statusRunning}</span>
+        </div>
+
         <div className="flex min-w-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700/60 bg-slate-900/90 px-1.5 py-1 text-[11px] font-bold text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs">
           <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
           <span>{formatSimDateAr(day)}</span>

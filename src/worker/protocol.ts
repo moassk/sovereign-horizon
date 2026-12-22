@@ -16,14 +16,17 @@ export type WorkerCommand =
   | { type: 'SET_SPEED'; speed: SimSpeed }
   | { type: 'PAUSE' }
   | { type: 'RESUME' }
+  | { type: 'ACQUIRE_PAUSE_LOCK'; lockId: string }
+  | { type: 'RELEASE_PAUSE_LOCK'; lockId: string }
+  | { type: 'SET_AUTO_PAUSE'; enabled: boolean }
   | { type: 'STEP_DAY' }
   | { type: 'EXPORT_SAVE'; requestId: number }
   | { type: 'LOAD_SAVE'; save: SerializedWorldState };
 
 export type WorkerMessage =
-  | { type: 'SNAPSHOT'; snapshot: WorldSnapshot; paused: boolean; speed: SimSpeed }
+  | { type: 'SNAPSHOT'; snapshot: WorldSnapshot; paused: boolean; speed: SimSpeed; pauseLocked?: boolean }
   | { type: 'DELTA'; delta: WorldDelta }
-  | { type: 'STATUS'; paused: boolean; speed: SimSpeed }
+  | { type: 'STATUS'; paused: boolean; speed: SimSpeed; pauseLocked?: boolean }
   | { type: 'SAVE_EXPORTED'; requestId: number; save: SerializedWorldState }
   | { type: 'simError'; message: string; stack?: string }
   | { type: 'ERROR'; message: string };

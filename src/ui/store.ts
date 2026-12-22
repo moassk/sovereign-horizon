@@ -125,6 +125,7 @@ interface SimStore {
   seed: number;
   day: number;
   paused: boolean;
+  pauseLocked: boolean;
   speed: SimSpeed;
   lens: MapLens;
 
@@ -280,6 +281,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   seed: DEFAULT_SEED,
   day: 0,
   paused: true,
+  pauseLocked: false,
   speed: 2,
   lens: 'political',
 
@@ -374,6 +376,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             day: snap.day,
             playerCountry: snap.player >= 0 ? snap.player : st.playerCountry,
             paused: msg.paused,
+            pauseLocked: Boolean(msg.pauseLocked),
             speed: msg.speed,
             fields: snap.fields,
             wars: snap.wars,
@@ -452,12 +455,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
             }
           }
 
-          // Auto-pause & alert SFX when a new breaking newspaper headline arrives
+          // Alert SFX when a new breaking newspaper headline arrives (worker holds pause lock)
           if (nextNews && nextNews.id !== prevNewsId) {
             playUiSfx('alert', st.sfxEnabled, st.sfxVolume);
-            if (st.autoPauseNewspaper && !st.paused) {
-              client?.pause();
-            }
           }
 
           // Surface rejected theater/sea-crossing/airdrop orders as Arabic RTL toast
@@ -528,7 +528,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
           break;
         }
         case 'STATUS': {
-          set({ paused: msg.paused, speed: msg.speed });
+          set({ paused: msg.paused, pauseLocked: Boolean(msg.pauseLocked), speed: msg.speed });
           break;
         }
         case 'simError': {
@@ -550,6 +550,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       }
     });
     client.init(seed, DEFAULT_PLAYER, get().campaignMode);
+    client.setAutoPause(get().autoPauseNewspaper);
   },
 
   setPreviewPlayer(countryIndex) {
@@ -780,6 +781,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   setAutoPauseNewspaper(enabled) {
     set({ autoPauseNewspaper: enabled });
+    client?.setAutoPause(enabled);
     const st = get();
     savePersistedSettings({
       sfxEnabled: st.sfxEnabled,
