@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertOctagon,
@@ -48,6 +48,20 @@ interface EconomyPolicyTabProps {
 }
 
 type EconSubTab = 'policies' | 'resources' | 'construction' | 'companies';
+type SliderPolicyField = 'taxLevel' | 'milSpendPct' | 'infraInvestment' | 'debtRepayment';
+
+const SLIDER_COMMIT_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+  'Enter',
+  ' ',
+]);
 
 interface HoverTooltipInfo {
   title: string;
@@ -145,6 +159,13 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const showToast = useSimStore((s) => s.showToast);
   const [subTab, setSubTab] = useState<EconSubTab>('policies');
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
+  const [sliderDraft, setSliderDraft] = useState<Partial<Record<SliderPolicyField, number>>>({});
+  const sliderDraftRef = useRef<Partial<Record<SliderPolicyField, number>>>({});
+
+  useEffect(() => {
+    sliderDraftRef.current = {};
+    setSliderDraft({});
+  }, [countryIndex]);
 
   void dataVersion;
   const detail =
@@ -161,6 +182,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const mil = fields.milSpendPct[countryIndex];
   const infra = fields.infraInvestment[countryIndex];
   const repay = fields.debtRepayment[countryIndex];
+  const displayTax = sliderDraft.taxLevel ?? tax;
+  const displayMil = sliderDraft.milSpendPct ?? mil;
+  const displayInfra = sliderDraft.infraInvestment ?? infra;
+  const displayRepay = sliderDraft.debtRepayment ?? repay;
   const budget = fields.budgetBalance[countryIndex];
   const gdp = fields.gdpBillions[countryIndex];
   const treasury = fields.treasury[countryIndex];
@@ -171,7 +196,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const secBudget = Math.round(fields.secBudget[countryIndex]) as BudgetPillarLevel;
   const welfareBudget = Math.round(fields.welfareBudget[countryIndex]) as BudgetPillarLevel;
 
-  const milBudgetB = (gdp * mil) / 100;
+  const milBudgetB = (gdp * displayMil) / 100;
   const skimRate = corruptionTaxSkimRate(corruption);
   const infraMul = corruptionInfraCostMul(corruption);
   const skimPct = Math.round(skimRate * 100);
@@ -211,9 +236,67 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       showToast(`تحتاج إلى ${cost} نقطة سياسية لتعديل هذه السياسة (المتوفر: ${Math.floor(politicalPower)})`);
       return;
     }
-    sendCommand({ type: 'setPolicy', country: countryIndex, ...patch });
-    showToast(`تم تحديث السياسة الاقتصادية (-${cost} نقطة سياسية)`);
+    sendCommand(
+      { type: 'setPolicy', country: countryIndex, ...patch },
+      `تم تحديث السياسة الاقتصادية (-${cost} نقطة سياسية)`,
+    );
   };
+
+  const setDraftSlider = (field: SliderPolicyField, value: number) => {
+    sliderDraftRef.current = { ...sliderDraftRef.current, [field]: value };
+    setSliderDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const clearDraftSlider = (field: SliderPolicyField) => {
+    if (sliderDraftRef.current[field] === undefined) return;
+    const next = { ...sliderDraftRef.current };
+    delete next[field];
+    sliderDraftRef.current = next;
+    setSliderDraft((prev) => {
+      if (prev[field] === undefined) return prev;
+      const copy = { ...prev };
+      delete copy[field];
+      return copy;
+    });
+  };
+
+  const commitSlider = (field: SliderPolicyField, committedValue: number) => {
+    const draftVal = sliderDraftRef.current[field];
+    if (draftVal === undefined) return;
+    clearDraftSlider(field);
+    if (Math.abs(draftVal - committedValue) < 1e-4) return;
+    updatePolicy({ [field]: draftVal });
+  };
+
+  const bindSliderHandlers = (field: SliderPolicyField, committedValue: number) => ({
+    onPointerDown: () => {
+      const onEnd = () => {
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        commitSlider(field, committedValue);
+      };
+      window.addEventListener('pointerup', onEnd, { once: true });
+      window.addEventListener('pointercancel', onEnd, { once: true });
+    },
+    onPointerUp: () => commitSlider(field, committedValue),
+    onPointerCancel: () => commitSlider(field, committedValue),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Escape' && sliderDraftRef.current[field] !== undefined) {
+        e.stopPropagation();
+        clearDraftSlider(field);
+      }
+    },
+    onKeyUp: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (SLIDER_COMMIT_KEYS.has(e.key)) {
+        commitSlider(field, committedValue);
+      }
+    },
+    onBlur: () => commitSlider(field, committedValue),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (!isPlayer) return;
+      setDraftSlider(field, Number(e.target.value));
+    },
+  });
 
   const buildPillarHover = (
     kind: 'edu' | 'sec' | 'welfare',
@@ -594,7 +677,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <div className="flex items-center gap-1.5">
               <div className="flex overflow-hidden rounded-md border border-slate-700/80 bg-slate-950/80">
                 {PILLAR_LEVELS.map((lvl) => {
-                  const active = levelFromValue(tax, 17, 28) === lvl;
+                  const active = levelFromValue(displayTax, 17, 28) === lvl;
                   return (
                     <button
                       key={lvl}
@@ -602,7 +685,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       disabled={!isPlayer}
                       onMouseEnter={() => setHoverInfo(buildTriadHover('tax', lvl))}
                       onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => updatePolicy({ taxLevel: TAX_TRIAD_VALUES[lvl] })}
+                      onClick={() => {
+                        clearDraftSlider('taxLevel');
+                        updatePolicy({ taxLevel: TAX_TRIAD_VALUES[lvl] });
+                      }}
                       className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-amber-500/25 text-amber-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
@@ -612,7 +698,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-amber-300">{tax.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-amber-300">{displayTax.toFixed(1)}%</strong>
             </div>
           </div>
           <input
@@ -621,8 +707,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             max={38}
             step={0.5}
             disabled={!isPlayer}
-            value={Number(tax.toFixed(1))}
-            onChange={(e) => updatePolicy({ taxLevel: Number(e.target.value) })}
+            value={Number(displayTax.toFixed(1))}
+            {...bindSliderHandlers('taxLevel', tax)}
             className="mt-1.5 w-full accent-amber-400 disabled:opacity-50"
           />
           <p className="mt-1 text-[10px] text-slate-400">
@@ -640,7 +726,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <div className="flex items-center gap-1.5">
               <div className="flex overflow-hidden rounded-md border border-slate-700/80 bg-slate-950/80">
                 {PILLAR_LEVELS.map((lvl) => {
-                  const active = levelFromValue(mil, 2.5, 7.0) === lvl;
+                  const active = levelFromValue(displayMil, 2.5, 7.0) === lvl;
                   return (
                     <button
                       key={lvl}
@@ -648,7 +734,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       disabled={!isPlayer}
                       onMouseEnter={() => setHoverInfo(buildTriadHover('mil', lvl))}
                       onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => updatePolicy({ milSpendPct: MIL_TRIAD_VALUES[lvl] })}
+                      onClick={() => {
+                        clearDraftSlider('milSpendPct');
+                        updatePolicy({ milSpendPct: MIL_TRIAD_VALUES[lvl] });
+                      }}
                       className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-rose-500/25 text-rose-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
@@ -658,7 +747,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-rose-300">{mil.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-rose-300">{displayMil.toFixed(1)}%</strong>
             </div>
           </div>
           <input
@@ -667,8 +756,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             max={15}
             step={0.5}
             disabled={!isPlayer}
-            value={Number(mil.toFixed(1))}
-            onChange={(e) => updatePolicy({ milSpendPct: Number(e.target.value) })}
+            value={Number(displayMil.toFixed(1))}
+            {...bindSliderHandlers('milSpendPct', mil)}
             className="mt-1.5 w-full accent-rose-400 disabled:opacity-50"
           />
           <p className="mt-1 text-[10px] text-slate-400">
@@ -686,7 +775,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <div className="flex items-center gap-1.5">
               <div className="flex overflow-hidden rounded-md border border-slate-700/80 bg-slate-950/80">
                 {PILLAR_LEVELS.map((lvl) => {
-                  const active = levelFromValue(infra, 1.5, 4.0) === lvl;
+                  const active = levelFromValue(displayInfra, 1.5, 4.0) === lvl;
                   return (
                     <button
                       key={lvl}
@@ -694,7 +783,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       disabled={!isPlayer}
                       onMouseEnter={() => setHoverInfo(buildTriadHover('infra', lvl))}
                       onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => updatePolicy({ infraInvestment: INFRA_TRIAD_VALUES[lvl] })}
+                      onClick={() => {
+                        clearDraftSlider('infraInvestment');
+                        updatePolicy({ infraInvestment: INFRA_TRIAD_VALUES[lvl] });
+                      }}
                       className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-emerald-500/25 text-emerald-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
@@ -704,7 +796,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-emerald-300">{infra.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-emerald-300">{displayInfra.toFixed(1)}%</strong>
             </div>
           </div>
           <input
@@ -713,8 +805,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             max={6}
             step={0.5}
             disabled={!isPlayer}
-            value={Number(infra.toFixed(1))}
-            onChange={(e) => updatePolicy({ infraInvestment: Number(e.target.value) })}
+            value={Number(displayInfra.toFixed(1))}
+            {...bindSliderHandlers('infraInvestment', infra)}
             className="mt-1.5 w-full accent-emerald-400 disabled:opacity-50"
           />
           <p className="mt-1 text-[10px] text-slate-400">
@@ -729,7 +821,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
               <Wallet size={13} className="text-indigo-400" />
               برنامج سداد الدين العام
             </span>
-            <strong className="text-indigo-300">{repay.toFixed(1)}%</strong>
+            <strong className="text-indigo-300">{displayRepay.toFixed(1)}%</strong>
           </div>
           <input
             type="range"
@@ -737,8 +829,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             max={5}
             step={0.5}
             disabled={!isPlayer}
-            value={Number(repay.toFixed(1))}
-            onChange={(e) => updatePolicy({ debtRepayment: Number(e.target.value) })}
+            value={Number(displayRepay.toFixed(1))}
+            {...bindSliderHandlers('debtRepayment', repay)}
             className="mt-1.5 w-full accent-indigo-400 disabled:opacity-50"
           />
           <p className="mt-1 text-[10px] text-slate-400">
