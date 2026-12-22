@@ -382,11 +382,11 @@ export function moveDivision(
   if (fromZone.id === toZone.id) return { ok: false, code: 'ALREADY_THERE', reasonAr: 'الفرقة متمركزة في هذه المنطقة بالفعل' };
 
   const targetOwner = getZoneOwner(w, targetZoneId);
-  const isHostileZone = targetOwner !== c && (findWar(w, c, targetOwner) !== undefined || w.relations[c * w.n + targetOwner] < -40);
+  const isHostileZone = targetOwner !== c && findWar(w, c, targetOwner) !== undefined;
   if (targetOwner !== c && !isHostileZone && w.alliances[c * w.n + targetOwner] !== 1) {
-    const reasonAr = 'لا يمكن دخول أراضي دولة محايدة بدون حالة حرب أو تحالف';
-    setCommandError(w, c, 'NO_MILITARY_ACCESS', reasonAr);
-    return { ok: false, code: 'NO_MILITARY_ACCESS', reasonAr };
+    const reasonAr = 'لا يمكن مهاجمة أو دخول أراضي دولة أخرى بدون إعلان حرب رسمي أو تحالف';
+    setCommandError(w, c, 'NO_OFFICIAL_WAR', reasonAr);
+    return { ok: false, code: 'NO_OFFICIAL_WAR', reasonAr };
   }
 
   // Case 1: Paratrooper Airdrop into enemy rear zone

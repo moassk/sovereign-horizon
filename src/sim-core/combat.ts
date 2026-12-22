@@ -212,7 +212,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
       if (div.moveProgress >= 100) {
         const targetOwner = getZoneOwner(w, targetZone.id);
-        const isHostile = targetOwner !== c && (findWar(w, c, targetOwner) !== undefined || w.relations[c * w.n + targetOwner] < -40);
+        const isHostile = targetOwner !== c && findWar(w, c, targetOwner) !== undefined;
 
         if (isHostile) {
           const defenders = getDefendingDivisionsInZone(w, targetOwner, targetZone.id);
