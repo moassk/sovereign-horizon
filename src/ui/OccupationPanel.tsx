@@ -27,7 +27,6 @@ export function OccupationPanel() {
   const playerDetail = useSimStore((s) => s.playerDetail);
   const wars = useSimStore((s) => s.wars);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   void dataVersion;
   const playerPp = fields.politicalPower[playerCountry] ?? 0;
@@ -187,8 +186,10 @@ export function OccupationPanel() {
                   }
                   onMouseLeave={() => setHoverInfo(null)}
                   onClick={() => {
-                    sendCommand({ type: 'lootZone', country: playerCountry, zoneId: z.zoneId });
-                    showToast(`تم تنفيذ نهب موارد ${z.nameAr}`);
+                    sendCommand(
+                      { type: 'lootZone', country: playerCountry, zoneId: z.zoneId },
+                      `تم تنفيذ نهب موارد ${z.nameAr}`,
+                    );
                   }}
                   className="flex items-center justify-center gap-1 rounded-md border border-amber-500/45 bg-amber-500/12 px-2 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -218,8 +219,10 @@ export function OccupationPanel() {
                 }
                 onMouseLeave={() => setHoverInfo(null)}
                 onClick={() => {
-                  sendCommand({ type: 'scorchedEarth', country: playerCountry, zoneId: z.zoneId });
-                  showToast(`تم تطبيق الأرض المحروقة في ${z.nameAr}`);
+                  sendCommand(
+                    { type: 'scorchedEarth', country: playerCountry, zoneId: z.zoneId },
+                    `تم تطبيق الأرض المحروقة في ${z.nameAr}`,
+                  );
                 }}
                 className={`flex items-center justify-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                   !z.isForeignOccupied ? 'col-span-2' : ''

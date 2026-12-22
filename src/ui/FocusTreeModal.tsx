@@ -360,8 +360,10 @@ export function FocusTreeModal() {
       showToast(`النقاط السياسية غير كافية (المطلوب ${node.costPoliticalPower} ن.س)`);
       return;
     }
-    sendCommand({ type: 'startFocus', country: playerCountry, focusId: node.id });
-    showToast(`بدأ تنفيذ القرار: «${node.nameAr}» (${node.durationDays} يوماً)`);
+    sendCommand(
+      { type: 'startFocus', country: playerCountry, focusId: node.id },
+      `بدأ تنفيذ القرار: «${node.nameAr}» (${node.durationDays} يوماً)`,
+    );
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

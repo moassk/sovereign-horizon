@@ -30,4 +30,4 @@ Follow `docs/ROADMAP_RULES.md` strictly for every task.
    - Put all new user-facing text in `i18n/ar.ts` with keys; no hard-coded strings in components.
 8. **Baseline protection:**
    - Never modify `scripts/baseline-10y.json` unless the task explicitly states `"Baseline update: allowed"`.
-9. **Close with the gate.** Run the `verification-gate` skill before reporting completion.
+9. **Close with the gate and push.** Run the `verification-gate` skill before reporting completion. Every completed session that passes the gate ends with a clean `git commit` followed immediately by `git push origin main` (verify push success). If any gate step fails, STOP and report without pushing.

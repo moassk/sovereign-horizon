@@ -23,7 +23,6 @@ export function PeaceConferenceModal() {
   const day = useSimStore((s) => s.day);
   const peaceConferences = useSimStore((s) => s.peaceConferences);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   const activeConf = useMemo(
     () =>
@@ -76,13 +75,15 @@ export function PeaceConferenceModal() {
       | { type: 'demilitarize' },
     labelAr: string,
   ) => {
-    sendCommand({
-      type: 'submitPeaceDemand',
-      country: playerCountry,
-      conferenceId: activeConf.id,
-      demand,
-    });
-    showToast(`تم تقديم مطلب: ${labelAr}`);
+    sendCommand(
+      {
+        type: 'submitPeaceDemand',
+        country: playerCountry,
+        conferenceId: activeConf.id,
+        demand,
+      },
+      `تم تقديم مطلب: ${labelAr}`,
+    );
   };
 
   return (
@@ -388,12 +389,14 @@ export function PeaceConferenceModal() {
               <button
                 type="button"
                 onClick={() => {
-                  sendCommand({
-                    type: 'passPeaceConference',
-                    country: playerCountry,
-                    conferenceId: activeConf.id,
-                  });
-                  showToast('تم تمرير دورك في مؤتمر السلام');
+                  sendCommand(
+                    {
+                      type: 'passPeaceConference',
+                      country: playerCountry,
+                      conferenceId: activeConf.id,
+                    },
+                    'تم تمرير دورك في مؤتمر السلام',
+                  );
                 }}
                 className="rounded-lg border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700"
               >
@@ -403,12 +406,14 @@ export function PeaceConferenceModal() {
             <button
               type="button"
               onClick={() => {
-                sendCommand({
-                  type: 'finalizePeaceConference',
-                  country: playerCountry,
-                  conferenceId: activeConf.id,
-                });
-                showToast('تم توقيع معاهدة السلام النهائية');
+                sendCommand(
+                  {
+                    type: 'finalizePeaceConference',
+                    country: playerCountry,
+                    conferenceId: activeConf.id,
+                  },
+                  'تم توقيع معاهدة السلام النهائية',
+                );
               }}
               className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-4 py-2 text-xs font-extrabold text-amber-100 transition hover:bg-amber-500/30"
             >

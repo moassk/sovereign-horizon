@@ -56,7 +56,6 @@ export function InfluenceMarketModal() {
   const setOpen = useSimStore((s) => s.setInfluenceMarketOpen);
   const setTankCustomizerOpen = useSimStore((s) => s.setTankCustomizerOpen);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   const [tab, setTab] = useState<HubTab>('investments');
   const [armsCategory, setArmsCategory] = useState<ArmsCategory | 'all'>('all');
@@ -102,36 +101,44 @@ export function InfluenceMarketModal() {
   });
 
   const handleInvest = (projectType: InvestmentProjectType) => {
-    sendCommand({
-      type: 'investForeign',
-      country: playerCountry,
-      target: effectiveTarget,
-      projectType,
-    });
-    showToast(`إطلاق «${INVESTMENT_PROJECTS[projectType].nameAr}» في ${countryNameAr(effectiveTarget)}`);
+    sendCommand(
+      {
+        type: 'investForeign',
+        country: playerCountry,
+        target: effectiveTarget,
+        projectType,
+      },
+      `إطلاق «${INVESTMENT_PROJECTS[projectType].nameAr}» في ${countryNameAr(effectiveTarget)}`,
+    );
   };
 
   const handleBuyArms = (packageId: string, nameAr: string) => {
-    sendCommand({
-      type: 'buyArmsPackage',
-      country: playerCountry,
-      packageId,
-    });
-    showToast(`إبرام صفقة شراء «${nameAr}» وتحديث توازن التوريد`);
+    sendCommand(
+      {
+        type: 'buyArmsPackage',
+        country: playerCountry,
+        packageId,
+      },
+      `إبرام صفقة شراء «${nameAr}» وتحديث توازن التوريد`,
+    );
   };
 
   const handleListTank = () => {
-    sendCommand({
-      type: 'listCustomTankExport',
-      country: playerCountry,
-      priceBillions: exportPrice,
-    });
-    showToast(`طرح الدبابة الوطنية للتصدير بسعر $${exportPrice.toFixed(1)} مليار/دفعة`);
+    sendCommand(
+      {
+        type: 'listCustomTankExport',
+        country: playerCountry,
+        priceBillions: exportPrice,
+      },
+      `طرح الدبابة الوطنية للتصدير بسعر $${exportPrice.toFixed(1)} مليار/دفعة`,
+    );
   };
 
   const handleUnlistTank = () => {
-    sendCommand({ type: 'unlistCustomTankExport', country: playerCountry });
-    showToast('إيقاف عرض تصدير الدبابة الوطنية مؤقتاً');
+    sendCommand(
+      { type: 'unlistCustomTankExport', country: playerCountry },
+      'إيقاف عرض تصدير الدبابة الوطنية مؤقتاً',
+    );
   };
 
   const canListL3 = industryLevel >= 3 && customTank !== null && !(playerDetail?.underSanctions && false);

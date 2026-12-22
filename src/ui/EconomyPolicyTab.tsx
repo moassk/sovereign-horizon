@@ -963,14 +963,16 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => {
                         if (disabled) return;
-                        sendCommand({
-                          type: 'createResourceTrade',
-                          country: countryIndex,
-                          exporter: expIdx,
-                          resource: exp.resource,
-                          amount: 8,
-                        });
-                        showToast(`طلب استيراد 8 ${meta.nameAr} من ${countryNameAr(expIdx)}`);
+                        sendCommand(
+                          {
+                            type: 'createResourceTrade',
+                            country: countryIndex,
+                            exporter: expIdx,
+                            resource: exp.resource,
+                            amount: 8,
+                          },
+                          `طلب استيراد 8 ${meta.nameAr} من ${countryNameAr(expIdx)}`,
+                        );
                       }}
                       className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-[10px] transition hover:border-sky-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
                     >
@@ -1157,8 +1159,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => {
                         if (disabled) return;
-                        sendCommand({ type: 'queueBuilding', country: countryIndex, buildingType: bType });
-                        showToast(`تمت إضافة ${def.nameAr} إلى طابور البناء`);
+                        sendCommand(
+                          { type: 'queueBuilding', country: countryIndex, buildingType: bType },
+                          `تمت إضافة ${def.nameAr} إلى طابور البناء`,
+                        );
                       }}
                       className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-950/75 px-1.5 py-1.5 text-right text-[10px] transition hover:border-emerald-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
                     >
@@ -1270,8 +1274,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                     disabled={disabled}
                     onClick={() => {
                       if (disabled || !nextLvl) return;
-                      sendCommand({ type: 'upgradeCompany', country: countryIndex, sector });
-                      showToast(`ترقية ${def.nameAr} إلى Lv ${nextLvl}`);
+                      sendCommand(
+                        { type: 'upgradeCompany', country: countryIndex, sector },
+                        `ترقية ${def.nameAr} إلى Lv ${nextLvl}`,
+                      );
                     }}
                     className="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                   >

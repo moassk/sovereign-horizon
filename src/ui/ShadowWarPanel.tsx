@@ -42,7 +42,6 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
   const events = useSimStore((s) => s.events);
   const fields = useSimStore((s) => s.fields);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
 
   const [useFalseFlag, setUseFalseFlag] = useState(false);
@@ -115,14 +114,14 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
   const handleLaunch = (opType: CyberOpType) => {
     if (isPlayer) return;
     const def = CYBER_OP_BY_TYPE[opType];
-    sendCommand({
-      type: 'launchCyberOp',
-      country: playerCountry,
-      target: countryIndex,
-      opType,
-      falseFlagTarget: useFalseFlag ? effectiveFramed : -1,
-    });
-    showToast(
+    sendCommand(
+      {
+        type: 'launchCyberOp',
+        country: playerCountry,
+        target: countryIndex,
+        opType,
+        falseFlagTarget: useFalseFlag ? effectiveFramed : -1,
+      },
       useFalseFlag && effectiveFramed >= 0
         ? `إطلاق «${def.nameAr}» ضد ${countryNameAr(countryIndex)} براية كاذبة (${countryNameAr(effectiveFramed)})`
         : `إطلاق «${def.nameAr}» ضد ${countryNameAr(countryIndex)}`,

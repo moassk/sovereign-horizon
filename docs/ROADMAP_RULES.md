@@ -9,6 +9,7 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 4. All new user-facing text goes into i18n/ar.ts (Arabic) with keys; no hard-coded strings in components.
 5. Add or update tests for every rule you change (src/sim-core/__tests__/).
 6. Finish with the GATE and the REPORT below. Never say "done" without the gate output.
+7. Every completed session that passes the GATE ends with a clean `git commit` followed immediately by `git push origin main` (verify the push succeeds). If any gate check fails, STOP and report without pushing.
 
 ## Untouchable
 - TopBar.tsx height stays h-14 (56px), single line.

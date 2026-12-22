@@ -43,7 +43,6 @@ export function BlocsModal() {
   const blocVotes = useSimStore((s) => s.blocVotes);
   const setOpen = useSimStore((s) => s.setBlocsOpen);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   const [tab, setTab] = useState<BlocsTab>('opec');
   const [inviteTarget, setInviteTarget] = useState<number>(() => {
@@ -64,14 +63,16 @@ export function BlocsModal() {
   const oilCooldownLeft = opec && opec.lastVoteDay >= 0 ? Math.max(0, 60 - (day - opec.lastVoteDay)) : 0;
 
   const handlePropose = (blocId: BlocId, motion: BlocMotionType, target?: number) => {
-    sendCommand({
-      type: 'proposeBlocMotion',
-      country: playerCountry,
-      blocId,
-      motion,
-      target,
-    });
-    showToast(`طرح تصويت «${BLOC_MOTION_LABELS_AR[motion]}»`);
+    sendCommand(
+      {
+        type: 'proposeBlocMotion',
+        country: playerCountry,
+        blocId,
+        motion,
+        target,
+      },
+      `طرح تصويت «${BLOC_MOTION_LABELS_AR[motion]}»`,
+    );
   };
 
   const renderVoteHistory = (filterBlocIds: BlocId[]) => {

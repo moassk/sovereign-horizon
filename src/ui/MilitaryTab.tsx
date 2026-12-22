@@ -487,33 +487,45 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const generals = detail?.generals ?? [];
 
   const handleRecruit = (packageIndex: number, nameAr: string) => {
-    sendCommand({ type: 'recruitForce', country: countryIndex, packageIndex, amount: 2 });
-    showToast(`تم تجنيد +2 وحدة من ${nameAr}`);
+    sendCommand(
+      { type: 'recruitForce', country: countryIndex, packageIndex, amount: 2 },
+      `تم تجنيد +2 وحدة من ${nameAr}`,
+    );
   };
 
   const handleStockpile = (kind: 'missiles' | 'drones' | 'interceptors', label: string) => {
-    sendCommand({ type: 'stockpileAmmo', country: countryIndex, kind });
-    showToast(`تم تعزيز مخزون ${label}`);
+    sendCommand(
+      { type: 'stockpileAmmo', country: countryIndex, kind },
+      `تم تعزيز مخزون ${label}`,
+    );
   };
 
   const handleCommander = (commanderId: string, nameAr: string) => {
-    sendCommand({ type: 'assignCommander', country: countryIndex, commanderId });
-    showToast(`تم تعيين ${nameAr} قائداً للمسرح`);
+    sendCommand(
+      { type: 'assignCommander', country: countryIndex, commanderId },
+      `تم تعيين ${nameAr} قائداً للمسرح`,
+    );
   };
 
   const handleUpgradeIndustry = () => {
-    sendCommand({ type: 'upgradeIndustry', country: countryIndex });
-    showToast(`بدء ترقية الصناعة الدفاعية إلى L${quote?.nextLevel ?? industryLevel + 1}`);
+    sendCommand(
+      { type: 'upgradeIndustry', country: countryIndex },
+      `بدء ترقية الصناعة الدفاعية إلى L${quote?.nextLevel ?? industryLevel + 1}`,
+    );
   };
 
   const handleSetConscription = (law: ConscriptionLawId) => {
-    sendCommand({ type: 'setConscriptionLaw', country: countryIndex, law });
-    showToast(`تم تفعيل قانون التجنيد: ${CONSCRIPTION_LAW_DEFS[law].nameAr}`);
+    sendCommand(
+      { type: 'setConscriptionLaw', country: countryIndex, law },
+      `تم تفعيل قانون التجنيد: ${CONSCRIPTION_LAW_DEFS[law].nameAr}`,
+    );
   };
 
   const handleBuyEquipment = (equipmentType: EquipmentType, amount: number) => {
-    sendCommand({ type: 'purchaseEquipment', country: countryIndex, equipmentType, amount });
-    showToast(`تم شراء +${amount} من ${EQUIPMENT_DEFS[equipmentType].nameAr}`);
+    sendCommand(
+      { type: 'purchaseEquipment', country: countryIndex, equipmentType, amount },
+      `تم شراء +${amount} من ${EQUIPMENT_DEFS[equipmentType].nameAr}`,
+    );
   };
 
   const handlePlaceBattalion = (type: BattalionType) => {
@@ -636,13 +648,15 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 onMouseEnter={() => setHoverInfo(buildTraitTooltip(tid))}
                 onMouseLeave={() => setHoverInfo(null)}
                 onClick={() => {
-                  sendCommand({
-                    type: 'selectOfficerTrait',
-                    country: countryIndex,
-                    officerId: officer.id,
-                    trait: tid,
-                  });
-                  showToast(`تم تفعيل سمة ${GENERAL_TRAIT_DEFS[tid].nameAr} لـ ${officer.nameAr}`);
+                  sendCommand(
+                    {
+                      type: 'selectOfficerTrait',
+                      country: countryIndex,
+                      officerId: officer.id,
+                      trait: tid,
+                    },
+                    `تم تفعيل سمة ${GENERAL_TRAIT_DEFS[tid].nameAr} لـ ${officer.nameAr}`,
+                  );
                 }}
                 className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
               >
@@ -900,8 +914,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           type="button"
                           disabled={Boolean(detail && !detail.isCoastal)}
                           onClick={() => {
-                            sendCommand({ type: 'purchaseConvoys', country: countryIndex, amount: 5 });
-                            showToast('تم شراء +5 سفن تجارية');
+                            sendCommand(
+                              { type: 'purchaseConvoys', country: countryIndex, amount: 5 },
+                              'تم شراء +5 سفن تجارية',
+                            );
                           }}
                           className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                         >
@@ -1173,8 +1189,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    sendCommand({ type: 'stockpileStrategicMunitions', country: countryIndex });
-                    showToast('تم تعزيز مخزون الذخائر الاستراتيجية والاعتراضية');
+                    sendCommand(
+                      { type: 'stockpileStrategicMunitions', country: countryIndex },
+                      'تم تعزيز مخزون الذخائر الاستراتيجية والاعتراضية',
+                    );
                   }}
                   className="mt-2 w-full rounded-md border border-amber-500/40 bg-amber-500/12 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/22"
                 >
@@ -1209,8 +1227,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       type="button"
                       disabled={!canPick}
                       onClick={() => {
-                        sendCommand({ type: 'setDeterrenceDoctrine', country: countryIndex, doctrine: doc });
-                        showToast(`تم اعتماد عقيدة: ${DETERRENCE_DOCTRINE_LABELS_AR[doc]}`);
+                        sendCommand(
+                          { type: 'setDeterrenceDoctrine', country: countryIndex, doctrine: doc },
+                          `تم اعتماد عقيدة: ${DETERRENCE_DOCTRINE_LABELS_AR[doc]}`,
+                        );
                       }}
                       className={`rounded-md border px-1.5 py-1.5 text-[10px] font-bold transition ${
                         active
@@ -1234,8 +1254,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   disabled={!canSignal}
                   onClick={() => {
                     if (signalTarget >= 0) {
-                      sendCommand({ type: 'signalDeterrence', country: playerCountry, target: signalTarget });
-                      showToast(`تم إرسال إشارة ردع استراتيجي نحو ${countryNameAr(signalTarget)}`);
+                      sendCommand(
+                        { type: 'signalDeterrence', country: playerCountry, target: signalTarget },
+                        `تم إرسال إشارة ردع استراتيجي نحو ${countryNameAr(signalTarget)}`,
+                      );
                     }
                   }}
                   className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[10px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
@@ -1247,12 +1269,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   type="button"
                   disabled={escalation === 0}
                   onClick={() => {
-                    sendCommand({
-                      type: 'deescalateCrisis',
-                      country: playerCountry,
-                      target: signalTarget >= 0 ? signalTarget : -1,
-                    });
-                    showToast('تم فتح قناة تهدئة دبلوماسية لخفض التصعيد');
+                    sendCommand(
+                      {
+                        type: 'deescalateCrisis',
+                        country: playerCountry,
+                        target: signalTarget >= 0 ? signalTarget : -1,
+                      },
+                      'تم فتح قناة تهدئة دبلوماسية لخفض التصعيد',
+                    );
                   }}
                   className="flex flex-1 items-center justify-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 px-2 py-1.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/22 disabled:cursor-not-allowed disabled:opacity-45"
                 >
@@ -1628,12 +1652,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             <button
                               type="button"
                               onClick={() => {
-                                sendCommand({
-                                  type: 'cancelDivisionTraining',
-                                  country: countryIndex,
-                                  orderId: order.id,
-                                });
-                                showToast('تم إلغاء تدريب الفرقة واسترداد 80% من المعدات');
+                                sendCommand(
+                                  {
+                                    type: 'cancelDivisionTraining',
+                                    country: countryIndex,
+                                    orderId: order.id,
+                                  },
+                                  'تم إلغاء تدريب الفرقة واسترداد 80% من المعدات',
+                                );
                               }}
                               className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-300 hover:bg-rose-500/25"
                             >
@@ -1674,12 +1700,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     <button
                       type="button"
                       onClick={() => {
-                        sendCommand({
-                          type: 'disbandDivision',
-                          country: countryIndex,
-                          divisionId: div.id,
-                        });
-                        showToast(`تم تسريح ${div.nameAr}`);
+                        sendCommand(
+                          {
+                            type: 'disbandDivision',
+                            country: countryIndex,
+                            divisionId: div.id,
+                          },
+                          `تم تسريح ${div.nameAr}`,
+                        );
                       }}
                       className="rounded border border-rose-500/35 bg-rose-500/12 p-1 text-rose-300 hover:bg-rose-500/25"
                       title="تسريح الفرقة"
@@ -1781,8 +1809,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 type="button"
                 disabled={generals.length >= MAX_GENERALS_PER_NATION || pp < RECRUIT_GENERAL_PP_COST}
                 onClick={() => {
-                  sendCommand({ type: 'recruitGeneral', country: countryIndex });
-                  showToast('تم تجنيد جنرال ميداني جديد');
+                  sendCommand(
+                    { type: 'recruitGeneral', country: countryIndex },
+                    'تم تجنيد جنرال ميداني جديد',
+                  );
                 }}
                 className="flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -1879,13 +1909,15 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  sendCommand({
-                                    type: 'assignDivisionToGeneral',
-                                    country: countryIndex,
-                                    divisionId: div.id,
-                                    generalId: null,
-                                  });
-                                  showToast(`تم فك ارتباط ${div.nameAr}`);
+                                  sendCommand(
+                                    {
+                                      type: 'assignDivisionToGeneral',
+                                      country: countryIndex,
+                                      divisionId: div.id,
+                                      generalId: null,
+                                    },
+                                    `تم فك ارتباط ${div.nameAr}`,
+                                  );
                                 }}
                                 className="text-slate-400 hover:text-rose-400"
                                 title="فك ارتباط الفرقة"
@@ -1904,14 +1936,16 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         onChange={(e) => {
                           const divId = Number(e.target.value);
                           if (!divId) return;
-                          sendCommand({
-                            type: 'assignDivisionToGeneral',
-                            country: countryIndex,
-                            divisionId: divId,
-                            generalId: gen.id,
-                          });
+                          sendCommand(
+                            {
+                              type: 'assignDivisionToGeneral',
+                              country: countryIndex,
+                              divisionId: divId,
+                              generalId: gen.id,
+                            },
+                            `تم إسناد الفرقة إلى ${gen.nameAr}`,
+                          );
                           e.target.value = '';
-                          showToast(`تم إسناد الفرقة إلى ${gen.nameAr}`);
                         }}
                         className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-sky-200 outline-none focus:border-sky-400"
                       >
@@ -2019,8 +2053,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          sendCommand({ type: 'dismissMercenary', country: playerCountry, contractId: mc.id });
-                          showToast(`تم إنهاء عقد ${mc.nameAr}`);
+                          sendCommand(
+                            { type: 'dismissMercenary', country: playerCountry, contractId: mc.id },
+                            `تم إنهاء عقد ${mc.nameAr}`,
+                          );
                         }}
                         className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
                       >
@@ -2096,8 +2132,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         type="button"
                         disabled={!canHire}
                         onClick={() => {
-                          sendCommand({ type: 'hireMercenary', country: playerCountry, contractType: type });
-                          showToast(`تم التعاقد مع ${def.nameAr}`);
+                          sendCommand(
+                            { type: 'hireMercenary', country: playerCountry, contractType: type },
+                            `تم التعاقد مع ${def.nameAr}`,
+                          );
                         }}
                         className="mt-2 w-full rounded-lg border border-sky-400/45 bg-sky-500/15 py-1.5 text-[11px] font-bold text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                       >

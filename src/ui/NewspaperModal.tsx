@@ -21,7 +21,6 @@ export function NewspaperModal() {
   const autoPauseNewspaper = useSimStore((s) => s.autoPauseNewspaper);
   const setAutoPauseNewspaper = useSimStore((s) => s.setAutoPauseNewspaper);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   if (!activeNewspaper) return null;
 
@@ -32,13 +31,15 @@ export function NewspaperModal() {
       : 'النظام العالمي';
 
   const handleChoose = (choiceId: string, labelAr: string) => {
-    sendCommand({
-      type: 'resolveNewspaperChoice',
-      country: playerCountry,
-      eventId: activeNewspaper.id,
-      choiceId,
-    });
-    showToast(`تم اعتماد القرار: ${labelAr}`);
+    sendCommand(
+      {
+        type: 'resolveNewspaperChoice',
+        country: playerCountry,
+        eventId: activeNewspaper.id,
+        choiceId,
+      },
+      `تم اعتماد القرار: ${labelAr}`,
+    );
   };
 
   return (

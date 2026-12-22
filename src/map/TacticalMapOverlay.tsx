@@ -86,7 +86,6 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const clearDivisionSelection = useSimStore((s) => s.clearDivisionSelection);
   const selectBattle = useSimStore((s) => s.selectBattle);
   const sendCommand = useSimStore((s) => s.sendCommand);
-  const showToast = useSimStore((s) => s.showToast);
 
   // Sync overlay coordinates synchronously with MapLibre camera movement (pan, wheel zoom, inertia, resize)
   useEffect(() => {
@@ -286,32 +285,35 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   if (!map) return null;
 
   const handleIssueMove = (targetZoneId: string) => {
-    for (const divId of selectedDivisionIds) {
-      sendCommand({
-        type: 'moveDivision',
-        country: playerCountry,
-        divisionId: divId,
-        targetZoneId,
-      });
-    }
     const tz = getStrategicZoneById(targetZoneId);
-    if (tz) {
-      showToast(`تم إصدار أمر تحريك إلى ${tz.nameAr}`);
+    const toast = tz ? `تم إصدار أمر تحريك إلى ${tz.nameAr}` : undefined;
+    for (const divId of selectedDivisionIds) {
+      sendCommand(
+        {
+          type: 'moveDivision',
+          country: playerCountry,
+          divisionId: divId,
+          targetZoneId,
+        },
+        toast,
+      );
     }
   };
 
   const handleQuickAirAssign = (zoneId: string, mission: AirMissionType) => {
     const fighters = mission === 'airSuperiority' ? 20 : 0;
     const casBombers = mission === 'cas' ? 15 : 0;
-    sendCommand({
-      type: 'assignAirMission',
-      country: playerCountry,
-      targetZoneId: zoneId,
-      mission,
-      fighters,
-      casBombers,
-    });
-    showToast(mission === 'cas' ? 'تم إرسال سرب دعم جوي قريب (CAS)' : 'تم إرسال سرب سيادة جوية');
+    sendCommand(
+      {
+        type: 'assignAirMission',
+        country: playerCountry,
+        targetZoneId: zoneId,
+        mission,
+        fighters,
+        casBombers,
+      },
+      mission === 'cas' ? 'تم إرسال سرب دعم جوي قريب (CAS)' : 'تم إرسال سرب سيادة جوية',
+    );
     setAirPopoverZoneId(null);
   };
 

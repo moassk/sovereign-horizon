@@ -99,14 +99,18 @@ export function TankCustomizerModal() {
       showToast('الأجزاء عالية التقنية محظورة تحت العقوبات عند المستوى L2 (تُفتح بالجيل الأول عند L3)');
       return;
     }
-    sendCommand({ type: 'saveTankDesign', country: playerCountry, design });
-    showToast(`تم اعتماد الدبابة الوطنية «${design.nameAr || 'الدبابة الوطنية'}» في القوات المدرعة!`);
+    sendCommand(
+      { type: 'saveTankDesign', country: playerCountry, design },
+      `تم اعتماد الدبابة الوطنية «${design.nameAr || 'الدبابة الوطنية'}» في القوات المدرعة!`,
+    );
     setTankCustomizerOpen(false);
   };
 
   const handleUpgrade = () => {
-    sendCommand({ type: 'upgradeIndustry', country: playerCountry });
-    showToast(`بدأ مشروع تطوير الصناعة الدفاعية إلى L${quote?.nextLevel ?? level + 1}`);
+    sendCommand(
+      { type: 'upgradeIndustry', country: playerCountry },
+      `بدأ مشروع تطوير الصناعة الدفاعية إلى L${quote?.nextLevel ?? level + 1}`,
+    );
   };
 
   return (

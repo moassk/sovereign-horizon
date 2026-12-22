@@ -41,14 +41,16 @@ export function ArmyBar() {
   );
 
   const handleAssignFrontline = (targetCountry: number, generalId?: number) => {
-    sendCommand({
-      type: 'assignFrontline',
-      country: playerCountry,
-      targetCountry,
-      ...(generalId !== undefined ? { generalId } : {}),
-    });
     const name = COUNTRIES[targetCountry]?.nameAr ?? 'العدو';
-    showToast(`تم تعيين خط الجبهة نحو ${name}`);
+    sendCommand(
+      {
+        type: 'assignFrontline',
+        country: playerCountry,
+        targetCountry,
+        ...(generalId !== undefined ? { generalId } : {}),
+      },
+      `تم تعيين خط الجبهة نحو ${name}`,
+    );
     setFrontlinePickerOfficerId(null);
   };
 
