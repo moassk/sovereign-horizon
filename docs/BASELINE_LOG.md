@@ -80,3 +80,24 @@
     - After (P2.2):   `[61.4, 80.6, 64.4, 41.5, 29.7, 34.2, 35.6, 18.6, 40.6, 31.4]`
   - `winPathRates` (`avgFirstWinDay`): `1497` → `1403`
 - **Reason:** P2.2 normalized one-year 2000 currency/hyperinflation/debt outliers in `src/data/countries.ts` (starting with `AGO`, `BLR`, `ECU`, `IRQ`, plus HIPC/post-transition outliers) so Day-0 high-inflation nations drop from 32 to 9, and moderated `inflationAnchor` weekly convergence (`0.004` → `0.0065`) and commodity CPI shock pass-through (`cpiShock * 12` → `clamp(cpiShock * 9.5, -2.5, 5.5)`, `energyInfl` `2.8` → `2.4`) in `src/sim-core/economy.ts`. All deterministic collapses were eliminated (73 → 0) and inflation stays well below 10 nations above 12% at Day 0, Year 5, and Year 10.
+
+## P2.3 — Monthly cash flow and sovereign debt consequences (2026-12-22)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.2):**
+  - `SAU` Day-0 monthly cash flow: `-$0.07B/mo` (`budgetBalance +0.03%`) → `+$0.30B/mo` (`income $4.09B`, `expenses $3.79B`, `budgetBalance +2.39%`)
+  - `avgMaxInflationPct`: `9.7%` → `11.0%`
+  - `inflation >=12%` started at Day 0: `9` → `9` | avg crossing/run: `0.95` → `0.95` (earliest/median/avg onset day: `238 / 350 / 579` → `238 / 329 / 326`)
+  - `collapses`: `0` → `4` (`JPN: 4/20 [20%]`; `AGO/BLR/ECU/IRQ: 0%`; all nations `<= 30%`)
+  - `avgStability`: `74.7` → `75.1`
+  - `avgWorldGdpT`: `48.20` → `48.30`
+  - `avgOilPriceUsd`: `30.1` → `36.4`
+  - `avgWarsStarted`: `22.55` → `21.5`
+  - `avgWarsActive`: `0.15` → `0.1`
+  - `avgAlliancesFormed`: `61.05` → `59.4`
+  - `avgSanctionsImposed`: `21.05` → `20.85`
+  - `worldTensionPerYear`:
+    - Before (P2.2): `[61.4, 80.6, 64.4, 41.5, 29.7, 34.2, 35.6, 18.6, 40.6, 31.4]`
+    - After (P2.3):  `[61, 82.1, 63.9, 38.9, 31.6, 32.3, 34.3, 21.3, 38, 25.8]`
+  - `winPathRates` (`avgFirstWinDay`): `1403` (`bloc 100% / econ 0%`) → `1488` (`bloc 95% / econ 5%`)
+- **Reason:** P2.3 raised the hydrocarbon exporter fiscal yield base (`3.5` → `5.8`) in `src/sim-core/economy.ts` so Saudi Arabia starts with a realistic positive monthly surplus (`+$0.30B/mo`), introduced a convex sovereign interest rate curve (`sovereignInterestRate`, tiers at 60% / 100% / 140% debt-to-GDP), added weekly sovereign-debt stability erosion above 100% (`sovereignDebtStabilityDrag`), and enforced credit refusal at `>= 160%` debt-to-GDP (`isCreditRefused`, `canAffordWithCredit`, `spendTreasuryOrDebt`, overdraft cutoff in `settleMonthlyTreasuryTick`, stimulus cutoff in `weeklyEconomyTick`). High-debt sovereigns (e.g., Japan at 135% starting debt) now experience real debt-spiral risk (20% collapse rate when hit by shocks) without violating the `<= 30%` collapse cap.

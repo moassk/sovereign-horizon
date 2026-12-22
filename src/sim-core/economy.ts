@@ -113,10 +113,51 @@ export function educationResearchSpeedMul(w: WorldState, c: number): number {
   return 1.0;
 }
 
+export const DEBT_STRESS_THRESHOLD = 100;
+export const DEBT_CRISIS_THRESHOLD = 140;
+export const CREDIT_REFUSAL_DEBT_THRESHOLD = 160;
+const ENERGY_FISCAL_BASE_YIELD = 5.8;
+
+/**
+ * Effective annual sovereign borrowing interest rate (%).
+ * Rises gently above 60% debt/GDP, accelerates past 100% (market risk premium),
+ * and spikes sharply past 140% (sovereign distress).
+ */
+export function sovereignInterestRate(debtToGdp: number, inflation: number): number {
+  const d = Math.max(0, debtToGdp);
+  const inf = clamp(inflation, 0, 25);
+  const baseRate = 2.0;
+  const moderateSpread = Math.max(0, d - 60) * 0.02;
+  const stressSpread = Math.max(0, d - DEBT_STRESS_THRESHOLD) * 0.04;
+  const crisisSpread = Math.max(0, d - DEBT_CRISIS_THRESHOLD) * 0.075;
+  const inflationPremium = inf * 0.1;
+  return clamp(baseRate + moderateSpread + stressSpread + crisisSpread + inflationPremium, 1.5, 22);
+}
+
+/** Weekly domestic stability erosion caused by sovereign debt stress (0 when debt <= 100%). */
+export function sovereignDebtStabilityDrag(debtToGdp: number): number {
+  if (debtToGdp <= DEBT_STRESS_THRESHOLD) return 0;
+  const stressExcess = debtToGdp - DEBT_STRESS_THRESHOLD;
+  const crisisExcess = Math.max(0, debtToGdp - 150);
+  return clamp(stressExcess * 0.006 + crisisExcess * 0.014, 0, 1.6);
+}
+
+/** True when sovereign debt exceeds the credit-market refusal threshold. */
+export function isCreditRefused(w: WorldState, c: number): boolean {
+  return w.debtToGdp[c] >= CREDIT_REFUSAL_DEBT_THRESHOLD;
+}
+
+/** True if a nation can pay a cost from liquid treasury or borrow while credit markets remain open. */
+export function canAffordWithCredit(w: WorldState, c: number, costBillions: number): boolean {
+  const cleanCost = Math.max(0, costBillions);
+  if (cleanCost <= 0) return true;
+  if (Math.max(0, w.treasury[c]) >= cleanCost) return true;
+  return !isCreditRefused(w, c);
+}
+
 /** Interest bill as % of GDP. */
 export function interestCost(w: WorldState, c: number): number {
-  const rate =
-    1.8 + Math.max(0, w.debtToGdp[c] - 85) * 0.018 + Math.min(Math.max(w.inflation[c], 0), 20) * 0.08;
+  const rate = sovereignInterestRate(w.debtToGdp[c], w.inflation[c]);
   return (w.debtToGdp[c] * rate) / 100;
 }
 
@@ -130,7 +171,7 @@ export function computeBudget(w: WorldState, c: number): number {
   const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
-    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
     (1 + leader.energyIncomeBonus);
   const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
   const taxRev = grossTaxRev * (1 - skimRate);
@@ -176,7 +217,7 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
   const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
-    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
     (1 + leader.energyIncomeBonus);
   const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
   const taxRev = grossTaxRev * (1 - skimRate);
@@ -231,32 +272,48 @@ export function settleMonthlyTreasuryTick(w: WorldState): void {
     const cf = syncCashflow(w, i);
     const mercUpkeep = getMercenaryMonthlyUpkeepB(w, i);
     const nationalNet = r2(cf.net + mercUpkeep);
+    if (isCreditRefused(w, i) && w.treasury[i] + nationalNet < 0) {
+      w.treasury[i] = r2(Math.min(w.treasury[i], 0));
+      continue;
+    }
     w.treasury[i] = r2(clamp(w.treasury[i] + nationalNet, -500, 100_000));
   }
 }
 
 /**
- * Pays a strategic cost from liquid treasury first; any shortfall falls back proportionally to sovereign debt.
+ * Pays a strategic cost from liquid treasury first; any shortfall falls back proportionally to sovereign debt
+ * unless the nation is shut out of credit markets (>= CREDIT_REFUSAL_DEBT_THRESHOLD).
  */
 export function spendTreasuryOrDebt(
   w: WorldState,
   c: number,
   costBillions: number,
   fallbackDebtPct: number,
-): { paidFromTreasury: number; debtAddedPct: number } {
+): { paidFromTreasury: number; debtAddedPct: number; creditRefused: boolean } {
   const cleanCost = Math.max(0, costBillions);
   const avail = Math.max(0, w.treasury[c]);
-  if (cleanCost <= 0) return { paidFromTreasury: 0, debtAddedPct: 0 };
+  if (cleanCost <= 0) return { paidFromTreasury: 0, debtAddedPct: 0, creditRefused: false };
   if (avail >= cleanCost) {
     w.treasury[c] = r2(w.treasury[c] - cleanCost);
-    return { paidFromTreasury: r2(cleanCost), debtAddedPct: 0 };
+    return { paidFromTreasury: r2(cleanCost), debtAddedPct: 0, creditRefused: false };
+  }
+  if (isCreditRefused(w, c)) {
+    if (c === w.player) {
+      w.lastCommandError = {
+        countryIndex: c,
+        code: 'CREDIT_REFUSED',
+        messageAr: `رفضت الأسواق الائتمانية الإقراض لأن الدين السيادي بلغ ${Math.round(w.debtToGdp[c])}% (الحد الأقصى ${CREDIT_REFUSAL_DEBT_THRESHOLD}%).`,
+        day: w.day,
+      };
+    }
+    return { paidFromTreasury: 0, debtAddedPct: 0, creditRefused: true };
   }
   const paid = avail;
   const unpaidRatio = (cleanCost - paid) / cleanCost;
   const debtAddedPct = r2(fallbackDebtPct * unpaidRatio);
   w.treasury[c] = r2(w.treasury[c] - paid);
   w.debtToGdp[c] = clamp(w.debtToGdp[c] + debtAddedPct, 0, 300);
-  return { paidFromTreasury: r2(paid), debtAddedPct };
+  return { paidFromTreasury: r2(paid), debtAddedPct, creditRefused: false };
 }
 
 /**
@@ -342,7 +399,7 @@ function computeBudgetAndCashflowCore(
   const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
-    (3.5 + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
+    (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
     (1 + leader.energyIncomeBonus);
   const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
   const taxRev = grossTaxRev * (1 - skimRate);
@@ -553,6 +610,15 @@ export function weeklyEconomyTick(w: WorldState): void {
       -w.budgetBalance[i] - effectiveRepay - (prevDebt * nominalGrowth) / 100;
     w.debtToGdp[i] = clamp(prevDebt + annualDebtDelta / 52 + nextGaussian(w.rng) * 0.06, 0, 300);
     w.debtTrend[i] = w.debtToGdp[i] - prevDebt;
+
+    // High sovereign debt erodes domestic stability; credit refusal blocks further deficit stimulus
+    const debtStabDrag = sovereignDebtStabilityDrag(w.debtToGdp[i]);
+    if (debtStabDrag > 0) {
+      w.stability[i] = clamp(w.stability[i] - debtStabDrag, 0, 100);
+    }
+    if (isCreditRefused(w, i)) {
+      w.stimulus[i] = 0;
+    }
 
     w.stimulus[i] *= 0.96;
     w.warDamage[i] = clamp(w.warDamage[i] * 0.992, 0, 0.45);
