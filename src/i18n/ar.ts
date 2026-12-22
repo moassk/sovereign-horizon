@@ -313,6 +313,9 @@ export const DIPLOMACY_DISABLED_AR = {
   isAllyBreakFirst: 'حليف حالي — ألغِ التحالف أولاً',
   alreadyAtWar: 'في حالة حرب نشطة بالفعل',
   activeCbExists: 'توجد ذريعة حرب نشطة بالفعل ضد هذه الدولة',
+  needUnPariah: 'الهدف ليس دولة منبوذة خاضعة لعقوبات أو تدابير فعّالة من مجلس الأمن',
+  needUnpaidLoans: 'لا توجد قروض أو تعويضات مستحقة متعثرة من هذه الدولة (يتطلب دين ≥140% أو خزينة سالبة)',
+  needBreachedInvestments: 'لا يوجد خرق أو تجميد لاستثماراتك النشطة لدى هذه الدولة',
 } as const;
 
 export const DIVISION_DESIGNER_AR = {

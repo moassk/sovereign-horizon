@@ -160,3 +160,22 @@
     - After (P2.9):  `[17, 33.9, 50.3, 45.5, 30.1, 20.5, 14.6, 18, 21, 18]`
   - `winPathRates` (`avgFirstWinDay`): `1453` (`bloc 95% / econ 5%`) → `1450` (`bloc 90% / econ 10%`)
 - **Reason:** P2.9 gated Tier-1 AI war declarations in `src/sim-core/ai/tier1.ts` and `src/sim-core/diplomacyWar.ts` (`canAiDeclareWar`, `executeAiWarStep`) so the AI declares war only when `worldTension >= AI_WAR_MIN_WORLD_TENSION` (`25`, `15` in sandbox) AND it holds a valid ready Casus Belli (justifying only once `worldTension >= 16`, `8` in sandbox). Year-1 wars dropped 91% (`5.75` → `0.50`/run) and Year-1 tension cooled from `59.7` to `17.0` while realistic Casus-Belli-justified wars still occur in Years 2–10.
+
+## P2.10 — Justification time and new Casus Belli (2026-12-23)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.9):**
+  - `avgWarsStarted`: `11.85` → `11.15`
+  - `avgWarsActive`: `0.1` → `0.0`
+  - `avgAlliancesFormed`: `63.6` → `64.6`
+  - `avgSanctionsImposed`: `21.55` → `21.95`
+  - `avgWorldGdpT`: `49.65` → `50.48`
+  - `avgStability`: `73.9` → `75.9`
+  - `avgOilPriceUsd`: `32.9` → `34.4`
+  - `avgMaxInflationPct`: `9.8%` → `9.7%`
+  - `collapses`: `5` (`IRN: 5`) → `5` (`IRN: 5`)
+  - `worldTensionPerYear`:
+    - Before (P2.9):  `[17, 33.9, 50.3, 45.5, 30.1, 20.5, 14.6, 18, 21, 18]`
+    - After (P2.10):  `[16.7, 32.5, 47.3, 46.4, 36.5, 24.6, 18.3, 15.2, 13, 13.3]`
+  - `winPathRates` (`avgFirstWinDay`): `1450` (`bloc 90% / econ 10%`) → `1442` (`bloc 95% / econ 5%`)
+- **Reason:** P2.10 lengthened Casus Belli justification times to tiered historical values (`defensiveCoalition: 60d`, `unPariah: 60d`, `borderDispute: 90d`, `unpaidLoans: 90d`, `breachedInvestments: 90d`, `resourceClaim: 120d`, `regimeChange: 150d`) and added 3 new Casus Belli types (`unPariah`, `unpaidLoans`, `breachedInvestments`) with Arabic reasons in `src/sim-core/diplomacyWar.ts`, `src/sim-core/unsc.ts`, `src/sim-core/types.ts`, `src/i18n/ar.ts`, and `src/ui/DiplomacyTab.tsx`. Longer justification windows slightly lowered total 10y wars (`11.85` → `11.15`) and lifted average stability (`73.9` → `75.9`).

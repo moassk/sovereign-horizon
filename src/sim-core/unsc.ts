@@ -51,6 +51,15 @@ export function hasActiveUnscMeasure(
   );
 }
 
+/** True if country `c` is a pariah under active punitive UN Security Council sanctions or mandates. */
+export function isUnSanctionedPariah(w: WorldState, c: number): boolean {
+  return (
+    hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS') ||
+    hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ||
+    hasActiveUnscMeasure(w, c, 'INTERVENTION_MANDATE')
+  );
+}
+
 /** True if country is under active UNSC sanctions/embargo OR bilateral sanctions from any Tier-1 major power. */
 export function isUnderAnySanctions(w: WorldState, c: number): boolean {
   if (hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS')) return true;

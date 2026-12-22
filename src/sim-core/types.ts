@@ -470,12 +470,15 @@ export interface War {
   contributions?: Record<number, WarContribution>;
 }
 
-// Phase 4-A: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries
+// Phase 4-A & P2.10: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries
 export const CASUS_BELLI_TYPES = [
   'borderDispute',
   'resourceClaim',
   'regimeChange',
   'defensiveCoalition',
+  'unPariah',
+  'unpaidLoans',
+  'breachedInvestments',
 ] as const;
 export type CasusBelliType = (typeof CASUS_BELLI_TYPES)[number];
 

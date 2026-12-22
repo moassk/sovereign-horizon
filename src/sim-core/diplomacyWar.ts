@@ -10,6 +10,7 @@
  */
 import { canDeclareWar, startWar } from './actions';
 import { emitEvent, getCause, setCause } from './causality';
+import { isUnSanctionedPariah } from './unsc';
 import {
   CAUSE_SLOT,
   type CasusBelli,
@@ -71,9 +72,9 @@ export const CASUS_BELLI_DEFS: Readonly<Record<CasusBelliType, CasusBelliDef>> =
   borderDispute: {
     type: 'borderDispute',
     nameAr: 'نزاع حدودي',
-    descAr: 'تبرير حرب إقليمي سريع على دولة مجاورة مع أثر محدود على التوتر العالمي',
+    descAr: 'تبرير حرب إقليمي على دولة مجاورة مع أثر محدود على التوتر العالمي',
     ppCost: 35,
-    durationDays: 60,
+    durationDays: 90,
     justifyTension: 3,
     declareTension: 5,
     validDays: 365,
@@ -85,7 +86,7 @@ export const CASUS_BELLI_DEFS: Readonly<Record<CasusBelliType, CasusBelliDef>> =
     nameAr: 'مطالبة بموارد استراتيجية',
     descAr: 'ذريعة للسيطرة على موارد الطاقة والمعادن الاستراتيجية',
     ppCost: 45,
-    durationDays: 75,
+    durationDays: 120,
     justifyTension: 4,
     declareTension: 7,
     validDays: 365,
@@ -97,7 +98,7 @@ export const CASUS_BELLI_DEFS: Readonly<Record<CasusBelliType, CasusBelliDef>> =
     nameAr: 'تغيير النظام',
     descAr: 'ذريعة حرب شاملة لإسقاط نظام معادٍ وفرض تسوية سياسية',
     ppCost: 60,
-    durationDays: 90,
+    durationDays: 150,
     justifyTension: 6,
     declareTension: 9,
     validDays: 365,
@@ -109,14 +110,74 @@ export const CASUS_BELLI_DEFS: Readonly<Record<CasusBelliType, CasusBelliDef>> =
     nameAr: 'تحالف دفاعي وردع عدوان',
     descAr: 'تُفتح عند ارتفاع التوتر العالمي (≥45) أو ضد دولة معتدية في حرب نشطة',
     ppCost: 25,
-    durationDays: 30,
+    durationDays: 60,
     justifyTension: 2,
     declareTension: 4,
     validDays: 365,
     requiresAdjacency: false,
     minWorldTension: WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb,
   },
+  unPariah: {
+    type: 'unPariah',
+    nameAr: 'دولة منبوذة تحت عقوبات أممية',
+    descAr: 'الهدف خاضع لعقوبات أو تدابير فعّالة من مجلس الأمن الدولي',
+    ppCost: 25,
+    durationDays: 60,
+    justifyTension: 1.5,
+    declareTension: 3,
+    validDays: 365,
+    requiresAdjacency: false,
+    minWorldTension: 0,
+  },
+  unpaidLoans: {
+    type: 'unpaidLoans',
+    nameAr: 'قروض ومستحقات غير مدفوعة',
+    descAr: 'الهدف متعثر مالياً عن سداد التزاماته أو تعويضاته المستحقة لدولتك',
+    ppCost: 30,
+    durationDays: 90,
+    justifyTension: 2.5,
+    declareTension: 5,
+    validDays: 365,
+    requiresAdjacency: false,
+    minWorldTension: 0,
+  },
+  breachedInvestments: {
+    type: 'breachedInvestments',
+    nameAr: 'خرق أو تجميد استثمارات',
+    descAr: 'الهدف فرض عقوبات أو اتخذ موقفاً عدائياً يهدد استثمارات دولتك النشطة لديه',
+    ppCost: 30,
+    durationDays: 90,
+    justifyTension: 2.5,
+    declareTension: 5,
+    validDays: 365,
+    requiresAdjacency: false,
+    minWorldTension: 0,
+  },
 };
+
+export const UNPAID_LOANS_DEBT_THRESHOLD = 140;
+export const BREACHED_INVESTMENT_REL_THRESHOLD = -40;
+
+/** True if `target` owes active financial obligations to `attacker` and is in fiscal default. */
+export function hasUnpaidLoansClaim(w: WorldState, attacker: number, target: number): boolean {
+  const hasReparation = (w.warReparations ?? []).some(
+    (r) => r.active && r.payerIndex === target && r.receiverIndex === attacker && r.expiresDay > w.day,
+  );
+  const hasInvestment = (w.foreignInvestments ?? []).some(
+    (inv) => inv.investorIndex === attacker && inv.targetIndex === target,
+  );
+  if (!hasReparation && !hasInvestment) return false;
+  return w.debtToGdp[target] >= UNPAID_LOANS_DEBT_THRESHOLD || w.treasury[target] < 0;
+}
+
+/** True if `attacker` holds active investments in `target` and `target` breached them via sanctions or hostility. */
+export function hasBreachedInvestmentsClaim(w: WorldState, attacker: number, target: number): boolean {
+  const hasInvestment = (w.foreignInvestments ?? []).some(
+    (inv) => inv.investorIndex === attacker && inv.targetIndex === target,
+  );
+  if (!hasInvestment) return false;
+  return hasSanctions(w, target, attacker) || rel(w, attacker, target) <= BREACHED_INVESTMENT_REL_THRESHOLD;
+}
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -185,6 +246,30 @@ export function getCasusBelliQuote(
       ppCost: def.ppCost,
       durationDays: def.durationDays,
       reasonAr: 'ذريعة النزاع الحدودي تتطلب حدوداً برية مشتركة',
+    };
+  }
+  if (type === 'unPariah' && !isUnSanctionedPariah(w, target)) {
+    return {
+      canStart: false,
+      ppCost: def.ppCost,
+      durationDays: def.durationDays,
+      reasonAr: 'الهدف ليس دولة منبوذة خاضعة لعقوبات أو تدابير فعّالة من مجلس الأمن',
+    };
+  }
+  if (type === 'unpaidLoans' && !hasUnpaidLoansClaim(w, attacker, target)) {
+    return {
+      canStart: false,
+      ppCost: def.ppCost,
+      durationDays: def.durationDays,
+      reasonAr: 'لا توجد قروض أو تعويضات مستحقة متعثرة من هذه الدولة (يتطلب دين ≥140% أو خزينة سالبة)',
+    };
+  }
+  if (type === 'breachedInvestments' && !hasBreachedInvestmentsClaim(w, attacker, target)) {
+    return {
+      canStart: false,
+      ppCost: def.ppCost,
+      durationDays: def.durationDays,
+      reasonAr: 'لا يوجد خرق أو تجميد لاستثماراتك النشطة لدى هذه الدولة',
     };
   }
   const targetIsAggressor = w.wars.some((war) => war.attacker === target);
@@ -303,6 +388,15 @@ export function pickBestCasusBelliTypeForAi(
 ): CasusBelliType | null {
   const targetIsAggressor = w.wars.some((war) => war.attacker === target);
   const preferred: CasusBelliType[] = [];
+  if (isUnSanctionedPariah(w, target)) {
+    preferred.push('unPariah');
+  }
+  if (hasBreachedInvestmentsClaim(w, attacker, target)) {
+    preferred.push('breachedInvestments');
+  }
+  if (hasUnpaidLoansClaim(w, attacker, target)) {
+    preferred.push('unpaidLoans');
+  }
   if (targetIsAggressor || w.worldTension >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb) {
     preferred.push('defensiveCoalition');
   }

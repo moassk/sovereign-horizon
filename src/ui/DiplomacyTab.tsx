@@ -3,9 +3,11 @@ import { Ban, Crosshair, EyeOff, FileWarning, Handshake, HeartHandshake, Scale, 
 import { ADJACENCY, COUNTRIES } from '../data';
 import { countryNameAr, DIPLOMACY_DISABLED_AR } from '../i18n/ar';
 import {
+  BREACHED_INVESTMENT_REL_THRESHOLD,
   CASUS_BELLI_DEFS,
   GUARANTEE_PP_COST,
   PP_COSTS,
+  UNPAID_LOANS_DEBT_THRESHOLD,
   WORLD_TENSION_THRESHOLDS,
   type CasusBelliType,
 } from '../sim-core';
@@ -13,7 +15,15 @@ import { InstantTooltip, type InstantTooltipInfo } from './components/InstantToo
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
 
-const CB_ORDER: CasusBelliType[] = ['borderDispute', 'resourceClaim', 'regimeChange', 'defensiveCoalition'];
+const CB_ORDER: CasusBelliType[] = [
+  'borderDispute',
+  'resourceClaim',
+  'regimeChange',
+  'defensiveCoalition',
+  'unPariah',
+  'unpaidLoans',
+  'breachedInvestments',
+];
 
 interface DiplomacyTabProps {
   countryIndex: number;
@@ -29,6 +39,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const worldTension = useSimStore((s) => s.worldTension);
   const casusBellis = useSimStore((s) => s.casusBellis);
   const defensiveGuarantees = useSimStore((s) => s.defensiveGuarantees);
+  const unscActiveMeasures = useSimStore((s) => s.unscActiveMeasures);
+  const warReparations = useSimStore((s) => s.warReparations);
+  const foreignInvestments = useSimStore((s) => s.foreignInvestments);
   const fields = useSimStore((s) => s.fields);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const playerRelations = useSimStore((s) => s.playerRelations);
@@ -68,10 +81,45 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
     (g) => g.active && g.guarantorIndex === playerCountry && g.targetIndex === countryIndex && g.expiresDay > day,
   );
   const targetIsAggressor = wars.some((w) => w.attacker === countryIndex);
+  const targetIsUnPariah = unscActiveMeasures.some(
+    (m) =>
+      m.targetIndex === countryIndex &&
+      m.expiresDay > day &&
+      (m.type === 'ARMS_EMBARGO_SANCTIONS' || m.type === 'NO_FLY_ZONE' || m.type === 'INTERVENTION_MANDATE'),
+  );
+  const hasReparationClaim = warReparations.some(
+    (r) => r.active && r.payerIndex === countryIndex && r.receiverIndex === playerCountry && r.expiresDay > day,
+  );
+  const hasInvestmentInTarget = foreignInvestments.some(
+    (inv) => inv.investorIndex === playerCountry && inv.targetIndex === countryIndex,
+  );
+  const targetDefaulting =
+    (fields.debtToGdp[countryIndex] ?? 0) >= UNPAID_LOANS_DEBT_THRESHOLD ||
+    (fields.treasury?.[countryIndex] ?? 0) < 0;
+  const targetSanctionsPlayer = Boolean(selectedDetail?.sanctionsImposedOn.includes(playerCountry));
+  const hasUnpaidLoansOk = (hasReparationClaim || hasInvestmentInTarget) && targetDefaulting;
+  const hasBreachedInvestmentsOk =
+    hasInvestmentInTarget && (targetSanctionsPlayer || rel <= BREACHED_INVESTMENT_REL_THRESHOLD);
+
   const selectedCbDef = CASUS_BELLI_DEFS[selectedCbType];
   const cbTensionOk = selectedCbDef.minWorldTension === 0 || worldTension >= selectedCbDef.minWorldTension || targetIsAggressor;
   const cbAdjOk = !selectedCbDef.requiresAdjacency || adjacent;
-  const canStartCb = !activeWarWithPlayer && !isAlliedWithPlayer && !activeCb && cbTensionOk && cbAdjOk && playerPp >= selectedCbDef.ppCost;
+  const cbSpecialOk =
+    selectedCbType === 'unPariah'
+      ? targetIsUnPariah
+      : selectedCbType === 'unpaidLoans'
+        ? hasUnpaidLoansOk
+        : selectedCbType === 'breachedInvestments'
+          ? hasBreachedInvestmentsOk
+          : true;
+  const canStartCb =
+    !activeWarWithPlayer &&
+    !isAlliedWithPlayer &&
+    !activeCb &&
+    cbTensionOk &&
+    cbAdjOk &&
+    cbSpecialOk &&
+    playerPp >= selectedCbDef.ppCost;
 
   const improveRelationsDisabledReason =
     playerPp < PP_COSTS.improveRelations
@@ -120,9 +168,15 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
           ? DIPLOMACY_DISABLED_AR.needAdjacency
           : !cbTensionOk
             ? DIPLOMACY_DISABLED_AR.needWorldTensionOrAggressor(selectedCbDef.minWorldTension, worldTension)
-            : playerPp < selectedCbDef.ppCost
-              ? DIPLOMACY_DISABLED_AR.needPp(selectedCbDef.ppCost, playerPp)
-              : null;
+            : selectedCbType === 'unPariah' && !targetIsUnPariah
+              ? DIPLOMACY_DISABLED_AR.needUnPariah
+              : selectedCbType === 'unpaidLoans' && !hasUnpaidLoansOk
+                ? DIPLOMACY_DISABLED_AR.needUnpaidLoans
+                : selectedCbType === 'breachedInvestments' && !hasBreachedInvestmentsOk
+                  ? DIPLOMACY_DISABLED_AR.needBreachedInvestments
+                  : playerPp < selectedCbDef.ppCost
+                    ? DIPLOMACY_DISABLED_AR.needPp(selectedCbDef.ppCost, playerPp)
+                    : null;
 
   const declareWarDisabledReason = isAlliedWithPlayer ? DIPLOMACY_DISABLED_AR.isAllyBreakFirst : null;
 
@@ -519,6 +573,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                                     `+${def.justifyTension}% توتر عند البدء، +${def.declareTension}% عند الإعلان`,
                                     ...(def.requiresAdjacency ? ['يتطلب حدوداً برية مشتركة'] : []),
                                     ...(def.minWorldTension > 0 ? [`يتطلب توتراً عالمياً ≥ ${def.minWorldTension}% أو عدواناً من الهدف`] : []),
+                                    ...(type === 'unPariah' ? [DIPLOMACY_DISABLED_AR.needUnPariah] : []),
+                                    ...(type === 'unpaidLoans' ? [DIPLOMACY_DISABLED_AR.needUnpaidLoans] : []),
+                                    ...(type === 'breachedInvestments' ? [DIPLOMACY_DISABLED_AR.needBreachedInvestments] : []),
                                   ],
                                 })
                               }
