@@ -517,15 +517,15 @@ export function weeklyEconomyTick(w: WorldState): void {
 
     // 4. Inflation dynamics (deficit + infrastructure overheating + energy/import shock + economic cycle + war)
     const prevInfl = w.inflation[i];
-    w.inflationAnchor[i] += (2.6 - w.inflationAnchor[i]) * 0.004;
+    w.inflationAnchor[i] += (2.6 - w.inflationAnchor[i]) * 0.0065;
     const deficitPressure = Math.max(0, -w.budgetBalance[i] - 3.5) * 0.42;
     const infraHeat = Math.max(0, w.infraInvestment[i] - 3) * 0.45;
-    const energyInfl = Math.max(0, -energyNorm) * Math.max(0, w.globalEnergyCycle) * 2.8;
+    const energyInfl = Math.max(0, -energyNorm) * Math.max(0, w.globalEnergyCycle) * 2.4;
     const inflTarget =
       w.inflationAnchor[i] +
       cycleMod.inflationDelta +
       energyInfl +
-      cpiShock * 12 +
+      clamp(cpiShock * 9.5, -2.5, 5.5) +
       deficitPressure * (1 - clamp(leader.adminEfficiency, 0, 0.25)) +
       infraHeat +
       w.warExposure[i] * 3.0 +

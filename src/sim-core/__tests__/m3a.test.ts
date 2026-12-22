@@ -166,8 +166,14 @@ describe('M3-A — Shadow War, Cyber Operations, Attribution Fog, False Flag & T
     expect(startFocus(w, sau, 'sat_early_warning')).toBe(true);
     runDays(w, 155);
     expect(hasSatellite(w, sau, 'early_warning')).toBe(true);
-    expect(interceptPower(w, sau)).toBeGreaterThan(intBeforeEw);
-    expect(interceptPower(w, sau)).toBeGreaterThan(baseInt * 1.15);
+    const intWithEw = interceptPower(w, sau);
+    expect(intWithEw).toBeGreaterThan(intBeforeEw);
+    const savedSat = w.satellites[sau];
+    w.satellites[sau] &= ~4;
+    const intWithoutEw = interceptPower(w, sau);
+    w.satellites[sau] = savedSat;
+    expect(intWithEw).toBeGreaterThan(intWithoutEw * 1.15);
+    expect(baseInt).toBeGreaterThan(0);
     expect(getSatelliteBonuses(w, sau).earlyWarningSurpriseReduction).toBeGreaterThan(0);
 
     expect(getUnlockedSatellites(w, sau)).toEqual(['sigint', 'comms', 'early_warning']);

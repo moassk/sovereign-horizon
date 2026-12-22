@@ -59,3 +59,24 @@
   - `winPathRates` (`avgFirstWinDay`): `1489` → `1497`
   - `inflation >=12%` avg crossing/run: `24.8` → `16.45`
 - **Reason:** P2.12 routed all direct `w.tension` mutators (`blocs.ts`, `shadowWar.ts`, `unsc.ts`, `deterrence.ts`, `pulse.ts`, `succession.ts`, `diplomacyWar.ts`) through `adjustWorldTension()` in `util.ts`. Previously, OPEC votes, shadow-war detections, UNSC resolutions, and deterrence escalations updated only `w.tension` and were overwritten at month-end by `w.worldTension`; those deltas now persist immediately and keep the UI globe in sync.
+
+## P2.2 — Fix inflation epidemic and deterministic collapses (2026-12-22)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After:**
+  - `avgMaxInflationPct`: `16.9%` → `9.7%`
+  - `inflation >=12%` started at Day 0: `32` → `9` (Year 5 avg `>12%`: `18.35` → `0.25`, max `1`; Year 10 avg `>12%`: `6.35` → `0.05`, max `1`)
+  - `inflation >=12%` avg crossing/run: `16.45` → `0.95` (earliest/median/avg first onset day: `7 / 21 / 31` → `238 / 350 / 579`)
+  - `collapses`: `73` (`AGO: 20 [100%], ECU: 20 [100%], BLR: 19 [95%], IRQ: 14 [70%]`) → `0` (`0%` run rate, max per-nation collapse rate `0%`)
+  - `avgStability`: `74.1` → `74.7`
+  - `avgWorldGdpT`: `48.38` → `48.20`
+  - `avgOilPriceUsd`: `36.1` → `30.1`
+  - `avgWarsStarted`: `21.05` → `22.55`
+  - `avgWarsActive`: `0.3` → `0.15`
+  - `avgAlliancesFormed`: `58.9` → `61.05`
+  - `avgSanctionsImposed`: `20.9` → `21.05`
+  - `worldTensionPerYear`:
+    - Before (P2.12): `[60.4, 76.4, 61.5, 33.9, 24.5, 29.8, 34.3, 23, 37.9, 26.9]`
+    - After (P2.2):   `[61.4, 80.6, 64.4, 41.5, 29.7, 34.2, 35.6, 18.6, 40.6, 31.4]`
+  - `winPathRates` (`avgFirstWinDay`): `1497` → `1403`
+- **Reason:** P2.2 normalized one-year 2000 currency/hyperinflation/debt outliers in `src/data/countries.ts` (starting with `AGO`, `BLR`, `ECU`, `IRQ`, plus HIPC/post-transition outliers) so Day-0 high-inflation nations drop from 32 to 9, and moderated `inflationAnchor` weekly convergence (`0.004` → `0.0065`) and commodity CPI shock pass-through (`cpiShock * 12` → `clamp(cpiShock * 9.5, -2.5, 5.5)`, `energyInfl` `2.8` → `2.4`) in `src/sim-core/economy.ts`. All deterministic collapses were eliminated (73 → 0) and inflation stays well below 10 nations above 12% at Day 0, Year 5, and Year 10.

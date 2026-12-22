@@ -37,9 +37,9 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
       { gdp: number; debt: number; infl: number; stab: number; energy: number; ind: number }
     > = {
       SAU: { gdp: 189, debt: 87, infl: 0.5, stab: 76, energy: 95, ind: 0 },
-      IRQ: { gdp: 26, debt: 300, infl: 18, stab: 45, energy: 60, ind: 1 },
+      IRQ: { gdp: 26, debt: 115, infl: 13.5, stab: 45, energy: 60, ind: 1 },
       EGY: { gdp: 100, debt: 75, infl: 2.8, stab: 70, energy: 10, ind: 1 },
-      TUR: { gdp: 274, debt: 52, infl: 54, stab: 58, energy: -65, ind: 1 },
+      TUR: { gdp: 274, debt: 52, infl: 22, stab: 58, energy: -65, ind: 1 },
       IRN: { gdp: 110, debt: 16, infl: 14.5, stab: 62, energy: 80, ind: 1 },
       ARE: { gdp: 104, debt: 4, infl: 1.4, stab: 88, energy: 85, ind: 1 },
       USA: { gdp: 10250, debt: 56, infl: 3.4, stab: 82, energy: -25, ind: 3 },

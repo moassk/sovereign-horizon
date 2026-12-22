@@ -261,18 +261,25 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(w.earlyDilemmaDay).toBeGreaterThanOrEqual(90);
     expect(w.earlyDilemmaDay).toBeLessThanOrEqual(180);
 
-    runDays(w, 175);
+    for (let d = 0; d < 180; d++) {
+      runDays(w, 1);
+      if (w.activeNewspaper) {
+        if (w.activeNewspaper.category === 'dilemma') break;
+        resolveNewspaperChoice(w, sau, w.activeNewspaper.id, w.activeNewspaper.choices[0].id);
+      }
+    }
     expect(w.activeNewspaper).not.toBeNull();
     expect(w.activeNewspaper?.category).toBe('dilemma');
     expect(w.activeNewspaper?.choices.length).toBeGreaterThanOrEqual(2);
 
     const ev = w.activeNewspaper!;
+    const histBefore = w.newspaperHistory.length;
     const corrBefore = w.corruption[sau];
     const growthBefore = w.baseGrowthPct[sau];
     const choiceId = ev.choices[2]?.id ?? ev.choices[0].id;
     expect(resolveNewspaperChoice(w, sau, ev.id, choiceId)).toBe(true);
     expect(w.activeNewspaper).toBeNull();
-    expect(w.newspaperHistory.length).toBe(1);
+    expect(w.newspaperHistory.length).toBe(histBefore + 1);
     expect(w.events.some((e) => e.kind === 'newspaper_decision')).toBe(true);
     if (choiceId === 'dilemma_opec_diversify') {
       expect(w.corruption[sau]).toBeLessThan(corrBefore);
