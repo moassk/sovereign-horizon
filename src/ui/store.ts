@@ -118,6 +118,7 @@ export interface QuickGuideProgress {
 interface SimStore {
   ready: boolean;
   error: string | null;
+  simError: { message: string; stack?: string } | null;
   toast: string | null;
   phase: CampaignPhase;
   campaignMode: CampaignMode;
@@ -245,6 +246,7 @@ interface SimStore {
   selectEvent: (eventId: number | null) => void;
   dismissVictory: () => void;
   continueFreeplay: () => void;
+  dismissSimError: () => void;
   showToast: (msg: string) => void;
 
   exportSave: () => Promise<SerializedWorldState>;
@@ -271,6 +273,7 @@ const INITIAL_GUIDE: QuickGuideProgress = {
 export const useSimStore = create<SimStore>((set, get) => ({
   ready: false,
   error: null,
+  simError: null,
   toast: null,
   phase: 'select',
   campaignMode: 'historical',
@@ -365,6 +368,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
           set((st) => ({
             ready: true,
             error: null,
+            simError: null,
             seed: st.seed,
             campaignMode: snap.campaignMode ?? st.campaignMode,
             day: snap.day,
@@ -527,8 +531,20 @@ export const useSimStore = create<SimStore>((set, get) => ({
           set({ paused: msg.paused, speed: msg.speed });
           break;
         }
+        case 'simError': {
+          set({
+            paused: true,
+            error: msg.message,
+            simError: { message: msg.message, stack: msg.stack },
+          });
+          break;
+        }
         case 'ERROR': {
-          set({ error: msg.message });
+          set({
+            paused: true,
+            error: msg.message,
+            simError: { message: msg.message },
+          });
           break;
         }
       }
@@ -821,6 +837,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
     client?.sendCommand({ type: 'enableFreeplay', country: p });
     set({ victoryDismissed: true });
     client?.resume();
+  },
+
+  dismissSimError() {
+    set({ simError: null, error: null });
   },
 
   showToast(msg) {

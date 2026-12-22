@@ -45,6 +45,15 @@ function post(msg: WorkerMessage): void {
   self.postMessage(msg);
 }
 
+function reportSimError(err: unknown): void {
+  paused = true;
+  dayAccumulator = 0;
+  const message = err instanceof Error ? err.message : String(err);
+  const stack = err instanceof Error ? err.stack : undefined;
+  post({ type: 'STATUS', paused: true, speed });
+  post({ type: 'simError', message, stack });
+}
+
 function flush(force = false): void {
   if (!world || !tracker) return;
   const now = performance.now();
@@ -65,38 +74,49 @@ function loop(): void {
   lastLoopTs = now;
   dayAccumulator += dtSec * DAYS_PER_SECOND[speed];
 
-  const steps = Math.min(Math.floor(dayAccumulator), 14);
-  if (steps > 0) {
-    dayAccumulator -= steps;
-    const prevNewsId = world.activeNewspaper?.id ?? 0;
-    const prevOpenPeaceCount = world.peaceConferences.filter((pc) => pc.status === 'open').length;
-    const prevOutcome = world.victory.outcome;
-    for (let i = 0; i < steps && !isCampaignOver(world); i++) {
-      stepDay(world);
-      // Immediately flush if a breaking newspaper event, peace conference, or campaign end occurs mid-batch
-      if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) break;
-      if (world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount) break;
-      if (world.victory.outcome !== prevOutcome && !world.freeplayMode) break;
+  try {
+    const steps = Math.min(Math.floor(dayAccumulator), 14);
+    if (steps > 0) {
+      dayAccumulator -= steps;
+      const prevNewsId = world.activeNewspaper?.id ?? 0;
+      const prevOpenPeaceCount = world.peaceConferences.filter((pc) => pc.status === 'open').length;
+      const prevOutcome = world.victory.outcome;
+      for (let i = 0; i < steps && !isCampaignOver(world); i++) {
+        if (import.meta.env.DEV) {
+          const g = self as unknown as { __SH_INJECT_SIM_ERROR__?: boolean };
+          if (g.__SH_INJECT_SIM_ERROR__) {
+            g.__SH_INJECT_SIM_ERROR__ = false;
+            throw new Error('Injected stepDay error (dev test)');
+          }
+        }
+        stepDay(world);
+        // Immediately flush if a breaking newspaper event, peace conference, or campaign end occurs mid-batch
+        if ((world.activeNewspaper?.id ?? 0) !== prevNewsId) break;
+        if (world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount) break;
+        if (world.victory.outcome !== prevOutcome && !world.freeplayMode) break;
+      }
+      dirty = true;
+      if (
+        isCampaignOver(world) ||
+        (world.victory.outcome !== 'ongoing' && prevOutcome === 'ongoing' && !world.freeplayMode)
+      ) {
+        paused = true;
+        post({ type: 'STATUS', paused, speed });
+        flush(true);
+        return;
+      }
+      if (
+        (world.activeNewspaper?.id ?? 0) !== prevNewsId ||
+        world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount
+      ) {
+        flush(true);
+        return;
+      }
     }
-    dirty = true;
-    if (
-      isCampaignOver(world) ||
-      (world.victory.outcome !== 'ongoing' && prevOutcome === 'ongoing' && !world.freeplayMode)
-    ) {
-      paused = true;
-      post({ type: 'STATUS', paused, speed });
-      flush(true);
-      return;
-    }
-    if (
-      (world.activeNewspaper?.id ?? 0) !== prevNewsId ||
-      world.peaceConferences.filter((pc) => pc.status === 'open').length > prevOpenPeaceCount
-    ) {
-      flush(true);
-      return;
-    }
+    flush(false);
+  } catch (err) {
+    reportSimError(err);
   }
-  flush(false);
 }
 
 setInterval(loop, LOOP_TICK_MS);
@@ -214,6 +234,6 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
       }
     }
   } catch (err) {
-    post({ type: 'ERROR', message: err instanceof Error ? err.message : String(err) });
+    reportSimError(err);
   }
 };

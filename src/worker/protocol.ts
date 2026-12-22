@@ -25,4 +25,5 @@ export type WorkerMessage =
   | { type: 'DELTA'; delta: WorldDelta }
   | { type: 'STATUS'; paused: boolean; speed: SimSpeed }
   | { type: 'SAVE_EXPORTED'; requestId: number; save: SerializedWorldState }
+  | { type: 'simError'; message: string; stack?: string }
   | { type: 'ERROR'; message: string };

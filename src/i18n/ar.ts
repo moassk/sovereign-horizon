@@ -284,4 +284,7 @@ export const UI_AR = {
   blocsCouncil: 'أوبك والتكتلات',
   startCampaign: 'ابدأ الحملة',
   saveLoad: 'حفظ / تحميل',
+  simErrorTitle: 'حدث خطأ في محرك المحاكاة وتم إيقاف الزمن مؤقتاً',
+  simErrorDismiss: 'إغلاق التنبيه',
+  simErrorDetails: 'تفاصيل الخطأ',
 } as const;
