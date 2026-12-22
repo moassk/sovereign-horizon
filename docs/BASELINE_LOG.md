@@ -179,3 +179,23 @@
     - After (P2.10):  `[16.7, 32.5, 47.3, 46.4, 36.5, 24.6, 18.3, 15.2, 13, 13.3]`
   - `winPathRates` (`avgFirstWinDay`): `1450` (`bloc 90% / econ 10%`) → `1442` (`bloc 95% / econ 5%`)
 - **Reason:** P2.10 lengthened Casus Belli justification times to tiered historical values (`defensiveCoalition: 60d`, `unPariah: 60d`, `borderDispute: 90d`, `unpaidLoans: 90d`, `breachedInvestments: 90d`, `resourceClaim: 120d`, `regimeChange: 150d`) and added 3 new Casus Belli types (`unPariah`, `unpaidLoans`, `breachedInvestments`) with Arabic reasons in `src/sim-core/diplomacyWar.ts`, `src/sim-core/unsc.ts`, `src/sim-core/types.ts`, `src/i18n/ar.ts`, and `src/ui/DiplomacyTab.tsx`. Longer justification windows slightly lowered total 10y wars (`11.85` → `11.15`) and lifted average stability (`73.9` → `75.9`).
+
+## P3.6 — Remove legacy force-package and theater-commander fields (2026-12-23)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 14`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.10):**
+  - `avgWarsStarted`: `11.15` → `8.65` (`-2.50`)
+  - `avgWarsActive`: `0.00` → `0.15` (`+0.15`)
+  - `avgAlliancesFormed`: `64.60` → `70.75` (`+6.15`)
+  - `avgSanctionsImposed`: `21.95` → `22.10` (`+0.15`)
+  - `avgFocusesCompleted`: `197` → `197` (no change)
+  - `avgWorldGdpT`: `50.48` → `50.36` (`-0.12`)
+  - `avgStability`: `75.90` → `75.60` (`-0.30`)
+  - `avgOilPriceUsd`: `34.40` → `34.00` (`-0.40`)
+  - `avgMaxInflationPct`: `9.70` → `9.30` (`-0.40`)
+  - `totalCollapseEvents`: `5` → `1` (`-4`)
+  - `worldTensionPerYear`:
+    - Before (P2.10): `[16.7, 32.5, 47.3, 46.4, 36.5, 24.6, 18.3, 15.2, 13.0, 13.3]`
+    - After (P3.6):   `[12.3, 14.6, 24.1, 34.1, 35.6, 27.1, 21.3, 22.4, 16.3, 16.3]`
+  - `armySize` metric unit changed from the removed 6-force-package sum to battalion-equivalent deployed division strength via `totalForces(w, c)` (e.g. `USA`: `339.84` → `35.19`, `CHN`: `214.20` → `35.15`, `SAU`: `82.25` → `35.92`).
+- **Reason:** P3.6 removed `WorldState.forces` and `WorldState.activeCommander` plus `assignCommander`/`recruitForce` commands and migrated all combat, power, attrition, projection, and command bonuses to deployed divisions, equipment stockpiles, fleets, Field Marshals, and Generals. `SAVE_VERSION` bumped from `13` to `14` (older v2–v13 saves load cleanly ignoring the removed fields; unsupported versions throw the Arabic legacy-save message).

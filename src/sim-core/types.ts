@@ -1058,8 +1058,6 @@ export type PlayerCommand =
       welfareBudget?: BudgetPillarLevel;
     }
   | { type: 'startFocus'; country: number; focusId: string }
-  | { type: 'assignCommander'; country: number; commanderId: string }
-  | { type: 'recruitForce'; country: number; packageIndex: number; amount: number }
   | { type: 'stockpileAmmo'; country: number; kind: 'missiles' | 'drones' | 'interceptors' }
   | { type: 'improveRelations'; country: number; target: number }
   | { type: 'formAlliance'; country: number; target: number }
@@ -1304,12 +1302,10 @@ export interface WorldState {
   stabilityTrend: Float64Array;
   energyTrend: Float64Array;
 
-  // Military: 6 Force Packages + Ammo Economy L1
-  forces: Float64Array; // length n * 6
+  // Military: Ammo Economy L1 (ground/air/naval power comes from divisions, equipment & fleets)
   missiles: Float64Array;
   drones: Float64Array;
   interceptors: Float64Array;
-  activeCommander: (string | null)[];
 
   // Manpower & Conscription Laws, Equipment Stockpile, Divisions & Command Hierarchy (Phase 3-A)
   conscriptionLaw: Uint8Array; // length n (0..3)

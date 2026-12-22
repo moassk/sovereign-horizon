@@ -75,7 +75,7 @@ describe('M1 Headless Sim-Core — Year 2000 Verification, Gameplay & Boundaries
     expect(Buffer.from(a.debtToGdp.buffer)).toEqual(Buffer.from(b.debtToGdp.buffer));
     expect(Buffer.from(a.inflation.buffer)).toEqual(Buffer.from(b.inflation.buffer));
     expect(Buffer.from(a.stability.buffer)).toEqual(Buffer.from(b.stability.buffer));
-    expect(Buffer.from(a.forces.buffer)).toEqual(Buffer.from(b.forces.buffer));
+    expect(Buffer.from(a.equipmentStockpile.buffer)).toEqual(Buffer.from(b.equipmentStockpile.buffer));
     expect(hashWorld(a)).not.toBe(hashWorld(c));
   });
 
@@ -153,17 +153,12 @@ describe('M1 Headless Sim-Core — Year 2000 Verification, Gameplay & Boundaries
     expect(isAllied(w, sau, egy)).toBe(true);
     expect(hasSanctions(w, sau, irq)).toBe(true);
 
-    // 4. Military: assign commander, recruit force package, stockpile ammo, declare war & run daily combat
-    const armorBefore = w.forces[sau * 6 + 1];
+    // 4. Military: stockpile ammo, declare war & run daily combat
     const missilesBefore = w.missiles[sau];
-    enqueueCommand(w, { type: 'assignCommander', country: sau, commanderId: 'sau_cmd_khalid_bin_sultan' });
-    enqueueCommand(w, { type: 'recruitForce', country: sau, packageIndex: 1, amount: 3 });
     enqueueCommand(w, { type: 'stockpileAmmo', country: sau, kind: 'missiles' });
     enqueueCommand(w, { type: 'declareWar', country: sau, target: irq });
     flushCommands(w);
 
-    expect(w.activeCommander[sau]).toBe('sau_cmd_khalid_bin_sultan');
-    expect(w.forces[sau * 6 + 1]).toBeCloseTo(armorBefore + 3, 4);
     expect(w.missiles[sau]).toBeGreaterThan(missilesBefore);
     expect(w.wars.some((war) => war.attacker === sau && war.defender === irq)).toBe(true);
 

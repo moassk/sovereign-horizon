@@ -3,7 +3,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { COUNTRIES } from '../data/countries';
-import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
+import { FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
 import { spendTreasuryOrDebt } from './economy';
 import { addEquipment } from './equipment';
@@ -481,7 +481,6 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
 
   const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[buyer] * 0.55, 0.25, 45) * 100) / 100;
   spendTreasuryOrDebt(w, buyer, costBillions, check.costDebtPct);
-  w.forces[buyer * FORCE_PACKAGE_COUNT + pkg.forcePackageIndex] += pkg.units;
   if (pkg.category === 'tanks') {
     addEquipment(w, buyer, 'armor', Math.round(pkg.units * 35));
   } else if (pkg.category === 'aircraft') {
@@ -669,7 +668,6 @@ export function executeCustomTankExportSale(
   const exporterRevenuePct = clamp((listing.priceBillions / Math.max(30, w.gdpBillions[exp])) * 100 * 0.65, 0.25, 4.5);
 
   w.debtToGdp[buyer] = clamp(w.debtToGdp[buyer] + buyerCostDebtPct, 0, 300);
-  w.forces[buyer * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += 2.2;
   addEquipment(w, buyer, 'armor', 80);
 
   w.debtToGdp[exp] = clamp(w.debtToGdp[exp] - exporterRevenuePct, 0, 300);

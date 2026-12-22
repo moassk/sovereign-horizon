@@ -71,9 +71,10 @@ describe('M3-A — Shadow War, Cyber Operations, Attribution Fog, False Flag & T
     expect(polMod.monthlyWearinessPush).toBeGreaterThan(0);
     expect(w.stats.cyberOpsLaunched).toBe(4);
 
-    // Advance past longest duration (90 days) -> all ops expire cleanly
+    // Advance past longest duration (90 days) -> all 4 player ops expire cleanly
+    const launchedIds = new Set([op1!.id, op2!.id, op3!.id, op4!.id]);
     runDays(w, 95);
-    expect(w.shadowOps.filter((o) => o.active).length).toBe(0);
+    expect(w.shadowOps.filter((o) => launchedIds.has(o.id) && o.active).length).toBe(0);
   });
 
   it('models Attribution Fog, False Flag misattribution (AI threat shift), and False Flag exposure blowback', () => {

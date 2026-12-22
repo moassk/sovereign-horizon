@@ -65,7 +65,7 @@ describe('Engineering Pass — Determinism, 5-Year Save/Load Mid-Run & Causality
             welfareBudget: 1,
           },
           { type: 'startFocus', country: sau, focusId: 'sau_hist_opec_discipline' },
-          { type: 'recruitForce', country: sau, packageIndex: 1, amount: 2 },
+          { type: 'purchaseEquipment', country: sau, equipmentType: 'armor', amount: 20 },
           { type: 'stockpileAmmo', country: sau, kind: 'interceptors' },
         ],
       },

@@ -138,7 +138,7 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     // Advance directly to 5 years (1825 days)
     w.day = MAX_WAR_DURATION_DAYS;
     const frontBefore = war.front;
-    const sauForcesBefore = Array.from(w.forces.slice(sau * 6, sau * 6 + 6));
+    const sauDivStrBefore = w.divisions[sau].map((d) => d.strength);
 
     // Step one day: player war receives a ceasefire offer instead of forced immediate closure
     stepDay(w);
@@ -159,7 +159,7 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     expect(w.wars.some((item) => item.id === war.id)).toBe(false);
     expect(w.activeBattles.length).toBe(0);
     expect(war.front).toBe(frontBefore);
-    expect(Array.from(w.forces.slice(sau * 6, sau * 6 + 6))).toEqual(sauForcesBefore);
+    expect(w.divisions[sau].map((d) => d.strength)).toEqual(sauDivStrBefore);
 
     // 2. Lines freeze: division march into enemy zone halted, occupied zone intact
     expect(sauDiv.targetZoneId).toBeNull();

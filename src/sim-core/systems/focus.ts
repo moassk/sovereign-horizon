@@ -2,13 +2,13 @@
  * DAILY TICK — Focus Tree progression & completion effects + CausalEvent emission.
  */
 import { COUNTRIES } from '../../data/countries';
-import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
 import { getFocusNode, type DefenseIndustryLevel } from '../../data/profiles';
 import type { ForcePackageId } from '../../data/types';
 import { emitEvent, setCause } from '../causality';
 import { getCompanyBonuses } from '../companies';
 import { getNationContentPack, type DecisionNode } from '../contentPacks';
 import { educationResearchSpeedMul } from '../economy';
+import { addEquipment } from '../equipment';
 import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, clamp } from '../util';
@@ -80,19 +80,19 @@ export function dailyFocusTick(w: WorldState): void {
         w.energyBalance[c] = clamp(w.energyBalance[c] + energyBoost, -100, 100);
       }
       if (fx.groundCombat || fx.militaryTraining) {
-        const addArmor = Math.max(0.4, ((fx.groundCombat ?? 0) + (fx.militaryTraining ?? 0)) * 14);
-        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += addArmor;
+        const addArmor = Math.round(Math.max(15, ((fx.groundCombat ?? 0) + (fx.militaryTraining ?? 0)) * 450));
+        addEquipment(w, c, 'armor', addArmor);
       }
       if (fx.airSuperiority) {
-        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.air] += Math.max(0.4, fx.airSuperiority * 14);
+        addEquipment(w, c, 'fighters', Math.round(Math.max(6, fx.airSuperiority * 180)));
         w.missiles[c] += Math.round(fx.airSuperiority * 180);
       }
       if (fx.airDefense) {
-        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.ad] += Math.max(0.4, fx.airDefense * 14);
+        addEquipment(w, c, 'supportGear', Math.round(Math.max(10, fx.airDefense * 250)));
         w.interceptors[c] += Math.round(fx.airDefense * 240);
       }
       if (fx.navalPower) {
-        w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.naval] += Math.max(0.3, fx.navalPower * 12);
+        addEquipment(w, c, 'warships', Math.round(Math.max(1, fx.navalPower * 40)));
       }
       if (fx.strategicDeterrence) {
         w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + fx.strategicDeterrence * 65, 0, 100);
@@ -147,10 +147,12 @@ export function dailyFocusTick(w: WorldState): void {
 
     if (fx.forceAdds) {
       for (const [pkgId, add] of Object.entries(fx.forceAdds) as Array<[ForcePackageId, number]>) {
-        const k = FP_INDEX[pkgId];
-        if (k !== undefined && add > 0) {
-          w.forces[c * FORCE_PACKAGE_COUNT + k] += add;
-        }
+        if (!add || add <= 0) continue;
+        if (pkgId === 'armor') addEquipment(w, c, 'armor', Math.round(add * 35));
+        else if (pkgId === 'air') addEquipment(w, c, 'fighters', Math.round(add * 14));
+        else if (pkgId === 'ad') addEquipment(w, c, 'supportGear', Math.round(add * 25));
+        else if (pkgId === 'naval') addEquipment(w, c, 'warships', Math.max(1, Math.round(add * 2)));
+        else addEquipment(w, c, 'infantryGear', Math.round(add * 250));
       }
     }
 

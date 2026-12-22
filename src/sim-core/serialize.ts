@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export interface SerializedWorldState {
   version: number;
@@ -145,11 +145,9 @@ export interface SerializedWorldState {
   inflationTrend: number[];
   stabilityTrend: number[];
   energyTrend: number[];
-  forces: number[];
   missiles: number[];
   drones: number[];
   interceptors: number[];
-  activeCommander: (string | null)[];
   conscriptionLaw?: number[];
   manpowerPool?: number[];
   manpowerUsed?: number[];
@@ -341,11 +339,9 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     inflationTrend: Array.from(w.inflationTrend),
     stabilityTrend: Array.from(w.stabilityTrend),
     energyTrend: Array.from(w.energyTrend),
-    forces: Array.from(w.forces),
     missiles: Array.from(w.missiles),
     drones: Array.from(w.drones),
     interceptors: Array.from(w.interceptors),
-    activeCommander: w.activeCommander.slice(),
     conscriptionLaw: Array.from(w.conscriptionLaw),
     manpowerPool: Array.from(w.manpowerPool),
     manpowerUsed: Array.from(w.manpowerUsed),
@@ -479,6 +475,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 13 &&
       data.version !== 12 &&
       data.version !== 11 &&
       data.version !== 10 &&
@@ -491,7 +488,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
       data.version !== 3 &&
       data.version !== 2)
   ) {
-    throw new Error('ملف الحفظ غير متوافق مع هذا الإصدار.');
+    throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');
   if (data.gdpBillions.length !== w.n) {
@@ -628,11 +625,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.inflationTrend.set(data.inflationTrend);
   w.stabilityTrend.set(data.stabilityTrend);
   w.energyTrend.set(data.energyTrend);
-  w.forces.set(data.forces);
   w.missiles.set(data.missiles);
   w.drones.set(data.drones);
   w.interceptors.set(data.interceptors);
-  w.activeCommander = data.activeCommander.slice();
   if (data.conscriptionLaw && data.conscriptionLaw.length === w.conscriptionLaw.length) {
     w.conscriptionLaw.set(data.conscriptionLaw);
   }

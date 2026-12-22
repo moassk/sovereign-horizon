@@ -1,4 +1,3 @@
-import { FORCE_PACKAGE_COUNT } from '../data/forcePackages';
 import type {
   DefenseIndustryLevel,
   TankCalculatedStats,
@@ -131,9 +130,7 @@ export interface FieldDelta {
 
 export interface CountryDetailView {
   countryIndex: number;
-  forces: number[];
   militaryPower: number;
-  activeCommander: string | null;
   activeFocus: ActiveFocusState | null;
   completedFocuses: string[];
   allies: number[];
@@ -299,11 +296,6 @@ export interface DiffTracker {
 
 export function buildCountryDetail(w: WorldState, c: number | null | undefined): CountryDetailView | null {
   if (c === null || c === undefined || c < 0 || c >= w.n) return null;
-  const base = c * FORCE_PACKAGE_COUNT;
-  const forces: number[] = [];
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-    forces.push(Math.round(w.forces[base + k] * 10) / 10);
-  }
   const allies: number[] = [];
   const sanctionsImposedOn: number[] = [];
   const sanctionedBy: number[] = [];
@@ -323,9 +315,7 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
 
   return {
     countryIndex: c,
-    forces,
     militaryPower: Math.round(militaryPower(w, c) * 10) / 10,
-    activeCommander: w.activeCommander[c],
     activeFocus: af ? { ...af } : null,
     completedFocuses: w.completedFocuses[c].slice(),
     allies,

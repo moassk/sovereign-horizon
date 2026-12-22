@@ -8,9 +8,9 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { COUNTRIES } from '../data/countries';
-import { FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
+import { addEquipment } from './equipment';
 import { chance, nextFloat } from './rng';
 import { applyCrisisChapterChoice } from './succession';
 import {
@@ -727,7 +727,7 @@ export function resolveNewspaperChoice(
       break;
     }
     case 'dilemma_geo_deterrence': {
-      w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.armor] += 2;
+      addEquipment(w, c, 'armor', 60);
       w.missiles[c] += 35;
       adjustWorldTension(w, 5, 'newspaper_dilemma_geo_deterrence');
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.8, 0, 300);

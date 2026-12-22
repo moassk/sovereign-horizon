@@ -1,8 +1,7 @@
 /**
- * DAILY TICK — Active wars: 6 Force Packages combat balance, commander bonus,
+ * DAILY TICK — Active wars: division & officer combat balance,
  * missile/drone/interceptor ammo economy, and adjacency/projection factor.
  */
-import { FORCE_PACKAGE_COUNT } from '../../data/forcePackages';
 import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
@@ -78,12 +77,16 @@ function strike(w: WorldState, war: War, from: number, to: number): number {
 function applyLosses(w: WorldState, c: number, frac: number): number {
   const cmd = commanderBonuses(w, c);
   const f = clamp(frac * (1 - cmd.supply * 0.35), 0, 0.045);
+  const divs = w.divisions[c];
+  if (!divs || divs.length === 0) return 0;
   let lost = 0;
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-    const i = c * FORCE_PACKAGE_COUNT + k;
-    const l = w.forces[i] * f;
-    w.forces[i] = Math.max(0, w.forces[i] - l);
-    lost += l;
+  for (let i = 0; i < divs.length; i++) {
+    const d = divs[i];
+    if (d.strength <= 0) continue;
+    const strLoss = d.strength * f;
+    d.strength = Math.max(5, d.strength - strLoss);
+    d.organization = Math.max(5, d.organization - f * 12);
+    lost += (strLoss / 100) * Math.max(1, d.stats.totalBattalions);
   }
   return lost;
 }

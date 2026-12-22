@@ -41,7 +41,6 @@ export function hashWorld(w: WorldState): string {
     w.eduBudget,
     w.secBudget,
     w.welfareBudget,
-    w.forces,
     w.missiles,
     w.drones,
     w.interceptors,

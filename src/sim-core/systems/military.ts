@@ -1,15 +1,12 @@
 /**
- * WEEKLY TICK — Defense industry: force regeneration toward budget-implied order of battle,
- * plus missile, drone, and interceptor production.
+ * WEEKLY TICK — Defense industry: missile, drone, and interceptor production.
  */
-import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../../data/forcePackages';
 import { getDefenseBlocAirUpkeepDiscount } from '../blocs';
 import { getCompanyBonuses } from '../companies';
 import {
   getBuildingCombatBonuses,
   getBuildingCount,
   getPowerEfficiency,
-  getSupplyThroughput,
 } from '../construction';
 import { getCyberEconomicModifiers } from '../shadowWar';
 import { getConscriptionModifiers } from '../manpower';
@@ -34,11 +31,9 @@ export function militaryProductionTick(w: WorldState): void {
     const leader = leaderBonuses(w, c);
     const eff = effectiveMilBudget(w, c);
     const units = targetUnits(w, c);
-    const regenRate = 0.022 * (1 + leader.mobilizationBonus) * getSupplyThroughput(w, c);
     const comp = getCompanyBonuses(w, c);
     const pwr = getPowerEfficiency(w, c);
     const milFacBoost = 1 + clamp(getBuildingCount(w, c, 'militaryFactory') * 0.03, 0, 0.75);
-    const dockBoost = 1 + clamp(getBuildingCount(w, c, 'navalDockyard') * 0.06, 0, 0.65);
     const deficitMul = 1 - getResourceDeficitPenalty(w, c);
     const siloMul = getBuildingCombatBonuses(w, c).siloStorageMul;
     const conscriptionMul = getConscriptionModifiers(w, c).factoryOutputMul;
@@ -50,20 +45,9 @@ export function militaryProductionTick(w: WorldState): void {
       deficitMul *
       conscriptionMul;
 
-    let mixSum = 0;
-    for (const p of FORCE_PACKAGES) mixSum += p.doctrineMix[doc];
-
-    for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-      const i = c * FORCE_PACKAGE_COUNT + k;
-      const tgt = (units * FORCE_PACKAGES[k].doctrineMix[doc]) / mixSum;
-      const f = w.forces[i];
-      const pkgRegen = k === FP_INDEX.naval ? regenRate * dockBoost : regenRate;
-      w.forces[i] = f < tgt ? f + (tgt - f) * pkgRegen * deficitMul : f - (f - tgt) * 0.004;
-    }
-
     const asym = doc === 'a' ? 3.2 : 1;
     const droneMul = doc === 'a' ? 2.5 : 1;
-    const ad = w.forces[c * FORCE_PACKAGE_COUNT + FP_INDEX.ad];
+    const adScale = units * (doc === 'a' ? 0.28 : 0.2);
     const cyberAmmoMul = getCyberEconomicModifiers(w, c).ammoProdMul;
 
     w.missiles[c] = Math.min(
@@ -76,8 +60,8 @@ export function militaryProductionTick(w: WorldState): void {
     );
     const airLinkBoost = 1 + getDefenseBlocAirUpkeepDiscount(w, c);
     w.interceptors[c] = Math.min(
-      w.interceptors[c] + ad * 1.4 * indBoost * airLinkBoost * cyberAmmoMul,
-      Math.max(w.interceptors[c], ad * 45 * airLinkBoost * siloMul),
+      w.interceptors[c] + adScale * 1.4 * indBoost * airLinkBoost * cyberAmmoMul,
+      Math.max(w.interceptors[c], adScale * 45 * airLinkBoost * siloMul),
     );
   }
 }

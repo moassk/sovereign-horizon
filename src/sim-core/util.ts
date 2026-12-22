@@ -1,9 +1,9 @@
-import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
-import { getCommander, getCountryProfile } from '../data/profiles';
+import { getCountryProfile } from '../data/profiles';
 import { getDefenseBlocReadinessBonus } from './blocs';
 import { getCompanyBonuses } from './companies';
 import { getBuildingCombatBonuses } from './construction';
 import { getDeterrenceCombatModifiers } from './deterrence';
+import { getEquipmentCount } from './equipment';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
 import { getSuccessionTraitDeltas } from './succession';
 import type { War, WorldState } from './types';
@@ -91,9 +91,14 @@ export function isAtWar(w: WorldState, c: number): boolean {
 }
 
 export function totalForces(w: WorldState, c: number): number {
+  const divs = w.divisions[c];
+  if (!divs || divs.length === 0) return 0;
   let s = 0;
-  const base = c * FORCE_PACKAGE_COUNT;
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) s += w.forces[base + k];
+  for (let i = 0; i < divs.length; i++) {
+    const d = divs[i];
+    if (d.strength <= 0) continue;
+    s += (d.strength / 100) * Math.max(1, d.stats.totalBattalions);
+  }
   return s;
 }
 
@@ -104,15 +109,36 @@ export function commanderBonuses(w: WorldState, c: number): {
   airPower: number;
   techTransfer: number;
 } {
-  const cmd = getCommander(w.ids[c], w.activeCommander[c]);
-  if (!cmd) return { combat: 0, supply: 0, airDefense: 0, airPower: 0, techTransfer: 0 };
-  return {
-    combat: cmd.combatBonus,
-    supply: cmd.supplyBonus,
-    airDefense: cmd.airDefenseBonus ?? 0,
-    airPower: cmd.airPowerBonus ?? 0,
-    techTransfer: cmd.techTransferBonus ?? 0,
-  };
+  const fm = w.fieldMarshals[c];
+  const gens = w.generals[c] ?? [];
+  let atk = fm ? fm.attack * 0.5 : 0;
+  let def = fm ? fm.defense * 0.5 : 0;
+  let log = fm ? fm.logistics * 0.5 : 0;
+  let plan = fm ? fm.planning * 0.5 : 0;
+  if (gens.length > 0) {
+    let gAtk = 0;
+    let gDef = 0;
+    let gLog = 0;
+    let gPlan = 0;
+    for (let i = 0; i < gens.length; i++) {
+      gAtk += gens[i].attack;
+      gDef += gens[i].defense;
+      gLog += gens[i].logistics;
+      gPlan += gens[i].planning;
+    }
+    const inv = 1 / gens.length;
+    atk += gAtk * inv;
+    def += gDef * inv;
+    log += gLog * inv;
+    plan += gPlan * inv;
+  }
+  // Normalized command bonuses from Field Marshal + Generals (capped for balance)
+  const combat = clamp(((atk + def) * 0.5 - 3) * 0.025, 0, 0.28);
+  const supply = clamp((log - 1.5) * 0.03, 0, 0.28);
+  const airDefense = clamp((def - 1.5) * 0.02, 0, 0.22);
+  const airPower = clamp((plan - 1.5) * 0.025, 0, 0.25);
+  const techTransfer = clamp((plan - 2) * 0.015, 0, 0.15);
+  return { combat, supply, airDefense, airPower, techTransfer };
 }
 
 export interface AggregatedLeaderBonuses {
@@ -186,20 +212,32 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
 }
 
 export function groundAttack(w: WorldState, c: number): number {
-  let s = 0;
-  const base = c * FORCE_PACKAGE_COUNT;
   const cmd = commanderBonuses(w, c);
   const tankMul = tankArmorCombatMultiplier(w, c);
   const bld = getBuildingCombatBonuses(w, c);
   const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-    let pkgPow = w.forces[base + k] * FORCE_PACKAGES[k].groundAttack;
-    if (k === FP_INDEX.armor) pkgPow *= tankMul;
-    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower + bld.airbaseBonus) * noFlyMul;
-    s += pkgPow;
+  let s = 0;
+  const divs = w.divisions[c];
+  if (divs && divs.length > 0) {
+    for (let i = 0; i < divs.length; i++) {
+      const d = divs[i];
+      if (d.strength <= 0) continue;
+      const strMul = d.strength / 100;
+      const softPart = d.stats.softAttack * strMul * 0.1;
+      const hardPart = d.stats.hardAttack * strMul * 0.08 * tankMul;
+      s += softPart + hardPart;
+    }
+  } else {
+    s += getEquipmentCount(w, c, 'infantryGear') * 0.005 + getEquipmentCount(w, c, 'armor') * 0.1 * tankMul;
   }
+
+  const airPow =
+    (getEquipmentCount(w, c, 'fighters') * 0.14 + getEquipmentCount(w, c, 'casBombers') * 0.25) *
+    (1 + cmd.airPower + bld.airbaseBonus) *
+    noFlyMul;
+  s += airPow;
 
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
@@ -211,20 +249,31 @@ export function groundAttack(w: WorldState, c: number): number {
 }
 
 export function groundDefense(w: WorldState, c: number): number {
-  let s = 0;
-  const base = c * FORCE_PACKAGE_COUNT;
   const cmd = commanderBonuses(w, c);
   const tankMul = tankArmorCombatMultiplier(w, c);
   const bld = getBuildingCombatBonuses(w, c);
   const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-    let pkgPow = w.forces[base + k] * FORCE_PACKAGES[k].groundDefense;
-    if (k === FP_INDEX.armor) pkgPow *= tankMul;
-    if (k === FP_INDEX.air) pkgPow *= (1 + cmd.airPower * 0.7 + bld.airbaseBonus * 0.7) * noFlyMul;
-    s += pkgPow;
+  let s = 0;
+  const divs = w.divisions[c];
+  if (divs && divs.length > 0) {
+    for (let i = 0; i < divs.length; i++) {
+      const d = divs[i];
+      if (d.strength <= 0) continue;
+      const strMul = d.strength / 100;
+      const armorBonus = d.stats.hardAttack > 0 ? 1 + (tankMul - 1) * 0.25 : 1;
+      s += d.stats.defense * strMul * 0.13 * armorBonus;
+    }
+  } else {
+    s += getEquipmentCount(w, c, 'infantryGear') * 0.006 + getEquipmentCount(w, c, 'artillery') * 0.05;
   }
+
+  const airDef =
+    (getEquipmentCount(w, c, 'fighters') * 0.12 + getEquipmentCount(w, c, 'supportGear') * 0.012) *
+    (1 + cmd.airPower * 0.7 + bld.airbaseBonus * 0.7) *
+    noFlyMul;
+  s += airDef;
 
   const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
@@ -239,11 +288,10 @@ export function groundDefense(w: WorldState, c: number): number {
 }
 
 export function interceptPower(w: WorldState, c: number): number {
-  let s = 0;
-  const base = c * FORCE_PACKAGE_COUNT;
-  for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-    s += w.forces[base + k] * FORCE_PACKAGES[k].interceptBonus;
-  }
+  const s =
+    w.interceptors[c] * 0.08 +
+    getEquipmentCount(w, c, 'fighters') * 0.14 +
+    getEquipmentCount(w, c, 'supportGear') * 0.01;
   const cmd = commanderBonuses(w, c);
   const leverage = computeArmsLeverage(w, c);
   const sat = getSatelliteBonuses(w, c);
@@ -256,14 +304,15 @@ export function interceptPower(w: WorldState, c: number): number {
   );
 }
 
-/** Expeditionary power-projection capability (0..1) based on Air + Naval packages & Naval Bases. */
+/** Expeditionary power-projection capability (0..1) based on fleets, aircraft & Naval Bases. */
 export function projectionScore(w: WorldState, c: number): number {
-  const base = c * FORCE_PACKAGE_COUNT;
   const navBonus = 1 + getBuildingCombatBonuses(w, c).navalBaseProjectionBonus;
   const p =
-    w.forces[base + FP_INDEX.naval] * 1.6 * navBonus +
-    w.forces[base + FP_INDEX.air] * 1.05 +
-    w.forces[base + FP_INDEX.sof] * 0.4;
+    getEquipmentCount(w, c, 'warships') * 0.9 * navBonus +
+    getEquipmentCount(w, c, 'transportShips') * 0.65 * navBonus +
+    getEquipmentCount(w, c, 'fighters') * 0.12 +
+    getEquipmentCount(w, c, 'casBombers') * 0.2 +
+    getEquipmentCount(w, c, 'transportPlanes') * 0.35;
   return clamp(p / (p + 28), 0, 1);
 }
 

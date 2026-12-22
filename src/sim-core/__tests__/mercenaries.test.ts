@@ -106,11 +106,19 @@ describe('P1.11 — Mercenaries 30-day grace period & GDP-scaled cash upkeep', (
 
     const saved = exportWorldState(w);
     expect(saved.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBe(14);
 
     const restored = importWorldState(JSON.parse(JSON.stringify(saved)));
     expect(restored.mercenaryContracts[0].unpaidDays).toBe(10);
     expect(hashWorld(restored)).toBe(hashWorld(w));
+
+    // Legacy v13 save with removed legacy fields (forces/activeCommander) loads cleanly
+    const legacyV13 = JSON.parse(JSON.stringify(saved));
+    legacyV13.version = 13;
+    legacyV13.forces = [1, 2, 3, 4, 5, 6];
+    legacyV13.activeCommander = ['legacy_cmd'];
+    const migratedV13 = importWorldState(legacyV13);
+    expect(migratedV13.mercenaryContracts[0].unpaidDays).toBe(10);
 
     // Legacy v12 save without unpaidDays loads cleanly
     const legacyV12 = JSON.parse(JSON.stringify(saved));
@@ -118,6 +126,11 @@ describe('P1.11 — Mercenaries 30-day grace period & GDP-scaled cash upkeep', (
     delete legacyV12.mercenaryContracts[0].unpaidDays;
     const migrated = importWorldState(legacyV12);
     expect(migrated.mercenaryContracts[0].unpaidDays).toBe(0);
+
+    // Unsupported version throws clear Arabic legacy-save message
+    const badVersion = JSON.parse(JSON.stringify(saved));
+    badVersion.version = 1;
+    expect(() => importWorldState(badVersion)).toThrow(/ملف الحفظ/);
 
     // 5-year straight-through equivalence after save/load
     runDays(w, 365 * 5);

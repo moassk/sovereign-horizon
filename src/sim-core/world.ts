@@ -1,6 +1,5 @@
 import { ADJACENCY } from '../data/adjacency';
 import { COUNTRIES } from '../data/countries';
-import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT, FP_INDEX } from '../data/forcePackages';
 import { getCountryProfile } from '../data/profiles';
 import { RESOURCES } from '../data/resources';
 import { BLOC_RELATIONS, SAME_BLOC_RELATION, SCENARIO_2000 } from '../data/scenario2000';
@@ -237,11 +236,9 @@ export function createWorld(
     stabilityTrend: f64(n),
     energyTrend: f64(n),
 
-    forces: f64(n * FORCE_PACKAGE_COUNT),
     missiles: f64(n),
     drones: f64(n),
     interceptors: f64(n),
-    activeCommander: profiles.map((p) => p.militaryCommanders[0]?.id ?? null),
 
     conscriptionLaw,
     manpowerPool,
@@ -436,15 +433,10 @@ export function createWorld(
 
     const effBudget = ((d.gdpBillions * d.milSpendPct) / 100) * w.ppp[i];
     const units = 3.2 * Math.pow(Math.max(effBudget, 0.05), 0.72);
-    let mixSum = 0;
-    for (const p of FORCE_PACKAGES) mixSum += p.doctrineMix[d.doctrine];
-    FORCE_PACKAGES.forEach((p, k) => {
-      w.forces[i * FORCE_PACKAGE_COUNT + k] = (units * p.doctrineMix[d.doctrine]) / mixSum;
-    });
     const asym = d.doctrine === 'a' ? 3.2 : 1;
     w.missiles[i] = Math.max(10, effBudget * 7 * asym);
     w.drones[i] = Math.max(15, effBudget * 14 * (d.doctrine === 'a' ? 2.5 : 1));
-    w.interceptors[i] = Math.max(15, w.forces[i * FORCE_PACKAGE_COUNT + FP_INDEX.ad] * 28);
+    w.interceptors[i] = Math.max(15, units * (d.doctrine === 'a' ? 7 : 5.5));
   });
 
   // Relations matrix: bloc baselines + Year 2000 overrides

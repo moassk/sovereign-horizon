@@ -18,6 +18,7 @@ import {
   isCampaignOver,
   isMonthBoundary,
   stepDay,
+  totalForces,
   validateWorld,
   type VictoryPath,
 } from '../src/sim-core';
@@ -290,10 +291,7 @@ for (let i = 0; i < finalRuns; i++) {
     nationInfSum![c] += w.inflation[c];
     nationDebtSum![c] += w.debtToGdp[c];
     nationStabSum![c] += w.stability[c];
-    let army = 0;
-    const base = c * 6;
-    for (let k = 0; k < 6; k++) army += w.forces[base + k];
-    nationArmySum![c] += army;
+    nationArmySum![c] += totalForces(w, c);
 
     if (infOnsetDay[c] >= 0) {
       onsetDays.push(infOnsetDay[c]);

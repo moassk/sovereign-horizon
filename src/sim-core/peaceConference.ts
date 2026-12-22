@@ -12,7 +12,6 @@
  * - Supports 4 demands: `annexZone`, `puppetNation`, `warReparations` (3 years), `demilitarize` (3 years).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { FORCE_PACKAGE_COUNT } from '../data/forcePackages';
 import { endWar } from './actions';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
@@ -854,11 +853,11 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
         expiresDay: w.day + PEACE_TREATY_DURATION_DAYS,
         active: true,
       });
-      // Immediately cap military spending & reduce standing forces by 40%
+      // Immediately cap military spending & reduce standing division strength by 40%
       w.milSpendPct[loser] = Math.min(w.milSpendPct[loser], DEMILITARIZE_MAX_MIL_SPEND);
-      const fBase = loser * FORCE_PACKAGE_COUNT;
-      for (let k = 0; k < FORCE_PACKAGE_COUNT; k++) {
-        w.forces[fBase + k] = r2(w.forces[fBase + k] * 0.6);
+      const loserDivs = w.divisions[loser] ?? [];
+      for (const div of loserDivs) {
+        div.strength = Math.max(10, r2(div.strength * 0.6));
       }
       totalTensionAdded += 1.5;
     }

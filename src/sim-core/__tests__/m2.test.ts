@@ -123,12 +123,12 @@ describe('M1.5 & M2 — 9 Historical Profiles, Traits, Defense Industry L0–L3,
     const irqGain = rel(w, irq, jor) - relIrqBefore;
     expect(sauGain).toBeGreaterThan(irqGain);
 
-    // Commander airPower & combat trait check on UAE (MBZ has +15% combat and +14% airPower)
-    w.activeCommander[are] = 'are_cmd_obaid_alkaabi';
-    const atkObaid = groundAttack(w, are);
-    w.activeCommander[are] = 'are_cmd_mbz';
-    const atkMbz = groundAttack(w, are);
-    expect(atkMbz).toBeGreaterThan(atkObaid);
+    // Field Marshal / Generals command bonus check on UAE (raising general attack & defense increases groundAttack)
+    const atkBeforeGen = groundAttack(w, are);
+    w.generals[are][0].attack = Math.min(10, w.generals[are][0].attack + 4);
+    w.generals[are][0].defense = Math.min(10, w.generals[are][0].defense + 4);
+    const atkAfterGen = groundAttack(w, are);
+    expect(atkAfterGen).toBeGreaterThan(atkBeforeGen);
 
     // Economy trait check: EGY has tradeIncomeBonus (+5%) + armyUpkeepDiscount (+5%)
     const egyBon = leaderBonuses(w, egy);

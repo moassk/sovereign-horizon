@@ -182,6 +182,10 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     const paraDiv = w.divisions[sau].find((d) => d.nameAr === 'لواء المظليين')!;
     expect(paraDiv).toBeDefined();
 
+    // Ensure war is still active after the 62-day training period (UNSC may have brokered peace)
+    if (!w.wars.some((item) => (item.attacker === sau && item.defender === irq) || (item.attacker === irq && item.defender === sau))) {
+      startWar(w, sau, irq, [], 0.9);
+    }
     // Without air superiority over IRQ_baghdad -> rejected
     const deniedDrop = moveDivision(w, sau, paraDiv.id, 'IRQ_baghdad', true);
     expect(deniedDrop.ok).toBe(false);

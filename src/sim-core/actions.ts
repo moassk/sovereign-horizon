@@ -2,8 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
-import { FORCE_PACKAGES, FORCE_PACKAGE_COUNT } from '../data/forcePackages';
-import { getCountryProfile, getFocusNode } from '../data/profiles';
+import { getFocusNode } from '../data/profiles';
 import { triggerCollectiveDefense } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
 import {
@@ -219,43 +218,6 @@ export function startFocus(w: WorldState, c: number, focusId: string): boolean {
     daysDone: 0,
     durationDays: cost.durationDays,
   };
-  return true;
-}
-
-export function assignCommander(w: WorldState, c: number, commanderId: string): boolean {
-  const profile = getCountryProfile(w.ids[c]);
-  if (!profile.militaryCommanders.some((cmd) => cmd.id === commanderId)) return false;
-  w.activeCommander[c] = commanderId;
-  return true;
-}
-
-export function recruitForcePackage(
-  w: WorldState,
-  c: number,
-  packageIndex: number,
-  amount = 1,
-): boolean {
-  if (packageIndex < 0 || packageIndex >= FORCE_PACKAGE_COUNT || amount <= 0) return false;
-  const pkg = FORCE_PACKAGES[packageIndex];
-  const leader = leaderBonuses(w, c);
-  const discount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount, 0, 0.35);
-  const costBillions = pkg.recruitCostB * amount * (1 - discount);
-  const costRatio = costBillions / Math.max(10, w.gdpBillions[c]);
-  const debtHit = clamp(costRatio * 100, 0.2, 6.5);
-  if (w.treasury[c] < costBillions && w.debtToGdp[c] + debtHit > 290) return false;
-
-  w.forces[c * FORCE_PACKAGE_COUNT + packageIndex] += amount;
-  spendTreasuryOrDebt(w, c, costBillions, debtHit);
-  const id = emitEvent(
-    w,
-    'force_recruited',
-    c,
-    -1,
-    [getCause(w, c, CAUSE_SLOT.war)],
-    amount,
-    pkg.nameAr,
-  );
-  setCause(w, c, CAUSE_SLOT.debt, id);
   return true;
 }
 

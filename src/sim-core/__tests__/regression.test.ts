@@ -35,9 +35,8 @@ function runWithCommands(seed: number, totalDays: number): WorldState {
       },
     },
     { day: 0, cmd: { type: 'startFocus', country: sau, focusId: 'sau_hist_opec_discipline' } },
-    { day: 0, cmd: { type: 'assignCommander', country: sau, commanderId: 'sau_cmd_khalid_bin_sultan' } },
     { day: 30, cmd: { type: 'improveRelations', country: sau, target: egy } },
-    { day: 60, cmd: { type: 'recruitForce', country: sau, packageIndex: 1, amount: 2 } },
+    { day: 60, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'armor', amount: 20 } },
     { day: 120, cmd: { type: 'formAlliance', country: sau, target: egy } },
     { day: 150, cmd: { type: 'imposeSanctions', country: sau, target: irq } },
     { day: 210, cmd: { type: 'stockpileAmmo', country: sau, kind: 'missiles' } },
@@ -53,7 +52,7 @@ function runWithCommands(seed: number, totalDays: number): WorldState {
       },
     },
     { day: 450, cmd: { type: 'stockpileAmmo', country: sau, kind: 'drones' } },
-    { day: 600, cmd: { type: 'recruitForce', country: sau, packageIndex: 0, amount: 2 } },
+    { day: 600, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'infantryGear', amount: 200 } },
   ];
 
   let nextIdx = 0;
@@ -119,9 +118,8 @@ describe('P1.1 Regression harness — determinism & save/load equivalence', () =
         },
       },
       { day: 0, cmd: { type: 'startFocus', country: sau, focusId: 'sau_hist_opec_discipline' } },
-      { day: 0, cmd: { type: 'assignCommander', country: sau, commanderId: 'sau_cmd_khalid_bin_sultan' } },
       { day: 30, cmd: { type: 'improveRelations', country: sau, target: egy } },
-      { day: 60, cmd: { type: 'recruitForce', country: sau, packageIndex: 1, amount: 2 } },
+      { day: 60, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'armor', amount: 20 } },
       { day: 120, cmd: { type: 'formAlliance', country: sau, target: egy } },
       { day: 180, cmd: { type: 'stockpileAmmo', country: sau, kind: 'missiles' } },
       {
@@ -138,7 +136,7 @@ describe('P1.1 Regression harness — determinism & save/load equivalence', () =
       { day: 600, cmd: { type: 'stockpileAmmo', country: sau, kind: 'drones' } },
       { day: 800, cmd: { type: 'imposeSanctions', country: sau, target: irq } },
       // After save/load split (days 912..1824)
-      { day: 930, cmd: { type: 'recruitForce', country: sau, packageIndex: 0, amount: 2 } },
+      { day: 930, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'artillery', amount: 20 } },
       {
         day: 1000,
         cmd: {
@@ -153,7 +151,7 @@ describe('P1.1 Regression harness — determinism & save/load equivalence', () =
       { day: 1100, cmd: { type: 'stockpileAmmo', country: sau, kind: 'interceptors' } },
       { day: 1250, cmd: { type: 'improveRelations', country: sau, target: egy } },
       { day: 1400, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'infantryGear', amount: 400 } },
-      { day: 1600, cmd: { type: 'recruitForce', country: sau, packageIndex: 2, amount: 2 } },
+      { day: 1600, cmd: { type: 'purchaseEquipment', country: sau, equipmentType: 'supportGear', amount: 50 } },
       { day: 1750, cmd: { type: 'stockpileAmmo', country: sau, kind: 'missiles' } },
     ];
 

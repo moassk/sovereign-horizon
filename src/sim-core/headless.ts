@@ -57,7 +57,6 @@ export function validateWorld(w: WorldState): string[] {
   check('secBudget', w.secBudget, 0, 2);
   check('welfareBudget', w.welfareBudget, 0, 2);
   check('energyBalance', w.energyBalance, -100, 100);
-  check('forces', w.forces, 0);
   check('missiles', w.missiles, 0);
   check('drones', w.drones, 0);
   check('interceptors', w.interceptors, 0);

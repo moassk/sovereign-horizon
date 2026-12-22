@@ -84,12 +84,6 @@ export function applyCommands(w: WorldState): void {
       case 'startFocus':
         act.startFocus(w, c, cmd.focusId);
         break;
-      case 'assignCommander':
-        act.assignCommander(w, c, cmd.commanderId);
-        break;
-      case 'recruitForce':
-        act.recruitForcePackage(w, c, cmd.packageIndex, cmd.amount);
-        break;
       case 'stockpileAmmo':
         act.stockpileAmmo(w, c, cmd.kind);
         break;
