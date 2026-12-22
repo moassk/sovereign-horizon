@@ -11,7 +11,7 @@
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { addEquipment } from './equipment';
-import { getStrategicZoneById, getZoneOwner } from './theater';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
 import {
   BUILDING_INDEX,
   BUILDING_TYPE_COUNT,
@@ -69,6 +69,23 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
   };
   w.zoneOccupation[zoneId] = state;
   return state;
+}
+
+/**
+ * P1.4: Returns true only when `c`'s capital zone falls OR >= 75% of `c`'s strategic zones are lost.
+ * Losing a minor or expeditionary war never triggers military defeat.
+ */
+export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean {
+  if (c < 0 || c >= w.n) return false;
+  const zones = getCountryStrategicZones(c);
+  if (!zones || zones.length === 0) return false;
+  const capital = zones[0];
+  if (getZoneOwner(w, capital.id) !== c) return true;
+  let lost = 0;
+  for (const z of zones) {
+    if (getZoneOwner(w, z.id) !== c) lost++;
+  }
+  return lost / zones.length >= 0.75;
 }
 
 /** Counts friendly divisions of `countryIndex` stationed inside `zoneId`. */
@@ -410,5 +427,9 @@ export function weeklyOccupationTick(w: WorldState): void {
     } else if (state.infraDamage > 0 && (!state.scorched || (state.scorchedDay !== null && w.day - state.scorchedDay > 45))) {
       state.infraDamage = r2(Math.max(0, state.infraDamage - 0.02));
     }
+  }
+
+  if (w.player >= 0 && !w.playerMilitaryDefeat && evaluatePlayerMilitaryDefeat(w, w.player)) {
+    w.playerMilitaryDefeat = true;
   }
 }

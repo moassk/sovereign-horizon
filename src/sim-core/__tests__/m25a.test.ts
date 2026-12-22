@@ -145,13 +145,20 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(w1.victory.defeatReason).toBe('internal_collapse');
     expect(w1.events.some((e) => e.kind === 'campaign_defeat')).toBe(true);
 
-    // Loss 2: Military Collapse when player loses a major war
+    // Loss 2 (P1.4): Military Collapse when player's capital falls in a lost war
     const w2 = createWorld(20000101);
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     w2.player = sau;
     const war = startWar(w2, sau, irq);
     expect(war).not.toBeNull();
-    endWar(w2, war!, 'defender'); // player (attacker) loses decisively
+    // Minor war lost without losing capital/75% zones => no defeat
+    endWar(w2, war!, 'defender');
+    expect(computeVictoryStatus(w2).outcome).toBe('ongoing');
+    // Now capture capital => military collapse
+    const war2 = startWar(w2, sau, irq);
+    expect(war2).not.toBeNull();
+    w2.zoneControl['SAU_riyadh'] = irq;
+    endWar(w2, war2!, 'defender');
     const v2 = computeVictoryStatus(w2);
     expect(v2.outcome).toBe('defeat');
     expect(v2.defeatReason).toBe('military_collapse');

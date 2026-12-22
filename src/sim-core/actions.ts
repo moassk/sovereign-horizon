@@ -18,6 +18,7 @@ import {
   spendTreasuryOrDebt,
   syncCashflow,
 } from './economy';
+import { evaluatePlayerMilitaryDefeat } from './occupation';
 import { DEMILITARIZE_MAX_MIL_SPEND } from './peaceConference';
 import { triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
@@ -499,7 +500,7 @@ export function endWar(
     w.stability[loser] = clamp(w.stability[loser] - 11, 0, 100);
     w.warDamage[loser] = clamp(w.warDamage[loser] + 0.03, 0, 0.45);
     setCause(w, loser, CAUSE_SLOT.stability, eventId);
-    if (loser === w.player) {
+    if (loser === w.player && evaluatePlayerMilitaryDefeat(w, loser)) {
       w.playerMilitaryDefeat = true;
     }
   }
