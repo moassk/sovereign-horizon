@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
+import { FRONTLINE_UI_AR } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
+import { getBorderingCountries } from '../sim-core/theater';
 import { useSimStore } from './store';
 
 /**
@@ -31,7 +33,7 @@ export function ArmyBar() {
 
   if (!fieldMarshal && generals.length === 0) return null;
 
-  // Candidate frontline target countries: active war enemies first, otherwise neighboring countries
+  // Candidate frontline target countries: active war enemies + bordering countries in peacetime
   const warTargets = Array.from(
     new Set(
       wars
@@ -39,9 +41,14 @@ export function ArmyBar() {
         .map((w) => (w.attacker === playerCountry ? w.defender : w.attacker)),
     ),
   );
+  const warTargetSet = new Set(warTargets);
+  const peaceNeighborTargets = getBorderingCountries(playerCountry).filter(
+    (nc) => !warTargetSet.has(nc),
+  );
 
   const handleAssignFrontline = (targetCountry: number, generalId?: number) => {
-    const name = COUNTRIES[targetCountry]?.nameAr ?? 'العدو';
+    const name = COUNTRIES[targetCountry]?.nameAr ?? 'الهدف';
+    const isWarTarget = warTargetSet.has(targetCountry);
     sendCommand(
       {
         type: 'assignFrontline',
@@ -49,7 +56,9 @@ export function ArmyBar() {
         targetCountry,
         ...(generalId !== undefined ? { generalId } : {}),
       },
-      `تم تعيين خط الجبهة نحو ${name}`,
+      isWarTarget
+        ? FRONTLINE_UI_AR.assignedWarToast(name)
+        : FRONTLINE_UI_AR.assignedPeaceToast(name),
     );
     setFrontlinePickerOfficerId(null);
   };
@@ -80,9 +89,9 @@ export function ArmyBar() {
 
       {/* Frontline target popover */}
       {frontlinePickerOfficerId !== null && (
-        <div className="w-60 rounded-xl border border-contested-red/55 bg-surface/96 p-2 shadow-2xl backdrop-blur-md">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-rose-200">
-            <span>اختر هدف خط الجبهة</span>
+        <div className="w-72 rounded-xl border border-gold/55 bg-surface/96 p-2.5 shadow-2xl backdrop-blur-md">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-amber-100">
+            <span>{FRONTLINE_UI_AR.pickerTitle}</span>
             <button
               type="button"
               onClick={() => setFrontlinePickerOfficerId(null)}
@@ -91,27 +100,60 @@ export function ArmyBar() {
               <X size={12} />
             </button>
           </div>
-          {warTargets.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {warTargets.map((tc) => (
-                <button
-                  key={tc}
-                  type="button"
-                  onClick={() =>
-                    handleAssignFrontline(
-                      tc,
-                      frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
-                    )
-                  }
-                  className="rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/35"
-                >
-                  {COUNTRIES[tc]?.nameAr ?? tc}
-                </button>
-              ))}
+          {warTargets.length > 0 && (
+            <div className="mb-2">
+              <div className="mb-1 text-[10px] font-semibold text-rose-300">
+                {FRONTLINE_UI_AR.warFrontsHeading}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {warTargets.map((tc) => (
+                  <button
+                    key={tc}
+                    type="button"
+                    onClick={() =>
+                      handleAssignFrontline(
+                        tc,
+                        frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
+                      )
+                    }
+                    className="rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/35"
+                  >
+                    {COUNTRIES[tc]?.nameAr ?? tc}
+                  </button>
+                ))}
+              </div>
             </div>
-          ) : (
+          )}
+          {peaceNeighborTargets.length > 0 && (
+            <div>
+              <div className="mb-1 text-[10px] font-semibold text-amber-300">
+                {FRONTLINE_UI_AR.peaceFrontsHeading}
+              </div>
+              <div className="mb-1.5 text-[9.5px] leading-snug text-slate-400">
+                {FRONTLINE_UI_AR.peacePostureHint}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {peaceNeighborTargets.map((tc) => (
+                  <button
+                    key={tc}
+                    type="button"
+                    onClick={() =>
+                      handleAssignFrontline(
+                        tc,
+                        frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
+                      )
+                    }
+                    className="rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-100 hover:bg-amber-500/30"
+                  >
+                    {COUNTRIES[tc]?.nameAr ?? tc}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {warTargets.length === 0 && peaceNeighborTargets.length === 0 && (
             <div className="text-[10px] text-slate-400">
-              لا توجد حروب نشطة حالياً — يمكنك اختيار جبهة عند إعلان الحرب.
+              {FRONTLINE_UI_AR.noBorderTargets}
             </div>
           )}
         </div>
@@ -199,7 +241,7 @@ export function ArmyBar() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (warTargets.length === 1) {
+                    if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
                       handleAssignFrontline(warTargets[0], gen.id);
                     } else {
                       setFrontlinePickerOfficerId(

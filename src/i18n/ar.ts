@@ -438,3 +438,13 @@ export const AIRDROP_UI_AR = {
   planesValue: (have: number, req: number) => `${have} / ≥${req}`,
   launchedToast: (zoneName: string) => `تم تنفيذ الإنزال الجوي للمظليين فوق ${zoneName}`,
 } as const;
+
+export const FRONTLINE_UI_AR = {
+  pickerTitle: 'اختر حدود خط الجبهة',
+  warFrontsHeading: 'جبهات الحرب النشطة',
+  peaceFrontsHeading: 'حدود مجاورة (تموضع دفاعي في السلم)',
+  peacePostureHint: 'تنتشر الفرق دفاعياً داخل أراضيك فقط — لا عبور للحدود قبل إعلان الحرب.',
+  noBorderTargets: 'لا توجد حروب نشطة أو حدود برية مجاورة متاحة حالياً.',
+  assignedWarToast: (name: string) => `تم تعيين خط الجبهة نحو ${name}`,
+  assignedPeaceToast: (name: string) => `تم نشر جبهة دفاعية على حدود ${name} (دون عبور حتى الحرب)`,
+} as const;

@@ -314,6 +314,25 @@ export function getCountryStrategicZones(countryIndex: number): StrategicZoneDef
   return getStrategicZoneGraph().byCountry[countryIndex] ?? [];
 }
 
+/**
+ * Returns sorted unique country indices sharing a direct land border with `countryIndex`
+ * in the strategic zone graph. Used for peacetime defensive frontline assignment.
+ */
+export function getBorderingCountries(countryIndex: number): number[] {
+  const graph = getStrategicZoneGraph();
+  const zones = graph.byCountry[countryIndex] ?? [];
+  const neighbors = new Set<number>();
+  for (const z of zones) {
+    for (const nid of z.landNeighbors) {
+      const nz = graph.byId.get(nid);
+      if (nz && nz.countryIndex !== countryIndex) {
+        neighbors.add(nz.countryIndex);
+      }
+    }
+  }
+  return Array.from(neighbors).sort((a, b) => a - b);
+}
+
 /** Returns current controlling countryIndex for `zoneId`. */
 export function getZoneOwner(w: WorldState, zoneId: string): number {
   const override = w.zoneControl?.[zoneId];
@@ -468,6 +487,8 @@ export function moveDivision(
 /**
  * Automatically distributes assigned divisions (from `generalId` or `divisionIds`)
  * evenly along friendly border zones facing `targetCountry`.
+ * - In peacetime: allowed on any bordering country in defensive posture (stays strictly on own territory; no crossing until war).
+ * - In wartime: prefers land border zones facing `targetCountry`, falling back to coastal ports if overseas.
  */
 export function assignFrontline(
   w: WorldState,
@@ -478,18 +499,36 @@ export function assignFrontline(
 ): number {
   if (c < 0 || c >= w.n || targetCountry < 0 || targetCountry >= w.n || c === targetCountry) return 0;
 
+  const isAtWar = findWar(w, c, targetCountry) !== undefined;
   const myZones = getCountryStrategicZones(c).filter((z) => getZoneOwner(w, z.id) === c);
   const targetZoneIds = new Set(getCountryStrategicZones(targetCountry).map((z) => z.id));
 
-  // Prefer land border zones directly facing targetCountry; fall back to coastal ports if overseas
-  let borderZones = myZones.filter((z) => z.landNeighbors.some((nid) => targetZoneIds.has(nid)));
-  if (borderZones.length === 0) {
-    borderZones = myZones.filter((z) => z.hasPort);
+  // Prefer friendly land border zones directly facing targetCountry
+  let borderZones = myZones.filter((z) =>
+    z.landNeighbors.some((nid) => targetZoneIds.has(nid) || getZoneOwner(w, nid) === targetCountry),
+  );
+
+  if (!isAtWar) {
+    // Peacetime fronts require a shared land border and remain strictly defensive on own territory
+    if (borderZones.length === 0) {
+      setCommandError(
+        w,
+        c,
+        'NO_BORDER_FOR_PEACE_FRONT',
+        'يمكن رسم خط جبهة في وقت السلم فقط على حدود دولة مجاورة',
+      );
+      return 0;
+    }
+  } else {
+    // Wartime overseas fallback to coastal ports or any friendly zone
+    if (borderZones.length === 0) {
+      borderZones = myZones.filter((z) => z.hasPort);
+    }
+    if (borderZones.length === 0) {
+      borderZones = myZones;
+    }
+    if (borderZones.length === 0) return 0;
   }
-  if (borderZones.length === 0) {
-    borderZones = myZones;
-  }
-  if (borderZones.length === 0) return 0;
 
   let targetDivs: DivisionUnit[] = [];
   if (generalId !== undefined) {
