@@ -39,7 +39,7 @@ import {
   WarshipSvg,
 } from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
-import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR } from '../i18n/ar';
+import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
   CONSCRIPTION_LAWS,
@@ -59,6 +59,7 @@ import {
   MERCENARY_CONTRACT_TYPES,
   MERCENARY_POOL,
   MIN_AIRBASE_CAPACITY,
+  NAVAL_MISSIONS,
   RECRUIT_GENERAL_PP_COST,
   SEA_ZONES,
   SEA_ZONE_DEFS,
@@ -68,6 +69,7 @@ import {
   computeMaxManpowerForLaw,
   getCountryStrategicZones,
   getStrategicZoneById,
+  primarySeaZoneForCountry,
   type AirMissionType,
   type BattalionType,
   type ConscriptionLawId,
@@ -77,6 +79,7 @@ import {
   type GeneralTraitId,
   type MercenaryContractType,
   type MilitaryOfficer,
+  type NavalMissionType,
   type SeaZoneId,
   type SupportCompanyType,
 } from '../sim-core';
@@ -381,6 +384,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const mercenaryContracts = useSimStore((s) => s.mercenaryContracts);
   const airAssignments = useSimStore((s) => s.airAssignments);
+  const fleets = useSimStore((s) => s.fleets);
   const wars = useSimStore((s) => s.wars);
   const nemesis = useSimStore((s) => s.nemesis);
   const playerRelations = useSimStore((s) => s.playerRelations);
@@ -491,6 +495,72 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         assignmentId,
       },
       AIR_WINGS_AR.recalledToast(resolveAirZoneName(targetZoneId)),
+    );
+  };
+
+  // Naval Fleets UI state (P3.2)
+  const isCoastal = detail ? detail.isCoastal : true;
+  const countryFleets = useMemo(
+    () => fleets.filter((f) => f.countryIndex === countryIndex),
+    [fleets, countryIndex],
+  );
+  const deployedWarships = countryFleets.reduce((s, f) => s + f.warships, 0);
+  const deployedTransports = countryFleets.reduce((s, f) => s + f.transportShips, 0);
+  const availFleetWarships = Math.max(0, Math.floor(detail?.equipmentStockpile?.warships ?? 0) - deployedWarships);
+  const availFleetTransports = Math.max(
+    0,
+    Math.floor(detail?.equipmentStockpile?.transportShips ?? 0) - deployedTransports,
+  );
+  const [fleetSeaZoneId, setFleetSeaZoneId] = useState<SeaZoneId>(() =>
+    primarySeaZoneForCountry(def.countryId, def.geoRegion),
+  );
+  const [fleetMission, setFleetMission] = useState<NavalMissionType>('supremacy');
+  const [fleetWarshipsReq, setFleetWarshipsReq] = useState<number>(4);
+  const [fleetTransportsReq, setFleetTransportsReq] = useState<number>(2);
+
+  useEffect(() => {
+    setFleetSeaZoneId(primarySeaZoneForCountry(def.countryId, def.geoRegion));
+  }, [countryIndex, def.countryId, def.geoRegion]);
+
+  const canDeployFleet = isPlayer && isCoastal && (availFleetWarships > 0 || availFleetTransports > 0);
+
+  const handleDeployFleet = () => {
+    if (!canDeployFleet) return;
+    const warships = Math.max(0, Math.min(availFleetWarships, Math.floor(fleetWarshipsReq) || 0));
+    const transportShips = Math.max(0, Math.min(availFleetTransports, Math.floor(fleetTransportsReq) || 0));
+    if (warships <= 0 && transportShips <= 0) return;
+    sendCommand(
+      {
+        type: 'deployFleet',
+        country: countryIndex,
+        seaZoneId: fleetSeaZoneId,
+        warships,
+        transportShips,
+        mission: fleetMission,
+      },
+      FLEETS_AR.deployedToast(SEA_ZONE_DEFS[fleetSeaZoneId].nameAr),
+    );
+  };
+
+  const handleUpdateFleet = (
+    fleetId: number,
+    fleetName: string,
+    mission: NavalMissionType,
+    seaZoneId: SeaZoneId,
+    zoneChanged: boolean,
+  ) => {
+    if (!isPlayer) return;
+    sendCommand(
+      {
+        type: 'setFleetMission',
+        country: countryIndex,
+        fleetId,
+        mission,
+        seaZoneId,
+      },
+      zoneChanged
+        ? FLEETS_AR.movedToast(fleetName, SEA_ZONE_DEFS[seaZoneId].nameAr)
+        : FLEETS_AR.missionUpdatedToast(fleetName, FLEETS_AR.missions[mission]),
     );
   };
 
@@ -1298,6 +1368,191 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 </div>
               )}
             </div>
+          </section>
+
+          {/* Naval Fleets Management (P3.2) */}
+          <section className="space-y-2.5 rounded-xl border border-cyan-500/35 bg-slate-900/85 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-200">
+                <Anchor size={14} className="text-cyan-400" />
+                <span>{FLEETS_AR.sectionTitle}</span>
+              </div>
+              <span className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                {FLEETS_AR.fleetCountBadge(countryFleets.length)}
+              </span>
+            </div>
+
+            {!isCoastal ? (
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-400">
+                {FLEETS_AR.landlockedNotice}
+              </div>
+            ) : (
+              <>
+                {isPlayer && (
+                  <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
+                    <div className="text-[9px] text-slate-400">
+                      {FLEETS_AR.availableShipsHint(availFleetWarships, availFleetTransports)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div>
+                        <label className="mb-1 block text-[9px] text-slate-400">
+                          {FLEETS_AR.seaZoneLabel}
+                        </label>
+                        <select
+                          value={fleetSeaZoneId}
+                          onChange={(e) => setFleetSeaZoneId(e.target.value as SeaZoneId)}
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-cyan-400"
+                        >
+                          {SEA_ZONES.map((szId) => (
+                            <option key={szId} value={szId}>
+                              {SEA_ZONE_DEFS[szId].nameAr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[9px] text-slate-400">
+                          {FLEETS_AR.missionLabel}
+                        </label>
+                        <select
+                          value={fleetMission}
+                          onChange={(e) => setFleetMission(e.target.value as NavalMissionType)}
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-cyan-400"
+                        >
+                          {NAVAL_MISSIONS.map((m) => (
+                            <option key={m} value={m}>
+                              {FLEETS_AR.missions[m]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div>
+                        <label className="mb-1 block text-[9px] text-slate-400">
+                          {FLEETS_AR.warshipsLabel}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={Math.max(0, availFleetWarships)}
+                          value={fleetWarshipsReq}
+                          onChange={(e) => setFleetWarshipsReq(Math.max(0, Number(e.target.value) || 0))}
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-cyan-200 outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[9px] text-slate-400">
+                          {FLEETS_AR.transportsLabel}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={Math.max(0, availFleetTransports)}
+                          value={fleetTransportsReq}
+                          onChange={(e) => setFleetTransportsReq(Math.max(0, Number(e.target.value) || 0))}
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-sky-200 outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={
+                        !canDeployFleet ||
+                        (Math.min(availFleetWarships, Math.floor(fleetWarshipsReq) || 0) <= 0 &&
+                          Math.min(availFleetTransports, Math.floor(fleetTransportsReq) || 0) <= 0)
+                      }
+                      onClick={handleDeployFleet}
+                      className="w-full rounded-md border border-cyan-400/50 bg-cyan-500/20 py-1.5 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {availFleetWarships <= 0 && availFleetTransports <= 0
+                        ? FLEETS_AR.noShipsAvailable
+                        : FLEETS_AR.deployButton}
+                    </button>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold text-slate-300">
+                    {FLEETS_AR.activeFleetsTitle} ({countryFleets.length})
+                  </div>
+                  {countryFleets.length === 0 ? (
+                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-500">
+                      {FLEETS_AR.noActiveFleets}
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {countryFleets.map((fl) => (
+                        <div
+                          key={fl.id}
+                          className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[10px]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-bold text-slate-100">{fl.nameAr}</span>
+                            <span className="shrink-0 font-mono text-[9px] text-cyan-300">
+                              {FLEETS_AR.shipSummary(fl.warships, fl.transportShips)}
+                            </span>
+                          </div>
+                          {isPlayer ? (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <select
+                                aria-label={FLEETS_AR.moveSeaZoneLabel}
+                                value={fl.seaZoneId}
+                                onChange={(e) =>
+                                  handleUpdateFleet(
+                                    fl.id,
+                                    fl.nameAr,
+                                    fl.mission,
+                                    e.target.value as SeaZoneId,
+                                    true,
+                                  )
+                                }
+                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[9px] font-bold text-cyan-100 outline-none focus:border-cyan-400"
+                              >
+                                {SEA_ZONES.map((szId) => (
+                                  <option key={szId} value={szId}>
+                                    {SEA_ZONE_DEFS[szId].nameAr}
+                                  </option>
+                                ))}
+                              </select>
+                              <select
+                                aria-label={FLEETS_AR.missionLabel}
+                                value={fl.mission}
+                                onChange={(e) =>
+                                  handleUpdateFleet(
+                                    fl.id,
+                                    fl.nameAr,
+                                    e.target.value as NavalMissionType,
+                                    fl.seaZoneId,
+                                    false,
+                                  )
+                                }
+                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[9px] font-bold text-slate-200 outline-none focus:border-cyan-400"
+                              >
+                                {NAVAL_MISSIONS.map((m) => (
+                                  <option key={m} value={m}>
+                                    {FLEETS_AR.missions[m]}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between text-[9px] text-slate-400">
+                              <span>{SEA_ZONE_DEFS[fl.seaZoneId].nameAr}</span>
+                              <span>{FLEETS_AR.missions[fl.mission]}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </section>
 
           {/* Defense Industry (L0-L3) & Real Tank Showcase */}

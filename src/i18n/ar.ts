@@ -392,3 +392,31 @@ export const AIR_WINGS_AR = {
   fightersCount: (n: number) => `${n} مقاتلة`,
   casCount: (n: number) => `${n} قاذفة دعم`,
 } as const;
+
+export const FLEETS_AR = {
+  sectionTitle: 'إدارة الأساطيل البحرية',
+  fleetCountBadge: (count: number) => `${count} أسطول`,
+  landlockedNotice: 'الدولة غير ساحلية — لا يمكن إنشاء أو نشر أساطيل بحرية.',
+  availableShipsHint: (warships: number, transports: number) =>
+    `سفن غير موزّعة: ${warships} حربية · ${transports} نقل`,
+  seaZoneLabel: 'المنطقة البحرية',
+  missionLabel: 'المهمة البحرية',
+  warshipsLabel: 'سفن حربية',
+  transportsLabel: 'سفن نقل',
+  deployButton: 'تشكيل ونشر الأسطول',
+  noShipsAvailable: 'لا توجد سفن حربية أو نقل متاحة لتشكيل أسطول جديد.',
+  activeFleetsTitle: 'الأساطيل النشطة',
+  noActiveFleets: 'لا توجد أساطيل بحرية نشطة حالياً.',
+  moveSeaZoneLabel: 'نقل إلى منطقة بحرية',
+  shipSummary: (warships: number, transports: number) => `${warships} حربية · ${transports} نقل`,
+  deployedToast: (zoneName: string) => `تم تشكيل ونشر أسطول جديد في ${zoneName}`,
+  movedToast: (fleetName: string, zoneName: string) => `تم نقل ${fleetName} إلى ${zoneName}`,
+  missionUpdatedToast: (fleetName: string, missionName: string) =>
+    `تم تحديث مهمة ${fleetName} إلى: ${missionName}`,
+  missions: {
+    supremacy: 'سيادة بحرية',
+    escortConvoys: 'حماية القوافل',
+    raidConvoys: 'اعتراض القوافل',
+    amphibiousSupport: 'إسناد برمائي',
+  },
+} as const;

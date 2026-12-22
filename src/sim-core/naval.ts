@@ -9,6 +9,7 @@
  *   requires available `transportShips` AND (>= 50% Naval Supremacy OR >= 50% Air Supremacy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { COUNTRIES } from '../data';
 import type { CountryMetadata } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
@@ -261,6 +262,11 @@ export function getDeployedFleetShips(
   return { warships, transportShips };
 }
 
+function setNavalCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
+  if (c < 0 || c >= w.n) return;
+  w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
+}
+
 /** Deploys a new military fleet into a named sea zone using available warships & transportShips. */
 export function deployFleet(
   w: WorldState,
@@ -271,14 +277,29 @@ export function deployFleet(
   mission: NavalMissionType,
   nameAr?: string,
 ): NavalFleet | null {
-  if (c < 0 || c >= w.n || !SEA_ZONE_DEFS[seaZoneId] || !isCoastalCountry(w.ids[c])) return null;
+  if (c < 0 || c >= w.n || !SEA_ZONE_DEFS[seaZoneId]) {
+    setNavalCommandError(w, c, 'FLEET_INVALID_ZONE', 'تعذر إنشاء الأسطول: المنطقة البحرية غير صالحة.');
+    return null;
+  }
+  if (!isCoastalCountry(w.ids[c])) {
+    setNavalCommandError(w, c, 'FLEET_LANDLOCKED', 'لا يمكن إنشاء أسطول بحري لدولة غير ساحلية.');
+    return null;
+  }
   const deployed = getDeployedFleetShips(w, c);
   const availWar = Math.max(0, Math.floor(getEquipmentCount(w, c, 'warships')) - deployed.warships);
   const availTrans = Math.max(0, Math.floor(getEquipmentCount(w, c, 'transportShips')) - deployed.transportShips);
 
   const warships = Math.floor(clamp(warshipsReq, 0, availWar));
   const transportShips = Math.floor(clamp(transportShipsReq, 0, availTrans));
-  if (warships <= 0 && transportShips <= 0) return null;
+  if (warships <= 0 && transportShips <= 0) {
+    setNavalCommandError(
+      w,
+      c,
+      'FLEET_NO_SHIPS',
+      'لا توجد سفن حربية أو سفن نقل متاحة غير موزّعة لتشكيل أسطول جديد.',
+    );
+    return null;
+  }
 
   const sz = SEA_ZONE_DEFS[seaZoneId];
   const fleet: NavalFleet = {
@@ -305,9 +326,16 @@ export function setFleetMission(
   seaZoneId?: SeaZoneId,
 ): boolean {
   const fleet = w.fleets.find((f) => f.id === fleetId && f.countryIndex === c);
-  if (!fleet) return false;
+  if (!fleet) {
+    setNavalCommandError(w, c, 'FLEET_NOT_FOUND', 'تعذر تحديث الأسطول: الأسطول غير موجود.');
+    return false;
+  }
   fleet.mission = mission;
-  if (seaZoneId && SEA_ZONE_DEFS[seaZoneId]) {
+  if (seaZoneId) {
+    if (!SEA_ZONE_DEFS[seaZoneId]) {
+      setNavalCommandError(w, c, 'FLEET_INVALID_ZONE', 'تعذر نقل الأسطول: المنطقة البحرية غير صالحة.');
+      return false;
+    }
     const sz = SEA_ZONE_DEFS[seaZoneId];
     fleet.seaZoneId = seaZoneId;
     fleet.lng = sz.lng;
@@ -461,7 +489,10 @@ export function weeklyNavalTick(w: WorldState): void {
     if (!tr.active) continue;
     // Skip land-adjacent trade partners (only overseas trade requires commercial convoys)
     if (w.adjacency[tr.importerIndex]?.includes(tr.exporterIndex)) continue;
-    const seaZoneId = primarySeaZoneForCountry(w.ids[tr.importerIndex], 'mena');
+    const seaZoneId = primarySeaZoneForCountry(
+      w.ids[tr.importerIndex],
+      COUNTRIES[tr.importerIndex]?.geoRegion ?? 'mena',
+    );
     const sz = SEA_ZONE_DEFS[seaZoneId];
     const needed = Math.max(2, Math.ceil(tr.amount / 6));
     const avail = Math.max(0, Math.floor(w.merchantConvoys[tr.importerIndex] - usedConvoys[tr.importerIndex]));
@@ -488,7 +519,10 @@ export function weeklyNavalTick(w: WorldState): void {
     if (!war.expeditionary) continue;
     const owner = war.attacker;
     if (!isCoastalCountry(w.ids[owner])) continue;
-    const seaZoneId = primarySeaZoneForCountry(w.ids[war.defender], 'mena');
+    const seaZoneId = primarySeaZoneForCountry(
+      w.ids[war.defender],
+      COUNTRIES[war.defender]?.geoRegion ?? 'mena',
+    );
     const sz = SEA_ZONE_DEFS[seaZoneId];
     const needed = 8;
     const avail = Math.max(0, Math.floor(w.merchantConvoys[owner] - usedConvoys[owner]));
