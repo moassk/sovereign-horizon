@@ -121,3 +121,22 @@
     - After (P2.4):  `[59.7, 50.2, 44.8, 27.6, 26.5, 29.9, 29.3, 17.8, 27.1, 23.7]`
   - `winPathRates` (`avgFirstWinDay`): `1488` (`bloc 95% / econ 5%`) → `1412` (`bloc 100% / econ 0%`)
 - **Reason:** P2.4 added time- and casualty-driven daily war weariness and stability erosion in `src/sim-core/systems/war.ts`, low-stability negotiated peace (`tryNegotiatedPeace` → `imposeCeasefire`), and a hard 5-year (`1825`-day) imposed ceasefire in `src/sim-core/peaceConference.ts` that stops fighting, freezes frontlines, opens a peace conference, and keeps player-involved conferences open until the player signs the final treaty. Protracted wars now conclude cleanly with lower runaway world tension (Y2 `82.1` → `50.2`) and zero wars exceeding 5 years.
+
+## P2.5 — Convex expansion costs (garrison, admin, resistance, world tension) (2026-12-23)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.4):**
+  - `avgWarsStarted`: `18.6` → `18.55`
+  - `avgWarsActive`: `0.2` → `0.2`
+  - `avgAlliancesFormed`: `68.8` → `68.2`
+  - `avgSanctionsImposed`: `21.7` → `21.85`
+  - `avgWorldGdpT`: `50.00` → `49.94`
+  - `avgStability`: `75.3` → `75.4`
+  - `avgOilPriceUsd`: `29.1` → `29.5`
+  - `avgMaxInflationPct`: `9.6%` → `10.1%`
+  - `collapses`: `4` (`IRN: 2, JPN: 2`) → `4` (`IRN: 2, JPN: 2`)
+  - `worldTensionPerYear`:
+    - Before (P2.4): `[59.7, 50.2, 44.8, 27.6, 26.5, 29.9, 29.3, 17.8, 27.1, 23.7]`
+    - After (P2.5):  `[59.7, 49.9, 44.8, 28.2, 26.5, 29.8, 29.3, 17.9, 27.2, 23.6]`
+  - `winPathRates` (`avgFirstWinDay`): `1412` (`bloc 100% / econ 0%`) → `1453` (`bloc 95% / econ 5%`)
+- **Reason:** P2.5 introduced a convex per-zone overextension multiplier (`getExpansionOverextensionMultiplier`, `getExpansionCostProfile`) in `src/sim-core/occupation.ts` so garrison requirements, weekly administration cost (treasury + PP), resistance pressure, and weekly world tension all grow per zone as total occupied territory expands, plus international deterrence pushback and target-size overextension aversion (`getExpansionDeterrenceScore`, monthly tension & major-power friction) in `src/sim-core/deterrence.ts`. Occupying a large neighbor now costs strictly more per zone than occupying a small neighbor.

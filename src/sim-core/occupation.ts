@@ -27,9 +27,109 @@ export const SCORCHED_EARTH_PP_COST = 25;
 export const LOOT_WORLD_TENSION_SPIKE = 10;
 export const LOOT_RESISTANCE_SPIKE = 35;
 export const SCORCHED_WORLD_TENSION_SPIKE = 6;
+export const BASE_OCCUPATION_WEEKLY_TENSION_PER_ZONE = 0.06;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
+
+export interface ExpansionCostProfile {
+  occupiedZonesCount: number;
+  overextensionMultiplier: number;
+  garrisonNeedPerZone: number;
+  totalGarrisonNeed: number;
+  weeklyAdminCostBPerZone: number;
+  totalWeeklyAdminCostB: number;
+  weeklyResistancePressurePerZone: number;
+  weeklyWorldTensionPerZone: number;
+  totalWeeklyWorldTension: number;
+}
+
+/**
+ * Convex per-zone overextension multiplier as total occupied territory grows:
+ * 1 zone = 1.00x, 2 = 1.25x, 3 = 1.56x, 4 = 1.93x, 5 = 2.36x, 6 = 2.85x.
+ */
+export function getExpansionOverextensionMultiplier(occupiedZonesCount: number): number {
+  if (occupiedZonesCount <= 1) return 1.0;
+  const extra = occupiedZonesCount - 1;
+  return r2(1 + extra * 0.22 + extra * extra * 0.03);
+}
+
+/** Fast O(k) count of foreign strategic zones occupied by `countryIndex` (zero allocation when empty). */
+export function countOccupiedZonesByCountry(w: WorldState, countryIndex: number): number {
+  if (countryIndex < 0 || countryIndex >= w.n) return 0;
+  const zc = w.zoneControl;
+  if (!zc) return 0;
+  let count = 0;
+  for (const zoneId in zc) {
+    if (zc[zoneId] !== countryIndex) continue;
+    const zone = getStrategicZoneById(zoneId);
+    if (zone && zone.countryIndex !== countryIndex) count++;
+  }
+  return count;
+}
+
+/** Returns deterministically sorted list of foreign strategic zone IDs occupied by `countryIndex`. */
+export function getOccupiedZonesByCountry(w: WorldState, countryIndex: number): string[] {
+  if (countryIndex < 0 || countryIndex >= w.n) return [];
+  const zc = w.zoneControl;
+  if (!zc) return [];
+  const zones: string[] = [];
+  for (const zoneId in zc) {
+    if (zc[zoneId] !== countryIndex) continue;
+    const zone = getStrategicZoneById(zoneId);
+    if (zone && zone.countryIndex !== countryIndex) {
+      zones.push(zoneId);
+    }
+  }
+  if (zones.length > 1) zones.sort();
+  return zones;
+}
+
+/**
+ * Computes per-zone and total expansion costs (garrison need, administration cost,
+ * resistance pressure, and world tension) scaling superlinearly with total occupied territory.
+ */
+export function getExpansionCostProfile(w: WorldState, countryIndex: number): ExpansionCostProfile {
+  const count = countOccupiedZonesByCountry(w, countryIndex);
+  if (count === 0) {
+    return {
+      occupiedZonesCount: 0,
+      overextensionMultiplier: 1,
+      garrisonNeedPerZone: 0,
+      totalGarrisonNeed: 0,
+      weeklyAdminCostBPerZone: 0,
+      totalWeeklyAdminCostB: 0,
+      weeklyResistancePressurePerZone: 0,
+      weeklyWorldTensionPerZone: 0,
+      totalWeeklyWorldTension: 0,
+    };
+  }
+
+  const overextensionMultiplier = getExpansionOverextensionMultiplier(count);
+  const garrisonNeedPerZone = r2(1 + (count - 1) * 0.35);
+  const totalGarrisonNeed = r2(garrisonNeedPerZone * count);
+
+  const gdpB = countryIndex >= 0 && countryIndex < w.n ? w.gdpBillions[countryIndex] : 50;
+  const baseAdminPerZone = clamp(gdpB * 0.00055, 0.05, 1.2);
+  const weeklyAdminCostBPerZone = r2(baseAdminPerZone * overextensionMultiplier);
+  const totalWeeklyAdminCostB = r2(weeklyAdminCostBPerZone * count);
+
+  const weeklyResistancePressurePerZone = r1(Math.max(0, (overextensionMultiplier - 1) * 2.5));
+  const weeklyWorldTensionPerZone = r2(BASE_OCCUPATION_WEEKLY_TENSION_PER_ZONE * overextensionMultiplier);
+  const totalWeeklyWorldTension = r2(weeklyWorldTensionPerZone * count);
+
+  return {
+    occupiedZonesCount: count,
+    overextensionMultiplier,
+    garrisonNeedPerZone,
+    totalGarrisonNeed,
+    weeklyAdminCostBPerZone,
+    totalWeeklyAdminCostB,
+    weeklyResistancePressurePerZone,
+    weeklyWorldTensionPerZone,
+    totalWeeklyWorldTension,
+  };
+}
 
 function setCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
   w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
@@ -324,13 +424,15 @@ export function weeklyOccupationTick(w: WorldState): void {
   const occKeys = Object.keys(w.zoneOccupation ?? {});
   if (controlKeys.length === 0 && occKeys.length === 0) return;
 
-  // Ensure every occupied zone has an occupation state record
+  // Ensure every occupied zone has an occupation state record and count occupied zones per occupier
+  const occupiedCountByCountry = new Map<number, number>();
   for (const zoneId of controlKeys) {
     const zone = getStrategicZoneById(zoneId);
     if (!zone) continue;
     const owner = w.zoneControl[zoneId];
     if (owner !== zone.countryIndex) {
       ensureZoneOccupation(w, zoneId);
+      occupiedCountByCountry.set(owner, (occupiedCountByCountry.get(owner) ?? 0) + 1);
     }
   }
 
@@ -358,33 +460,46 @@ export function weeklyOccupationTick(w: WorldState): void {
       continue;
     }
 
-    // Occupied enemy zone dynamics
+    // Occupied enemy zone dynamics — garrison need & resistance scale with total occupied territory
     const occupier = currentOwner;
+    const occCount = occupiedCountByCountry.get(occupier) ?? 1;
+    const overextMul = getExpansionOverextensionMultiplier(occCount);
+    const garrisonNeed = 1 + (occCount - 1) * 0.35;
     const garrisonCount = countGarrisonDivisionsInZone(w, occupier, zoneId);
+    const garrisonRatio = clamp(garrisonCount / garrisonNeed, 0, 1.5);
     const atWarWithOrigin = findWar(w, occupier, zone.countryIndex) !== undefined;
 
     if (garrisonCount > 0) {
-      // Garrison suppresses resistance and steadily builds compliance
-      const suppression = 3.2 + Math.min(3, garrisonCount - 1) * 1.6;
-      const targetRes = clamp(18 - state.compliance * 0.16 + (atWarWithOrigin ? 10 : 0), 0, 50);
-      if (state.resistance > targetRes) {
-        state.resistance = r1(Math.max(targetRes, state.resistance - suppression));
+      const overextResFloor = (overextMul - 1) * 14;
+      const targetRes = clamp(18 - state.compliance * 0.16 + (atWarWithOrigin ? 10 : 0) + overextResFloor, 0, 75);
+      if (garrisonRatio >= 1) {
+        // Sufficient garrison suppresses resistance and steadily builds compliance
+        const suppression = 3.2 + Math.min(3, garrisonCount - garrisonNeed) * 1.6;
+        if (state.resistance > targetRes) {
+          state.resistance = r1(Math.max(targetRes, state.resistance - suppression));
+        } else {
+          state.resistance = r1(Math.min(targetRes, state.resistance + 0.8 * Math.min(2, overextMul)));
+        }
+        const complianceGain = 1.6 + Math.min(2, garrisonRatio) * 0.7 - state.resistance * 0.015;
+        state.compliance = r1(clamp(state.compliance + Math.max(0.2, complianceGain), 0, 100));
       } else {
-        state.resistance = r1(Math.min(targetRes, state.resistance + 0.8));
+        // Under-garrisoned occupied zone in an overextended empire: resistance creeps up
+        const overextPush = (overextMul - 1) * 2.5 + (atWarWithOrigin ? 2.4 : 1.1) * (1 - garrisonRatio);
+        const netDelta = overextPush - garrisonRatio * 1.4;
+        state.resistance = r1(clamp(state.resistance + netDelta, 0, 100));
+        state.compliance = r1(clamp(state.compliance + (garrisonRatio * 0.7 - 0.35), 0, 100));
       }
-      const complianceGain = 1.6 + Math.min(2, garrisonCount) * 0.7 - state.resistance * 0.015;
-      state.compliance = r1(clamp(state.compliance + Math.max(0.2, complianceGain), 0, 100));
     } else {
-      // Ungarrisoned occupied enemy zone: resistance escalates quickly, compliance decays
-      const growth = (atWarWithOrigin ? 6.0 : 3.8) * (1 - state.compliance / 200);
+      // Ungarrisoned occupied enemy zone: resistance escalates faster per zone when overextended
+      const growth = (atWarWithOrigin ? 6.0 : 3.8) * (1 - state.compliance / 200) * Math.min(2.5, overextMul);
       state.resistance = r1(clamp(state.resistance + growth, 0, 100));
-      state.compliance = r1(clamp(state.compliance - 0.6, 0, 100));
+      state.compliance = r1(clamp(state.compliance - 0.6 * Math.min(2, overextMul), 0, 100));
     }
 
     // High resistance (>= 50) drains garrison manpower & sabotages local railways/factories
     if (state.resistance >= 50) {
       const severity = (state.resistance - 45) / 55; // 0.09..1.0
-      const manpowerDrain = Math.round((garrisonCount === 0 ? 450 : 180) * severity);
+      const manpowerDrain = Math.round((garrisonCount === 0 ? 450 : 180) * severity * Math.min(2.5, overextMul));
       w.manpowerPool[occupier] = Math.max(0, w.manpowerPool[occupier] - manpowerDrain);
 
       // Mild attrition on garrison divisions if resistance is severe
@@ -426,6 +541,34 @@ export function weeklyOccupationTick(w: WorldState): void {
       }
     } else if (state.infraDamage > 0 && (!state.scorched || (state.scorchedDay !== null && w.day - state.scorchedDay > 45))) {
       state.infraDamage = r2(Math.max(0, state.infraDamage - 0.02));
+    }
+  }
+
+  // Apply convex weekly administration cost and world tension per occupier (deterministic order)
+  const occupiers = Array.from(occupiedCountByCountry.keys()).sort((a, b) => a - b);
+  for (const occupier of occupiers) {
+    if (occupier < 0 || occupier >= w.n) continue;
+    const profile = getExpansionCostProfile(w, occupier);
+    if (profile.occupiedZonesCount <= 0) continue;
+
+    // Treasury administration cost (overflowing onto sovereign debt if treasury is depleted)
+    const prevTreasury = w.treasury[occupier];
+    w.treasury[occupier] = r2(Math.max(-500, prevTreasury - profile.totalWeeklyAdminCostB));
+    if (prevTreasury < profile.totalWeeklyAdminCostB) {
+      const uncovered = profile.totalWeeklyAdminCostB - Math.max(0, prevTreasury);
+      const debtHit = clamp((uncovered / Math.max(10, w.gdpBillions[occupier])) * 100, 0, 1.5);
+      w.debtToGdp[occupier] = clamp(w.debtToGdp[occupier] + debtHit, 0, 300);
+    }
+
+    // Overextension administrative drag on Political Power when occupying multiple zones
+    if (profile.occupiedZonesCount > 1) {
+      const ppDrain = r2((profile.occupiedZonesCount - 1) * 0.14 * profile.overextensionMultiplier);
+      w.politicalPower[occupier] = r2(Math.max(0, w.politicalPower[occupier] - ppDrain));
+    }
+
+    // World tension rises faster per zone as total occupied territory expands
+    if (profile.totalWeeklyWorldTension > 0) {
+      adjustWorldTension(w, profile.totalWeeklyWorldTension);
     }
   }
 

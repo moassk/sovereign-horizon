@@ -9,7 +9,9 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause, setCause } from './causality';
+import { countOccupiedZonesByCountry, getExpansionOverextensionMultiplier } from './occupation';
 import { triggerDeterrenceNewspaper } from './pulse';
+import { getCountryStrategicZones, getStrategicZoneById } from './theater';
 import {
   CAUSE_SLOT,
   DETERRENCE_DOCTRINES,
@@ -292,6 +294,24 @@ export function deescalateCrisis(w: WorldState, c: number, target: number): bool
 }
 
 /**
+ * Deterrence penalty from territorial overextension: occupying larger targets or
+ * expanding while already holding occupied territory raises deterrence aversion.
+ */
+export function getExpansionDeterrenceScore(w: WorldState, attacker: number, target: number): number {
+  const occCount = countOccupiedZonesByCountry(w, attacker);
+  const overextMul = getExpansionOverextensionMultiplier(occCount);
+  const targetZones = getCountryStrategicZones(target).length;
+  let score = 0;
+  if (occCount > 0) {
+    score += Math.max(0.15, (overextMul - 0.85) * 0.45);
+  }
+  if (targetZones > 1) {
+    score += (targetZones - 1) * 0.08 * overextMul;
+  }
+  return Math.round(score * 100) / 100;
+}
+
+/**
  * Nuclear/threshold deterrence score added into AI war-aversion calculation (`ai/assess.ts`).
  */
 export function nuclearDeterrenceScore(w: WorldState, attacker: number, target: number): number {
@@ -310,6 +330,7 @@ export function nuclearDeterrenceScore(w: WorldState, attacker: number, target: 
   if (w.deterrenceDoctrine[attacker] === 2 && doc < 2) {
     score *= 0.7;
   }
+  score += getExpansionDeterrenceScore(w, attacker, target);
   return score;
 }
 
@@ -373,15 +394,47 @@ export function weeklyDeterrenceTick(w: WorldState): void {
  * Monthly escalation ladder progression & natural peacetime cooling.
  */
 export function monthlyDeterrenceTick(w: WorldState): void {
+  // Precompute occupied foreign zone counts once in O(k)
+  let occupiedCounts: Map<number, number> | null = null;
+  if (w.zoneControl) {
+    for (const zoneId in w.zoneControl) {
+      const owner = w.zoneControl[zoneId];
+      const zone = getStrategicZoneById(zoneId);
+      if (zone && zone.countryIndex !== owner) {
+        if (!occupiedCounts) occupiedCounts = new Map();
+        occupiedCounts.set(owner, (occupiedCounts.get(owner) ?? 0) + 1);
+      }
+    }
+  }
+
   for (let c = 0; c < w.n; c++) {
     const cur = w.escalationLevel[c];
     const doc = w.deterrenceDoctrine[c];
     const atWar = isAtWar(w, c);
+    const occCount = occupiedCounts ? (occupiedCounts.get(c) ?? 0) : 0;
+
+    // International deterrence pushback & world tension scale superlinearly with occupied territory
+    if (occCount > 0) {
+      const overextMul = getExpansionOverextensionMultiplier(occCount);
+      const monthlyExpansionTension = Math.round(occCount * 0.16 * overextMul * 100) / 100;
+      adjustWorldTension(w, monthlyExpansionTension, 'expansion_deterrence');
+      if (occCount >= 3) {
+        const relHit = -clamp((overextMul - 1) * 1.8, 0.5, 4);
+        for (let o = 0; o < w.n; o++) {
+          if (o !== c && w.aiTier[o] === 1 && !isAllied(w, c, o)) {
+            addRelation(w, c, o, relHit);
+          }
+        }
+      }
+    }
 
     if (!atWar) {
-      // Peacetime cooling down the ladder
-      if (cur > 0) {
-        w.escalationLevel[c] = Math.max(0, cur - 1);
+      // Peacetime cooling down the ladder (overextended occupiers stay at alert level >= 1)
+      const minStage = occCount >= 3 ? 1 : 0;
+      if (cur > minStage) {
+        w.escalationLevel[c] = Math.max(minStage, cur - 1);
+      } else if (cur < minStage) {
+        w.escalationLevel[c] = minStage;
       }
       continue;
     }
