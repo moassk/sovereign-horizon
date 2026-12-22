@@ -230,6 +230,219 @@ export const DIVISION_ICON_TONE: Record<BattalionType, string> = {
 };
 
 /**
+ * Compact 100% offline micro-flag SVG for HOI4-style unit counters.
+ * Renders recognizable tricolors/patterns for core powers and regional states,
+ * falling back to a crisp national color banner for all other countries.
+ */
+export function CountryMiniFlag({
+  countryId,
+  fallbackColor = '#64748b',
+  className = 'h-3 w-[18px] shrink-0 rounded-[1.5px] ring-1 ring-black/50',
+}: {
+  countryId?: string;
+  fallbackColor?: string;
+  className?: string;
+}) {
+  const cid = (countryId ?? '').toUpperCase();
+
+  switch (cid) {
+    case 'SAU':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#006C35" />
+          <rect x="4" y="4" width="10" height="1.5" rx="0.4" fill="#f8fafc" />
+          <line x1="4.5" y1="8.2" x2="13.5" y2="8.2" stroke="#f8fafc" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'USA':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#B22234" />
+          <rect y="2" width="18" height="1.8" fill="#f8fafc" />
+          <rect y="5.6" width="18" height="1.8" fill="#f8fafc" />
+          <rect y="9.2" width="18" height="1.8" fill="#f8fafc" />
+          <rect width="8" height="6.8" fill="#3C3B6E" />
+          <circle cx="2.5" cy="2.2" r="0.6" fill="#f8fafc" />
+          <circle cx="5.5" cy="2.2" r="0.6" fill="#f8fafc" />
+          <circle cx="4" cy="4.4" r="0.6" fill="#f8fafc" />
+        </svg>
+      );
+    case 'CHN':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#DE2910" />
+          <circle cx="4.5" cy="4.2" r="1.8" fill="#FFDE00" />
+          <circle cx="7.8" cy="2.5" r="0.55" fill="#FFDE00" />
+          <circle cx="8.6" cy="4.4" r="0.55" fill="#FFDE00" />
+        </svg>
+      );
+    case 'RUS':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#f8fafc" />
+          <rect y="4" width="18" height="4" fill="#0039A6" />
+          <rect y="8" width="18" height="4" fill="#D52B1E" />
+        </svg>
+      );
+    case 'TUR':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#E30A17" />
+          <circle cx="7.2" cy="6" r="2.7" fill="#f8fafc" />
+          <circle cx="8.1" cy="6" r="2.1" fill="#E30A17" />
+          <circle cx="11.4" cy="6" r="0.9" fill="#f8fafc" />
+        </svg>
+      );
+    case 'EGY':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#CE1126" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#111111" />
+          <circle cx="9" cy="6" r="1" fill="#C09300" />
+        </svg>
+      );
+    case 'IRQ':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#CE1126" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#111111" />
+          <rect x="6" y="5.4" width="6" height="1.2" rx="0.3" fill="#007A3D" />
+        </svg>
+      );
+    case 'IRN':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#239F40" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#DA0000" />
+          <circle cx="9" cy="6" r="1" fill="#DA0000" />
+        </svg>
+      );
+    case 'ARE':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#00732F" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#111111" />
+          <rect width="4.5" height="12" fill="#FF0000" />
+        </svg>
+      );
+    case 'KWT':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#007A3D" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#CE1126" />
+          <path d="M0 0 L4.8 4 L4.8 8 L0 12 Z" fill="#111111" />
+        </svg>
+      );
+    case 'QAT':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#8A1538" />
+          <path d="M0 0 L5 0 L6.4 1.5 L5 3 L6.4 4.5 L5 6 L6.4 7.5 L5 9 L6.4 10.5 L5 12 L0 12 Z" fill="#f8fafc" />
+        </svg>
+      );
+    case 'BHR':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#CE1126" />
+          <path d="M0 0 L5.2 0 L6.8 1.5 L5.2 3 L6.8 4.5 L5.2 6 L6.8 7.5 L5.2 9 L6.8 10.5 L5.2 12 L0 12 Z" fill="#f8fafc" />
+        </svg>
+      );
+    case 'OMN':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#f8fafc" />
+          <rect y="4" width="18" height="4" fill="#DB161B" />
+          <rect y="8" width="18" height="4" fill="#008000" />
+          <rect width="5" height="12" fill="#DB161B" />
+        </svg>
+      );
+    case 'ISR':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#f8fafc" />
+          <rect y="1.4" width="18" height="1.8" fill="#0038B8" />
+          <rect y="8.8" width="18" height="1.8" fill="#0038B8" />
+          <circle cx="9" cy="6" r="1.7" fill="none" stroke="#0038B8" strokeWidth="0.8" />
+        </svg>
+      );
+    case 'JOR':
+    case 'SYR':
+    case 'YEM':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#CE1126" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#111111" />
+          {cid === 'JOR' && <path d="M0 0 L6 6 L0 12 Z" fill="#007A3D" />}
+          {cid === 'SYR' && (
+            <>
+              <circle cx="6.5" cy="6" r="0.8" fill="#007A3D" />
+              <circle cx="11.5" cy="6" r="0.8" fill="#007A3D" />
+            </>
+          )}
+        </svg>
+      );
+    case 'GBR':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#012169" />
+          <path d="M0 0 L18 12 M18 0 L0 12" stroke="#f8fafc" strokeWidth="2" />
+          <path d="M0 0 L18 12 M18 0 L0 12" stroke="#C8102E" strokeWidth="0.9" />
+          <path d="M9 0 V12 M0 6 H18" stroke="#f8fafc" strokeWidth="3" />
+          <path d="M9 0 V12 M0 6 H18" stroke="#C8102E" strokeWidth="1.6" />
+        </svg>
+      );
+    case 'FRA':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="6" height="12" fill="#002395" />
+          <rect x="6" width="6" height="12" fill="#f8fafc" />
+          <rect x="12" width="6" height="12" fill="#ED2939" />
+        </svg>
+      );
+    case 'DEU':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#111111" />
+          <rect y="4" width="18" height="4" fill="#DD0000" />
+          <rect y="8" width="18" height="4" fill="#FFCE00" />
+        </svg>
+      );
+    case 'IND':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#FF9933" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#138808" />
+          <circle cx="9" cy="6" r="1.1" fill="#000080" />
+        </svg>
+      );
+    case 'PAK':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#01411C" />
+          <rect width="4.5" height="12" fill="#f8fafc" />
+          <circle cx="11.2" cy="6" r="2.5" fill="#f8fafc" />
+          <circle cx="12.1" cy="5.7" r="2" fill="#01411C" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill={fallbackColor} />
+          <rect y="4" width="18" height="4" fill="#f8fafc" fillOpacity="0.22" />
+          <rect width="4" height="12" fill="#11161B" fillOpacity="0.45" />
+        </svg>
+      );
+  }
+}
+
+/**
  * Standardized NATO-inspired inline SVG unit type icon for both
  * division designer / military tab and tactical map counters (zero external assets).
  */
@@ -244,32 +457,29 @@ export function DivisionIconSvg({
     case 'armor':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
-          <rect x="4.5" y="4.5" width="15" height="7" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="11.5" cy="8" r="1.4" fill="currentColor" />
-          <line x1="12.8" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
+          <ellipse cx="12" cy="8" rx="7.2" ry="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       );
     case 'artillery':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
-          <circle cx="12" cy="8.5" r="3.2" fill="currentColor" />
-          <line x1="12" y1="3.2" x2="12" y2="5.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          <line x1="6.5" y1="12.2" x2="17.5" y2="12.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
+          <path d="M5.5 11.8 L12 4.4 L18.5 11.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="11.4" r="1.4" fill="currentColor" />
         </svg>
       );
     case 'mountaineer':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
           <path d="M4 12.8 L9.5 4.2 L13.2 9.4 L15.8 6.2 L20 12.8 Z" fill="currentColor" fillOpacity="0.88" />
         </svg>
       );
     case 'marine':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
           <circle cx="12" cy="4.2" r="1.3" fill="none" stroke="currentColor" strokeWidth="1.2" />
           <path d="M12 5.5 L12 12.5 M8.5 7.2 L15.5 7.2 M6.5 10.2 Q12 14.5 17.5 10.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
@@ -277,7 +487,7 @@ export function DivisionIconSvg({
     case 'paratrooper':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
           <path d="M5 7.5 Q12 1.8 19 7.5 Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.3" />
           <path d="M7.5 7.5 L12 13 L16.5 7.5 M12 7.5 L12 13" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
@@ -285,7 +495,7 @@ export function DivisionIconSvg({
     default:
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="2" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.2" />
+          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
           <line x1="2.2" y1="2.2" x2="21.8" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
           <line x1="21.8" y1="2.2" x2="2.2" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
         </svg>

@@ -18,6 +18,7 @@ import {
   AirRoleIconSvg,
   CasBomberSvg,
   ContainerShipSvg,
+  CountryMiniFlag,
   DIVISION_ICON_TONE,
   DivisionIconSvg,
   FighterJetSvg,
@@ -431,83 +432,142 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
         );
       })}
 
-      {/* 1. HOI4-Style Division Counters */}
-      {divisionStacks.map((stack) => {
-        const pt = project(map, stack.zone.lng, stack.zone.lat);
-        if (!pt) return null;
-        const primary = stack.divs[0];
-        const isPlayer = stack.ownerIndex === playerCountry;
-        const anySelected = stack.divs.some((d) => selectedDivSet.has(d.id));
-        const avgOrg =
-          stack.divs.reduce((s, d) => s + d.organization / Math.max(1, d.stats.organization), 0) /
-          stack.divs.length;
-        const avgStr = stack.divs.reduce((s, d) => s + d.strength / 100, 0) / stack.divs.length;
-        const lowSupply = stack.divs.some((d) => d.supplyStatus < 50);
-        const nationMeta = COUNTRIES[stack.ownerIndex];
-        const tpl =
-          (isPlayer ? playerDetail : selectedDetail)?.divisionTemplates.find(
+      {/* 1. HOI4-Style Rectangular Division Counter Cards */}
+      {(() => {
+        const allySet = new Set(playerDetail?.allies ?? []);
+        const enemySet = new Set<number>();
+        for (const w of wars) {
+          if (w.attacker === playerCountry) enemySet.add(w.defender);
+          else if (w.defender === playerCountry) enemySet.add(w.attacker);
+        }
+
+        return divisionStacks.map((stack) => {
+          const pt = project(map, stack.zone.lng, stack.zone.lat);
+          if (!pt) return null;
+          const primary = stack.divs[0];
+          const isPlayer = stack.ownerIndex === playerCountry;
+          const isAlly = !isPlayer && allySet.has(stack.ownerIndex);
+          const isEnemy = !isPlayer && !isAlly && enemySet.has(stack.ownerIndex);
+          const anySelected = stack.divs.some((d) => selectedDivSet.has(d.id));
+          const avgOrg =
+            stack.divs.reduce((s, d) => s + d.organization / Math.max(1, d.stats.organization), 0) /
+            stack.divs.length;
+          const avgStr = stack.divs.reduce((s, d) => s + d.strength / 100, 0) / stack.divs.length;
+          const lowSupply = stack.divs.some((d) => d.supplyStatus < 50);
+          const nationMeta = COUNTRIES[stack.ownerIndex];
+          const tpl = (isPlayer ? playerDetail : selectedDetail)?.divisionTemplates.find(
             (t) => t.id === primary.templateId,
           );
-        const iconKind = getDivisionIconKind(tpl);
+          const iconKind = getDivisionIconKind(tpl);
+          const strengthPct = Math.round(Math.max(0, Math.min(100, avgStr * 100)));
+          const orgPct = Math.round(Math.max(5, Math.min(100, avgOrg * 100)));
+          const strBarPct = Math.round(Math.max(5, Math.min(100, avgStr * 100)));
 
-        return (
-          <button
-            key={`div-${stack.ownerIndex}-${stack.zone.id}`}
-            type="button"
-            onClick={() => {
-              if (!isPlayer) return;
-              const ids = stack.divs.map((d) => d.id);
-              if (anySelected && ids.every((id) => selectedDivSet.has(id))) {
-                clearDivisionSelection();
-              } else {
-                selectDivisions(ids, primary.generalId);
-              }
-            }}
-            title={`${primary.nameAr} — ${stack.zone.nameAr}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
-            style={{ left: pt.x, top: pt.y - 6 }}
-            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded border bg-surface/94 px-1.5 py-0.5 shadow-xl transition duration-150 hover:scale-105 ${
-              anySelected
-                ? 'z-30 border-gold ring-2 ring-gold/60'
-                : isPlayer
-                  ? 'z-20 border-border hover:border-gold/70'
-                  : 'z-20 border-contested-red/75'
-            }`}
-          >
-            <div className="flex items-center gap-1">
-              <span
-                className="h-3 w-1 rounded-[1px]"
-                style={{ backgroundColor: nationMeta?.mapColor ?? (isPlayer ? '#D4A13E' : '#DC2626') }}
-              />
-              <span className={isPlayer ? DIVISION_ICON_TONE[iconKind] : 'text-rose-300'}>
-                <DivisionIconSvg kind={iconKind} className="h-3.5 w-5" />
-              </span>
-              {stack.divs.length > 1 && (
-                <span className="rounded bg-panel px-1 font-mono text-[9px] font-extrabold tabular-nums text-amber-200">
-                  {stack.divs.length}
-                </span>
-              )}
-              {lowSupply && (
-                <AlertTriangle size={10} className="text-tension-amber" aria-label="نقص إمداد" />
-              )}
-            </div>
-            {/* Green Org & Amber Strength bars */}
-            <div className="mt-0.5 flex w-full flex-col gap-[1.5px]">
-              <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-panel">
-                <div
-                  className="h-full bg-air-green"
-                  style={{ width: `${Math.round(Math.max(5, Math.min(100, avgOrg * 100)))}%` }}
-                />
+          // Distinct visual framing + shape cue for player vs ally vs enemy
+          const cardClass = anySelected
+            ? 'z-30 border-[#D4A13E] bg-[#161B22]/96 ring-2 ring-[#D4A13E]/65'
+            : isPlayer
+              ? 'z-20 border-[#D4A13E]/85 bg-[#11161B]/95 hover:border-[#fde047]'
+              : isAlly
+                ? 'z-20 border-emerald-400/85 bg-[#0f1c18]/95 border-dashed'
+                : isEnemy
+                  ? 'z-20 border-[#DC2626] bg-[#211114]/95'
+                  : 'z-20 border-slate-500/80 bg-[#11161B]/92';
+
+          const accentBarColor = isPlayer
+            ? '#D4A13E'
+            : isAlly
+              ? '#10b981'
+              : isEnemy
+                ? '#DC2626'
+                : (nationMeta?.mapColor ?? '#64748b');
+
+          const iconToneClass = isPlayer
+            ? DIVISION_ICON_TONE[iconKind]
+            : isAlly
+              ? 'text-emerald-300'
+              : isEnemy
+                ? 'text-rose-300'
+                : 'text-slate-300';
+
+          const strengthTextClass = isPlayer
+            ? 'text-amber-100'
+            : isAlly
+              ? 'text-emerald-200'
+              : isEnemy
+                ? 'text-rose-200'
+                : 'text-slate-200';
+
+          return (
+            <button
+              key={`div-${stack.ownerIndex}-${stack.zone.id}`}
+              type="button"
+              dir="ltr"
+              onClick={() => {
+                if (!isPlayer) return;
+                const ids = stack.divs.map((d) => d.id);
+                if (anySelected && ids.every((id) => selectedDivSet.has(id))) {
+                  clearDivisionSelection();
+                } else {
+                  selectDivisions(ids, primary.generalId);
+                }
+              }}
+              title={`${primary.nameAr} — ${stack.zone.nameAr}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
+              style={{ left: pt.x, top: pt.y - 6 }}
+              className={`pointer-events-auto absolute flex min-w-[66px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-[4px] border px-1.5 py-1 shadow-[0_3px_10px_rgba(0,0,0,0.65)] transition duration-150 hover:scale-105 ${cardClass}`}
+            >
+              <div className="flex w-full items-center gap-1.5">
+                {/* Left side: faction stripe + mini flag + NATO tactical symbol */}
+                <div className="flex items-center gap-1">
+                  <span
+                    className="h-4 w-[2.5px] shrink-0 rounded-[1px]"
+                    style={{ backgroundColor: accentBarColor }}
+                  />
+                  <CountryMiniFlag
+                    countryId={nationMeta?.countryId}
+                    fallbackColor={nationMeta?.mapColor}
+                  />
+                  <span className={iconToneClass}>
+                    <DivisionIconSvg kind={iconKind} className="h-[14px] w-[20px]" />
+                  </span>
+                </div>
+
+                {/* Center/Right: numeric strength / count */}
+                <div className="ml-auto flex items-center gap-0.5 leading-none">
+                  <span
+                    className={`font-mono text-[10px] font-extrabold tabular-nums ${strengthTextClass}`}
+                  >
+                    {stack.divs.length > 1 ? stack.divs.length : strengthPct}
+                  </span>
+                  {lowSupply && (
+                    <AlertTriangle
+                      size={10}
+                      className="shrink-0 text-amber-400"
+                      aria-label="نقص إمداد"
+                    />
+                  )}
+                </div>
               </div>
-              <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-panel">
-                <div
-                  className="h-full bg-tension-amber"
-                  style={{ width: `${Math.round(Math.max(5, Math.min(100, avgStr * 100)))}%` }}
-                />
+
+              {/* Dual HOI4 Readiness Bars: Organization (amber/yellow) & Strength (bright green) */}
+              <div className="mt-1 flex w-full flex-col gap-[2px]">
+                <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                  <div
+                    className="h-full bg-amber-400"
+                    style={{ width: `${orgPct}%` }}
+                  />
+                </div>
+                <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                  <div
+                    className="h-full bg-[#22c55e]"
+                    style={{ width: `${strBarPct}%` }}
+                  />
+                </div>
               </div>
-            </div>
-          </button>
-        );
-      })}
+            </button>
+          );
+        });
+      })()}
 
       {/* 2A. Top-Down Military Fleets (Warships & Transport Ships) */}
       {fleets.map((fleet) => {
