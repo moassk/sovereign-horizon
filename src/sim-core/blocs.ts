@@ -19,7 +19,7 @@ import {
   type BlocVoteRecord,
   type WorldState,
 } from './types';
-import { addRelation, clamp, findWar, hasSanctions, isAllied, rel } from './util';
+import { addRelation, adjustWorldTension, clamp, findWar, hasSanctions, isAllied, rel } from './util';
 
 export const BASELINE_OIL_PRICE_2000 = 28.0;
 
@@ -390,7 +390,7 @@ function applyOpecVoteOutcome(
         addRelation(w, proposer, impIdx, -7);
       }
     }
-    w.tension = clamp(w.tension + 3, 5, 100);
+    adjustWorldTension(w, 3, 'opec_oil_cut');
   } else if (motion === 'OIL_BOOST') {
     bloc.quotaStance = 1;
     w.opecOilModifier = clamp(w.opecOilModifier - 0.24, -0.35, 0.55);
@@ -405,7 +405,7 @@ function applyOpecVoteOutcome(
         addRelation(w, proposer, impIdx, 7);
       }
     }
-    w.tension = clamp(w.tension - 2, 5, 100);
+    adjustWorldTension(w, -2, 'opec_oil_boost');
   } else {
     bloc.quotaStance = 0;
     w.opecOilModifier *= 0.45;

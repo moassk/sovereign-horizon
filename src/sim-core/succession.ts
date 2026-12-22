@@ -32,7 +32,7 @@ import {
   type NewspaperChoice,
   type WorldState,
 } from './types';
-import { addRelation, clamp } from './util';
+import { addRelation, adjustWorldTension, clamp } from './util';
 
 /**
  * Maps content-pack portraitIds to existing optimized `.webp` filenames in
@@ -378,14 +378,14 @@ export function applyCrisisChapterChoice(
     case 'crisis_ch1_contain': {
       w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + 12, 0, 100);
       w.interceptors[c] += 20;
-      w.tension = clamp(w.tension + 6, 5, 100);
+      adjustWorldTension(w, 6, 'crisis_ch1_contain');
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.4, 0, 300);
       w.opecOilModifier = clamp(w.opecOilModifier + 0.06, -0.35, 0.45);
       break;
     }
     case 'crisis_ch1_diplomacy': {
       w.stability[c] = clamp(w.stability[c] + 4, 0, 100);
-      w.tension = clamp(w.tension - 6, 5, 100);
+      adjustWorldTension(w, -6, 'crisis_ch1_diplomacy');
       for (const nb of w.adjacency[c]) addRelation(w, c, nb, 7);
       break;
     }
@@ -414,7 +414,7 @@ export function applyCrisisChapterChoice(
       w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + 16, 0, 100);
       w.missiles[c] += 25;
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.8, 0, 300);
-      w.tension = clamp(w.tension + 5, 5, 100);
+      adjustWorldTension(w, 5, 'crisis_ch3_deterrence');
       break;
     }
     default:
