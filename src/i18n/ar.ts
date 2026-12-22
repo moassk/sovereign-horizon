@@ -298,3 +298,19 @@ export const COMMAND_ERROR_AR: Record<string, string> = {
   'cmd.error.commandRejected': 'تعذر تنفيذ الأمر المطلوب.',
   'cmd.error.executionFailed': 'حدث خطأ أثناء تنفيذ الأمر.',
 };
+
+export const DIPLOMACY_DISABLED_AR = {
+  needPp: (required: number, available: number) =>
+    `تحتاج إلى ${required} ن.س (المتوفر: ${Math.floor(available)})`,
+  needRelations: (minRel: number, currentRel: number) =>
+    `يتطلب علاقات ${minRel > 0 ? `+${minRel}` : minRel} على الأقل (الحالي: ${currentRel > 0 ? `+${currentRel}` : currentRel})`,
+  sanctionsActive: 'لا يمكن التحالف مع دولة خاضعة لعقوباتك — ارفع العقوبات أولاً',
+  needWorldTension: (minTension: number, currentTension: number) =>
+    `يتطلب توتراً عالمياً ≥ ${minTension}% (الحالي: ${Math.round(currentTension)}%)`,
+  needWorldTensionOrAggressor: (minTension: number, currentTension: number) =>
+    `يتطلب توتراً عالمياً ≥ ${minTension}% (الحالي: ${Math.round(currentTension)}%) أو عدواناً من الهدف`,
+  needAdjacency: 'يتطلب حدوداً برية مشتركة مع الدولة الهدف',
+  isAllyBreakFirst: 'حليف حالي — ألغِ التحالف أولاً',
+  alreadyAtWar: 'في حالة حرب نشطة بالفعل',
+  activeCbExists: 'توجد ذريعة حرب نشطة بالفعل ضد هذه الدولة',
+} as const;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Ban, Crosshair, EyeOff, FileWarning, Handshake, HeartHandshake, Scale, ShieldCheck, Swords, X } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
-import { countryNameAr } from '../i18n/ar';
+import { countryNameAr, DIPLOMACY_DISABLED_AR } from '../i18n/ar';
 import {
   CASUS_BELLI_DEFS,
   GUARANTEE_PP_COST,
@@ -38,7 +38,6 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const wars = useSimStore((s) => s.wars);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const selectCountry = useSimStore((s) => s.selectCountry);
-  const showToast = useSimStore((s) => s.showToast);
 
   const detail = isPlayer ? playerDetail : selectedDetail;
   void dataVersion;
@@ -73,6 +72,59 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const cbTensionOk = selectedCbDef.minWorldTension === 0 || worldTension >= selectedCbDef.minWorldTension || targetIsAggressor;
   const cbAdjOk = !selectedCbDef.requiresAdjacency || adjacent;
   const canStartCb = !activeWarWithPlayer && !isAlliedWithPlayer && !activeCb && cbTensionOk && cbAdjOk && playerPp >= selectedCbDef.ppCost;
+
+  const improveRelationsDisabledReason =
+    playerPp < PP_COSTS.improveRelations
+      ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.improveRelations, playerPp)
+      : null;
+
+  const breakAllianceDisabledReason =
+    playerPp < PP_COSTS.breakAlliance
+      ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.breakAlliance, playerPp)
+      : null;
+
+  const formAllianceDisabledReason = playerSanctionsTarget
+    ? DIPLOMACY_DISABLED_AR.sanctionsActive
+    : rel < 35
+      ? DIPLOMACY_DISABLED_AR.needRelations(35, rel)
+      : playerPp < PP_COSTS.formAlliance
+        ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.formAlliance, playerPp)
+        : null;
+
+  const liftSanctionsDisabledReason =
+    playerPp < PP_COSTS.liftSanctions
+      ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.liftSanctions, playerPp)
+      : null;
+
+  const imposeSanctionsDisabledReason =
+    playerPp < PP_COSTS.imposeSanctions
+      ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.imposeSanctions, playerPp)
+      : null;
+
+  const guaranteeDisabledReason =
+    worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
+      ? DIPLOMACY_DISABLED_AR.needWorldTension(WORLD_TENSION_THRESHOLDS.guaranteeUnlock, worldTension)
+      : rel < -15
+        ? DIPLOMACY_DISABLED_AR.needRelations(-15, rel)
+        : playerPp < GUARANTEE_PP_COST
+          ? DIPLOMACY_DISABLED_AR.needPp(GUARANTEE_PP_COST, playerPp)
+          : null;
+
+  const startCbDisabledReason = activeWarWithPlayer
+    ? DIPLOMACY_DISABLED_AR.alreadyAtWar
+    : isAlliedWithPlayer
+      ? DIPLOMACY_DISABLED_AR.isAllyBreakFirst
+      : activeCb
+        ? DIPLOMACY_DISABLED_AR.activeCbExists
+        : !cbAdjOk
+          ? DIPLOMACY_DISABLED_AR.needAdjacency
+          : !cbTensionOk
+            ? DIPLOMACY_DISABLED_AR.needWorldTensionOrAggressor(selectedCbDef.minWorldTension, worldTension)
+            : playerPp < selectedCbDef.ppCost
+              ? DIPLOMACY_DISABLED_AR.needPp(selectedCbDef.ppCost, playerPp)
+              : null;
+
+  const declareWarDisabledReason = isAlliedWithPlayer ? DIPLOMACY_DISABLED_AR.isAllyBreakFirst : null;
 
   return (
     <div className="space-y-3">
@@ -204,90 +256,140 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
 
             {!activeWarWithPlayer ? (
               <>
-                <button
-                  type="button"
-                  disabled={playerPp < PP_COSTS.improveRelations}
-                  onClick={() => {
-                    sendCommand({ type: 'improveRelations', country: playerCountry, target: countryIndex });
-                    showToast(`تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)} (-${PP_COSTS.improveRelations} ن.س)`);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <span className="flex items-center gap-2">
-                    <HeartHandshake size={15} />
-                    تحسين العلاقات
-                  </span>
-                  <span className="text-[10px] text-emerald-300">+10 علاقات · {PP_COSTS.improveRelations} ن.س</span>
-                </button>
+                <div title={improveRelationsDisabledReason ?? undefined}>
+                  <button
+                    type="button"
+                    disabled={Boolean(improveRelationsDisabledReason)}
+                    title={improveRelationsDisabledReason ?? undefined}
+                    onClick={() => {
+                      sendCommand(
+                        { type: 'improveRelations', country: playerCountry, target: countryIndex },
+                        `تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)} (-${PP_COSTS.improveRelations} ن.س)`,
+                      );
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <span className="flex items-center gap-2">
+                      <HeartHandshake size={15} />
+                      تحسين العلاقات
+                    </span>
+                    <span className="text-[10px] text-emerald-300">+10 علاقات · {PP_COSTS.improveRelations} ن.س</span>
+                  </button>
+                  {improveRelationsDisabledReason && (
+                    <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      {improveRelationsDisabledReason}
+                    </div>
+                  )}
+                </div>
 
                 {isAlliedWithPlayer ? (
-                  <button
-                    type="button"
-                    disabled={playerPp < PP_COSTS.breakAlliance}
-                    onClick={() => {
-                      sendCommand({ type: 'breakAlliance', country: playerCountry, target: countryIndex });
-                      showToast(`تم إلغاء التحالف مع ${countryNameAr(countryIndex)} (-${PP_COSTS.breakAlliance} ن.س)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Handshake size={15} />
-                      إلغاء التحالف العسكري
-                    </span>
-                    <span className="text-[10px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
-                  </button>
+                  <div title={breakAllianceDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(breakAllianceDisabledReason)}
+                      title={breakAllianceDisabledReason ?? undefined}
+                      onClick={() => {
+                        sendCommand(
+                          { type: 'breakAlliance', country: playerCountry, target: countryIndex },
+                          `تم إلغاء التحالف مع ${countryNameAr(countryIndex)} (-${PP_COSTS.breakAlliance} ن.س)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Handshake size={15} />
+                        إلغاء التحالف العسكري
+                      </span>
+                      <span className="text-[10px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
+                    </button>
+                    {breakAllianceDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {breakAllianceDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={rel < 35 || playerSanctionsTarget || playerPp < PP_COSTS.formAlliance}
-                    onClick={() => {
-                      sendCommand({ type: 'formAlliance', country: playerCountry, target: countryIndex });
-                      showToast(`تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)} (-${PP_COSTS.formAlliance} ن.س)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <ShieldCheck size={15} />
-                      تحالف عسكري
-                    </span>
-                    <span className="text-[10px] text-cyan-300">
-                      {rel < 35 ? 'يتطلب +35' : `${PP_COSTS.formAlliance} ن.س`}
-                    </span>
-                  </button>
+                  <div title={formAllianceDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(formAllianceDisabledReason)}
+                      title={formAllianceDisabledReason ?? undefined}
+                      onClick={() => {
+                        sendCommand(
+                          { type: 'formAlliance', country: playerCountry, target: countryIndex },
+                          `تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)} (-${PP_COSTS.formAlliance} ن.س)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShieldCheck size={15} />
+                        تحالف عسكري
+                      </span>
+                      <span className="text-[10px] text-cyan-300">
+                        {rel < 35 ? 'يتطلب +35' : `${PP_COSTS.formAlliance} ن.س`}
+                      </span>
+                    </button>
+                    {formAllianceDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {formAllianceDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {playerSanctionsTarget ? (
-                  <button
-                    type="button"
-                    disabled={playerPp < PP_COSTS.liftSanctions}
-                    onClick={() => {
-                      sendCommand({ type: 'liftSanctions', country: playerCountry, target: countryIndex });
-                      showToast(`تم رفع العقوبات عن ${countryNameAr(countryIndex)} (-${PP_COSTS.liftSanctions} ن.س)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Ban size={15} />
-                      رفع العقوبات الاقتصادية
-                    </span>
-                    <span className="text-[10px]">+12 علاقات · {PP_COSTS.liftSanctions} ن.س</span>
-                  </button>
+                  <div title={liftSanctionsDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(liftSanctionsDisabledReason)}
+                      title={liftSanctionsDisabledReason ?? undefined}
+                      onClick={() => {
+                        sendCommand(
+                          { type: 'liftSanctions', country: playerCountry, target: countryIndex },
+                          `تم رفع العقوبات عن ${countryNameAr(countryIndex)} (-${PP_COSTS.liftSanctions} ن.س)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Ban size={15} />
+                        رفع العقوبات الاقتصادية
+                      </span>
+                      <span className="text-[10px]">+12 علاقات · {PP_COSTS.liftSanctions} ن.س</span>
+                    </button>
+                    {liftSanctionsDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {liftSanctionsDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={playerPp < PP_COSTS.imposeSanctions}
-                    onClick={() => {
-                      sendCommand({ type: 'imposeSanctions', country: playerCountry, target: countryIndex });
-                      showToast(`تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)} (-${PP_COSTS.imposeSanctions} ن.س)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Ban size={15} />
-                      عقوبات اقتصادية
-                    </span>
-                    <span className="text-[10px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
-                  </button>
+                  <div title={imposeSanctionsDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(imposeSanctionsDisabledReason)}
+                      title={imposeSanctionsDisabledReason ?? undefined}
+                      onClick={() => {
+                        sendCommand(
+                          { type: 'imposeSanctions', country: playerCountry, target: countryIndex },
+                          `تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)} (-${PP_COSTS.imposeSanctions} ن.س)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Ban size={15} />
+                        عقوبات اقتصادية
+                      </span>
+                      <span className="text-[10px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
+                    </button>
+                    {imposeSanctionsDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {imposeSanctionsDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {/* Defensive Guarantee (unlocks at World Tension >= 35%) */}
@@ -295,8 +397,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      sendCommand({ type: 'revokeGuarantee', country: playerCountry, target: countryIndex });
-                      showToast(`تم إلغاء الضمان الدفاعي عن ${countryNameAr(countryIndex)}`);
+                      sendCommand(
+                        { type: 'revokeGuarantee', country: playerCountry, target: countryIndex },
+                        `تم إلغاء الضمان الدفاعي عن ${countryNameAr(countryIndex)}`,
+                      );
                     }}
                     className="flex w-full items-center justify-between rounded-lg border border-sky-500/40 bg-sky-500/12 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20"
                   >
@@ -307,35 +411,45 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                     <span className="text-[10px] text-rose-300">-10 علاقات</span>
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock || rel < -15 || playerPp < GUARANTEE_PP_COST}
-                    onMouseEnter={() =>
-                      setHoverInfo({
-                        title: 'منح ضمان دفاعي سيادي',
-                        subtitle: `حماية ${countryNameAr(countryIndex)} لمدة 3 سنوات`,
-                        ppCost: GUARANTEE_PP_COST,
-                        pros: ['تدخل تلقائي إذا تعرضت الدولة لهجوم', '+12 علاقات دبلوماسية'],
-                        cons: [`يتطلب توتراً عالمياً ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`, 'يلزم دولتك بالدفاع عند اندلاع الحرب'],
-                      })
-                    }
-                    onMouseLeave={() => setHoverInfo(null)}
-                    onClick={() => {
-                      sendCommand({ type: 'issueGuarantee', country: playerCountry, target: countryIndex });
-                      showToast(`تم منح ضمان دفاعي لـ ${countryNameAr(countryIndex)} (-${GUARANTEE_PP_COST} ن.س)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <ShieldCheck size={15} />
-                      ضمان دفاعي
-                    </span>
-                    <span className="text-[10px] text-sky-300">
-                      {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
-                        ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
-                        : `${GUARANTEE_PP_COST} ن.س`}
-                    </span>
-                  </button>
+                  <div title={guaranteeDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(guaranteeDisabledReason)}
+                      title={guaranteeDisabledReason ?? undefined}
+                      onMouseEnter={() =>
+                        setHoverInfo({
+                          title: 'منح ضمان دفاعي سيادي',
+                          subtitle: `حماية ${countryNameAr(countryIndex)} لمدة 3 سنوات`,
+                          ppCost: GUARANTEE_PP_COST,
+                          pros: ['تدخل تلقائي إذا تعرضت الدولة لهجوم', '+12 علاقات دبلوماسية'],
+                          cons: [`يتطلب توتراً عالمياً ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`, 'يلزم دولتك بالدفاع عند اندلاع الحرب'],
+                        })
+                      }
+                      onMouseLeave={() => setHoverInfo(null)}
+                      onClick={() => {
+                        sendCommand(
+                          { type: 'issueGuarantee', country: playerCountry, target: countryIndex },
+                          `تم منح ضمان دفاعي لـ ${countryNameAr(countryIndex)} (-${GUARANTEE_PP_COST} ن.س)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShieldCheck size={15} />
+                        ضمان دفاعي
+                      </span>
+                      <span className="text-[10px] text-sky-300">
+                        {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
+                          ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
+                          : `${GUARANTEE_PP_COST} ن.س`}
+                      </span>
+                    </button>
+                    {guaranteeDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {guaranteeDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {/* Casus Belli Justification Section */}
@@ -369,8 +483,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          sendCommand({ type: 'cancelCasusBelli', country: playerCountry, cbId: justifyingCb.id });
-                          showToast('تم إلغاء تبرير ذريعة الحرب');
+                          sendCommand(
+                            { type: 'cancelCasusBelli', country: playerCountry, cbId: justifyingCb.id },
+                            'تم إلغاء تبرير ذريعة الحرب',
+                          );
                         }}
                         className="flex w-full items-center justify-center gap-1 rounded border border-slate-700 bg-slate-900 py-1 text-[10px] text-slate-300 hover:border-rose-400/50 hover:text-rose-300"
                       >
@@ -419,108 +535,140 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                           );
                         })}
                       </div>
-                      <button
-                        type="button"
-                        disabled={!canStartCb}
-                        onClick={() => {
-                          sendCommand({
-                            type: 'justifyCasusBelli',
-                            country: playerCountry,
-                            target: countryIndex,
-                            cbType: selectedCbType,
-                          });
-                          showToast(`بدأ تبرير ذريعة «${selectedCbDef.nameAr}» ضد ${countryNameAr(countryIndex)}`);
-                        }}
-                        className="flex w-full items-center justify-between rounded-md border border-amber-500/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <span>بدء تبرير الذريعة</span>
-                        <span className="text-[10px]">
-                          {selectedCbDef.ppCost} ن.س · {selectedCbDef.durationDays} يوم
-                        </span>
-                      </button>
+                      <div title={startCbDisabledReason ?? undefined}>
+                        <button
+                          type="button"
+                          disabled={!canStartCb}
+                          title={startCbDisabledReason ?? undefined}
+                          onClick={() => {
+                            sendCommand(
+                              {
+                                type: 'justifyCasusBelli',
+                                country: playerCountry,
+                                target: countryIndex,
+                                cbType: selectedCbType,
+                              },
+                              `بدأ تبرير ذريعة «${selectedCbDef.nameAr}» ضد ${countryNameAr(countryIndex)}`,
+                            );
+                          }}
+                          className="flex w-full items-center justify-between rounded-md border border-amber-500/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <span>بدء تبرير الذريعة</span>
+                          <span className="text-[10px]">
+                            {selectedCbDef.ppCost} ن.س · {selectedCbDef.durationDays} يوم
+                          </span>
+                        </button>
+                        {startCbDisabledReason && (
+                          <div className="mt-1 px-0.5 text-[10px] text-amber-300/90" role="note">
+                            {startCbDisabledReason}
+                          </div>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
 
                 {/* War Declaration: Justified CB vs Surprise War */}
                 {readyCb ? (
-                  <button
-                    type="button"
-                    disabled={isAlliedWithPlayer}
-                    onMouseEnter={() =>
-                      setHoverInfo({
-                        title: 'إعلان حرب شرعية (بذريعة)',
-                        subtitle: CASUS_BELLI_DEFS[readyCb.type].nameAr,
-                        costLabel: `+${CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر عالمي`,
-                        pros: ['بدون خسارة استقرار داخلية', 'بدون عقوبات دولية تلقائية من القوى العظمى'],
-                        cons: [`يرفع التوتر العالمي +${CASUS_BELLI_DEFS[readyCb.type].declareTension}%`, 'قد يفعّل الضمانات الدفاعية على الهدف'],
-                      })
-                    }
-                    onMouseLeave={() => setHoverInfo(null)}
-                    onClick={() => {
-                      sendCommand({
-                        type: 'declareWar',
-                        country: playerCountry,
-                        target: countryIndex,
-                        allowSurprise: false,
-                        casusBelliId: readyCb.id,
-                      });
-                      showToast(`تم إعلان الحرب بذريعة مشروعة على ${countryNameAr(countryIndex)}`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Swords size={15} />
-                      إعلان حرب (بذريعة جاهزة)
-                    </span>
-                    <span className="text-[10px] text-emerald-300">+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</span>
-                  </button>
+                  <div title={declareWarDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(declareWarDisabledReason)}
+                      title={declareWarDisabledReason ?? undefined}
+                      onMouseEnter={() =>
+                        setHoverInfo({
+                          title: 'إعلان حرب شرعية (بذريعة)',
+                          subtitle: CASUS_BELLI_DEFS[readyCb.type].nameAr,
+                          costLabel: `+${CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر عالمي`,
+                          pros: ['بدون خسارة استقرار داخلية', 'بدون عقوبات دولية تلقائية من القوى العظمى'],
+                          cons: [`يرفع التوتر العالمي +${CASUS_BELLI_DEFS[readyCb.type].declareTension}%`, 'قد يفعّل الضمانات الدفاعية على الهدف'],
+                        })
+                      }
+                      onMouseLeave={() => setHoverInfo(null)}
+                      onClick={() => {
+                        sendCommand(
+                          {
+                            type: 'declareWar',
+                            country: playerCountry,
+                            target: countryIndex,
+                            allowSurprise: false,
+                            casusBelliId: readyCb.id,
+                          },
+                          `تم إعلان الحرب بذريعة مشروعة على ${countryNameAr(countryIndex)}`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Swords size={15} />
+                        إعلان حرب (بذريعة جاهزة)
+                      </span>
+                      <span className="text-[10px] text-emerald-300">+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</span>
+                    </button>
+                    {declareWarDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {declareWarDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={isAlliedWithPlayer}
-                    onMouseEnter={() =>
-                      setHoverInfo({
-                        title: 'حرب مفاجئة بدون ذريعة!',
-                        subtitle: 'هجوم فوري بعقوبات دولية قاسية',
-                        costLabel: '+18 توتر · -15 استقرار · عقوبات',
-                        pros: ['هجوم فوري دون انتظار مدة تبرير ذريعة الحرب'],
-                        cons: [
-                          'قفزة +18% في التوتر العالمي فوراً',
-                          'خسارة -15 نقطة من الاستقرار الداخلي',
-                          'عقوبات اقتصادية تلقائية من القوى العظمى (-20 علاقات)',
-                          'احتمال تدخل ائتلاف دفاعي عند ارتفاع التوتر',
-                        ],
-                      })
-                    }
-                    onMouseLeave={() => setHoverInfo(null)}
-                    onClick={() => {
-                      sendCommand({
-                        type: 'declareWar',
-                        country: playerCountry,
-                        target: countryIndex,
-                        allowSurprise: true,
-                      });
-                      showToast(`تم إعلان حرب مفاجئة على ${countryNameAr(countryIndex)} (عقوبات دولية!)`);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Swords size={15} />
-                      حرب مفاجئة
-                    </span>
-                    <span className="text-[10px] text-rose-300">
-                      {isAlliedWithPlayer ? 'حليف حالي' : '+18 توتر · -15 استقرار'}
-                    </span>
-                  </button>
+                  <div title={declareWarDisabledReason ?? undefined}>
+                    <button
+                      type="button"
+                      disabled={Boolean(declareWarDisabledReason)}
+                      title={declareWarDisabledReason ?? undefined}
+                      onMouseEnter={() =>
+                        setHoverInfo({
+                          title: 'حرب مفاجئة بدون ذريعة!',
+                          subtitle: 'هجوم فوري بعقوبات دولية قاسية',
+                          costLabel: '+18 توتر · -15 استقرار · عقوبات',
+                          pros: ['هجوم فوري دون انتظار مدة تبرير ذريعة الحرب'],
+                          cons: [
+                            'قفزة +18% في التوتر العالمي فوراً',
+                            'خسارة -15 نقطة من الاستقرار الداخلي',
+                            'عقوبات اقتصادية تلقائية من القوى العظمى (-20 علاقات)',
+                            'احتمال تدخل ائتلاف دفاعي عند ارتفاع التوتر',
+                          ],
+                        })
+                      }
+                      onMouseLeave={() => setHoverInfo(null)}
+                      onClick={() => {
+                        sendCommand(
+                          {
+                            type: 'declareWar',
+                            country: playerCountry,
+                            target: countryIndex,
+                            allowSurprise: true,
+                          },
+                          `تم إعلان حرب مفاجئة على ${countryNameAr(countryIndex)} (عقوبات دولية!)`,
+                        );
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Swords size={15} />
+                        حرب مفاجئة
+                      </span>
+                      <span className="text-[10px] text-rose-300">
+                        {isAlliedWithPlayer ? 'حليف حالي' : '+18 توتر · -15 استقرار'}
+                      </span>
+                    </button>
+                    {declareWarDisabledReason && (
+                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                        {declareWarDisabledReason}
+                      </div>
+                    )}
+                  </div>
                 )}
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => {
-                  sendCommand({ type: 'proposePeace', country: playerCountry, target: countryIndex });
-                  showToast(`تم تقديم مقترح سلام إلى ${countryNameAr(countryIndex)}`);
+                  sendCommand(
+                    { type: 'proposePeace', country: playerCountry, target: countryIndex },
+                    `تم تقديم مقترح سلام إلى ${countryNameAr(countryIndex)}`,
+                  );
                 }}
                 className="flex w-full items-center justify-between rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-2.5 text-xs font-bold text-sky-100 transition hover:bg-sky-500/30"
               >
