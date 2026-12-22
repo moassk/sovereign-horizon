@@ -5,6 +5,12 @@
 import { getCountryProfile } from '../../data/profiles';
 import * as act from '../actions';
 import { emitEvent, getCause } from '../causality';
+import {
+  canAiDeclareWar,
+  executeAiWarStep,
+  getAiJustifyMinWorldTension,
+  pickBestCasusBelliTypeForAi,
+} from '../diplomacyWar';
 import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
@@ -143,15 +149,24 @@ export function tier1Decide(w: WorldState, c: number): void {
     options.push({ score: bestSanctionScore + noise(), run: () => act.imposeSanctions(w, c, t) });
   }
 
-  // 6. War evaluation — deliberate & bounded so world stays balanced over multi-year runs
+  // 6. War evaluation — P2.9: AI declares war only with enough world tension AND a valid Casus Belli
   if (enemies.length === 0 && w.stability[c] > (sandbox ? 38 : 45) && !(w.flags[c] & FLAG.debtStress)) {
     const relCutoff = sandbox ? -45 : -62;
+    const canJustifyNow =
+      w.worldTension >= getAiJustifyMinWorldTension(w) &&
+      !w.casusBellis.some((cb) => cb.attackerIndex === c && cb.status === 'justifying');
+
     for (const t of warTargets(w, c, relCutoff)) {
       if (!act.canDeclareWar(w, c, t)) continue;
+      const readyToDeclare = canAiDeclareWar(w, c, t);
+      const canStartJustify = !readyToDeclare && canJustifyNow && pickBestCasusBelliTypeForAi(w, c, t) !== null;
+      if (!readyToDeclare && !canStartJustify) continue;
+
       const nemMod = getNemesisAiModifiers(w, c, t);
       const score =
         -0.98 +
         (sandbox ? 0.22 : 0) +
+        (readyToDeclare ? 0.18 : -0.06) +
         (powerRatio(w, c, t) - 1.85) * 0.28 +
         (-rel(w, c, t) - Math.abs(relCutoff)) / 100 +
         w.tension / 260 -
@@ -163,7 +178,7 @@ export function tier1Decide(w: WorldState, c: number): void {
       options.push({
         score,
         run: () => {
-          act.startWar(w, c, t, [getCause(w, c, CAUSE_SLOT.diplomacy)]);
+          executeAiWarStep(w, c, t);
         },
       });
     }

@@ -24,6 +24,7 @@ import {
   ensureZoneOccupation,
   exportWorldState,
   finalizePeaceConference,
+  findWar,
   flushCommands,
   getActiveMercenaryContracts,
   getCountryStrategicZones,
@@ -273,6 +274,7 @@ describe('Phase 4-A — Casus Belli, World Tension, Peace Conference, Occupation
     expect(occ.compliance).toBeGreaterThan(compBefore);
 
     // Scorched Earth on defender's own threatened zone (IRQ_baghdad): costs PP, destroys buildings, starves supply!
+    if (!findWar(w, sau, irq)) startWar(w, sau, irq);
     const irqZones = getCountryStrategicZones(irq);
     const baghdad = irqZones[0].id;
     w.politicalPower[irq] = 80;

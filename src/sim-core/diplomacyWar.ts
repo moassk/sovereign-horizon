@@ -34,6 +34,10 @@ import {
 export { adjustWorldTension, setWorldTension } from './util';
 
 export const WORLD_TENSION_THRESHOLDS = {
+  /** World Tension at which Tier-1 AI may begin justifying a Casus Belli. */
+  aiJustifyMin: 16,
+  /** World Tension at which Tier-1 AI may declare war (with a valid ready Casus Belli). */
+  aiWarMin: 25,
   /** World Tension at which nations unlock Defensive Guarantees. */
   guaranteeUnlock: 35,
   /** World Tension at which `defensiveCoalition` Casus Belli unlocks. */
@@ -41,6 +45,11 @@ export const WORLD_TENSION_THRESHOLDS = {
   /** World Tension at which Major Powers automatically intervene against aggressive wars. */
   coalitionIntervention: 65,
 } as const;
+
+export const AI_WAR_MIN_WORLD_TENSION = WORLD_TENSION_THRESHOLDS.aiWarMin;
+export const AI_WAR_SANDBOX_MIN_WORLD_TENSION = 15;
+export const AI_JUSTIFY_MIN_WORLD_TENSION = WORLD_TENSION_THRESHOLDS.aiJustifyMin;
+export const AI_JUSTIFY_SANDBOX_MIN_WORLD_TENSION = 8;
 
 export const GUARANTEE_PP_COST = 25;
 export const GUARANTEE_DURATION_DAYS = 1095; // 3 years
@@ -269,6 +278,86 @@ export function cancelCasusBelli(w: WorldState, attacker: number, cbId: number):
   if (idx < 0) return false;
   w.casusBellis.splice(idx, 1);
   return true;
+}
+
+/** Returns minimum world tension required for AI war declarations in current campaign mode. */
+export function getAiWarMinWorldTension(w: WorldState): number {
+  return w.campaignMode === 'sandbox' ? AI_WAR_SANDBOX_MIN_WORLD_TENSION : AI_WAR_MIN_WORLD_TENSION;
+}
+
+/** Returns minimum world tension required for AI to begin justifying a Casus Belli. */
+export function getAiJustifyMinWorldTension(w: WorldState): number {
+  return w.campaignMode === 'sandbox' ? AI_JUSTIFY_SANDBOX_MIN_WORLD_TENSION : AI_JUSTIFY_MIN_WORLD_TENSION;
+}
+
+/** True when global world tension is high enough for the AI to declare war. */
+export function hasEnoughWorldTensionForAiWar(w: WorldState): boolean {
+  return w.worldTension >= getAiWarMinWorldTension(w);
+}
+
+/** Picks the best valid Casus Belli type the AI can currently start justifying against `target`. */
+export function pickBestCasusBelliTypeForAi(
+  w: WorldState,
+  attacker: number,
+  target: number,
+): CasusBelliType | null {
+  const targetIsAggressor = w.wars.some((war) => war.attacker === target);
+  const preferred: CasusBelliType[] = [];
+  if (targetIsAggressor || w.worldTension >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb) {
+    preferred.push('defensiveCoalition');
+  }
+  if (isAdjacent(w, attacker, target)) {
+    preferred.push('borderDispute');
+  }
+  preferred.push('resourceClaim', 'regimeChange');
+
+  for (const type of preferred) {
+    if (getCasusBelliQuote(w, attacker, target, type).canStart) {
+      return type;
+    }
+  }
+  return null;
+}
+
+/**
+ * P2.9: AI may declare war ONLY when global world tension meets the threshold
+ * AND the attacker holds a valid, ready Casus Belli against the target.
+ */
+export function canAiDeclareWar(w: WorldState, attacker: number, target: number): boolean {
+  if (!canDeclareWar(w, attacker, target)) return false;
+  if (isCountryDemilitarized(w, attacker)) return false;
+  if (!hasEnoughWorldTensionForAiWar(w)) return false;
+  return getReadyCasusBelli(w, attacker, target) !== undefined;
+}
+
+/**
+ * Executes a gated AI war step:
+ * - Declares war (without surprise) if tension >= threshold AND a ready Casus Belli exists.
+ * - Otherwise starts justifying a valid Casus Belli if tension >= justify threshold.
+ * - Otherwise returns 'blocked'.
+ */
+export function executeAiWarStep(
+  w: WorldState,
+  attacker: number,
+  target: number,
+  intensity = 0.8,
+): 'declared' | 'justifying' | 'blocked' {
+  if (canAiDeclareWar(w, attacker, target)) {
+    const res = declareWarWithCasusBelli(w, attacker, target, {
+      allowSurprise: false,
+      intensity,
+    });
+    return res.ok ? 'declared' : 'blocked';
+  }
+  if (w.worldTension < getAiJustifyMinWorldTension(w)) return 'blocked';
+  if (!canDeclareWar(w, attacker, target) || isCountryDemilitarized(w, attacker)) return 'blocked';
+  const alreadyJustifying = w.casusBellis.some(
+    (cb) => cb.attackerIndex === attacker && cb.status === 'justifying',
+  );
+  if (alreadyJustifying) return 'blocked';
+  const cbType = pickBestCasusBelliTypeForAi(w, attacker, target);
+  if (!cbType) return 'blocked';
+  return startCasusBelliJustification(w, attacker, target, cbType) ? 'justifying' : 'blocked';
 }
 
 /** Issues a Defensive Guarantee when World Tension >= 35. */

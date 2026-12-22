@@ -140,3 +140,23 @@
     - After (P2.5):  `[59.7, 49.9, 44.8, 28.2, 26.5, 29.8, 29.3, 17.9, 27.2, 23.6]`
   - `winPathRates` (`avgFirstWinDay`): `1412` (`bloc 100% / econ 0%`) → `1453` (`bloc 95% / econ 5%`)
 - **Reason:** P2.5 introduced a convex per-zone overextension multiplier (`getExpansionOverextensionMultiplier`, `getExpansionCostProfile`) in `src/sim-core/occupation.ts` so garrison requirements, weekly administration cost (treasury + PP), resistance pressure, and weekly world tension all grow per zone as total occupied territory expands, plus international deterrence pushback and target-size overextension aversion (`getExpansionDeterrenceScore`, monthly tension & major-power friction) in `src/sim-core/deterrence.ts`. Occupying a large neighbor now costs strictly more per zone than occupying a small neighbor.
+
+## P2.9 — Fewer early wars (AI war tension + Casus Belli gate) (2026-12-23)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.5):**
+  - **Year-1 wars started (across 20 seeds):** `5.75` avg/run (`115` total: `111` Tier-1, `4` Tier-2) → **`0.50` avg/run** (`10` total: `7` Tier-1, `3` Tier-2; `-91.3%`)
+  - `avgWarsStarted` (10y): `18.55` → `11.85`
+  - `avgWarsActive`: `0.2` → `0.1`
+  - `avgAlliancesFormed`: `68.2` → `63.6`
+  - `avgSanctionsImposed`: `21.85` → `21.55`
+  - `avgWorldGdpT`: `49.94` → `49.65`
+  - `avgStability`: `75.4` → `73.9`
+  - `avgOilPriceUsd`: `29.5` → `32.9`
+  - `avgMaxInflationPct`: `10.1%` → `9.8%`
+  - `collapses`: `4` (`IRN: 2, JPN: 2`) → `5` (`IRN: 5 [25%]`; all nations `<= 30%`)
+  - `worldTensionPerYear`:
+    - Before (P2.5): `[59.7, 49.9, 44.8, 28.2, 26.5, 29.8, 29.3, 17.9, 27.2, 23.6]`
+    - After (P2.9):  `[17, 33.9, 50.3, 45.5, 30.1, 20.5, 14.6, 18, 21, 18]`
+  - `winPathRates` (`avgFirstWinDay`): `1453` (`bloc 95% / econ 5%`) → `1450` (`bloc 90% / econ 10%`)
+- **Reason:** P2.9 gated Tier-1 AI war declarations in `src/sim-core/ai/tier1.ts` and `src/sim-core/diplomacyWar.ts` (`canAiDeclareWar`, `executeAiWarStep`) so the AI declares war only when `worldTension >= AI_WAR_MIN_WORLD_TENSION` (`25`, `15` in sandbox) AND it holds a valid ready Casus Belli (justifying only once `worldTension >= 16`, `8` in sandbox). Year-1 wars dropped 91% (`5.75` → `0.50`/run) and Year-1 tension cooled from `59.7` to `17.0` while realistic Casus-Belli-justified wars still occur in Years 2–10.
