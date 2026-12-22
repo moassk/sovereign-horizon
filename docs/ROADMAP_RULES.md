@@ -1,0 +1,67 @@
+# Sovereign Horizon 2000 — Roadmap rules (read before every task)
+
+Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline game (Tauri).
+
+## How a task runs
+1. One task per session. Do only the task in the prompt. Make the one design choice the prompt states; do not invent features.
+2. Edit only the files listed in the task (1–3 files). Exception: a new world-state field also requires src/sim-core/serialize.ts, src/sim-core/hash.ts and a SAVE_VERSION bump. If you need any other file, STOP and tell me why before editing.
+3. Read the listed files fully before editing. Keep changes minimal; do not reformat or rename unrelated code.
+4. All new user-facing text goes into i18n/ar.ts (Arabic) with keys; no hard-coded strings in components.
+5. Add or update tests for every rule you change (src/sim-core/__tests__/).
+6. Finish with the GATE and the REPORT below. Never say "done" without the gate output.
+
+## Untouchable
+- TopBar.tsx height stays h-14 (56px), single line.
+- MapLibre projection sync and the date-line fix.
+- .webp assets, src-tauri/, .github/.
+- Fully offline build: no CDN, no network fonts, no remote calls.
+- src/sim-core/ purity: no Math.random, no Date.now, no DOM, no UI imports. Use the seeded RNG only.
+
+## Saves
+- Any new world-state field: add it to serialize.ts AND hash.ts, bump SAVE_VERSION by 1 (it is 12 at base).
+- No converters. Old saves either load or show a clear Arabic "legacy save" message. They must never crash.
+
+## The GATE (run after every task, paste the output)
+1. npm run typecheck, npm test, npm run build — all pass.
+2. Determinism: same seed + same commands = same world hash.
+3. Save/load: save, load, run 5 years = running straight through (same hash).
+4. npm run sim:batch:10y compared with the saved baseline: run it after a part that changes the simulation or balance, and once at the end of every session (skip it after UI-only parts). Report the differences.
+5. Remind me to do my 60-second manual smoke test: start, pause, open the decision tree, resume, answer one news item, save, load.
+
+## Baseline rule
+- Never overwrite the baseline snapshot unless the task says "Baseline update: allowed".
+- When allowed: write the old vs new key numbers and the reason in docs/BASELINE_LOG.md, then update the snapshot.
+- If the batch differs and the task does not allow an update, STOP and report; do not "fix" the test.
+
+## Confirmed design decisions
+- Commands: every player action sends a typed command to the worker; the UI reacts only to { id, ok: true } or { id, ok: false, reason }. No optimistic success toasts.
+- Pause lock: held by the worker for news and the peace conference; closing the last one restores the previous speed. A new campaign starts paused.
+- Speeds: 1x = 3 s per day, 3x = 1 s per day, 5x = 0.5 s per day (2x and 4x in between).
+- AI never wins and never ends the player's campaign; AI progress is shown only as a development indicator.
+- Player defeat only when the capital falls or 75%+ of the player's zones are lost.
+- Player victory (any one, play may continue): (a) Economic: Saudi share of world GDP reaches 1.5x its 2000 share, debt < 60% of GDP, stability >= 70%. (b) Regional leadership: lead the strongest defensive alliance in the region with 5+ members. (c) Security: control your core strategic chokepoints and be in the top 3 armies, without having lost the capital.
+- War: territory can be attacked only during an official war. Max war length 5 years, then an imposed ceasefire; war weariness pushes toward peace before that.
+- Terrain: deserts open with a 50–60% penalty; mountains give tanks a HEAVY penalty (not a block); river crossings need marines or paratroopers.
+- Fog of war applies to the player AND the AI. Enemy numbers (strength, organization, stockpile) show as approximate ranges; own numbers are exact.
+- Decision tree: time-only progression, no political power or money cost.
+- Research points come from GDP (fixed share), universities and research centers, scaled by stability. Not from the decision tree. Year-based timing: early penalty, on-time, late bonus.
+- Dynamic crises replace the 3 scripted chapters: max 3 at once; big ones need a player decision, small ones are news only.
+- Provinces: all 9 core nations (SAU first, then IRQ, EGY, ARE, IRN, RUS, CHN, USA, TUR) as an ownership/display layer over strategic zones; zones stay the simulation layer. Natural Earth data, simplified, max 15 MB total.
+- Mercenaries: cash-upkeep contract. L3 tank exports sell from the factory stockpile. Helicopters (transport and attack) exist in the research tree from the start. Template-edit Army XP cost is off by default, with a toggle.
+- Graphics: 3 tiers (Low, Medium, High).
+
+## Visual tokens
+Ocean #2C4A63, surface #161B22, panel #1E2530, border #2E3744, gold accent #D4A13E, air-superiority green #16A34A, contested red #DC2626, supply/tension amber #D97706.
+Fonts (bundled locally): IBM Plex Sans Arabic (UI), Amiri (newspaper and modal titles), IBM Plex Mono with tabular numbers.
+Hover transitions <= 200 ms. Never show state by color alone. Top bar stays single-line.
+
+## Keyboard (one central manager)
+Escape: close confirm dialog, then wide modal, then clear selection, then open pause/main menu. B: railway redeploy. F1–F4: map lenses. Shift-click: max build. Ctrl-click: top of queue.
+
+## REPORT format (end of every task)
+- Files changed (list).
+- What changed and why (short).
+- Tests added.
+- Gate output (every automated step that was due).
+- SAVE_VERSION before/after (if changed).
+- Anything you were unsure about.
