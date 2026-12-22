@@ -38,7 +38,7 @@ import {
   UnitSprite,
   WarshipSvg,
 } from '../map/unitSprites';
-import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
+import { COUNTRIES, getCountryProfile } from '../data';
 import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
@@ -712,24 +712,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const fieldMarshal = detail?.fieldMarshal ?? null;
   const generals = detail?.generals ?? [];
 
-  const handleRecruit = (packageIndex: number, nameAr: string) => {
-    sendCommand(
-      { type: 'recruitForce', country: countryIndex, packageIndex, amount: 2 },
-      `تم تجنيد +2 وحدة من ${nameAr}`,
-    );
-  };
-
   const handleStockpile = (kind: 'missiles' | 'drones' | 'interceptors', label: string) => {
     sendCommand(
       { type: 'stockpileAmmo', country: countryIndex, kind },
       `تم تعزيز مخزون ${label}`,
-    );
-  };
-
-  const handleCommander = (commanderId: string, nameAr: string) => {
-    sendCommand(
-      { type: 'assignCommander', country: countryIndex, commanderId },
-      `تم تعيين ${nameAr} قائداً للمسرح`,
     );
   };
 
@@ -1637,48 +1623,6 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             )}
           </section>
 
-          {/* 6 Fixed Force Packages */}
-          <section className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-              <Swords size={14} className="text-sky-400" />
-              <span>الحزم القتالية الست</span>
-            </div>
-            <div className="space-y-1.5">
-              {FORCE_PACKAGES.map((pkg, idx) => {
-                const count = detail?.forces[idx] ?? 0;
-                return (
-                  <div
-                    key={pkg.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-100">{pkg.nameAr}</div>
-                      <div className="text-[10px] text-slate-400">
-                        هجوم {pkg.groundAttack} · دفاع {pkg.groundDefense}
-                        {pkg.interceptBonus > 0 ? ` · اعتراض ${pkg.interceptBonus}` : ''}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="min-w-[38px] text-left font-mono text-xs font-bold text-sky-300">
-                        {count.toFixed(1)}
-                      </span>
-                      {isPlayer && (
-                        <button
-                          type="button"
-                          onClick={() => handleRecruit(idx, pkg.nameAr)}
-                          className="flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-200 transition hover:bg-sky-500/25"
-                        >
-                          <PackagePlus size={12} />
-                          <span>+2</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
           {/* Ammo Economy L1 Stockpiles */}
           <section className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
@@ -2537,52 +2481,6 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               );
             })}
           </div>
-
-          {/* Legacy Theater Commanders Quick Selector */}
-          <section className="space-y-1.5 border-t border-slate-800 pt-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-              <Star size={12} className="text-amber-300" />
-              <span>قادة المسرح الاستراتيجي</span>
-            </div>
-            <div className="space-y-1.5">
-              {profile.militaryCommanders.map((cmd) => {
-                const active = (detail?.activeCommander ?? profile.militaryCommanders[0]?.id) === cmd.id;
-                return (
-                  <button
-                    key={cmd.id}
-                    type="button"
-                    disabled={!isPlayer}
-                    onClick={() => handleCommander(cmd.id, cmd.nameAr)}
-                    className={`flex w-full items-center gap-2 rounded-lg border p-2 text-right transition ${
-                      active
-                        ? 'border-amber-400/70 bg-amber-500/12'
-                        : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
-                    }`}
-                  >
-                    <LeaderPortrait
-                      portraitId={cmd.portraitId ?? cmd.id}
-                      nameAr={cmd.nameAr}
-                      fallbackStyle={cmd.fallbackStyle ?? 'military_uniform'}
-                      size="sm"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[11px] font-bold text-slate-100">{cmd.nameAr}</span>
-                        {active && (
-                          <span className="shrink-0 rounded-full bg-amber-500/25 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
-                            نشط
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[9px] text-slate-400">
-                        قتال +{Math.round(cmd.combatBonus * 100)}% · إمداد +{Math.round(cmd.supplyBonus * 100)}%
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         </div>
       )}
 
