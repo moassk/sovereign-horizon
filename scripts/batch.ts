@@ -1,17 +1,90 @@
 /**
  * Headless batch balance runner (2-year and 10-year modes):
  *   npm run sim:batch                    # default 2-year (100 runs, 730 days)
- *   npm run sim:batch -- --10y           # 10-year balance batch (20 runs, 3650 days)
+ *   npm run sim:batch -- --10y           # 10-year balance batch (20 runs, 3650 days), writes scripts/baseline-10y.json
  *   npm run sim:batch -- --2y            # 2-year balance batch (100 runs, 730 days)
+ *   npm run sim:batch -- --10y --compare # compare against scripts/baseline-10y.json (does not overwrite)
+ *   npm run sim:batch -- --10y --compare=path/to/baseline.json
+ *   npm run sim:batch -- --10y --out=path/to/snapshot.json
  *   npm run sim:batch -- [runs] [days]   # custom runs & days
  *   npm run sim:batch -- --10y --runs=50
  */
-import { runHeadless, type VictoryPath } from '../src/sim-core';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  createWorld,
+  evaluateTier1VictoryRace,
+  INTERNAL_COLLAPSE_DAYS,
+  isCampaignOver,
+  isMonthBoundary,
+  stepDay,
+  validateWorld,
+  type VictoryPath,
+} from '../src/sim-core';
+
+const DEFAULT_BASELINE_PATH = resolve(process.cwd(), 'scripts/baseline-10y.json');
+
+interface NationSnapshot {
+  gdpB: number;
+  inflationPct: number;
+  debtToGdpPct: number;
+  stability: number;
+  armySize: number;
+}
+
+interface BatchSnapshot {
+  mode: '2y' | '10y' | 'custom';
+  runs: number;
+  days: number;
+  years: number;
+  elapsedMs: number;
+  invalidRuns: number;
+  avgWarsStarted: number;
+  avgWarsActive: number;
+  worldTensionPerYear: number[];
+  avgAlliancesFormed: number;
+  avgSanctionsImposed: number;
+  avgFocusesCompleted: number;
+  avgWorldGdpT: number;
+  avgStability: number;
+  avgOilPriceUsd: number;
+  avgMaxInflationPct: number;
+  collapses: {
+    rule: string;
+    totalCollapseEvents: number;
+    runsWithCollapse: number;
+    collapseRunRatePct: number;
+    collapseCountPerNation: Record<string, number>;
+  };
+  winPathRates: {
+    firstWinnerRatePct: Record<VictoryPath, number>;
+    anyAchievedRatePct: Record<Exclude<VictoryPath, 'none'>, number>;
+    avgFirstWinDay: number | null;
+    winnersByNation: Record<string, number>;
+    avgPeakProgressPct: Record<Exclude<VictoryPath, 'none'>, number>;
+  };
+  inflationOnset: {
+    thresholdPct: number;
+    startedAboveThresholdAtDay0: number;
+    runsWithNewOnset: number;
+    newOnsetRunRatePct: number;
+    avgNationsCrossingPerRun: number;
+    earliestFirstOnsetDay: number | null;
+    medianFirstOnsetDay: number | null;
+    avgFirstOnsetDay: number | null;
+    topOnsetNations: Record<string, { runs: number; ratePct: number; avgOnsetDay: number }>;
+  };
+  nations: Record<string, NationSnapshot>;
+}
 
 const argv = process.argv.slice(2);
 let mode: '2y' | '10y' | 'custom' = '2y';
 let runs: number | undefined;
 let days: number | undefined;
+let compareMode = false;
+let comparePath = DEFAULT_BASELINE_PATH;
+let outPath: string | null = null;
+let noWrite = false;
 
 const positional: string[] = [];
 for (const arg of argv) {
@@ -26,6 +99,15 @@ for (const arg of argv) {
   } else if (arg.startsWith('--days=')) {
     days = Number(arg.slice('--days='.length));
     mode = days === 3650 ? '10y' : days === 730 ? '2y' : 'custom';
+  } else if (arg === '--compare') {
+    compareMode = true;
+  } else if (arg.startsWith('--compare=')) {
+    compareMode = true;
+    comparePath = resolve(process.cwd(), arg.slice('--compare='.length));
+  } else if (arg.startsWith('--out=')) {
+    outPath = resolve(process.cwd(), arg.slice('--out='.length));
+  } else if (arg === '--no-write') {
+    noWrite = true;
   } else if (!arg.startsWith('--')) {
     positional.push(arg);
   }
@@ -42,10 +124,12 @@ if (positional[1] !== undefined && days === undefined) {
 const finalDays = Number.isFinite(days) && (days ?? 0) > 0 ? Math.floor(days!) : 730;
 const defaultRuns = finalDays >= 3650 ? 20 : 100;
 const finalRuns = Number.isFinite(runs) && (runs ?? 0) > 0 ? Math.floor(runs!) : defaultRuns;
+const numYears = Math.max(1, Math.ceil(finalDays / 365));
 
 const t0 = performance.now();
 let invalidRuns = 0;
 let wars = 0;
+let warsActive = 0;
 let alliances = 0;
 let sanctions = 0;
 let focuses = 0;
@@ -53,6 +137,8 @@ let gdpSum = 0;
 let stabSum = 0;
 let oilSum = 0;
 let maxInfSum = 0;
+const tensionYearSum = new Float64Array(numYears);
+const tensionYearCount = new Uint32Array(numYears);
 
 let runsWithCollapse = 0;
 let totalCollapseEvents = 0;
@@ -79,57 +165,182 @@ let totalNationsCrossing12 = 0;
 const firstOnsetDays: number[] = [];
 const nationOnsetAgg: Record<string, { count: number; daySum: number }> = {};
 
-for (let i = 0; i < finalRuns; i++) {
-  const r = runHeadless(20000000 + i, finalDays, true);
-  if (r.invalid.length > 0) {
-    invalidRuns++;
-    console.error(`Seed ${r.seed} invalid:`, r.invalid);
-  }
-  wars += r.warsStarted;
-  alliances += r.alliancesFormed;
-  sanctions += r.sanctionsImposed;
-  focuses += r.focusesCompleted;
-  gdpSum += r.worldGdpB;
-  stabSum += r.avgStability;
-  oilSum += r.oilPrice;
-  maxInfSum += r.maxInflation;
+let nationIds: string[] = [];
+let nationGdpSum: Float64Array | null = null;
+let nationInfSum: Float64Array | null = null;
+let nationDebtSum: Float64Array | null = null;
+let nationStabSum: Float64Array | null = null;
+let nationArmySum: Float64Array | null = null;
 
-  if (r.collapsedNations.length > 0) {
+for (let i = 0; i < finalRuns; i++) {
+  const seed = 20000000 + i;
+  const w = createWorld(seed);
+  w.player = -1;
+
+  const n = w.n;
+  if (!nationGdpSum) {
+    nationIds = w.ids.slice();
+    nationGdpSum = new Float64Array(n);
+    nationInfSum = new Float64Array(n);
+    nationDebtSum = new Float64Array(n);
+    nationStabSum = new Float64Array(n);
+    nationArmySum = new Float64Array(n);
+  }
+
+  const lowStabStreak = new Uint16Array(n);
+  const collapsedFlag = new Uint8Array(n);
+  const collapsedNations: string[] = [];
+
+  const startedHighInf = new Uint8Array(n);
+  const infOnsetDay = new Int32Array(n).fill(-1);
+  let runStartedHighInf = 0;
+  for (let c = 0; c < n; c++) {
+    if (w.inflation[c] >= 12) {
+      startedHighInf[c] = 1;
+      runStartedHighInf++;
+    }
+  }
+
+  let firstWinnerPath: VictoryPath = 'none';
+  let firstWinnerId: string | null = null;
+  let firstWinnerDay: number | null = null;
+  const achievedWinPaths: Record<Exclude<VictoryPath, 'none'>, boolean> = {
+    economic: false,
+    bloc: false,
+    military: false,
+  };
+  const peakWinPathPct: Record<Exclude<VictoryPath, 'none'>, number> = {
+    economic: 0,
+    bloc: 0,
+    military: 0,
+  };
+
+  let lastYearRecorded = -1;
+  for (let d = 0; d < finalDays && !isCampaignOver(w); d++) {
+    stepDay(w);
+
+    for (let c = 0; c < n; c++) {
+      if (w.stability[c] < 10) {
+        lowStabStreak[c] = Math.min(60000, lowStabStreak[c] + 1);
+        if (lowStabStreak[c] >= INTERNAL_COLLAPSE_DAYS && collapsedFlag[c] === 0) {
+          collapsedFlag[c] = 1;
+          collapsedNations.push(w.ids[c]);
+        }
+      } else {
+        lowStabStreak[c] = 0;
+      }
+
+      if (startedHighInf[c] === 0 && infOnsetDay[c] === -1 && w.inflation[c] >= 12) {
+        infOnsetDay[c] = w.day;
+      }
+    }
+
+    if (w.day % 365 === 0) {
+      const yrIdx = Math.floor(w.day / 365) - 1;
+      if (yrIdx >= 0 && yrIdx < numYears) {
+        tensionYearSum[yrIdx] += w.worldTension;
+        tensionYearCount[yrIdx]++;
+        lastYearRecorded = yrIdx;
+      }
+    }
+
+    if (isMonthBoundary(w.day - 1) || d === finalDays - 1) {
+      const race = evaluateTier1VictoryRace(w);
+      if (race.peakPct.economic > peakWinPathPct.economic) peakWinPathPct.economic = race.peakPct.economic;
+      if (race.peakPct.bloc > peakWinPathPct.bloc) peakWinPathPct.bloc = race.peakPct.bloc;
+      if (race.peakPct.military > peakWinPathPct.military) peakWinPathPct.military = race.peakPct.military;
+      if (race.achievedPaths.economic) achievedWinPaths.economic = true;
+      if (race.achievedPaths.bloc) achievedWinPaths.bloc = true;
+      if (race.achievedPaths.military) achievedWinPaths.military = true;
+      if (firstWinnerPath === 'none' && race.firstWinnerPath !== 'none' && race.firstWinnerIndex >= 0) {
+        firstWinnerPath = race.firstWinnerPath;
+        firstWinnerId = w.ids[race.firstWinnerIndex];
+        firstWinnerDay = w.day;
+      }
+    }
+  }
+
+  if (lastYearRecorded < numYears - 1) {
+    tensionYearSum[numYears - 1] += w.worldTension;
+    tensionYearCount[numYears - 1]++;
+  }
+
+  const invalid = validateWorld(w);
+  if (invalid.length > 0) {
+    invalidRuns++;
+    console.error(`Seed ${seed} invalid:`, invalid);
+  }
+
+  wars += w.stats.warsStarted;
+  warsActive += w.wars.length;
+  alliances += w.stats.alliancesFormed;
+  sanctions += w.stats.sanctionsImposed;
+  focuses += w.stats.focusesCompleted;
+  oilSum += w.oilPrice;
+
+  let runGdp = 0;
+  let runStab = 0;
+  let runMaxInf = 0;
+  const onsetDays: number[] = [];
+  for (let c = 0; c < n; c++) {
+    runGdp += w.gdpBillions[c];
+    runStab += w.stability[c];
+    runMaxInf = Math.max(runMaxInf, w.inflation[c]);
+    nationGdpSum[c] += w.gdpBillions[c];
+    nationInfSum![c] += w.inflation[c];
+    nationDebtSum![c] += w.debtToGdp[c];
+    nationStabSum![c] += w.stability[c];
+    let army = 0;
+    const base = c * 6;
+    for (let k = 0; k < 6; k++) army += w.forces[base + k];
+    nationArmySum![c] += army;
+
+    if (infOnsetDay[c] >= 0) {
+      onsetDays.push(infOnsetDay[c]);
+      const cid = w.ids[c];
+      const cur = nationOnsetAgg[cid] ?? { count: 0, daySum: 0 };
+      cur.count++;
+      cur.daySum += infOnsetDay[c];
+      nationOnsetAgg[cid] = cur;
+    }
+  }
+  gdpSum += runGdp;
+  stabSum += runStab / n;
+  maxInfSum += runMaxInf;
+
+  if (collapsedNations.length > 0) {
     runsWithCollapse++;
-    totalCollapseEvents += r.collapsedNations.length;
-    for (const cid of r.collapsedNations) {
+    totalCollapseEvents += collapsedNations.length;
+    for (const cid of collapsedNations) {
       collapseCountPerNation[cid] = (collapseCountPerNation[cid] ?? 0) + 1;
     }
   }
 
-  firstWinPathCounts[r.firstWinnerPath]++;
-  if (r.firstWinnerId) {
-    winnerNationCounts[r.firstWinnerId] = (winnerNationCounts[r.firstWinnerId] ?? 0) + 1;
+  firstWinPathCounts[firstWinnerPath]++;
+  if (firstWinnerId) {
+    winnerNationCounts[firstWinnerId] = (winnerNationCounts[firstWinnerId] ?? 0) + 1;
   }
-  if (r.firstWinnerDay !== null) firstWinDays.push(r.firstWinnerDay);
-  if (r.achievedWinPaths.economic) anyAchievedPathCounts.economic++;
-  if (r.achievedWinPaths.bloc) anyAchievedPathCounts.bloc++;
-  if (r.achievedWinPaths.military) anyAchievedPathCounts.military++;
-  peakPctSum.economic += r.peakWinPathPct.economic;
-  peakPctSum.bloc += r.peakWinPathPct.bloc;
-  peakPctSum.military += r.peakWinPathPct.military;
+  if (firstWinnerDay !== null) firstWinDays.push(firstWinnerDay);
+  if (achievedWinPaths.economic) anyAchievedPathCounts.economic++;
+  if (achievedWinPaths.bloc) anyAchievedPathCounts.bloc++;
+  if (achievedWinPaths.military) anyAchievedPathCounts.military++;
+  peakPctSum.economic += peakWinPathPct.economic;
+  peakPctSum.bloc += peakWinPathPct.bloc;
+  peakPctSum.military += peakWinPathPct.military;
 
-  startedHighInflationCount = r.startedHighInflationCount;
-  const onsetEntries = Object.entries(r.inflationOnsetByNation);
-  if (onsetEntries.length > 0) {
+  startedHighInflationCount = runStartedHighInf;
+  if (onsetDays.length > 0) {
     runsWithNewInflationOnset++;
-    totalNationsCrossing12 += onsetEntries.length;
-    if (r.firstInflationOnsetDay !== null) firstOnsetDays.push(r.firstInflationOnsetDay);
-    for (const [cid, onsetDay] of onsetEntries) {
-      const cur = nationOnsetAgg[cid] ?? { count: 0, daySum: 0 };
-      cur.count++;
-      cur.daySum += onsetDay;
-      nationOnsetAgg[cid] = cur;
-    }
+    totalNationsCrossing12 += onsetDays.length;
+    onsetDays.sort((a, b) => a - b);
+    firstOnsetDays.push(onsetDays[0]);
   }
 }
 
 const pct = (n: number) => +((n / finalRuns) * 100).toFixed(1);
+const round2 = (n: number) => +n.toFixed(2);
+const round1 = (n: number) => +n.toFixed(1);
+
 const sortedCollapses = Object.fromEntries(
   Object.entries(collapseCountPerNation).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
 );
@@ -151,72 +362,190 @@ const topInflationOnsetNations = Object.fromEntries(
     ]),
 );
 
+const worldTensionPerYear: number[] = [];
+for (let y = 0; y < numYears; y++) {
+  worldTensionPerYear.push(tensionYearCount[y] > 0 ? round1(tensionYearSum[y] / tensionYearCount[y]) : 0);
+}
+
+const nations: Record<string, NationSnapshot> = {};
+for (let c = 0; c < nationIds.length; c++) {
+  nations[nationIds[c]] = {
+    gdpB: round2(nationGdpSum![c] / finalRuns),
+    inflationPct: round2(nationInfSum![c] / finalRuns),
+    debtToGdpPct: round2(nationDebtSum![c] / finalRuns),
+    stability: round2(nationStabSum![c] / finalRuns),
+    armySize: round2(nationArmySum![c] / finalRuns),
+  };
+}
+
 const elapsedMs = Math.round(performance.now() - t0);
-console.log(
-  JSON.stringify(
-    {
-      mode,
-      runs: finalRuns,
-      days: finalDays,
-      years: +(finalDays / 365).toFixed(2),
-      elapsedMs,
-      invalidRuns,
-      avgWarsStarted: +(wars / finalRuns).toFixed(2),
-      avgAlliancesFormed: +(alliances / finalRuns).toFixed(2),
-      avgSanctionsImposed: +(sanctions / finalRuns).toFixed(2),
-      avgFocusesCompleted: +(focuses / finalRuns).toFixed(2),
-      avgWorldGdpT: +(gdpSum / finalRuns / 1000).toFixed(2),
-      avgStability: +(stabSum / finalRuns).toFixed(1),
-      avgOilPriceUsd: +(oilSum / finalRuns).toFixed(1),
-      avgMaxInflationPct: +(maxInfSum / finalRuns).toFixed(1),
-      collapses: {
-        rule: 'stability < 10 for 180 consecutive days',
-        totalCollapseEvents,
-        runsWithCollapse,
-        collapseRunRatePct: pct(runsWithCollapse),
-        collapseCountPerNation: sortedCollapses,
-      },
-      winPathRates: {
-        firstWinnerRatePct: {
-          economic: pct(firstWinPathCounts.economic),
-          bloc: pct(firstWinPathCounts.bloc),
-          military: pct(firstWinPathCounts.military),
-          none: pct(firstWinPathCounts.none),
-        },
-        anyAchievedRatePct: {
-          economic: pct(anyAchievedPathCounts.economic),
-          bloc: pct(anyAchievedPathCounts.bloc),
-          military: pct(anyAchievedPathCounts.military),
-        },
-        avgFirstWinDay:
-          firstWinDays.length > 0
-            ? Math.round(firstWinDays.reduce((s, d) => s + d, 0) / firstWinDays.length)
-            : null,
-        winnersByNation: sortedWinners,
-        avgPeakProgressPct: {
-          economic: +(peakPctSum.economic / finalRuns).toFixed(1),
-          bloc: +(peakPctSum.bloc / finalRuns).toFixed(1),
-          military: +(peakPctSum.military / finalRuns).toFixed(1),
-        },
-      },
-      inflationOnset: {
-        thresholdPct: 12,
-        startedAboveThresholdAtDay0: startedHighInflationCount,
-        runsWithNewOnset: runsWithNewInflationOnset,
-        newOnsetRunRatePct: pct(runsWithNewInflationOnset),
-        avgNationsCrossingPerRun: +(totalNationsCrossing12 / finalRuns).toFixed(2),
-        earliestFirstOnsetDay: firstOnsetDays.length > 0 ? firstOnsetDays[0] : null,
-        medianFirstOnsetDay:
-          firstOnsetDays.length > 0 ? firstOnsetDays[Math.floor(firstOnsetDays.length / 2)] : null,
-        avgFirstOnsetDay:
-          firstOnsetDays.length > 0
-            ? Math.round(firstOnsetDays.reduce((s, d) => s + d, 0) / firstOnsetDays.length)
-            : null,
-        topOnsetNations: topInflationOnsetNations,
-      },
+const snapshot: BatchSnapshot = {
+  mode,
+  runs: finalRuns,
+  days: finalDays,
+  years: round2(finalDays / 365),
+  elapsedMs,
+  invalidRuns,
+  avgWarsStarted: round2(wars / finalRuns),
+  avgWarsActive: round2(warsActive / finalRuns),
+  worldTensionPerYear,
+  avgAlliancesFormed: round2(alliances / finalRuns),
+  avgSanctionsImposed: round2(sanctions / finalRuns),
+  avgFocusesCompleted: round2(focuses / finalRuns),
+  avgWorldGdpT: round2(gdpSum / finalRuns / 1000),
+  avgStability: round1(stabSum / finalRuns),
+  avgOilPriceUsd: round1(oilSum / finalRuns),
+  avgMaxInflationPct: round1(maxInfSum / finalRuns),
+  collapses: {
+    rule: 'stability < 10 for 180 consecutive days',
+    totalCollapseEvents,
+    runsWithCollapse,
+    collapseRunRatePct: pct(runsWithCollapse),
+    collapseCountPerNation: sortedCollapses,
+  },
+  winPathRates: {
+    firstWinnerRatePct: {
+      economic: pct(firstWinPathCounts.economic),
+      bloc: pct(firstWinPathCounts.bloc),
+      military: pct(firstWinPathCounts.military),
+      none: pct(firstWinPathCounts.none),
     },
-    null,
-    2,
-  ),
-);
+    anyAchievedRatePct: {
+      economic: pct(anyAchievedPathCounts.economic),
+      bloc: pct(anyAchievedPathCounts.bloc),
+      military: pct(anyAchievedPathCounts.military),
+    },
+    avgFirstWinDay:
+      firstWinDays.length > 0
+        ? Math.round(firstWinDays.reduce((s, d) => s + d, 0) / firstWinDays.length)
+        : null,
+    winnersByNation: sortedWinners,
+    avgPeakProgressPct: {
+      economic: round1(peakPctSum.economic / finalRuns),
+      bloc: round1(peakPctSum.bloc / finalRuns),
+      military: round1(peakPctSum.military / finalRuns),
+    },
+  },
+  inflationOnset: {
+    thresholdPct: 12,
+    startedAboveThresholdAtDay0: startedHighInflationCount,
+    runsWithNewOnset: runsWithNewInflationOnset,
+    newOnsetRunRatePct: pct(runsWithNewInflationOnset),
+    avgNationsCrossingPerRun: round2(totalNationsCrossing12 / finalRuns),
+    earliestFirstOnsetDay: firstOnsetDays.length > 0 ? firstOnsetDays[0] : null,
+    medianFirstOnsetDay:
+      firstOnsetDays.length > 0 ? firstOnsetDays[Math.floor(firstOnsetDays.length / 2)] : null,
+    avgFirstOnsetDay:
+      firstOnsetDays.length > 0
+        ? Math.round(firstOnsetDays.reduce((s, d) => s + d, 0) / firstOnsetDays.length)
+        : null,
+    topOnsetNations: topInflationOnsetNations,
+  },
+  nations,
+};
+
+function fmtDelta(curr: number, base: number, decimals = 2): string {
+  const diff = curr - base;
+  const sign = diff > 0 ? '+' : '';
+  return `${base.toFixed(decimals)} -> ${curr.toFixed(decimals)} (${sign}${diff.toFixed(decimals)})`;
+}
+
+if (compareMode) {
+  if (!existsSync(comparePath)) {
+    console.error(`Baseline file not found: ${comparePath}`);
+    process.exit(1);
+  }
+  const base = JSON.parse(readFileSync(comparePath, 'utf8')) as BatchSnapshot;
+  console.log(`=== Batch Comparison vs ${comparePath} ===`);
+  console.log(`Runs: ${base.runs} -> ${snapshot.runs} | Days: ${base.days} -> ${snapshot.days}`);
+
+  const globalChecks: Array<[string, number, number]> = [
+    ['avgWarsStarted', snapshot.avgWarsStarted, base.avgWarsStarted],
+    ['avgWarsActive', snapshot.avgWarsActive, base.avgWarsActive],
+    ['avgAlliancesFormed', snapshot.avgAlliancesFormed, base.avgAlliancesFormed],
+    ['avgSanctionsImposed', snapshot.avgSanctionsImposed, base.avgSanctionsImposed],
+    ['avgFocusesCompleted', snapshot.avgFocusesCompleted, base.avgFocusesCompleted],
+    ['avgWorldGdpT', snapshot.avgWorldGdpT, base.avgWorldGdpT],
+    ['avgStability', snapshot.avgStability, base.avgStability],
+    ['avgOilPriceUsd', snapshot.avgOilPriceUsd, base.avgOilPriceUsd],
+    ['avgMaxInflationPct', snapshot.avgMaxInflationPct, base.avgMaxInflationPct],
+    ['totalCollapseEvents', snapshot.collapses.totalCollapseEvents, base.collapses.totalCollapseEvents],
+  ];
+
+  let anyDiff = false;
+  console.log('\nGlobal metrics:');
+  for (const [label, curr, prev] of globalChecks) {
+    if (Math.abs(curr - prev) > 1e-6) {
+      anyDiff = true;
+      console.log(`  ${label}: ${fmtDelta(curr, prev)}`);
+    } else {
+      console.log(`  ${label}: ${curr} (no change)`);
+    }
+  }
+
+  console.log('\nWorld tension per year:');
+  const maxYears = Math.max(snapshot.worldTensionPerYear.length, base.worldTensionPerYear?.length ?? 0);
+  for (let y = 0; y < maxYears; y++) {
+    const curr = snapshot.worldTensionPerYear[y] ?? 0;
+    const prev = base.worldTensionPerYear?.[y] ?? 0;
+    if (Math.abs(curr - prev) > 1e-6) {
+      anyDiff = true;
+      console.log(`  Y${y + 1}: ${fmtDelta(curr, prev, 1)}`);
+    }
+  }
+  if (!snapshot.worldTensionPerYear.some((v, y) => Math.abs(v - (base.worldTensionPerYear?.[y] ?? 0)) > 1e-6)) {
+    console.log('  (no change)');
+  }
+
+  const nationDiffs: Array<{ id: string; metric: string; base: number; curr: number; absDiff: number }> = [];
+  const allIds = Array.from(new Set([...Object.keys(snapshot.nations), ...Object.keys(base.nations ?? {})])).sort();
+  for (const id of allIds) {
+    const curr = snapshot.nations[id];
+    const prev = base.nations?.[id];
+    if (!curr || !prev) {
+      anyDiff = true;
+      console.log(`  Nation ${id}: ${!prev ? 'added' : 'removed'}`);
+      continue;
+    }
+    const keys: Array<keyof NationSnapshot> = ['gdpB', 'inflationPct', 'debtToGdpPct', 'stability', 'armySize'];
+    for (const k of keys) {
+      const d = Math.abs(curr[k] - prev[k]);
+      if (d > 1e-6) {
+        nationDiffs.push({ id, metric: k, base: prev[k], curr: curr[k], absDiff: d });
+      }
+    }
+  }
+
+  console.log(`\nNation metric diffs: ${nationDiffs.length}`);
+  if (nationDiffs.length > 0) {
+    anyDiff = true;
+    nationDiffs.sort((a, b) => b.absDiff - a.absDiff);
+    for (const item of nationDiffs.slice(0, 20)) {
+      console.log(`  ${item.id}.${item.metric}: ${fmtDelta(item.curr, item.base)}`);
+    }
+    if (nationDiffs.length > 20) {
+      console.log(`  ... and ${nationDiffs.length - 20} more`);
+    }
+  }
+
+  console.log(`\nResult: ${anyDiff ? 'DIFFERENCES DETECTED' : 'EXACT MATCH'}`);
+} else {
+  const targetWrite = outPath ?? (mode === '10y' && !noWrite ? DEFAULT_BASELINE_PATH : null);
+  if (targetWrite) {
+    writeFileSync(targetWrite, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  }
+  const { nations: _nations, ...summary } = snapshot;
+  console.log(
+    JSON.stringify(
+      {
+        ...summary,
+        nationCount: Object.keys(_nations).length,
+        snapshotWrittenTo: targetWrite,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 process.exit(invalidRuns > 0 ? 1 : 0);
