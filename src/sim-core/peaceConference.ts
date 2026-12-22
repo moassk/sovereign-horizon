@@ -32,9 +32,12 @@ import { addRelation, clamp } from './util';
 
 export const ALLY_CONTEST_SURCHARGE = 2.5;
 export const PEACE_TREATY_DURATION_DAYS = 1095; // 3 years
+export const MAX_WAR_DURATION_DAYS = 5 * 365; // 1825 days (5 years)
 export const WAR_REPARATIONS_TREASURY_SHARE = 0.12; // 12% of monthly income
 export const WAR_REPARATIONS_RESOURCE_SHARE = 0.15; // 15% of base strategic resources
 export const DEMILITARIZE_MAX_MIL_SPEND = 1.5;
+
+export type CeasefireReason = 'max_duration' | 'negotiated';
 
 export const PEACE_DEMAND_BASE_COSTS: Readonly<Record<PeaceDemandType, number>> = {
   annexZone: 35,
@@ -230,6 +233,165 @@ export function openPeaceConference(
     `${victors.length} منتصرين`,
   );
   setCause(w, leadVictor, CAUSE_SLOT.diplomacy, evId);
+  setCause(w, loserIndex, CAUSE_SLOT.war, evId);
+  return conference;
+}
+
+/** Halts active battles and freezes moving divisions between two warring countries. */
+function freezeWarFrontlines(w: WorldState, a: number, d: number): void {
+  w.activeBattles = w.activeBattles.filter(
+    (b) =>
+      !((b.attackerIndex === a && b.defenderIndex === d) || (b.attackerIndex === d && b.defenderIndex === a)),
+  );
+  for (const c of [a, d]) {
+    const other = c === a ? d : a;
+    const countryDivs = w.divisions[c] ?? [];
+    for (const div of countryDivs) {
+      if (!div.targetZoneId) continue;
+      const targetOwner = getZoneOwner(w, div.targetZoneId);
+      if (targetOwner === other) {
+        div.targetZoneId = null;
+        div.moveProgress = 0;
+        div.moveSeaZoneId = null;
+      }
+    }
+  }
+}
+
+/**
+ * Imposes a ceasefire on an active war (either after 5 years max war duration or
+ * from low-stability negotiated peace): fighting stops, frontlines freeze in place,
+ * and a peace conference opens with negotiated war score (border zones, reparations,
+ * or white ceasefire). If the player is involved, the conference remains open until
+ * the player signs the final treaty.
+ */
+export function imposeCeasefire(
+  w: WorldState,
+  war: War,
+  reason: CeasefireReason = 'max_duration',
+  preferredLoserIndex?: number,
+): PeaceConference | null {
+  const { attacker: a, defender: d } = war;
+  if (a < 0 || a >= w.n || d < 0 || d >= w.n) return null;
+
+  // Count occupied strategic zones on each side before freezing
+  const dZones = getCountryStrategicZones(d);
+  const aZones = getCountryStrategicZones(a);
+  let aOccD = 0;
+  for (const z of dZones) {
+    if (getZoneOwner(w, z.id) === a) aOccD++;
+  }
+  let dOccA = 0;
+  for (const z of aZones) {
+    if (getZoneOwner(w, z.id) === d) dOccA++;
+  }
+
+  let loserIndex: number;
+  if (preferredLoserIndex === a || preferredLoserIndex === d) {
+    loserIndex = preferredLoserIndex;
+  } else if (aOccD > dOccA) {
+    loserIndex = d;
+  } else if (dOccA > aOccD) {
+    loserIndex = a;
+  } else if (war.front > 5) {
+    loserIndex = d;
+  } else if (war.front < -5) {
+    loserIndex = a;
+  } else {
+    const scoreA = w.stability[a] - w.warWeariness[a] * 0.5;
+    const scoreD = w.stability[d] - w.warWeariness[d] * 0.5;
+    loserIndex = scoreA < scoreD ? a : d;
+  }
+  const leadVictorIndex = loserIndex === a ? d : a;
+
+  // 1. Stop fighting & freeze frontlines immediately
+  freezeWarFrontlines(w, a, d);
+  endWar(w, war, 'peace', [war.eventId]);
+
+  // 2. Snapshot physical zone control of the concession-making side (lines frozen as-is)
+  const loserZones = getCountryStrategicZones(loserIndex);
+  const zoneOccupiers: Record<string, number> = {};
+  const occZones: string[] = [];
+  for (const z of loserZones) {
+    const owner = getZoneOwner(w, z.id);
+    zoneOccupiers[z.id] = owner;
+    if (owner === leadVictorIndex) occZones.push(z.id);
+  }
+
+  // Compute negotiated warScore (border zones, reparations, or pure ceasefire)
+  const contrib = war.contributions?.[leadVictorIndex];
+  const battlesWon = contrib?.battlesWon ?? 0;
+  const loserPkgLosses = war.attacker === loserIndex ? war.attackerLosses : war.defenderLosses;
+  const casualtiesInflicted = (contrib?.casualtiesInflicted ?? 0) + Math.round(loserPkgLosses * 400);
+  const leadFront = leadVictorIndex === a ? war.front : -war.front;
+  const scoreFromZones = occZones.length * 40;
+  const scoreFromFront = Math.max(0, Math.round(leadFront * 0.45));
+  const scoreFromBattles = Math.min(30, battlesWon * 10);
+  const totalWarScore = clamp(
+    scoreFromZones + scoreFromFront + scoreFromBattles,
+    occZones.length > 0 ? 45 : 40,
+    Math.max(80, occZones.length * 45 + 45),
+  );
+
+  // If an open conference already exists for loserIndex, add leadVictor if missing and return it
+  const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
+  if (existing) {
+    if (!existing.victors.some((v) => v.countryIndex === leadVictorIndex)) {
+      existing.victors.push({
+        countryIndex: leadVictorIndex,
+        battlesWon,
+        casualtiesInflicted,
+        zonesOccupied: occZones.length,
+        occupiedZoneIds: occZones.slice(),
+        totalWarScore,
+        remainingWarScore: totalWarScore,
+        passed: false,
+      });
+    }
+    return existing;
+  }
+
+  const victors: PeaceConferenceParticipant[] = [
+    {
+      countryIndex: leadVictorIndex,
+      battlesWon,
+      casualtiesInflicted,
+      zonesOccupied: occZones.length,
+      occupiedZoneIds: occZones.slice(),
+      totalWarScore,
+      remainingWarScore: totalWarScore,
+      passed: false,
+    },
+  ];
+
+  const conference: PeaceConference = {
+    id: w.nextPeaceConferenceId++,
+    warId: war.id,
+    loserIndex,
+    openedDay: w.day,
+    deadlineDay: w.day + 30,
+    status: 'open',
+    victors,
+    zoneOccupiers,
+    demands: [],
+    nextDemandId: 1,
+  };
+  w.peaceConferences.push(conference);
+
+  const labelAr =
+    reason === 'max_duration'
+      ? 'وقف إطلاق نار مفروض (مرور 5 سنوات)'
+      : 'مفاوضات سلام بسبب تراجع الاستقرار';
+  const evId = emitEvent(
+    w,
+    'peace_conference_opened',
+    leadVictorIndex,
+    loserIndex,
+    [war.eventId],
+    totalWarScore,
+    labelAr,
+  );
+  setCause(w, leadVictorIndex, CAUSE_SLOT.diplomacy, evId);
   setCause(w, loserIndex, CAUSE_SLOT.war, evId);
   return conference;
 }
@@ -502,10 +664,12 @@ function runAiPeaceDemands(w: WorldState, conf: PeaceConference): void {
       submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'warReparations' });
     }
 
-    // 3. Demilitarize if still has warScore
-    const demilQ = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
-    if (demilQ.canSubmit) {
-      submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
+    // 3. Demilitarize only on decisive capitulation (negotiated/ceasefire talks stick to border zones & reparations)
+    if (victor.totalWarScore >= 110) {
+      const demilQ = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
+      if (demilQ.canSubmit) {
+        submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'demilitarize' });
+      }
     }
 
     victor.passed = true;
@@ -614,7 +778,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   return true;
 }
 
-/** Fast O(k) daily tick auto-finalizing AI-only or expired Peace Conferences. */
+/** Fast O(k) daily tick auto-finalizing AI-only Peace Conferences; player always signs their own treaties. */
 export function dailyPeaceConferenceTick(w: WorldState): void {
   if (!w.peaceConferences || w.peaceConferences.length === 0) return;
   for (const conf of w.peaceConferences) {
@@ -622,7 +786,7 @@ export function dailyPeaceConferenceTick(w: WorldState): void {
     const involvesPlayer =
       w.player >= 0 &&
       (conf.loserIndex === w.player || conf.victors.some((v) => v.countryIndex === w.player));
-    if (!involvesPlayer || w.day >= conf.deadlineDay) {
+    if (!involvesPlayer) {
       finalizePeaceConference(w, conf.id);
     }
   }

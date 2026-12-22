@@ -7,8 +7,8 @@ import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
 import { getSatelliteBonuses } from '../industry';
-import { openPeaceConference } from '../peaceConference';
-import { nextGaussian } from '../rng';
+import { imposeCeasefire, MAX_WAR_DURATION_DAYS, openPeaceConference } from '../peaceConference';
+import { chance, nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
 import { hasActiveUnscMeasure } from '../unsc';
@@ -81,8 +81,82 @@ function applyLosses(w: WorldState, c: number, frac: number): number {
   return lost;
 }
 
+export { MAX_WAR_DURATION_DAYS };
+export const NEGOTIATED_PEACE_MIN_DAYS = 90;
+export const LOW_STABILITY_PEACE_THRESHOLD = 38;
+
+function applyWarWearinessAndStability(
+  w: WorldState,
+  war: War,
+  warDays: number,
+  aLoss: number,
+  dLoss: number,
+  aTotalBefore: number,
+  dTotalBefore: number,
+  hitsOnA: number,
+  hitsOnD: number,
+): void {
+  const { attacker: a, defender: d } = war;
+  const yearsInWar = warDays / 365;
+  const timeWeariness = war.intensity * (0.04 + Math.min(0.14, yearsInWar * 0.035));
+
+  const aLossFrac = aLoss / Math.max(1, aTotalBefore);
+  const dLossFrac = dLoss / Math.max(1, dTotalBefore);
+  const aCasualtyWeariness = clamp(aLossFrac * 18 + hitsOnA * 0.008, 0, 1.5);
+  const dCasualtyWeariness = clamp(dLossFrac * 18 + hitsOnD * 0.008, 0, 1.5);
+
+  w.warWeariness[a] = clamp(w.warWeariness[a] + timeWeariness + aCasualtyWeariness, 0, 100);
+  w.warWeariness[d] = clamp(w.warWeariness[d] + timeWeariness + dCasualtyWeariness, 0, 100);
+
+  for (const c of [a, d]) {
+    const ww = w.warWeariness[c];
+    if (ww <= 0) continue;
+    const drag = ((ww / 100) * 0.035 + (ww > 55 ? ((ww - 55) / 45) * 0.045 : 0)) * war.intensity;
+    w.stability[c] = clamp(w.stability[c] - drag, 0, 100);
+  }
+}
+
+function tryNegotiatedPeace(w: WorldState, war: War, warDays: number): boolean {
+  if (warDays < NEGOTIATED_PEACE_MIN_DAYS) return false;
+  const { attacker: a, defender: d } = war;
+
+  const isDistressed = (c: number) =>
+    w.stability[c] <= LOW_STABILITY_PEACE_THRESHOLD && (w.warWeariness[c] >= 40 || w.stability[c] <= 24);
+
+  const aDistressed = isDistressed(a);
+  const dDistressed = isDistressed(d);
+  if (!aDistressed && !dDistressed) return false;
+
+  let distressedSide: number;
+  if (aDistressed && dDistressed) {
+    distressedSide =
+      w.stability[a] < w.stability[d] ||
+      (w.stability[a] === w.stability[d] && w.warWeariness[a] > w.warWeariness[d])
+        ? a
+        : d;
+  } else {
+    distressedSide = dDistressed ? d : a;
+  }
+
+  const stabDeficit = Math.max(0, LOW_STABILITY_PEACE_THRESHOLD - w.stability[distressedSide]);
+  const wwFactor = Math.max(0, w.warWeariness[distressedSide] - 30) / 70;
+  const dailyPeaceChance = clamp(0.004 + stabDeficit * 0.0012 + wwFactor * 0.012, 0.004, 0.08);
+  if (!chance(w.rng, dailyPeaceChance)) return false;
+
+  imposeCeasefire(w, war, 'negotiated', distressedSide);
+  return true;
+}
+
 function resolveWar(w: WorldState, war: War): void {
   const { attacker: a, defender: d } = war;
+  const warDays = Math.max(0, w.day - war.startDay);
+
+  // Max war length (5 years): impose ceasefire — fighting stops, lines freeze, peace conference opens
+  if (warDays >= MAX_WAR_DURATION_DAYS) {
+    imposeCeasefire(w, war, 'max_duration');
+    return;
+  }
+
   const hitsOnD = strike(w, war, a, d);
   const hitsOnA = war.expeditionary ? strike(w, war, d, a) * 0.45 : strike(w, war, d, a);
 
@@ -107,8 +181,14 @@ function resolveWar(w: WorldState, war: War): void {
   war.front = clamp(war.front + drift, -100, 100);
 
   const baseAttr = 0.0014 * war.intensity;
-  war.attackerLosses += applyLosses(w, a, baseAttr * (1 - ratio) * 2 + hitsOnA / (totalForces(w, a) * 400 + 1));
-  war.defenderLosses += applyLosses(w, d, baseAttr * ratio * 2 + hitsOnD / (totalForces(w, d) * 400 + 1));
+  const aTotalBefore = totalForces(w, a);
+  const dTotalBefore = totalForces(w, d);
+  const aLoss = applyLosses(w, a, baseAttr * (1 - ratio) * 2 + hitsOnA / (aTotalBefore * 400 + 1));
+  const dLoss = applyLosses(w, d, baseAttr * ratio * 2 + hitsOnD / (dTotalBefore * 400 + 1));
+  war.attackerLosses += aLoss;
+  war.defenderLosses += dLoss;
+
+  applyWarWearinessAndStability(w, war, warDays, aLoss, dLoss, aTotalBefore, dTotalBefore, hitsOnA, hitsOnD);
 
   awardCombatXp(w, a, 1.5 * war.intensity);
   awardCombatXp(w, d, 1.5 * war.intensity);
@@ -129,6 +209,8 @@ function resolveWar(w: WorldState, war: War): void {
   } else if (war.front <= -75 || (w.warWeariness[a] >= 100 && war.front <= -35)) {
     openPeaceConference(w, a, war, d);
     if (a === w.player) w.victory = computeVictoryStatus(w);
+  } else {
+    tryNegotiatedPeace(w, war, warDays);
   }
 }
 

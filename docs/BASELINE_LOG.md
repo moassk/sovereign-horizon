@@ -101,3 +101,23 @@
     - After (P2.3):  `[61, 82.1, 63.9, 38.9, 31.6, 32.3, 34.3, 21.3, 38, 25.8]`
   - `winPathRates` (`avgFirstWinDay`): `1403` (`bloc 100% / econ 0%`) → `1488` (`bloc 95% / econ 5%`)
 - **Reason:** P2.3 raised the hydrocarbon exporter fiscal yield base (`3.5` → `5.8`) in `src/sim-core/economy.ts` so Saudi Arabia starts with a realistic positive monthly surplus (`+$0.30B/mo`), introduced a convex sovereign interest rate curve (`sovereignInterestRate`, tiers at 60% / 100% / 140% debt-to-GDP), added weekly sovereign-debt stability erosion above 100% (`sovereignDebtStabilityDrag`), and enforced credit refusal at `>= 160%` debt-to-GDP (`isCreditRefused`, `canAffordWithCredit`, `spendTreasuryOrDebt`, overdraft cutoff in `settleMonthlyTreasuryTick`, stimulus cutoff in `weeklyEconomyTick`). High-debt sovereigns (e.g., Japan at 135% starting debt) now experience real debt-spiral risk (20% collapse rate when hit by shocks) without violating the `<= 30%` collapse cap.
+
+## P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire (2026-12-23)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 13`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P2.3):**
+  - `maxObservedWarDurationDays`: `<= 304` days across all 20 runs (`0` wars over 5 years / 1,825 days)
+  - `avgWarsStarted`: `21.5` → `18.6`
+  - `avgWarsActive`: `0.1` → `0.2`
+  - `avgAlliancesFormed`: `59.4` → `68.8`
+  - `avgSanctionsImposed`: `20.85` → `21.7`
+  - `avgWorldGdpT`: `48.30` → `50.00`
+  - `avgStability`: `75.1` → `75.3`
+  - `avgOilPriceUsd`: `36.4` → `29.1`
+  - `avgMaxInflationPct`: `11.0%` → `9.6%`
+  - `collapses`: `4` (`JPN: 4`) → `4` (`IRN: 2, JPN: 2`; max per-nation collapse rate `10%`)
+  - `worldTensionPerYear`:
+    - Before (P2.3): `[61, 82.1, 63.9, 38.9, 31.6, 32.3, 34.3, 21.3, 38, 25.8]`
+    - After (P2.4):  `[59.7, 50.2, 44.8, 27.6, 26.5, 29.9, 29.3, 17.8, 27.1, 23.7]`
+  - `winPathRates` (`avgFirstWinDay`): `1488` (`bloc 95% / econ 5%`) → `1412` (`bloc 100% / econ 0%`)
+- **Reason:** P2.4 added time- and casualty-driven daily war weariness and stability erosion in `src/sim-core/systems/war.ts`, low-stability negotiated peace (`tryNegotiatedPeace` → `imposeCeasefire`), and a hard 5-year (`1825`-day) imposed ceasefire in `src/sim-core/peaceConference.ts` that stops fighting, freezes frontlines, opens a peace conference, and keeps player-involved conferences open until the player signs the final treaty. Protracted wars now conclude cleanly with lower runaway world tension (Y2 `82.1` → `50.2`) and zero wars exceeding 5 years.
