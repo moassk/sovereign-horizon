@@ -10,8 +10,8 @@ describe('P2.1 re-timed game speeds', () => {
     [1, 3],
     [2, 2],
     [3, 1],
-    [4, 0.75],
-    [5, 0.5],
+    [4, 0.5],
+    [5, 0.15],
   ];
 
   it('matches target real-time seconds per day and ticks per second within 10% for every speed', () => {

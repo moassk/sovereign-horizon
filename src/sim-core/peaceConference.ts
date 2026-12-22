@@ -33,11 +33,22 @@ import { addRelation, clamp } from './util';
 export const ALLY_CONTEST_SURCHARGE = 2.5;
 export const PEACE_TREATY_DURATION_DAYS = 1095; // 3 years
 export const MAX_WAR_DURATION_DAYS = 5 * 365; // 1825 days (5 years)
+export const CEASEFIRE_REFUSAL_STABILITY_COST = 15;
+export const CEASEFIRE_REFUSAL_TENSION_COST = 12;
 export const WAR_REPARATIONS_TREASURY_SHARE = 0.12; // 12% of monthly income
 export const WAR_REPARATIONS_RESOURCE_SHARE = 0.15; // 15% of base strategic resources
 export const DEMILITARIZE_MAX_MIL_SPEND = 1.5;
 
 export type CeasefireReason = 'max_duration' | 'negotiated';
+
+export interface CeasefireOffer {
+  warId: number;
+  playerIndex: number;
+  opponentIndex: number;
+  offeredDay: number;
+  refusalStabilityCost: number;
+  refusalTensionCost: number;
+}
 
 export const PEACE_DEMAND_BASE_COSTS: Readonly<Record<PeaceDemandType, number>> = {
   annexZone: 35,
@@ -394,6 +405,111 @@ export function imposeCeasefire(
   setCause(w, leadVictorIndex, CAUSE_SLOT.diplomacy, evId);
   setCause(w, loserIndex, CAUSE_SLOT.war, evId);
   return conference;
+}
+
+const CEASEFIRE_OFFER_PREFIX = 'ceasefire_offer_pending:';
+const CEASEFIRE_REFUSED_PREFIX = 'ceasefire_offer_refused:';
+
+function ceasefireOfferPrefixForWar(warId: number): string {
+  return `${CEASEFIRE_OFFER_PREFIX}${warId}:`;
+}
+
+function ceasefireRefusedKey(warId: number): string {
+  return `${CEASEFIRE_REFUSED_PREFIX}${warId}`;
+}
+
+/** Returns true if the player has already refused the 5-year ceasefire offer for `warId`. */
+export function hasRefusedCeasefireOffer(w: WorldState, warId: number): boolean {
+  return w.triggeredNewspaperKeys.includes(ceasefireRefusedKey(warId));
+}
+
+/** Returns the pending 5-year ceasefire offer for `warId`, if any, provided the war is still active. */
+export function getPendingCeasefireOffer(w: WorldState, warId: number): CeasefireOffer | null {
+  if (w.player < 0) return null;
+  const war = w.wars.find((item) => item.id === warId);
+  if (!war || (war.attacker !== w.player && war.defender !== w.player)) return null;
+  const prefix = ceasefireOfferPrefixForWar(warId);
+  const key = w.triggeredNewspaperKeys.find((k) => k.startsWith(prefix));
+  if (!key) return null;
+  const offeredDay = Number(key.slice(prefix.length));
+  return {
+    warId,
+    playerIndex: w.player,
+    opponentIndex: war.attacker === w.player ? war.defender : war.attacker,
+    offeredDay: Number.isFinite(offeredDay) ? offeredDay : w.day,
+    refusalStabilityCost: CEASEFIRE_REFUSAL_STABILITY_COST,
+    refusalTensionCost: CEASEFIRE_REFUSAL_TENSION_COST,
+  };
+}
+
+/** Returns all currently pending 5-year ceasefire offers for active player wars. */
+export function getPendingCeasefireOffers(w: WorldState): CeasefireOffer[] {
+  if (w.player < 0) return [];
+  const offers: CeasefireOffer[] = [];
+  for (const war of w.wars) {
+    const offer = getPendingCeasefireOffer(w, war.id);
+    if (offer) offers.push(offer);
+  }
+  return offers;
+}
+
+/**
+ * Presents a 5-year ceasefire offer to the player instead of forcing immediate closure.
+ * Idempotent while pending or already refused.
+ */
+export function presentCeasefireOffer(w: WorldState, war: War): CeasefireOffer | null {
+  if (w.player < 0 || (war.attacker !== w.player && war.defender !== w.player)) return null;
+  if (hasRefusedCeasefireOffer(w, war.id)) return null;
+  const existing = getPendingCeasefireOffer(w, war.id);
+  if (existing) return existing;
+
+  w.triggeredNewspaperKeys.push(`${ceasefireOfferPrefixForWar(war.id)}${w.day}`);
+  return {
+    warId: war.id,
+    playerIndex: w.player,
+    opponentIndex: war.attacker === w.player ? war.defender : war.attacker,
+    offeredDay: w.day,
+    refusalStabilityCost: CEASEFIRE_REFUSAL_STABILITY_COST,
+    refusalTensionCost: CEASEFIRE_REFUSAL_TENSION_COST,
+  };
+}
+
+/** Player accepts a pending 5-year ceasefire offer: stops fighting, freezes lines, and opens the peace conference. */
+export function acceptCeasefireOffer(w: WorldState, warId: number): PeaceConference | null {
+  const offer = getPendingCeasefireOffer(w, warId);
+  if (!offer) return null;
+  const war = w.wars.find((item) => item.id === warId);
+  if (!war) return null;
+
+  const prefix = ceasefireOfferPrefixForWar(warId);
+  w.triggeredNewspaperKeys = w.triggeredNewspaperKeys.filter((k) => !k.startsWith(prefix));
+  return imposeCeasefire(w, war, 'max_duration');
+}
+
+/**
+ * Player refuses a pending 5-year ceasefire offer at a heavy stability and world-tension cost.
+ * The war remains active and fighting continues.
+ */
+export function refuseCeasefireOffer(w: WorldState, warId: number): boolean {
+  const offer = getPendingCeasefireOffer(w, warId);
+  if (!offer) return false;
+  const war = w.wars.find((item) => item.id === warId);
+  if (!war) return false;
+
+  const prefix = ceasefireOfferPrefixForWar(warId);
+  w.triggeredNewspaperKeys = w.triggeredNewspaperKeys.filter((k) => !k.startsWith(prefix));
+  const refusedKey = ceasefireRefusedKey(warId);
+  if (!w.triggeredNewspaperKeys.includes(refusedKey)) {
+    w.triggeredNewspaperKeys.push(refusedKey);
+  }
+
+  w.stability[offer.playerIndex] = clamp(
+    w.stability[offer.playerIndex] - CEASEFIRE_REFUSAL_STABILITY_COST,
+    0,
+    100,
+  );
+  adjustWorldTension(w, CEASEFIRE_REFUSAL_TENSION_COST, 'ceasefire_refused');
+  return true;
 }
 
 export interface PeaceDemandQuote {

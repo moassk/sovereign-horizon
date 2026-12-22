@@ -355,3 +355,13 @@ export const UNSC_UI_AR = {
     `طُرح مشروع «${label}» ضد ${targetName} للتصويت`,
   lobbySubmitted: (p5Name: string) => `تم حشد حماية الفيتو من ${p5Name}`,
 } as const;
+
+export const CEASEFIRE_OFFER_AR = {
+  title: 'عرض وقف إطلاق نار دولي (مرور 5 سنوات على الحرب)',
+  body: (opponentName: string) =>
+    `مع بلوغ الحرب ضد ${opponentName} عامها الخامس، تطرح الأطراف الدولية عرضاً لوقف إطلاق النار وتجميد الجبهات وفتح مؤتمر سلام.`,
+  acceptButton: 'قبول وقف إطلاق النار وفتح مؤتمر السلام',
+  refuseButton: 'رفض العرض ومواصلة الحرب',
+  refusalCostHint: (stabilityCost: number, tensionCost: number) =>
+    `كلفة الرفض: -${stabilityCost} استقرار، +${tensionCost} توتر عالمي`,
+} as const;

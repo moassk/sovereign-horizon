@@ -37,12 +37,13 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 ## Confirmed design decisions
 - Commands: every player action sends a typed command to the worker; the UI reacts only to { id, ok: true } or { id, ok: false, reason }. No optimistic success toasts.
 - Pause lock: held by the worker for news and the peace conference; closing the last one restores the previous speed. A new campaign starts paused.
-- Speeds: 1x = 3 s per day, 3x = 1 s per day, 5x = 0.5 s per day (2x and 4x in between).
+- Speeds: 1x = 3 s per day, 3x = 1 s per day, 5x = 0.15 s per day (2x and 4x in between).
 - AI never wins and never ends the player's campaign; AI progress is shown only as a development indicator.
 - Player defeat only when the capital falls or 75%+ of the player's zones are lost.
-- Player victory (any one, play may continue): (a) Economic: Saudi share of world GDP reaches 1.5x its 2000 share, debt < 60% of GDP, stability >= 70%. (b) Regional leadership: lead the strongest defensive alliance in the region with 5+ members. (c) Security: control your core strategic chokepoints and be in the top 3 armies, without having lost the capital.
-- War: territory can be attacked only during an official war. Max war length 5 years, then an imposed ceasefire; war weariness pushes toward peace before that.
-- Terrain: deserts open with a 50–60% penalty; mountains give tanks a HEAVY penalty (not a block); river crossings need marines or paratroopers.
+- Player victory (any one, play may continue): (a) Economic: the player nation's share of world GDP reaches 1.5x its 2000 share, debt < 60% of GDP, stability >= 70%. (b) Regional leadership: lead the strongest defensive alliance in the region with 5+ members. (c) Security: control your core strategic chokepoints and be in the top 3 armies, without having lost the capital.
+- War: territory can be attacked only during an official war. At 5 years an AI-only war gets an imposed ceasefire; the player gets a ceasefire offer and may refuse it at a heavy stability and world-tension cost; war weariness pushes toward peace before that.
+- Terrain: nothing is ever blocked. Mountains and rivers only weaken the attacker: infantry 30%, heavy equipment (armor, artillery) 50%; a mixed division takes the average of its battalions. Capabilities subtract points: specialized troops or terrain training (mountain: mountaineers; river: marines or paratroopers) 15; terrain equipment (mountain kit or amphibious equipment) 20; engineer company 10; military road (mountain) or bridge (river) 20; air superiority or attack helicopters (mountain only) 10. Floor: infantry 0%, heavy 10%. Deserts: infantry 50%, heavy 60%, reduced by desert training 15, desert equipment 20 and engineer company 10, same floors. The AI follows the same rules.
+- Weapons: import contracts and local factories both exist. GCC states (SAU, ARE, KWT, QAT, BHR, OMN) start with NO local production of tanks, aircraft, helicopters or ships: they must buy them. Localization comes later and is expensive. Year-2000 equipment has a simple readiness factor (age, sanctions).
 - Fog of war applies to the player AND the AI. Enemy numbers (strength, organization, stockpile) show as approximate ranges; own numbers are exact.
 - Decision tree: time-only progression, no political power or money cost.
 - Research points come from GDP (fixed share), universities and research centers, scaled by stability. Not from the decision tree. Year-based timing: early penalty, on-time, late bonus.

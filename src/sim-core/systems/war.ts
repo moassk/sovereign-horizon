@@ -7,7 +7,14 @@ import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
 import { getSatelliteBonuses } from '../industry';
-import { imposeCeasefire, MAX_WAR_DURATION_DAYS, openPeaceConference } from '../peaceConference';
+import {
+  getPendingCeasefireOffer,
+  hasRefusedCeasefireOffer,
+  imposeCeasefire,
+  MAX_WAR_DURATION_DAYS,
+  openPeaceConference,
+  presentCeasefireOffer,
+} from '../peaceConference';
 import { chance, nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
@@ -151,10 +158,19 @@ function resolveWar(w: WorldState, war: War): void {
   const { attacker: a, defender: d } = war;
   const warDays = Math.max(0, w.day - war.startDay);
 
-  // Max war length (5 years): impose ceasefire — fighting stops, lines freeze, peace conference opens
+  // Max war length (5 years): AI-only wars get an imposed ceasefire; player wars receive a ceasefire offer
   if (warDays >= MAX_WAR_DURATION_DAYS) {
-    imposeCeasefire(w, war, 'max_duration');
-    return;
+    const involvesPlayer = w.player >= 0 && (a === w.player || d === w.player);
+    if (!involvesPlayer) {
+      imposeCeasefire(w, war, 'max_duration');
+      return;
+    }
+    if (!hasRefusedCeasefireOffer(w, war.id)) {
+      if (!getPendingCeasefireOffer(w, war.id)) {
+        presentCeasefireOffer(w, war);
+      }
+      return;
+    }
   }
 
   const hitsOnD = strike(w, war, a, d);

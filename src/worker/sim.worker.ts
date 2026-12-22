@@ -27,8 +27,8 @@ export const SECONDS_PER_DAY: Record<SimSpeed, number> = {
   1: 3,
   2: 2,
   3: 1,
-  4: 0.75,
-  5: 0.5,
+  4: 0.5,
+  5: 0.15,
 };
 
 export const DAYS_PER_SECOND: Record<SimSpeed, number> = {

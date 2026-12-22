@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data/countries';
 import {
+  CEASEFIRE_REFUSAL_STABILITY_COST,
+  CEASEFIRE_REFUSAL_TENSION_COST,
   MAX_WAR_DURATION_DAYS,
+  acceptCeasefireOffer,
   createWorld,
   exportWorldState,
   finalizePeaceConference,
+  getPendingCeasefireOffer,
   getZoneOwner,
+  hasRefusedCeasefireOffer,
   hashWorld,
   importWorldState,
+  refuseCeasefireOffer,
   runDays,
   startWar,
   stepDay,
@@ -96,7 +102,7 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     expect(w.puppets.some((p) => p.active && p.puppetIndex === irq)).toBe(false);
   });
 
-  it('imposes a ceasefire at 5 years: stops fighting, freezes lines, opens peace conference, and waits for player to sign', () => {
+  it('presents a ceasefire offer to the player at 5 years; accepting stops fighting, freezes lines, and opens peace conference', () => {
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     const w = createWorld(20262403);
@@ -134,8 +140,20 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     const frontBefore = war.front;
     const sauForcesBefore = Array.from(w.forces.slice(sau * 6, sau * 6 + 6));
 
-    // Step one day: imposed ceasefire should fire BEFORE any further combat
+    // Step one day: player war receives a ceasefire offer instead of forced immediate closure
     stepDay(w);
+
+    const offer = getPendingCeasefireOffer(w, war.id);
+    expect(offer).not.toBeNull();
+    expect(offer!.playerIndex).toBe(sau);
+    expect(offer!.opponentIndex).toBe(irq);
+    expect(w.wars.some((item) => item.id === war.id)).toBe(true);
+    expect(w.peaceConferences.find((pc) => pc.warId === war.id)).toBeUndefined();
+
+    // Player accepts the ceasefire offer
+    const conf = acceptCeasefireOffer(w, war.id);
+    expect(conf).not.toBeNull();
+    expect(getPendingCeasefireOffer(w, war.id)).toBeNull();
 
     // 1. Fighting stops: war ended, active battle removed, no combat losses or front drift
     expect(w.wars.some((item) => item.id === war.id)).toBe(false);
@@ -149,8 +167,6 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     expect(getZoneOwner(w, 'IRQ_basra')).toBe(sau);
 
     // 3. Peace conference opens and stays open for player to sign (even past 40 days)
-    const conf = w.peaceConferences.find((pc) => pc.warId === war.id);
-    expect(conf).toBeDefined();
     expect(conf!.status).toBe('open');
     expect(conf!.zoneOccupiers['IRQ_basra']).toBe(sau);
 
@@ -160,6 +176,66 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     // Player signs final treaty
     expect(finalizePeaceConference(w, conf!.id)).toBe(true);
     expect(conf!.status).toBe('finalized');
+  });
+
+  it('allows the player to refuse the 5-year ceasefire offer at a heavy stability and world-tension cost', () => {
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const irq = COUNTRY_INDEX_BY_ID['IRQ'];
+    const w = createWorld(20262404);
+    w.player = sau;
+
+    const war = startWar(w, sau, irq, [], 0.8)!;
+    w.stability[sau] = 80;
+    w.worldTension = 30;
+    w.day = MAX_WAR_DURATION_DAYS;
+
+    // 5-year threshold presents an offer without ending the war
+    stepDay(w);
+    const offer = getPendingCeasefireOffer(w, war.id);
+    expect(offer).not.toBeNull();
+    expect(w.wars.some((item) => item.id === war.id)).toBe(true);
+
+    const stabilityBeforeRefusal = w.stability[sau];
+    const tensionBeforeRefusal = w.worldTension;
+
+    // Player refuses the offer
+    expect(refuseCeasefireOffer(w, war.id)).toBe(true);
+    expect(getPendingCeasefireOffer(w, war.id)).toBeNull();
+    expect(hasRefusedCeasefireOffer(w, war.id)).toBe(true);
+
+    // Heavy stability and world-tension penalties applied
+    expect(w.stability[sau]).toBeCloseTo(stabilityBeforeRefusal - CEASEFIRE_REFUSAL_STABILITY_COST, 5);
+    expect(w.worldTension).toBeCloseTo(tensionBeforeRefusal + CEASEFIRE_REFUSAL_TENSION_COST, 5);
+
+    // War continues without opening a peace conference or re-imposing a ceasefire on subsequent ticks
+    expect(w.wars.some((item) => item.id === war.id)).toBe(true);
+    expect(w.peaceConferences.find((pc) => pc.warId === war.id)).toBeUndefined();
+
+    // Save/load preserves refusal state and war continues fighting
+    const restored = importWorldState(exportWorldState(w));
+    expect(hasRefusedCeasefireOffer(restored, war.id)).toBe(true);
+    const lossesBefore =
+      restored.wars.find((item) => item.id === war.id)!.attackerLosses +
+      restored.wars.find((item) => item.id === war.id)!.defenderLosses;
+    dailyWarTick(restored);
+    const activeWar = restored.wars.find((item) => item.id === war.id);
+    expect(activeWar).toBeDefined();
+    expect(activeWar!.attackerLosses + activeWar!.defenderLosses).toBeGreaterThan(lossesBefore);
+    expect(getPendingCeasefireOffer(restored, war.id)).toBeNull();
+  });
+
+  it('imposes an immediate ceasefire at 5 years for AI-only wars', () => {
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const irq = COUNTRY_INDEX_BY_ID['IRQ'];
+    const w = createWorld(20262405);
+    w.player = -1;
+
+    const war = startWar(w, sau, irq, [], 0.8)!;
+    w.day = MAX_WAR_DURATION_DAYS;
+    stepDay(w);
+
+    expect(w.wars.some((item) => item.id === war.id)).toBe(false);
+    expect(w.peaceConferences.some((pc) => pc.warId === war.id)).toBe(true);
   });
 
   it('preserves determinism and 5-year save/load equivalence with new war rules', () => {
