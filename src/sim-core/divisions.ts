@@ -468,12 +468,136 @@ export function initializeDivisionsForWorld(
   return { divisionTemplates, divisions, divisionTrainingQueue, nextDivisionId };
 }
 
-/** Creates or updates a division template (up to 9 battalions, up to 4 unique support companies). */
-export function saveDivisionTemplate(w: WorldState, c: number, raw: DivisionTemplate): DivisionTemplate | null {
-  if (c < 0 || c >= w.n || !raw || !raw.id) return null;
-  const battalions = raw.battalions.filter((b) => Boolean(BATTALION_DEFS[b])).slice(0, MAX_BATTALIONS_PER_DIVISION);
-  if (battalions.length === 0) return null;
+export interface SaveTemplateQuote {
+  canSave: boolean;
+  stats: DivisionStats | null;
+  code?: string;
+  reasonAr?: string;
+}
 
+/** Validates whether a division template can be saved (6% SF cap, manpower & equipment availability). */
+export function getSaveDivisionTemplateQuote(
+  w: WorldState,
+  c: number,
+  raw: DivisionTemplate,
+): SaveTemplateQuote {
+  if (c < 0 || c >= w.n || !raw || !raw.id || !raw.id.trim()) {
+    return { canSave: false, stats: null, code: 'TEMPLATE_INVALID', reasonAr: 'بيانات قالب الفرقة غير صالحة' };
+  }
+  const battalions = raw.battalions.filter((b) => Boolean(BATTALION_DEFS[b])).slice(0, MAX_BATTALIONS_PER_DIVISION);
+  if (battalions.length === 0) {
+    return {
+      canSave: false,
+      stats: null,
+      code: 'TEMPLATE_EMPTY',
+      reasonAr: 'أضف كتيبة قتالية واحدة على الأقل قبل الحفظ',
+    };
+  }
+
+  const uniqueSupport: SupportCompanyType[] = [];
+  for (const s of raw.supportCompanies ?? []) {
+    if (SUPPORT_COMPANY_DEFS[s] && !uniqueSupport.includes(s) && uniqueSupport.length < MAX_SUPPORT_COMPANIES) {
+      uniqueSupport.push(s);
+    }
+  }
+
+  const cleanId = raw.id.trim().slice(0, 48);
+  const list = w.divisionTemplates[c] ?? [];
+  const isNew = !list.some((t) => t.id === cleanId);
+  if (isNew && list.length >= 12) {
+    return {
+      canSave: false,
+      stats: null,
+      code: 'TEMPLATE_LIMIT_REACHED',
+      reasonAr: 'تم بلوغ الحد الأقصى لقوالب الفرق (12 قالباً)',
+    };
+  }
+
+  const clean: DivisionTemplate = {
+    id: cleanId,
+    nameAr: (raw.nameAr || 'فرقة مخصصة').trim().slice(0, 64),
+    battalions,
+    supportCompanies: uniqueSupport,
+  };
+  const stats = computeDivisionStats(clean, w.customTankStats[c], w.industryLevel[c]);
+
+  if (stats.specialForcesBattalions > 0) {
+    const sf = getSpecialForcesStatus(w, c);
+    if (sf.used + stats.specialForcesBattalions > sf.cap) {
+      return {
+        canSave: false,
+        stats,
+        code: 'TEMPLATE_SF_CAP_EXCEEDED',
+        reasonAr: `تجاوز سقف القوات الخاصة (${sf.used + stats.specialForcesBattalions}/${sf.cap} كتيبة — الحد الأقصى 6% من الجيش)`,
+      };
+    }
+  }
+
+  if (w.manpowerPool[c] < stats.manpowerCost) {
+    return {
+      canSave: false,
+      stats,
+      code: 'TEMPLATE_INSUFFICIENT_MANPOWER',
+      reasonAr: `القوى البشرية غير كافية لحفظ القالب (المطلوب ${stats.manpowerCost.toLocaleString('en-US')})`,
+    };
+  }
+
+  const eq = stats.equipmentCost;
+  if (getEquipmentCount(w, c, 'infantryGear') < eq.infantryGear) {
+    return {
+      canSave: false,
+      stats,
+      code: 'TEMPLATE_INSUFFICIENT_EQUIPMENT',
+      reasonAr: `نقص في عتاد المشاة لحفظ القالب (المطلوب ${eq.infantryGear})`,
+    };
+  }
+  if (getEquipmentCount(w, c, 'armor') < eq.armor) {
+    return {
+      canSave: false,
+      stats,
+      code: 'TEMPLATE_INSUFFICIENT_EQUIPMENT',
+      reasonAr: `نقص في الدبابات والمدرعات لحفظ القالب (المطلوب ${eq.armor})`,
+    };
+  }
+  if (getEquipmentCount(w, c, 'artillery') < eq.artillery) {
+    return {
+      canSave: false,
+      stats,
+      code: 'TEMPLATE_INSUFFICIENT_EQUIPMENT',
+      reasonAr: `نقص في المدفعية لحفظ القالب (المطلوب ${eq.artillery})`,
+    };
+  }
+  if (getEquipmentCount(w, c, 'supportGear') < eq.supportGear) {
+    return {
+      canSave: false,
+      stats,
+      code: 'TEMPLATE_INSUFFICIENT_EQUIPMENT',
+      reasonAr: `نقص في معدات الإسناد لحفظ القالب (المطلوب ${eq.supportGear})`,
+    };
+  }
+
+  return { canSave: true, stats };
+}
+
+/**
+ * Creates or updates a division template (up to 9 battalions, up to 4 unique support companies).
+ * Editing a template only affects divisions created afterwards; existing divisions keep their stats.
+ * Enforces the 6% Special Forces cap as well as manpower and equipment availability on save.
+ */
+export function saveDivisionTemplate(w: WorldState, c: number, raw: DivisionTemplate): DivisionTemplate | null {
+  if (c < 0 || c >= w.n) return null;
+  const quote = getSaveDivisionTemplateQuote(w, c, raw);
+  if (!quote.canSave) {
+    w.lastCommandError = {
+      code: quote.code ?? 'TEMPLATE_SAVE_REJECTED',
+      messageAr: quote.reasonAr ?? 'تعذر حفظ قالب الفرقة',
+      day: w.day,
+      countryIndex: c,
+    };
+    return null;
+  }
+
+  const battalions = raw.battalions.filter((b) => Boolean(BATTALION_DEFS[b])).slice(0, MAX_BATTALIONS_PER_DIVISION);
   const uniqueSupport: SupportCompanyType[] = [];
   for (const s of raw.supportCompanies ?? []) {
     if (SUPPORT_COMPANY_DEFS[s] && !uniqueSupport.includes(s) && uniqueSupport.length < MAX_SUPPORT_COMPANIES) {
@@ -493,22 +617,9 @@ export function saveDivisionTemplate(w: WorldState, c: number, raw: DivisionTemp
   if (idx >= 0) {
     list[idx] = clean;
   } else {
-    if (list.length >= 12) return null;
     list.push(clean);
   }
 
-  // Refresh cached stats on existing divisions using this template
-  const updatedStats = computeDivisionStats(clean, w.customTankStats[c], w.industryLevel[c]);
-  for (const div of w.divisions[c]) {
-    if (div.templateId === clean.id) {
-      div.stats = {
-        ...updatedStats,
-        equipmentCost: { ...updatedStats.equipmentCost },
-        terrainBonus: { ...updatedStats.terrainBonus },
-      };
-      div.organization = Math.min(div.organization, div.stats.organization);
-    }
-  }
   return clean;
 }
 
@@ -574,7 +685,17 @@ export function queueDivisionTraining(
   customNameAr?: string,
 ): DivisionTrainingOrder | null {
   const quote = getTrainDivisionQuote(w, c, templateId);
-  if (!quote.canTrain || !quote.stats) return null;
+  if (!quote.canTrain || !quote.stats) {
+    if (c >= 0 && c < w.n && quote.reasonAr) {
+      w.lastCommandError = {
+        code: 'DIVISION_TRAIN_REJECTED',
+        messageAr: quote.reasonAr,
+        day: w.day,
+        countryIndex: c,
+      };
+    }
+    return null;
+  }
 
   const tpl = w.divisionTemplates[c].find((t) => t.id === templateId)!;
   const stats = quote.stats;

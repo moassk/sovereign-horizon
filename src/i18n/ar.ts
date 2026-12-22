@@ -314,3 +314,25 @@ export const DIPLOMACY_DISABLED_AR = {
   alreadyAtWar: 'في حالة حرب نشطة بالفعل',
   activeCbExists: 'توجد ذريعة حرب نشطة بالفعل ضد هذه الدولة',
 } as const;
+
+export const DIVISION_DESIGNER_AR = {
+  newTemplate: 'قالب جديد',
+  newTemplateTitle: 'إنشاء قالب فرقة جديد مستقل',
+  templateLimitReached: 'تم بلوغ الحد الأقصى لقوالب الفرق (12 قالباً)',
+  defaultNewTemplateName: (num: number) => `فرقة مخصصة ${num}`,
+  editNoteNewOnly: 'تعديل القالب ينطبق فقط على الفرق التي تُدرّب لاحقاً ولا يغيّر الفرق القائمة.',
+  newDraftBadge: 'مسودة قالب جديد',
+  templateSaved: (name: string) => `تم حفظ قالب الفرقة: ${name}`,
+  trainingStarted: (name: string) => `بدأ تدريب فرقة جديدة: ${name}`,
+  needOneBattalion: 'أضف كتيبة قتالية واحدة على الأقل قبل الحفظ',
+  sfCapExceeded: (projected: number, cap: number) =>
+    `تجاوز سقف القوات الخاصة (${projected}/${cap} كتيبة — الحد الأقصى 6% من الجيش)`,
+  insufficientManpower: (required: number) =>
+    `القوى البشرية غير كافية لحفظ القالب (المطلوب ${required.toLocaleString('en-US')})`,
+  insufficientEquipment: (label: string, required: number) =>
+    `نقص في ${label} لحفظ القالب (المطلوب ${required})`,
+  eqInfantryGear: 'عتاد المشاة',
+  eqArmor: 'الدبابات والمدرعات',
+  eqArtillery: 'المدفعية',
+  eqSupportGear: 'معدات الإسناد',
+} as const;

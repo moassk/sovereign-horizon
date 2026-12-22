@@ -30,7 +30,7 @@ import {
 import { TankSvg } from '../assets/units/TankSvg';
 import { FighterJetSvg, getGeneralPortraitSrc, getTechEraYear, UnitSprite, WarshipSvg } from '../map/unitSprites';
 import { COUNTRIES, FORCE_PACKAGES, getCountryProfile } from '../data';
-import { countryNameAr } from '../i18n/ar';
+import { countryNameAr, DIVISION_DESIGNER_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
   CONSCRIPTION_LAWS,
@@ -341,6 +341,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   // Division designer draft state
   const templates = detail?.divisionTemplates ?? [];
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
   const [draftNameAr, setDraftNameAr] = useState<string>('فرقة مشاة قياسية');
   const [draftGrid, setDraftGrid] = useState<(BattalionType | null)[]>(() =>
     Array.from({ length: MAX_BATTALIONS_PER_DIVISION }, () => null),
@@ -349,9 +350,21 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const [activeSlot, setActiveSlot] = useState<number>(0);
 
   const activeTemplate = useMemo(() => {
+    if (creatingTemplateId !== null) return null;
     if (!templates.length) return null;
     return templates.find((t) => t.id === selectedTemplateId) ?? templates[0];
-  }, [templates, selectedTemplateId]);
+  }, [templates, selectedTemplateId, creatingTemplateId]);
+
+  useEffect(() => {
+    setCreatingTemplateId(null);
+  }, [countryIndex]);
+
+  useEffect(() => {
+    if (creatingTemplateId && templates.some((t) => t.id === creatingTemplateId)) {
+      setSelectedTemplateId(creatingTemplateId);
+      setCreatingTemplateId(null);
+    }
+  }, [templates, creatingTemplateId]);
 
   useEffect(() => {
     if (!activeTemplate) return;
@@ -370,12 +383,12 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   );
   const draftTemplate: DivisionTemplate = useMemo(
     () => ({
-      id: activeTemplate?.id ?? 'custom_div',
+      id: creatingTemplateId ?? activeTemplate?.id ?? 'custom_div',
       nameAr: draftNameAr.trim() || 'فرقة مخصصة',
       battalions: draftBattalions,
       supportCompanies: draftSupport,
     }),
-    [activeTemplate?.id, draftNameAr, draftBattalions, draftSupport],
+    [creatingTemplateId, activeTemplate?.id, draftNameAr, draftBattalions, draftSupport],
   );
 
   const industryLevel = detail?.industryLevel ?? profile.initialIndustryLevel;
@@ -422,12 +435,47 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const eqProd = detail?.equipmentWeeklyProd;
   const merchantConvoys = detail?.merchantConvoys ?? 0;
 
-  // Special Forces Cap
+  // Special Forces Cap & Save Requirement Validation
   const sfUsed = detail?.specialForcesUsed ?? 0;
   const sfCap = Math.max(1, detail?.specialForcesCap ?? 2);
   const sfPct = Math.min(100, Math.max(0, (sfUsed / sfCap) * 100));
   const draftSfCount = draftStats.specialForcesBattalions;
   const sfExceeds = draftSfCount > 0 && sfUsed + draftSfCount > sfCap;
+
+  const draftValidationError = useMemo(() => {
+    if (draftBattalions.length === 0) return DIVISION_DESIGNER_AR.needOneBattalion;
+    if (sfExceeds) return DIVISION_DESIGNER_AR.sfCapExceeded(sfUsed + draftSfCount, sfCap);
+    if (detail && manpowerPool < draftStats.manpowerCost) {
+      return DIVISION_DESIGNER_AR.insufficientManpower(draftStats.manpowerCost);
+    }
+    if (eq) {
+      if (eq.infantryGear < draftStats.equipmentCost.infantryGear) {
+        return DIVISION_DESIGNER_AR.insufficientEquipment(
+          DIVISION_DESIGNER_AR.eqInfantryGear,
+          draftStats.equipmentCost.infantryGear,
+        );
+      }
+      if (eq.armor < draftStats.equipmentCost.armor) {
+        return DIVISION_DESIGNER_AR.insufficientEquipment(
+          DIVISION_DESIGNER_AR.eqArmor,
+          draftStats.equipmentCost.armor,
+        );
+      }
+      if (eq.artillery < draftStats.equipmentCost.artillery) {
+        return DIVISION_DESIGNER_AR.insufficientEquipment(
+          DIVISION_DESIGNER_AR.eqArtillery,
+          draftStats.equipmentCost.artillery,
+        );
+      }
+      if (eq.supportGear < draftStats.equipmentCost.supportGear) {
+        return DIVISION_DESIGNER_AR.insufficientEquipment(
+          DIVISION_DESIGNER_AR.eqSupportGear,
+          draftStats.equipmentCost.supportGear,
+        );
+      }
+    }
+    return null;
+  }, [draftBattalions.length, sfExceeds, sfUsed, draftSfCount, sfCap, detail, manpowerPool, draftStats, eq]);
 
   // Divisions & Training Queue
   const divisions = detail?.divisions ?? [];
@@ -503,26 +551,42 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
     });
   };
 
-  const handleSaveTemplate = () => {
-    if (draftBattalions.length === 0) {
-      showToast('أضف كتيبة قتالية واحدة على الأقل قبل الحفظ');
+  const handleNewTemplate = () => {
+    if (!isPlayer) return;
+    if (templates.length >= 12) {
+      showToast(DIVISION_DESIGNER_AR.templateLimitReached);
       return;
     }
-    sendCommand({
-      type: 'saveDivisionTemplate',
-      country: countryIndex,
-      template: draftTemplate,
-    });
-    showToast(`تم حفظ قالب الفرقة: ${draftTemplate.nameAr}`);
+    const existingIds = new Set(templates.map((t) => t.id));
+    let k = templates.length + 1;
+    while (existingIds.has(`custom_tpl_${k}`)) k++;
+    const newId = `custom_tpl_${k}`;
+    setCreatingTemplateId(newId);
+    setSelectedTemplateId(newId);
+    setDraftNameAr(DIVISION_DESIGNER_AR.defaultNewTemplateName(k));
+    setDraftGrid(Array.from({ length: MAX_BATTALIONS_PER_DIVISION }, () => null));
+    setDraftSupport([]);
+    setActiveSlot(0);
+  };
+
+  const handleSaveTemplate = () => {
+    if (draftBattalions.length === 0) {
+      showToast(DIVISION_DESIGNER_AR.needOneBattalion);
+      return;
+    }
+    sendCommand(
+      {
+        type: 'saveDivisionTemplate',
+        country: countryIndex,
+        template: draftTemplate,
+      },
+      DIVISION_DESIGNER_AR.templateSaved(draftTemplate.nameAr),
+    );
   };
 
   const handleTrainDivision = () => {
-    if (draftBattalions.length === 0) {
-      showToast('لا يمكن تدريب فرقة فارغة');
-      return;
-    }
-    if (sfExceeds) {
-      showToast(`تجاوز سقف القوات الخاصة (${sfUsed + draftSfCount}/${sfCap})`);
+    if (draftValidationError) {
+      showToast(draftValidationError);
       return;
     }
     sendCommand({
@@ -530,12 +594,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
       country: countryIndex,
       template: draftTemplate,
     });
-    sendCommand({
-      type: 'queueDivisionTraining',
-      country: countryIndex,
-      templateId: draftTemplate.id,
-    });
-    showToast(`بدأ تدريب فرقة جديدة: ${draftTemplate.nameAr}`);
+    sendCommand(
+      {
+        type: 'queueDivisionTraining',
+        country: countryIndex,
+        templateId: draftTemplate.id,
+      },
+      DIVISION_DESIGNER_AR.trainingStarted(draftTemplate.nameAr),
+    );
   };
 
   const renderOfficerTraits = (officer: MilitaryOfficer) => (
@@ -1223,22 +1289,52 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
           {/* Template Selector & Designer Grid */}
           <section className="space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/85 p-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-sky-200">مصمم الفرق القتالية (3×3)</span>
-              {templates.length > 0 && (
-                <select
-                  value={activeTemplate?.id ?? ''}
-                  onChange={(e) => setSelectedTemplateId(e.target.value)}
-                  className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-sky-400"
-                >
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nameAr}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <div className="flex items-center gap-1.5">
+                {templates.length > 0 && (
+                  <select
+                    value={creatingTemplateId ?? activeTemplate?.id ?? ''}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      if (nextId === creatingTemplateId) return;
+                      setCreatingTemplateId(null);
+                      setSelectedTemplateId(nextId);
+                    }}
+                    className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-sky-400"
+                  >
+                    {creatingTemplateId && (
+                      <option value={creatingTemplateId}>{DIVISION_DESIGNER_AR.newDraftBadge}</option>
+                    )}
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {isPlayer && (
+                  <button
+                    type="button"
+                    disabled={templates.length >= 12}
+                    onClick={handleNewTemplate}
+                    title={
+                      templates.length >= 12
+                        ? DIVISION_DESIGNER_AR.templateLimitReached
+                        : DIVISION_DESIGNER_AR.newTemplateTitle
+                    }
+                    className="flex items-center gap-1 rounded-md border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Plus size={11} />
+                    <span>{DIVISION_DESIGNER_AR.newTemplate}</span>
+                  </button>
+                )}
+              </div>
             </div>
+
+            {isPlayer && (
+              <div className="text-[10px] text-slate-400">{DIVISION_DESIGNER_AR.editNoteNewOnly}</div>
+            )}
 
             {isPlayer && (
               <input
@@ -1470,6 +1566,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               </div>
             </div>
 
+            {/* Validation Reason Notice */}
+            {isPlayer && draftValidationError && (
+              <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2.5 py-1.5 text-[10px] font-bold text-rose-200">
+                <AlertTriangle size={12} className="mt-0.5 shrink-0 text-rose-400" />
+                <span>{draftValidationError}</span>
+              </div>
+            )}
+
             {/* Save & Train Buttons */}
             {isPlayer && (
               <div className="grid grid-cols-2 gap-1.5">
@@ -1483,7 +1587,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 </button>
                 <button
                   type="button"
-                  disabled={sfExceeds || draftBattalions.length === 0}
+                  disabled={Boolean(draftValidationError)}
                   onClick={handleTrainDivision}
                   className="flex items-center justify-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/20 py-2 text-[11px] font-bold text-emerald-100 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-45"
                 >
