@@ -11,7 +11,6 @@ import { formatGdpAr, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
 import { MapLabelsCanvas } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
-import { bakeNaturalTerrain } from './terrainBaker';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 
 // Preserve working offline fix: load local MapLibre worker bundle (zero network calls).
@@ -87,15 +86,22 @@ export function WorldMap() {
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const terrain = bakeNaturalTerrain(geo);
-
     const offlineStyle: StyleSpecification = {
       version: 8,
       sources: {
         terrain: {
           type: 'image',
-          url: terrain.url,
-          coordinates: terrain.coordinates,
+          url: '/data/terrain_shaded.webp',
+          coordinates: [
+            [-180, 85.051129],
+            [180, 85.051129],
+            [180, -85.051129],
+            [-180, -85.051129],
+          ],
+        },
+        rivers: {
+          type: 'geojson',
+          data: '/data/rivers.geojson',
         },
         graticule: { type: 'geojson', data: graticule },
         countries: { type: 'geojson', data: geo },
@@ -104,15 +110,18 @@ export function WorldMap() {
         {
           id: 'ocean-bg',
           type: 'background',
-          paint: { 'background-color': '#071628' },
+          paint: { 'background-color': '#1B2A38' },
         },
         {
           id: 'terrain-relief',
           type: 'raster',
           source: 'terrain',
           paint: {
-            'raster-opacity': 1,
+            'raster-opacity': 0.88,
             'raster-resampling': 'linear',
+            'raster-brightness-max': 0.78,
+            'raster-contrast': 0.14,
+            'raster-saturation': -0.15,
           },
         },
         {
@@ -143,6 +152,50 @@ export function WorldMap() {
               0.48,
               0.35,
             ],
+          },
+        },
+        {
+          id: 'rivers-bank',
+          type: 'line',
+          source: 'rivers',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': '#1A3A52',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              1.2, 1.0,
+              3, 2.2,
+              5, 3.8,
+              7, 5.5,
+            ],
+            'line-opacity': 0.72,
+          },
+        },
+        {
+          id: 'rivers-core',
+          type: 'line',
+          source: 'rivers',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': '#4A90B8',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              1.2, 0.5,
+              3, 1.15,
+              5, 2.2,
+              7, 3.4,
+            ],
+            'line-opacity': 0.88,
           },
         },
         {

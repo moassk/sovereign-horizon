@@ -28,6 +28,7 @@ import {
   DivisionIconSvg,
   FighterJetSvg,
   getDivisionIconKind,
+  getGroundUnitSpriteSrc,
   NavalRoleIconSvg,
   OilTankerSvg,
   TransportShipSvg,
@@ -580,6 +581,10 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             (t) => t.id === primary.templateId,
           );
           const iconKind = getDivisionIconKind(tpl);
+          const spriteSrc = getGroundUnitSpriteSrc(iconKind, nationMeta?.countryId);
+          const targetZone = primary.targetZoneId ? getStrategicZoneById(primary.targetZoneId) : undefined;
+          const targetPt = targetZone ? project(map, targetZone.lng, targetZone.lat) : null;
+          const movingLeft = targetPt !== null && targetPt.x < pt.x - 1;
           const strengthPct = Math.round(Math.max(0, Math.min(100, avgStr * 100)));
           const orgPct = Math.round(Math.max(5, Math.min(100, avgOrg * 100)));
           const strBarPct = Math.round(Math.max(5, Math.min(100, avgStr * 100)));
@@ -634,55 +639,75 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 }
               }}
               title={`${primary.nameAr} — ${stack.zone.nameAr}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
-              style={{ left: pt.x, top: pt.y - 6 }}
-              className={`pointer-events-auto absolute flex min-w-[66px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-[4px] border px-1.5 py-1 shadow-[0_3px_10px_rgba(0,0,0,0.65)] transition duration-150 hover:scale-105 ${cardClass}`}
+              style={{ left: pt.x, top: pt.y - 2 }}
+              className={`group pointer-events-auto absolute flex -translate-x-1/2 -translate-y-full flex-col items-center transition duration-150 hover:scale-105 ${
+                anySelected ? 'z-30' : 'z-20'
+              }`}
             >
-              <div className="flex w-full items-center gap-1.5">
-                {/* Left side: faction stripe + mini flag + NATO tactical symbol */}
-                <div className="flex items-center gap-1">
-                  <span
-                    className="h-4 w-[2.5px] shrink-0 rounded-[1px]"
-                    style={{ backgroundColor: accentBarColor }}
-                  />
-                  <CountryMiniFlag
-                    countryId={nationMeta?.countryId}
-                    fallbackColor={nationMeta?.mapColor}
-                  />
-                  <span className={iconToneClass}>
-                    <DivisionIconSvg kind={iconKind} className="h-[14px] w-[20px]" />
-                  </span>
-                </div>
-
-                {/* Center/Right: numeric strength / count */}
-                <div className="ml-auto flex items-center gap-0.5 leading-none">
-                  <span
-                    className={`font-mono text-[10px] font-extrabold tabular-nums ${strengthTextClass}`}
-                  >
-                    {stack.divs.length > 1 ? stack.divs.length : strengthPct}
-                  </span>
-                  {lowSupply && (
-                    <AlertTriangle
-                      size={10}
-                      className="shrink-0 text-amber-400"
-                      aria-label="نقص إمداد"
-                    />
-                  )}
-                </div>
+              {/* 2.5D Ground Unit Sprite anchored directly above the HOI4 counter card */}
+              <div
+                className="pointer-events-none -mb-1 h-10 w-10 shrink-0 drop-shadow-[0_3px_5px_rgba(0,0,0,0.85)]"
+                style={movingLeft ? { transform: 'scaleX(-1)' } : undefined}
+              >
+                <UnitSprite
+                  src={spriteSrc}
+                  alt={primary.nameAr}
+                  className="h-full w-full object-contain"
+                  fallback={<DivisionIconSvg kind={iconKind} className="h-6 w-8" />}
+                />
               </div>
 
-              {/* Dual HOI4 Readiness Bars: Organization (amber/yellow) & Strength (bright green) */}
-              <div className="mt-1 flex w-full flex-col gap-[2px]">
-                <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
-                  <div
-                    className="h-full bg-amber-400"
-                    style={{ width: `${orgPct}%` }}
-                  />
+              {/* Compact HOI4-Style Rectangular Division Counter Card */}
+              <div
+                className={`flex min-w-[66px] flex-col rounded-[4px] border px-1.5 py-1 shadow-[0_3px_10px_rgba(0,0,0,0.65)] ${cardClass}`}
+              >
+                <div className="flex w-full items-center gap-1.5">
+                  {/* Left side: faction stripe + mini flag + NATO tactical symbol */}
+                  <div className="flex items-center gap-1">
+                    <span
+                      className="h-4 w-[2.5px] shrink-0 rounded-[1px]"
+                      style={{ backgroundColor: accentBarColor }}
+                    />
+                    <CountryMiniFlag
+                      countryId={nationMeta?.countryId}
+                      fallbackColor={nationMeta?.mapColor}
+                    />
+                    <span className={iconToneClass}>
+                      <DivisionIconSvg kind={iconKind} className="h-[14px] w-[20px]" />
+                    </span>
+                  </div>
+
+                  {/* Center/Right: numeric strength / count */}
+                  <div className="ml-auto flex items-center gap-0.5 leading-none">
+                    <span
+                      className={`font-mono text-[10px] font-extrabold tabular-nums ${strengthTextClass}`}
+                    >
+                      {stack.divs.length > 1 ? stack.divs.length : strengthPct}
+                    </span>
+                    {lowSupply && (
+                      <AlertTriangle
+                        size={10}
+                        className="shrink-0 text-amber-400"
+                        aria-label="نقص إمداد"
+                      />
+                    )}
+                  </div>
                 </div>
-                <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
-                  <div
-                    className="h-full bg-[#22c55e]"
-                    style={{ width: `${strBarPct}%` }}
-                  />
+
+                {/* Dual HOI4 Readiness Bars: Organization (amber/yellow) & Strength (bright green) */}
+                <div className="mt-1 flex w-full flex-col gap-[2px]">
+                  <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                    <div
+                      className="h-full bg-amber-400"
+                      style={{ width: `${orgPct}%` }}
+                    />
+                  </div>
+                  <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                    <div
+                      className="h-full bg-[#22c55e]"
+                      style={{ width: `${strBarPct}%` }}
+                    />
+                  </div>
                 </div>
               </div>
             </button>

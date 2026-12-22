@@ -209,6 +209,24 @@ export function OfficerPortraitSvg({ isMarshal = false }: { isMarshal?: boolean 
   );
 }
 
+const EASTERN_ARMOR_IDS = new Set([
+  'RUS', 'CHN', 'SYR', 'IRQ', 'IRN', 'BLR', 'KAZ', 'PRK', 'VNM', 'CUB',
+  'DZA', 'UZB', 'KGZ', 'TJK', 'TKM', 'ARM', 'SRB', 'UKR', 'AZE', 'YEM',
+  'SDN', 'LBY', 'ETH', 'AGO', 'MMR',
+]);
+
+/** Maps a ground division icon kind and country ID to its 2.5D transparent PNG sprite. */
+export function getGroundUnitSpriteSrc(kind: BattalionType, countryId?: string): string {
+  if (kind === 'artillery') return '/assets/units/artillery.png';
+  if (kind === 'armor') {
+    const cid = (countryId ?? '').toUpperCase();
+    return EASTERN_ARMOR_IDS.has(cid)
+      ? '/assets/units/tank_eastern.png'
+      : '/assets/units/tank_western.png';
+  }
+  return '/assets/units/infantry.png';
+}
+
 export function getDivisionIconKind(template?: DivisionTemplate): BattalionType {
   if (!template || template.battalions.length === 0) return 'infantry';
   if (template.battalions.includes('paratrooper')) return 'paratrooper';
