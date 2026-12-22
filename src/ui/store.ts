@@ -46,6 +46,7 @@ import {
 import type { SimSpeed } from '../worker/protocol';
 import { SimClient } from '../worker/simClient';
 import { playUiSfx } from './audio';
+import { ESCAPE_PRIORITY, keyboardManager, type KeyboardManager } from './keyboard';
 
 const MAX_UI_EVENTS = 600;
 const DEFAULT_SEED = 20000101;
@@ -151,6 +152,7 @@ interface SimStore {
   tankCustomizerOpen: boolean;
   saveMenuOpen: boolean;
   settingsOpen: boolean;
+  confirmDialogOpen: boolean;
   victoryDismissed: boolean;
   selectedEventId: number | null;
   sfxEnabled: boolean;
@@ -237,6 +239,7 @@ interface SimStore {
   setTankCustomizerOpen: (open: boolean) => void;
   setSaveMenuOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setConfirmDialogOpen: (open: boolean) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setAutoPauseNewspaper: (enabled: boolean) => void;
@@ -304,6 +307,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   tankCustomizerOpen: false,
   saveMenuOpen: false,
   settingsOpen: false,
+  confirmDialogOpen: false,
   victoryDismissed: false,
   selectedEventId: null,
   sfxEnabled: INITIAL_SETTINGS.sfxEnabled,
@@ -780,6 +784,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({ settingsOpen: open, ...(open ? { saveMenuOpen: false } : {}) });
   },
 
+  setConfirmDialogOpen(open) {
+    set({ confirmDialogOpen: open });
+  },
+
   setSfxEnabled(enabled) {
     set({ sfxEnabled: enabled });
     const st = get();
@@ -891,7 +899,103 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedRegionId: COUNTRIES[save.player >= 0 ? save.player : DEFAULT_PLAYER]?.regionId ?? null,
       victoryDismissed: false,
       saveMenuOpen: false,
+      confirmDialogOpen: false,
     });
     client.loadSave(save);
   },
 }));
+
+/**
+ * Registers the standard Escape chain on a KeyboardManager:
+ * 1. Close confirm dialog
+ * 2. Close wide modal / drawer
+ * 3. Clear active selection (divisions, general, battle, country)
+ * 4. Pause & open main/settings menu (when playing)
+ */
+export function registerStoreEscapeChain(manager: KeyboardManager = keyboardManager): () => void {
+  const unsubConfirm = manager.register(
+    'Escape',
+    () => {
+      const st = useSimStore.getState();
+      if (!st.confirmDialogOpen) return false;
+      st.setConfirmDialogOpen(false);
+      return true;
+    },
+    ESCAPE_PRIORITY.CONFIRM_DIALOG,
+  );
+
+  const unsubWideModal = manager.register(
+    'Escape',
+    () => {
+      const st = useSimStore.getState();
+      if (
+        st.focusTreeOpen ||
+        st.ledgerOpen ||
+        st.influenceMarketOpen ||
+        st.blocsOpen ||
+        st.unscOpen ||
+        st.causalityOpen ||
+        st.tankCustomizerOpen ||
+        st.warsOpen ||
+        st.saveMenuOpen ||
+        st.settingsOpen
+      ) {
+        st.setFocusTreeOpen(false);
+        st.setLedgerOpen(false);
+        st.setInfluenceMarketOpen(false);
+        st.setBlocsOpen(false);
+        st.setUnscOpen(false);
+        st.setCausalityOpen(false);
+        st.setTankCustomizerOpen(false);
+        st.setWarsOpen(false);
+        st.setSaveMenuOpen(false);
+        st.setSettingsOpen(false);
+        return true;
+      }
+      return false;
+    },
+    ESCAPE_PRIORITY.WIDE_MODAL,
+  );
+
+  const unsubClearSelection = manager.register(
+    'Escape',
+    () => {
+      const st = useSimStore.getState();
+      const hasSelection =
+        st.selectedDivisionIds.length > 0 ||
+        st.selectedGeneralId !== null ||
+        st.selectedBattleId !== null ||
+        st.selectedCountry !== null;
+      if (!hasSelection) return false;
+      st.clearDivisionSelection();
+      st.selectBattle(null);
+      st.selectCountry(null);
+      return true;
+    },
+    ESCAPE_PRIORITY.CLEAR_SELECTION,
+  );
+
+  const unsubPauseMenu = manager.register(
+    'Escape',
+    () => {
+      const st = useSimStore.getState();
+      if (st.phase !== 'playing') return false;
+      if (!st.paused && !st.pauseLocked) {
+        st.togglePause();
+      }
+      st.setSettingsOpen(true);
+      return true;
+    },
+    ESCAPE_PRIORITY.PAUSE_MENU,
+  );
+
+  return () => {
+    unsubConfirm();
+    unsubWideModal();
+    unsubClearSelection();
+    unsubPauseMenu();
+  };
+}
+
+registerStoreEscapeChain(keyboardManager);
+keyboardManager.attach();
