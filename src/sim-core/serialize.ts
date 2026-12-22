@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface SerializedWorldState {
   version: number;
@@ -269,7 +269,10 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     zoneOccupation: Object.fromEntries(
       Object.entries(w.zoneOccupation ?? {}).map(([k, v]) => [k, { ...v }]),
     ),
-    mercenaryContracts: (w.mercenaryContracts ?? []).map((mc) => ({ ...mc })),
+    mercenaryContracts: (w.mercenaryContracts ?? []).map((mc) => ({
+      ...mc,
+      unpaidDays: mc.unpaidDays ?? 0,
+    })),
     nextMercenaryContractId: w.nextMercenaryContractId,
     economicCycle: w.economicCycle,
     economicCycleDaysInPhase: w.economicCycleDaysInPhase,
@@ -476,6 +479,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 12 &&
       data.version !== 11 &&
       data.version !== 10 &&
       data.version !== 9 &&
@@ -529,7 +533,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     );
   }
   if (Array.isArray(data.mercenaryContracts)) {
-    w.mercenaryContracts = data.mercenaryContracts.map((mc) => ({ ...mc }));
+    w.mercenaryContracts = data.mercenaryContracts.map((mc) => ({
+      ...mc,
+      unpaidDays: mc.unpaidDays ?? 0,
+    }));
   }
   if (data.nextMercenaryContractId !== undefined) w.nextMercenaryContractId = data.nextMercenaryContractId;
   w.economicCycle = data.economicCycle ?? 'STABLE';

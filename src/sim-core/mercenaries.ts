@@ -27,9 +27,11 @@ import {
   type SupportCompanyType,
   type WorldState,
 } from './types';
-import { addRelation } from './util';
+import { addRelation, clamp } from './util';
 
 export const MAX_ACTIVE_MERCENARY_CONTRACTS = 2;
+export const MERCENARY_GRACE_DAYS = 30;
+const MERCENARY_GDP_REF_B = 500;
 
 export interface MercenaryContractDef {
   type: MercenaryContractType;
@@ -92,6 +94,20 @@ export const MERCENARY_POOL: Readonly<Record<MercenaryContractType, MercenaryCon
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
+/**
+ * Computes GDP-scaled monthly cash upkeep (USD Billions) for a mercenary contract.
+ * Keeps contracts cash-upkeep while scaling smoothly with national economic size.
+ */
+export function computeMercenaryMonthlyUpkeepB(
+  gdpBillions: number,
+  contractType: MercenaryContractType,
+): number {
+  const def = MERCENARY_POOL[contractType];
+  if (!def) return 0;
+  const gdpFactor = clamp(Math.pow(Math.max(10, gdpBillions) / MERCENARY_GDP_REF_B, 0.72), 0.12, 4.0);
+  return r2(Math.max(0.15, def.monthlyUpkeepB * gdpFactor));
+}
+
 function setCommandError(w: WorldState, c: number, code: string, messageAr: string): void {
   w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
 }
@@ -135,12 +151,13 @@ export function getHireMercenaryQuote(
       reasonAr: 'عقد مرتزقة غير صالح',
     };
   }
+  const monthlyUpkeepB = computeMercenaryMonthlyUpkeepB(w.gdpBillions[c], contractType);
   const active = getActiveMercenaryContracts(w, c);
   if (active.length >= MAX_ACTIVE_MERCENARY_CONTRACTS) {
     return {
       canHire: false,
       upfrontCostB: def.upfrontCostB,
-      monthlyUpkeepB: def.monthlyUpkeepB,
+      monthlyUpkeepB,
       activeCount: active.length,
       maxContracts: MAX_ACTIVE_MERCENARY_CONTRACTS,
       reasonAr: `تم بلوغ الحد الأقصى لعقود المرتزقة النشطة (${MAX_ACTIVE_MERCENARY_CONTRACTS})`,
@@ -150,7 +167,7 @@ export function getHireMercenaryQuote(
     return {
       canHire: false,
       upfrontCostB: def.upfrontCostB,
-      monthlyUpkeepB: def.monthlyUpkeepB,
+      monthlyUpkeepB,
       activeCount: active.length,
       maxContracts: MAX_ACTIVE_MERCENARY_CONTRACTS,
       reasonAr: 'هذا العقد العسكري الخاص نشط بالفعل لدى دولتك',
@@ -160,7 +177,7 @@ export function getHireMercenaryQuote(
     return {
       canHire: false,
       upfrontCostB: def.upfrontCostB,
-      monthlyUpkeepB: def.monthlyUpkeepB,
+      monthlyUpkeepB,
       activeCount: active.length,
       maxContracts: MAX_ACTIVE_MERCENARY_CONTRACTS,
       reasonAr: `الرصيد النقدي في الخزينة غير كافٍ (المطلوب ${def.upfrontCostB} مليار $ مقدماً)`,
@@ -169,7 +186,7 @@ export function getHireMercenaryQuote(
   return {
     canHire: true,
     upfrontCostB: def.upfrontCostB,
-    monthlyUpkeepB: def.monthlyUpkeepB,
+    monthlyUpkeepB,
     activeCount: active.length,
     maxContracts: MAX_ACTIVE_MERCENARY_CONTRACTS,
   };
@@ -242,9 +259,10 @@ export function hireMercenaryContract(
     nameAr: def.nameAr,
     divisionId,
     upfrontCostB: def.upfrontCostB,
-    monthlyUpkeepB: def.monthlyUpkeepB,
+    monthlyUpkeepB: quote.monthlyUpkeepB,
     hiredDay: w.day,
     active: true,
+    unpaidDays: 0,
   };
   w.mercenaryContracts.push(contract);
 
@@ -265,8 +283,8 @@ export function hireMercenaryContract(
     c,
     -1,
     [getCause(w, c, CAUSE_SLOT.war)],
-    def.monthlyUpkeepB,
-    `${def.nameAr} (صيانة ${def.monthlyUpkeepB} مليار $/شهر)`,
+    quote.monthlyUpkeepB,
+    `${def.nameAr} (صيانة ${quote.monthlyUpkeepB} مليار $/شهر)`,
   );
   setCause(w, c, CAUSE_SLOT.war, evId);
   return contract;
@@ -322,30 +340,40 @@ export function dismissMercenaryContract(
     [getCause(w, c, CAUSE_SLOT.debt)],
     reason === 'bankruptcy' ? 1 : 0,
     reason === 'bankruptcy'
-      ? `انسحاب فوري لـ «${contract.nameAr}» بسبب نفاد الخزينة`
+      ? `انسحاب «${contract.nameAr}» بعد انقضاء مهلة السماح (${MERCENARY_GRACE_DAYS} يوماً) دون سداد`
       : `إنهاء عقد «${contract.nameAr}» طوعياً`,
   );
   return true;
 }
 
 /**
- * Fast O(k) daily check: if a hiring nation's liquid Treasury hits <= 0 mid-month,
- * active Mercenary contracts immediately disband/withdraw.
+ * Fast O(k) daily check: tracks consecutive days at zero Treasury.
+ * Active Mercenary contracts receive a 30-day grace period (`MERCENARY_GRACE_DAYS`)
+ * before disbanding so hiring at low treasury never disbands them the next day.
  */
 export function dailyMercenaryBankruptcyCheck(w: WorldState): void {
   if (!w.mercenaryContracts || w.mercenaryContracts.length === 0) return;
   for (const contract of w.mercenaryContracts) {
     if (!contract.active) continue;
-    if (w.treasury[contract.countryIndex] <= 0) {
-      dismissMercenaryContract(w, contract.countryIndex, contract.id, 'bankruptcy');
+    const c = contract.countryIndex;
+    if (w.treasury[c] <= 0) {
+      if (w.day <= contract.hiredDay) continue;
+      const nextUnpaid = (contract.unpaidDays ?? 0) + 1;
+      contract.unpaidDays = nextUnpaid;
+      if (nextUnpaid >= MERCENARY_GRACE_DAYS) {
+        dismissMercenaryContract(w, c, contract.id, 'bankruptcy');
+      }
+    } else if ((contract.unpaidDays ?? 0) > 0) {
+      contract.unpaidDays = 0;
     }
   }
 }
 
 /**
- * 30-day deterministic settlement for active Mercenary contracts:
- * - Deducts high monthly upkeep directly from liquid Treasury.
- * - If Treasury is insufficient or runs dry (<= 0), mercenaries IMMEDIATELY disband/withdraw!
+ * 30-day deterministic cash-upkeep settlement for active Mercenary contracts:
+ * - Scales monthly cash upkeep to current national GDP.
+ * - Deducts upkeep from liquid Treasury and resets the grace counter when paid.
+ * - If Treasury is insufficient, drains remaining cash to zero and relies on the 30-day grace period.
  */
 export function settleMonthlyMercenaryTick(w: WorldState): void {
   if (!w.mercenaryContracts || w.mercenaryContracts.length === 0) return;
@@ -353,12 +381,16 @@ export function settleMonthlyMercenaryTick(w: WorldState): void {
   for (const contract of w.mercenaryContracts) {
     if (!contract.active) continue;
     const c = contract.countryIndex;
-    if (w.treasury[c] < contract.monthlyUpkeepB || w.treasury[c] <= 0) {
-      dismissMercenaryContract(w, c, contract.id, 'bankruptcy');
-    } else {
+    contract.monthlyUpkeepB = computeMercenaryMonthlyUpkeepB(w.gdpBillions[c], contract.type);
+
+    if (w.treasury[c] >= contract.monthlyUpkeepB) {
       w.treasury[c] = r2(w.treasury[c] - contract.monthlyUpkeepB);
-      if (w.treasury[c] <= 0) {
-        // Treasury hit zero/empty -> mercenaries withdraw immediately
+      contract.unpaidDays = 0;
+    } else {
+      if (w.treasury[c] > 0) {
+        w.treasury[c] = 0;
+      }
+      if ((contract.unpaidDays ?? 0) >= MERCENARY_GRACE_DAYS) {
         dismissMercenaryContract(w, c, contract.id, 'bankruptcy');
       }
     }

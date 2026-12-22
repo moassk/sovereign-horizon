@@ -9,12 +9,14 @@ import {
   EQUIPMENT_INDEX,
   EQUIPMENT_TYPE_COUNT,
   MAX_ACTIVE_MERCENARY_CONTRACTS,
+  MERCENARY_GRACE_DAYS,
   MERCENARY_POOL,
   PEACE_TREATY_DURATION_DAYS,
   SAVE_VERSION,
   SCORCHED_EARTH_PP_COST,
   WORLD_TENSION_THRESHOLDS,
   computeDivisionSupplyStatus,
+  computeMercenaryMonthlyUpkeepB,
   createDiffTracker,
   createWorld,
   declareWarWithCasusBelli,
@@ -330,16 +332,21 @@ describe('Phase 4-A — Casus Belli, World Tension, Peace Conference, Occupation
     expect(c3).toBeNull();
     expect(getActiveMercenaryContracts(w, sau).length).toBe(MAX_ACTIVE_MERCENARY_CONTRACTS);
 
-    // Drain Treasury dry -> mercenaries IMMEDIATELY disband/withdraw!
+    // Drain Treasury dry -> mercenaries stay active during the 30-day grace period, then disband!
     w.treasury[sau] = 0;
     runDays(w, 1);
+    expect(getActiveMercenaryContracts(w, sau).length).toBe(2);
+    for (let d = 0; d < MERCENARY_GRACE_DAYS; d++) {
+      w.treasury[sau] = 0;
+      runDays(w, 1);
+    }
     expect(getActiveMercenaryContracts(w, sau).length).toBe(0);
     expect(w.divisions[sau].some((d) => d.isMercenary)).toBe(false);
     expect(w.stats.mercenariesDisbanded).toBe(2);
     expect(w.events.some((e) => e.kind === 'mercenary_disbanded')).toBe(true);
   });
 
-  it('preserves byte-identical Save/Load (SAVE_VERSION=12), v11 backward compatibility, and DiffTracker sync', () => {
+  it('preserves byte-identical Save/Load (SAVE_VERSION>=12), v11 backward compatibility, and DiffTracker sync', () => {
     const w = createWorld(20260508);
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
@@ -357,7 +364,7 @@ describe('Phase 4-A — Casus Belli, World Tension, Peace Conference, Occupation
 
     const saved = exportWorldState(w);
     expect(saved.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(12);
 
     const restored = importWorldState(JSON.parse(JSON.stringify(saved)));
     expect(hashWorld(restored)).toBe(hashWorld(w));
@@ -390,6 +397,8 @@ describe('Phase 4-A — Casus Belli, World Tension, Peace Conference, Occupation
     expect(snap.defensiveGuarantees.length).toBeGreaterThanOrEqual(1);
     expect(snap.mercenaryContracts.length).toBe(1);
     expect(snap.playerDetail?.activeMercenaries.length).toBe(1);
-    expect(snap.playerDetail?.mercenaryMonthlyUpkeepB).toBe(MERCENARY_POOL.armoredAssaultWing.monthlyUpkeepB);
+    expect(snap.playerDetail?.mercenaryMonthlyUpkeepB).toBe(
+      computeMercenaryMonthlyUpkeepB(restored.gdpBillions[sau], 'armoredAssaultWing'),
+    );
   });
 });

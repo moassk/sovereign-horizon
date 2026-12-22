@@ -126,7 +126,7 @@ export function hashWorld(w: WorldState): string {
       0,
     ),
     w.mercenaryContracts.reduce(
-      (acc, mc) => acc + mc.id * 7 + (mc.active ? 19 : 0) + mc.divisionId * 3,
+      (acc, mc) => acc + mc.id * 7 + (mc.active ? 19 : 0) + mc.divisionId * 3 + (mc.unpaidDays ?? 0) * 13,
       0,
     ),
     cycleNum,

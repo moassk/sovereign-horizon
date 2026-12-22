@@ -624,6 +624,8 @@ export interface MercenaryContract {
   monthlyUpkeepB: number;
   hiredDay: number;
   active: boolean;
+  /** Consecutive days at zero/insufficient treasury before disbanding (30-day grace period). */
+  unpaidDays?: number;
 }
 
 export interface ActiveFocusState {
