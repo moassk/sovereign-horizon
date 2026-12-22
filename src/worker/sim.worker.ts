@@ -260,7 +260,20 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         break;
       }
       case 'COMMAND': {
-        if (!world) return;
+        if (!world) {
+          post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.noWorld' });
+          return;
+        }
+        const c = cmd.command.country;
+        if (!Number.isInteger(c) || c < 0 || c >= world.n) {
+          post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.invalidCountry' });
+          return;
+        }
+        if (cmd.command.type !== 'setPlayer' && world.player >= 0 && c !== world.player) {
+          post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.wrongPlayer' });
+          return;
+        }
+        const prevErr = world.lastCommandError;
         enqueueCommand(world, cmd.command);
         flushCommands(world);
         if (syncWorldPauseLocks()) {
@@ -268,6 +281,19 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
         }
         dirty = true;
         flush(true);
+        const nextErr = world.lastCommandError;
+        const rejected =
+          nextErr !== null &&
+          nextErr.countryIndex === c &&
+          (!prevErr ||
+            prevErr.code !== nextErr.code ||
+            prevErr.day !== nextErr.day ||
+            prevErr.messageAr !== nextErr.messageAr);
+        if (rejected) {
+          post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.commandRejected' });
+        } else {
+          post({ type: 'COMMAND_RESULT', id: cmd.id, ok: true });
+        }
         break;
       }
       case 'SET_SPEED': {
@@ -360,6 +386,9 @@ self.onmessage = (ev: MessageEvent<WorkerCommand>) => {
       }
     }
   } catch (err) {
+    if (cmd.type === 'COMMAND') {
+      post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.executionFailed' });
+    }
     reportSimError(err);
   }
 };

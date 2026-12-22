@@ -290,3 +290,11 @@ export const UI_AR = {
   simErrorDismiss: 'إغلاق التنبيه',
   simErrorDetails: 'تفاصيل الخطأ',
 } as const;
+
+export const COMMAND_ERROR_AR: Record<string, string> = {
+  'cmd.error.noWorld': 'المحرك غير جاهز بعد.',
+  'cmd.error.invalidCountry': 'دولة غير صالحة للأمر.',
+  'cmd.error.wrongPlayer': 'لا يمكن تنفيذ أوامر باسم دولة أخرى.',
+  'cmd.error.commandRejected': 'تعذر تنفيذ الأمر المطلوب.',
+  'cmd.error.executionFailed': 'حدث خطأ أثناء تنفيذ الأمر.',
+};

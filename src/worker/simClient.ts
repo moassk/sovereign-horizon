@@ -6,6 +6,7 @@ export type WorkerListener = (msg: WorkerMessage) => void;
 export class SimClient {
   private worker: Worker;
   private nextSaveReq = 1;
+  private nextCommandId = 1;
   private pendingSaves = new Map<number, (save: SerializedWorldState) => void>();
 
   constructor(onMessage: WorkerListener) {
@@ -41,8 +42,10 @@ export class SimClient {
     this.send({ type: 'SELECT_COUNTRY', countryIndex });
   }
 
-  sendCommand(command: PlayerCommand): void {
-    this.send({ type: 'COMMAND', command });
+  sendCommand(command: PlayerCommand): number {
+    const id = this.nextCommandId++;
+    this.send({ type: 'COMMAND', id, command });
+    return id;
   }
 
   setSpeed(speed: SimSpeed): void {

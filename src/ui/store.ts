@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import type { MapLens } from '../i18n/ar';
+import { COMMAND_ERROR_AR, type MapLens } from '../i18n/ar';
 import {
   BASELINE_OIL_PRICE_2000,
   createEmptyVictoryStatus,
@@ -221,7 +221,7 @@ interface SimStore {
   stepDay: () => void;
   setLens: (lens: MapLens) => void;
   selectCountry: (countryIndex: number | null, regionId?: string | null) => void;
-  sendCommand: (command: PlayerCommand) => void;
+  sendCommand: (command: PlayerCommand, successToast?: string) => void;
 
   setInspectorTab: (tab: InspectorTab) => void;
   selectDivisions: (divisionIds: number[], generalId?: number | null) => void;
@@ -256,6 +256,7 @@ interface SimStore {
 
 let client: SimClient | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+const pendingCommandMeta = new Map<number, { command: PlayerCommand; successToast?: string }>();
 
 function emptyFields(): Record<SyncField, Float64Array> {
   const n = COUNTRIES.length;
@@ -531,6 +532,51 @@ export const useSimStore = create<SimStore>((set, get) => ({
           set({ paused: msg.paused, pauseLocked: Boolean(msg.pauseLocked), speed: msg.speed });
           break;
         }
+        case 'COMMAND_RESULT': {
+          const meta = pendingCommandMeta.get(msg.id);
+          pendingCommandMeta.delete(msg.id);
+          const st = get();
+          if (msg.ok) {
+            if (meta?.command) {
+              const command = meta.command;
+              if (command.type === 'startFocus') {
+                playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+                set((s) => ({ guideProgress: { ...s.guideProgress, pickedFocus: true } }));
+              } else if (
+                command.type === 'setPolicy' &&
+                (command.eduBudget !== undefined ||
+                  command.secBudget !== undefined ||
+                  command.welfareBudget !== undefined)
+              ) {
+                set((s) => ({ guideProgress: { ...s.guideProgress, adjustedBudget: true } }));
+              } else if (command.type === 'resolveNewspaperChoice') {
+                playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+                set((s) => ({ guideProgress: { ...s.guideProgress, answeredNews: true } }));
+              } else if (command.type === 'declareWar') {
+                playUiSfx('war', st.sfxEnabled, st.sfxVolume);
+              } else if (
+                command.type === 'setConscriptionLaw' ||
+                command.type === 'queueDivisionTraining' ||
+                command.type === 'selectOfficerTrait' ||
+                command.type === 'recruitGeneral'
+              ) {
+                playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+              }
+            }
+            if (meta?.successToast) {
+              st.showToast(meta.successToast);
+            }
+          } else {
+            const detail =
+              msg.reason === 'cmd.error.commandRejected' &&
+              st.lastCommandError &&
+              st.lastCommandError.countryIndex === st.playerCountry
+                ? st.lastCommandError.messageAr
+                : (COMMAND_ERROR_AR[msg.reason] ?? msg.reason);
+            st.showToast(detail);
+          }
+          break;
+        }
         case 'simError': {
           set({
             paused: true,
@@ -657,33 +703,13 @@ export const useSimStore = create<SimStore>((set, get) => ({
     client?.selectCountry(countryIndex);
   },
 
-  sendCommand(command) {
-    const st = get();
-    // Automatically check off matching First-5-Minutes Guide steps
-    if (command.type === 'startFocus') {
-      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
-      set((s) => ({ guideProgress: { ...s.guideProgress, pickedFocus: true } }));
-    } else if (
-      command.type === 'setPolicy' &&
-      (command.eduBudget !== undefined ||
-        command.secBudget !== undefined ||
-        command.welfareBudget !== undefined)
-    ) {
-      set((s) => ({ guideProgress: { ...s.guideProgress, adjustedBudget: true } }));
-    } else if (command.type === 'resolveNewspaperChoice') {
-      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
-      set((s) => ({ guideProgress: { ...s.guideProgress, answeredNews: true } }));
-    } else if (command.type === 'declareWar') {
-      playUiSfx('war', st.sfxEnabled, st.sfxVolume);
-    } else if (
-      command.type === 'setConscriptionLaw' ||
-      command.type === 'queueDivisionTraining' ||
-      command.type === 'selectOfficerTrait' ||
-      command.type === 'recruitGeneral'
-    ) {
-      playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
+  sendCommand(command, successToast) {
+    if (!client) {
+      get().showToast(COMMAND_ERROR_AR['cmd.error.noWorld']);
+      return;
     }
-    client?.sendCommand(command);
+    const id = client.sendCommand(command);
+    pendingCommandMeta.set(id, { command, successToast });
   },
 
   setInspectorTab(tab) {
@@ -836,7 +862,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   continueFreeplay() {
     const p = get().playerCountry;
-    client?.sendCommand({ type: 'enableFreeplay', country: p });
+    get().sendCommand({ type: 'enableFreeplay', country: p });
     set({ victoryDismissed: true });
     client?.resume();
   },
@@ -867,6 +893,5 @@ export const useSimStore = create<SimStore>((set, get) => ({
       saveMenuOpen: false,
     });
     client.loadSave(save);
-    get().showToast('تم تحميل الحملة بنجاح');
   },
 }));
