@@ -408,6 +408,21 @@ export function getSpecialForcesStatus(
   return { used, cap, totalArmyBattalions };
 }
 
+/** Table B of docs/data/FORCES_2000.md: standing divisions on 1 January 2000. */
+export const STANDING_DIVISIONS_2000: Readonly<
+  Record<string, { armoured: number; infantry: number; strengthPct: number }>
+> = {
+  USA: { armoured: 6, infantry: 7, strengthPct: 95 },
+  RUS: { armoured: 5, infantry: 23, strengthPct: 60 },
+  CHN: { armoured: 5, infantry: 23, strengthPct: 75 },
+  SAU: { armoured: 2, infantry: 4, strengthPct: 85 },
+  ARE: { armoured: 1, infantry: 2, strengthPct: 85 },
+  EGY: { armoured: 4, infantry: 8, strengthPct: 80 },
+  TUR: { armoured: 6, infantry: 12, strengthPct: 85 },
+  IRN: { armoured: 4, infantry: 13, strengthPct: 75 },
+  IRQ: { armoured: 6, infantry: 17, strengthPct: 60 },
+};
+
 /** Initializes default templates and realistic Year-2000 standing divisions for every nation. */
 export function initializeDivisionsForWorld(
   defs: readonly CountryMetadata[],
@@ -436,8 +451,10 @@ export function initializeDivisionsForWorld(
     const armStats = computeDivisionStats(templates[1], customTankStats[c], industryLevel[c]);
 
     const d = defs[c];
-    const infCount = d.aiTier === 1 ? 4 : d.aiTier === 2 ? 2 : 1;
-    const armCount = d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0;
+    const table = STANDING_DIVISIONS_2000[d.countryId];
+    const infCount = table?.infantry ?? (d.aiTier === 1 ? 4 : d.aiTier === 2 ? 2 : 1);
+    const armCount = table?.armoured ?? (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0);
+    const strength = table?.strengthPct ?? 100;
 
     for (let i = 0; i < infCount; i++) {
       countryDivs.push({
@@ -446,7 +463,7 @@ export function initializeDivisionsForWorld(
         templateId: templates[0].id,
         nameAr: `فرقة المشاة ${i + 1}`,
         generalId: null,
-        strength: 100,
+        strength,
         organization: infStats.organization,
         experience: d.aiTier === 1 ? 20 : 10,
         stats: { ...infStats, equipmentCost: { ...infStats.equipmentCost }, terrainBonus: { ...infStats.terrainBonus } },
@@ -467,7 +484,7 @@ export function initializeDivisionsForWorld(
         templateId: templates[1].id,
         nameAr: `اللواء المدرع ${i + 1}`,
         generalId: null,
-        strength: 100,
+        strength,
         organization: armStats.organization,
         experience: d.aiTier === 1 ? 25 : 12,
         stats: { ...armStats, equipmentCost: { ...armStats.equipmentCost }, terrainBonus: { ...armStats.terrainBonus } },
@@ -924,7 +941,12 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
         const tpl =
           w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
         const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
-        const homeZone = w.divisions[c][0]?.zoneId ?? `${w.ids[c]}_capital`;
+        // New units muster at the capital while it is held.
+        const capital = getCountryStrategicZones(c)[0];
+        const homeZone =
+          capital && getZoneOwner(w, capital.id) === c
+            ? capital.id
+            : (w.divisions[c][0]?.zoneId ?? `${w.ids[c]}_capital`);
         const unit: DivisionUnit = {
           id: w.nextDivisionId++,
           countryIndex: c,

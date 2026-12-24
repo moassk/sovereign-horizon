@@ -129,6 +129,8 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
       attackerCasualties: 120,
       defenderCasualties: 150,
     });
+    // Full strength, so reinforcement cannot move the numbers compared below.
+    for (const d of w.divisions[sau]) d.strength = 100;
     const sauDiv = w.divisions[sau][0];
     expect(sauDiv).toBeDefined();
     sauDiv.zoneId = 'IRQ_basra';

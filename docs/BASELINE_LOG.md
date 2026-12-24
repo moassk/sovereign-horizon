@@ -256,3 +256,21 @@
   - `collapses`: `1` {'IRQ': 1} → `0` {}
   - `worldTensionPerYear`: `[12.3, 14.6, 25.5, 34.8, 36.5, 26.8, 24.3, 22.5, 18, 18.3]` → `[12.3, 14.4, 25.1, 35, 41.7, 31.7, 26.7, 22.4, 16, 14.5]`
 - **Reason:** CORE_EQUIPMENT_2000 now follows Table A of docs/data/FORCES_2000.md; FRA, GBR, DEU, IND and ISR scaled by 0.8; Iraq starts with no fleet. Allowed by session 2D.
+
+## P2.11.3 — Year-2000 standing divisions (2026-12-24)
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `9.35` → `6.3`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `70.6` → `69.5`
+  - `avgSanctionsImposed`: `22.3` → `22.55`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.31` → `50.46`
+  - `avgStability`: `75.1` → `75.6`
+  - `avgOilPriceUsd`: `33` → `35.9`
+  - `avgMaxInflationPct`: `9.1` → `9.3`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.3, 14.4, 25.1, 35, 41.7, 31.7, 26.7, 22.4, 16, 14.5]` → `[12.2, 14.6, 21.5, 34.7, 32.2, 22.7, 18.7, 15.6, 14, 13.7]`
+- **Reason:** The nine nations start with the divisions of Table B at reduced strength, placed on hostile borders first; all others keep the old rule. Under-strength divisions reinforce from day one (P3.7b). Year 1, 20 seeds: none of the nine goes bankrupt or collapses and none is at war before or after; year-1 treasury/inflation changes are small (USA 386.7→391.4 / 3.74→3.70, RUS 17.1→16.1 / 16.24→15.91, CHN 54.4→54.8 / 0.84→0.95, SAU 14.4→14.1 / 0.79→0.83, ARE 6.7→6.9 / 1.53→1.47, EGY 4.6→4.9 / 2.69→2.88, TUR 11.8→10.6 / 16.74→16.16, IRN 3.2→3.5 / 15.14→15.10, IRQ 1.2→1.2 / 14.28→14.50). Over 10 years avgWarsStarted falls because the large armies deter. Allowed by session 2D.

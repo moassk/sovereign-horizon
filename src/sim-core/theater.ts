@@ -14,7 +14,7 @@ import type { CountryMetadata, GeoRegion } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getSupplyThroughput, isCoastalCountry } from './construction';
-import { evaluateAirdropConditions, isParatrooperDivision } from './divisions';
+import { evaluateAirdropConditions, isParatrooperDivision, STANDING_DIVISIONS_2000 } from './divisions';
 import { getEquipmentCount } from './equipment';
 import {
   canCrossSeaZone,
@@ -391,11 +391,33 @@ export function getZoneOwner(w: WorldState, zoneId: string): number {
   return getStrategicZoneById(zoneId)?.countryIndex ?? -1;
 }
 
-/** Places initial standing divisions across each nation's strategic zones. */
-export function assignInitialDivisionZones(divisions: DivisionUnit[][], defs: readonly CountryMetadata[]): void {
+/** Zones bordering the worst-related neighbour first, then other borders, then the interior. */
+function orderZonesByThreat(zones: StrategicZoneDef[], c: number, relations: Float32Array, n: number): StrategicZoneDef[] {
+  const threat = (zone: StrategicZoneDef) => {
+    let worst = 101; // no foreign border
+    for (const id of zone.landNeighbors) {
+      const other = getStrategicZoneById(id)?.countryIndex ?? c;
+      if (other !== c) worst = Math.min(worst, relations[c * n + other]);
+    }
+    return worst;
+  };
+  return [...zones].sort((a, b) => threat(a) - threat(b));
+}
+
+/**
+ * Places initial standing divisions across each nation's strategic zones. Nations listed in
+ * `STANDING_DIVISIONS_2000` fill their hostile borders first.
+ */
+export function assignInitialDivisionZones(
+  divisions: DivisionUnit[][],
+  defs: readonly CountryMetadata[],
+  relations: Float32Array,
+): void {
   const graph = getStrategicZoneGraph();
   for (let c = 0; c < defs.length; c++) {
-    const zones = graph.byCountry[c];
+    const zones = STANDING_DIVISIONS_2000[defs[c].countryId]
+      ? orderZonesByThreat(graph.byCountry[c], c, relations, defs.length)
+      : graph.byCountry[c];
     const fallbackZone = zones?.[0]?.id ?? `${defs[c].countryId}_capital`;
     const list = divisions[c] ?? [];
     for (let i = 0; i < list.length; i++) {

@@ -147,7 +147,6 @@ export function createWorld(
     manpowerPool,
     manpowerUsed,
   );
-  assignInitialDivisionZones(divisions, defs);
   const { fieldMarshals, generals, nextOfficerId } = initializeCommandHierarchyForWorld(defs, divisions);
   const { merchantConvoys, fleets, nextFleetId } = initializeNavalForWorld(defs, equipmentStockpile);
   const domesticEquipmentShare = Float32Array.from(
@@ -456,6 +455,9 @@ export function createWorld(
     w.baseRelations[a * n + b] = v;
     w.baseRelations[b * n + a] = v;
   }
+
+  // Needs the relations matrix: divisions go to hostile borders first.
+  assignInitialDivisionZones(w.divisions, defs, w.relations);
 
   for (const [x, y] of scenario.initialAlliances) {
     const a = index[x];

@@ -37,14 +37,15 @@ describe('P3.7a — encircled and zero-strength divisions', () => {
     const { w, sau, div } = pocket();
     const pool = w.manpowerPool[sau];
     const used = w.manpowerUsed[sau];
-    const stock = w.equipmentStockpile.slice();
+    const sauStock = () => w.equipmentStockpile.slice(sau * 9, sau * 9 + 9);
+    const stock = sauStock();
     for (let d = 1; d < ENCIRCLEMENT_DESTROY_DAYS; d++) dailyDivisionLifecycleTick(w);
     expect(w.divisions[sau]).toHaveLength(1);
     dailyDivisionLifecycleTick(w);
     expect(w.divisions[sau]).toHaveLength(0);
     expect(w.manpowerPool[sau]).toBe(pool);
     expect(w.manpowerUsed[sau]).toBe(Math.max(0, used - div.stats.manpowerCost));
-    expect(w.equipmentStockpile).toEqual(stock);
+    expect(sauStock()).toEqual(stock);
   });
 
   it('resets the counter when a supply path opens again', () => {

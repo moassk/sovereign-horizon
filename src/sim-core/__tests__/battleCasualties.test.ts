@@ -26,8 +26,8 @@ function battle() {
   const target = from.landNeighbors.find((id) => irqZones.has(id))!;
   w.divisions[sau] = [w.divisions[sau][0]];
   w.divisions[irq] = [w.divisions[irq][0]];
-  Object.assign(w.divisions[sau][0], { zoneId: from.id, targetZoneId: target, moveProgress: 99 });
-  Object.assign(w.divisions[irq][0], { zoneId: target, targetZoneId: null });
+  Object.assign(w.divisions[sau][0], { zoneId: from.id, targetZoneId: target, moveProgress: 99, strength: 100 });
+  Object.assign(w.divisions[irq][0], { zoneId: target, targetZoneId: null, strength: 100 });
   return { w, sau, irq };
 }
 

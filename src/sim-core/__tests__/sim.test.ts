@@ -188,7 +188,8 @@ describe('M1 Headless Sim-Core — Year 2000 Verification, Gameplay & Boundaries
 
     stepDay(w);
     const d1 = tracker.collect(w, 0);
-    expect(d1.fields.map((f) => f.field)).toEqual(['politicalPower']);
+    // manpowerPool moves too: under-strength divisions reinforce from day one.
+    expect(d1.fields.map((f) => f.field)).toEqual(['politicalPower', 'manpowerPool']);
 
     const mirror = snap.fields;
     for (let d = 0; d < 60; d++) {

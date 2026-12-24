@@ -74,6 +74,8 @@ describe('Phase 3-A — Manpower, Equipment Stockpile, Divisions, Special Forces
     expect(getEquipmentCount(w, usa, 'armor')).toBe(CORE_EQUIPMENT_2000.USA.armor);
     expect(getEquipmentCount(w, usa, 'warships')).toBe(CORE_EQUIPMENT_2000.USA.warships);
 
+    // Full-strength divisions draw nothing, so only production moves the stockpile.
+    for (const d of w.divisions[sau]) d.strength = 100;
     const armorBefore = getEquipmentCount(w, sau, 'armor');
     const warshipsBefore = getEquipmentCount(w, sau, 'warships');
     const fightersBefore = getEquipmentCount(w, sau, 'fighters');

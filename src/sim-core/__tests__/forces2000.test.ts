@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
+import { STANDING_DIVISIONS_2000 } from '../divisions';
 import { getEquipmentCount } from '../equipment';
-import { createWorld } from '../index';
+import { getCountryMaxManpower } from '../manpower';
+import { createWorld, getCountryStrategicZones } from '../index';
 
 const KEYS = ['armor', 'artillery', 'warships', 'fighters', 'casBombers', 'transportPlanes'] as const;
 
@@ -32,5 +34,45 @@ describe('P2.11 — year-2000 equipment', () => {
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     expect(getEquipmentCount(w, irq, 'transportShips')).toBe(0);
     expect(w.fleets.filter((f) => f.countryIndex === irq)).toHaveLength(0);
+  });
+});
+
+// Table B of docs/data/FORCES_2000.md: armoured, infantry, starting strength %.
+const TABLE_B: Record<string, readonly [number, number, number]> = {
+  USA: [6, 7, 95],
+  RUS: [5, 23, 60],
+  CHN: [5, 23, 75],
+  SAU: [2, 4, 85],
+  ARE: [1, 2, 85],
+  EGY: [4, 8, 80],
+  TUR: [6, 12, 85],
+  IRN: [4, 13, 75],
+  IRQ: [6, 17, 60],
+};
+
+describe('P2.11 — year-2000 divisions', () => {
+  it('reads Table B back from a new world', () => {
+    const w = createWorld(20261224);
+    expect(Object.keys(STANDING_DIVISIONS_2000).sort()).toEqual(Object.keys(TABLE_B).sort());
+    for (const [id, [armoured, infantry, pct]] of Object.entries(TABLE_B)) {
+      const list = w.divisions[COUNTRY_INDEX_BY_ID[id]];
+      expect([id, list.filter((d) => d.templateId === 'armored_bde').length]).toEqual([id, armoured]);
+      expect([id, list.filter((d) => d.templateId === 'infantry_div').length]).toEqual([id, infantry]);
+      expect(list.every((d) => d.strength === pct)).toBe(true);
+    }
+  });
+
+  it('spreads every nation that can over more than one zone, within its manpower pool', () => {
+    const w = createWorld(20261224);
+    for (let c = 0; c < w.n; c++) {
+      expect(w.manpowerPool[c]).toBeGreaterThanOrEqual(0);
+      if (w.divisions[c].length < 2 || getCountryStrategicZones(c).length < 2) continue;
+      expect(new Set(w.divisions[c].map((d) => d.zoneId)).size).toBeGreaterThan(1);
+    }
+    for (const id of Object.keys(TABLE_B)) {
+      const c = COUNTRY_INDEX_BY_ID[id];
+      const men = w.divisions[c].reduce((s, d) => s + d.stats.manpowerCost, 0);
+      expect(men).toBeLessThanOrEqual(getCountryMaxManpower(w, c));
+    }
   });
 });
