@@ -5,6 +5,7 @@ import {
   LngLat,
   Map as MapLibreMap,
   type GeoJSONSource,
+  type ImageSource,
   setWorkerUrl,
   type MapLayerMouseEvent,
   type StyleSpecification,
@@ -23,7 +24,6 @@ import { useSimStore } from '../ui/store';
 import { useUnitLens } from '../ui/LensBar';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
-import { bakeRegionalTerrain } from './terrainBaker';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -39,12 +39,26 @@ export type GraphicsTier = 'low' | 'medium' | 'high';
 
 export const GRAPHICS_TIERS: Record<
   GraphicsTier,
-  { terrainScale: number; glowOpacity: number; glowWidth: number; maxPixelRatio: number; animations: boolean }
+  { satellite: string; glowOpacity: number; glowWidth: number; maxPixelRatio: number; animations: boolean }
 > = {
-  low: { terrainScale: 0.3, glowOpacity: 0, glowWidth: 0, maxPixelRatio: 0.75, animations: false },
-  medium: { terrainScale: 0.6, glowOpacity: 0.4, glowWidth: 8, maxPixelRatio: 1, animations: true },
-  high: { terrainScale: 1, glowOpacity: 0.65, glowWidth: 12, maxPixelRatio: 2, animations: true },
+  low: { satellite: '/data/satellite_world_low.webp', glowOpacity: 0, glowWidth: 0, maxPixelRatio: 0.75, animations: false },
+  medium: { satellite: '/data/satellite_world.webp', glowOpacity: 0.4, glowWidth: 8, maxPixelRatio: 1, animations: true },
+  high: { satellite: '/data/satellite_world.webp', glowOpacity: 0.65, glowWidth: 12, maxPixelRatio: 2, animations: true },
 };
+
+/** Corner coordinates of the Web Mercator images built by scripts/build-satellite.py. */
+const WORLD_IMAGE_CORNERS: [[number, number], [number, number], [number, number], [number, number]] = [
+  [-180, 85.051129],
+  [180, 85.051129],
+  [180, -85.051129],
+  [-180, -85.051129],
+];
+const MIDEAST_IMAGE_CORNERS: typeof WORLD_IMAGE_CORNERS = [
+  [24, 42],
+  [66, 42],
+  [66, 10],
+  [24, 10],
+];
 
 const GRAPHICS_KEY = 'sh2000_graphics';
 
@@ -68,33 +82,6 @@ export const useGraphicsStore = create<{ tier: GraphicsTier; setTier: (tier: Gra
     set({ tier });
   },
 }));
-
-/** (Re)draws the relief patch at the tier's resolution. */
-function showTerrainPatch(map: MapLibreMap, patch: ReturnType<typeof bakeRegionalTerrain>, tier: GraphicsTier): void {
-  const scale = GRAPHICS_TIERS[tier].terrainScale;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(patch.canvas.width * scale);
-  canvas.height = Math.round(patch.canvas.height * scale);
-  canvas.getContext('2d')?.drawImage(patch.canvas, 0, 0, canvas.width, canvas.height);
-  if (map.getLayer('terrain-region')) map.removeLayer('terrain-region');
-  if (map.getSource('terrain-region')) map.removeSource('terrain-region');
-  map.addSource('terrain-region', { type: 'canvas', canvas, animate: false, coordinates: patch.coordinates });
-  map.addLayer(
-    {
-      id: 'terrain-region',
-      type: 'raster',
-      source: 'terrain-region',
-      paint: {
-        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 4, 0.92],
-        'raster-brightness-max': 0.78,
-        'raster-contrast': 0.14,
-        'raster-saturation': -0.15,
-        'raster-fade-duration': 0,
-      },
-    },
-    'graticule-lines',
-  );
-}
 
 /** Shifts a longitude by whole turns so it lies within 180° of the camera centre. */
 export function nearestLng(lng: number, centerLng: number): number {
@@ -366,7 +353,7 @@ function conflictHeatColor(rel: number, isAllied: boolean, atWar: boolean, isPla
 
 /**
  * 100% Offline HOI4-Style Top-Down Natural Terrain MapLibre GL JS Renderer.
- * - Baked offline Web-Mercator relief + biome + NW hillshade image layer
+ * - Offline Web Mercator satellite ground (Blue Marble colour, Natural Earth relief)
  * - Zoom-interpolated political tint (0.52 zoomed out -> 0.19 zoomed in)
  * - 3 Map Lenses: Political+Terrain, Economy, Conflict/Relations
  * - Centered RTL Arabic labels via synced 2D canvas (zero external glyph servers)
@@ -529,9 +516,8 @@ export function WorldMap() {
   const enemies = useMemo(() => playerEnemies(wars, playerCountry), [wars, playerCountry]);
   const [terrainView, setTerrainView] = useState(false);
   const tier = useGraphicsStore((s) => s.tier);
-  const patchRef = useRef<ReturnType<typeof bakeRegionalTerrain> | null>(null);
 
-  // Graphics tier: relief resolution, border glow and render sharpness.
+  // Graphics tier: satellite resolution, border glow and render sharpness.
   useEffect(() => {
     const map = mapInstance;
     if (!map) return;
@@ -540,7 +526,10 @@ export function WorldMap() {
       map.setPaintProperty('country-border-base-glow', 'line-opacity', look.glowOpacity);
       map.setPaintProperty('country-border-base-glow', 'line-width', look.glowWidth);
       map.setPixelRatio(Math.min(window.devicePixelRatio || 1, look.maxPixelRatio));
-      if (patchRef.current) showTerrainPatch(map, patchRef.current, tier);
+      (map.getSource('terrain') as ImageSource | undefined)?.updateImage({
+        url: look.satellite,
+        coordinates: WORLD_IMAGE_CORNERS,
+      });
     };
     if (loadedRef.current) apply();
     else map.once('load', apply);
@@ -577,13 +566,13 @@ export function WorldMap() {
       sources: {
         terrain: {
           type: 'image',
-          url: '/data/terrain_shaded.webp',
-          coordinates: [
-            [-180, 85.051129],
-            [180, 85.051129],
-            [180, -85.051129],
-            [-180, -85.051129],
-          ],
+          url: GRAPHICS_TIERS[useGraphicsStore.getState().tier].satellite,
+          coordinates: WORLD_IMAGE_CORNERS,
+        },
+        'terrain-mideast': {
+          type: 'image',
+          url: '/data/satellite_mideast.webp',
+          coordinates: MIDEAST_IMAGE_CORNERS,
         },
         rivers: {
           type: 'geojson',
@@ -617,18 +606,27 @@ export function WorldMap() {
         {
           id: 'ocean-bg',
           type: 'background',
-          paint: { 'background-color': '#1B2A38' },
+          paint: { 'background-color': '#233B52' },
         },
         {
           id: 'terrain-relief',
           type: 'raster',
           source: 'terrain',
           paint: {
-            'raster-opacity': 0.88,
             'raster-resampling': 'linear',
-            'raster-brightness-max': 0.78,
-            'raster-contrast': 0.14,
-            'raster-saturation': -0.15,
+            'raster-brightness-max': 0.9,
+            'raster-fade-duration': 0,
+          },
+        },
+        {
+          // Sharper satellite patch over the Middle East, faded in as the player zooms.
+          id: 'terrain-mideast',
+          type: 'raster',
+          source: 'terrain-mideast',
+          paint: {
+            'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 4, 1],
+            'raster-brightness-max': 0.9,
+            'raster-fade-duration': 0,
           },
         },
         {
@@ -840,13 +838,6 @@ export function WorldMap() {
 
     map.on('load', () => {
       loadedRef.current = true;
-      // High-resolution Middle East relief: baked once after the first frame, fades in at near zoom.
-      map.once('idle', () => {
-        const patch = bakeRegionalTerrain(geo);
-        patchRef.current = patch;
-        showTerrainPatch(map, patch, useGraphicsStore.getState().tier);
-        console.info(`terrain patch baked in ${patch.ms} ms`);
-      });
       const st = useSimStore.getState();
       if (st.selectedCountry !== null) {
         for (const fid of countryToFeatures[st.selectedCountry] ?? []) {
