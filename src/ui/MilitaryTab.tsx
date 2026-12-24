@@ -75,6 +75,8 @@ import {
   fmtNum,
   type HoverTooltipInfo,
 } from './DivisionDesignerModal';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { deterrenceSignalAction, type PendingAction } from './confirmActions';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -268,6 +270,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const [subTab, setSubTab] = useState<MilSubTab>('manpower');
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
   const [designerOpen, setDesignerOpen] = useState(false);
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   // Air Wings Assignment UI state (P3.1)
   const ownZones = useMemo(() => getCountryStrategicZones(countryIndex), [countryIndex]);
@@ -1451,12 +1454,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   type="button"
                   disabled={!canSignal}
                   onClick={() => {
-                    if (signalTarget >= 0) {
-                      sendCommand(
-                        { type: 'signalDeterrence', country: playerCountry, target: signalTarget },
-                        `تم إرسال إشارة ردع استراتيجي نحو ${countryNameAr(signalTarget)}`,
-                      );
-                    }
+                    if (signalTarget >= 0) setPending(deterrenceSignalAction(playerCountry, signalTarget));
                   }}
                   className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[10px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                 >
@@ -1903,6 +1901,19 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
           <ShieldAlert size={12} />
           <span>يمكنك تجنيد القوات وتعديل القوالب وتعيين الجنرالات من لوحة دولتك فقط.</span>
         </div>
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            sendCommand(pending.command, pending.successToast);
+            setPending(null);
+          }}
+        />
       )}
 
       {/* Bottom-Right Instant Hover Tooltip (Arabic RTL) */}

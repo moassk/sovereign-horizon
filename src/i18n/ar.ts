@@ -304,6 +304,20 @@ export const COMMAND_ERROR_AR: Record<string, string> = {
   'cmd.error.executionFailed': 'حدث خطأ أثناء تنفيذ الأمر.',
 };
 
+/** Confirmation dialogs for actions that cannot be taken back. */
+export const CONFIRM_AR = {
+  cancel: 'إلغاء',
+  surpriseWarTitle: (name: string) => `حرب مفاجئة على ${name}؟`,
+  surpriseWarBody:
+    'تبدأ الحرب فوراً ولا يمكن التراجع: +18 توتر عالمي، −15 استقرار، وعقوبات من القوى العظمى.',
+  surpriseWarConfirm: 'أعلن الحرب',
+  surpriseWarDone: (name: string) => `تم إعلان حرب مفاجئة على ${name} (عقوبات دولية!)`,
+  signalTitle: (name: string) => `إشارة ردع نحو ${name}؟`,
+  signalBody: 'ترفع التوتر العالمي ومستوى التصعيد مع هذه الدولة، وتسوء العلاقة معها.',
+  signalConfirm: 'أرسل الإشارة',
+  signalDone: (name: string) => `تم إرسال إشارة ردع استراتيجي نحو ${name}`,
+} as const;
+
 export const DIPLOMACY_DISABLED_AR = {
   needPp: (required: number, available: number) =>
     `تحتاج إلى ${required} ن.س (المتوفر: ${Math.floor(available)})`,

@@ -12,6 +12,8 @@ import {
   type CasusBelliType,
 } from '../sim-core';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { surpriseWarAction, type PendingAction } from './confirmActions';
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -35,6 +37,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
   const [subMode, setSubMode] = useState<'diplomacy' | 'shadow'>('diplomacy');
   const [selectedCbType, setSelectedCbType] = useState<CasusBelliType>('borderDispute');
   const [hoverInfo, setHoverInfo] = useState<InstantTooltipInfo | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const day = useSimStore((s) => s.day);
   const worldTension = useSimStore((s) => s.worldTension);
@@ -691,15 +694,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       }
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => {
-                        sendCommand(
-                          {
-                            type: 'declareWar',
-                            country: playerCountry,
-                            target: countryIndex,
-                            allowSurprise: true,
-                          },
-                          `تم إعلان حرب مفاجئة على ${countryNameAr(countryIndex)} (عقوبات دولية!)`,
-                        );
+                        setPending(surpriseWarAction(playerCountry, countryIndex));
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
                     >
@@ -789,6 +784,19 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
             )}
           </div>
         </>
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            sendCommand(pending.command, pending.successToast);
+            setPending(null);
+          }}
+        />
       )}
 
       <InstantTooltip info={hoverInfo} />
