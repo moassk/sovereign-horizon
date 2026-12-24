@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { createViewer, estimate, intelLevel } from './fogOfWar';
 import { previewCyberOp, type CyberPreview } from './shadowWar';
 import { getAirbaseCapacity } from './air';
 import { getCountryCompanyLevels } from './companies';
@@ -139,9 +140,20 @@ export interface EnemyForceView {
 
 const CYBER_OPS: readonly CyberOpType[] = ['INTEL_LEAK', 'GRID_DISRUPTION', 'LOGISTICS_FREEZE', 'DISINFO_CAMPAIGN'];
 
+export interface IntelEstimate {
+  level: number;
+  militaryPower: [number, number, number];
+  divisions: [number, number, number];
+  strength: [number, number, number];
+  organization: [number, number, number];
+  stockpile: Record<EquipmentType, [number, number, number]>;
+}
+
 export interface CountryDetailView {
   /** The player's cyber risk against this country, per operation. Empty for the player's own. */
   cyberPreview?: Partial<Record<CyberOpType, CyberPreview>>;
+  /** Present for a foreign country: what is known of it, each as [low, guess, high]. */
+  intel?: IntelEstimate;
   countryIndex: number;
   /** Filled for the player's detail only. */
   enemyForces?: EnemyForceView[];
@@ -414,6 +426,43 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
   };
 }
 
+/** The fleets the player knows about (all of them in a headless world). */
+function visibleFleets(w: WorldState): NavalFleet[] {
+  const viewer = w.player >= 0 ? createViewer(w, w.player) : undefined;
+  return (w.fleets ?? []).filter((f) => viewer?.seesFleet(f) ?? true).map((f) => ({ ...f }));
+}
+
+/** A country as the player knows it: unseen divisions are left out and figures become estimates. */
+function buildForeignDetail(w: WorldState, c: number | null | undefined): CountryDetailView | null {
+  const detail = buildCountryDetail(w, c);
+  if (!detail || w.player < 0 || detail.countryIndex === w.player) return detail;
+  const target = detail.countryIndex;
+  const viewer = createViewer(w, w.player);
+  const range = (value: number): [number, number, number] => {
+    const e = estimate(w, w.player, target, value);
+    return [Math.round(e.low), Math.round(e.guess), Math.round(e.high)];
+  };
+  const all = w.divisions[target] ?? [];
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+  const stockpile = {} as Record<EquipmentType, [number, number, number]>;
+  for (const [type, value] of Object.entries(detail.equipmentStockpile) as [EquipmentType, number][]) {
+    stockpile[type] = range(value);
+    detail.equipmentStockpile[type] = stockpile[type][1];
+  }
+  detail.intel = {
+    level: intelLevel(w, w.player, target),
+    militaryPower: range(detail.militaryPower),
+    divisions: range(all.length),
+    strength: range(mean(all.map((d) => d.strength))),
+    organization: range(mean(all.map((d) => d.organization))),
+    stockpile,
+  };
+  detail.militaryPower = detail.intel.militaryPower[1];
+  detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d));
+  detail.manpowerPool = range(detail.manpowerPool)[1];
+  return detail;
+}
+
 /** Player detail plus the divisions of every nation at war with the player. */
 function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   const detail = buildCountryDetail(w, w.player);
@@ -423,9 +472,11 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     if (war.attacker === w.player) enemies.add(war.defender);
     else if (war.defender === w.player) enemies.add(war.attacker);
   }
+  // Fog of war: only what the player can see leaves the engine.
+  const viewer = createViewer(w, w.player);
   detail.enemyForces = [...enemies].map((c) => ({
     countryIndex: c,
-    divisions: (w.divisions?.[c] ?? []).map((d) => ({ ...d, stats: { ...d.stats } })),
+    divisions: (w.divisions?.[c] ?? []).filter((d) => viewer.seesDivision(d)).map((d) => ({ ...d, stats: { ...d.stats } })),
     divisionTemplates: (w.divisionTemplates?.[c] ?? []).map((t) => ({ ...t, battalions: t.battalions.slice() })),
   }));
   return detail;
@@ -508,7 +559,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
         playerDetail: buildPlayerDetail(w),
-        selectedDetail: buildCountryDetail(w, selectedCountry),
+        selectedDetail: buildForeignDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
@@ -550,7 +601,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
           attackerDivisionIds: b.attackerDivisionIds.slice(),
           defenderDivisionIds: b.defenderDivisionIds.slice(),
         })),
-        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        fleets: visibleFleets(w),
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
@@ -606,7 +657,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
         playerDetail: buildPlayerDetail(w),
-        selectedDetail: buildCountryDetail(w, selectedCountry),
+        selectedDetail: buildForeignDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
@@ -648,7 +699,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
           attackerDivisionIds: b.attackerDivisionIds.slice(),
           defenderDivisionIds: b.defenderDivisionIds.slice(),
         })),
-        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        fleets: visibleFleets(w),
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
