@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { AlertTriangle, Crosshair, Plane, Shield, Ship, X } from 'lucide-react';
+import { AlertTriangle, Crosshair, Layers, Plane, Shield, Ship, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import { AIRDROP_UI_AR, countryNameAr } from '../i18n/ar';
 import {
@@ -669,7 +669,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   selectDivisions(ids, primary.generalId);
                 }
               }}
-              title={`${primary.nameAr} — ${zoneNames}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
+              title={`${primary.nameAr} — ${zoneNames} · القوة ${strengthPct}% · ${stack.divs.length === 1 ? 'فرقة واحدة' : `عدد الفرق ${stack.divs.length}`}`}
               style={{ left: pt.x, top: pt.y }}
               className={`group pointer-events-auto absolute flex -translate-x-1/2 flex-col items-center transition duration-150 hover:scale-105 ${
                 nearZoom ? '-translate-y-full' : '-translate-y-1/2'
@@ -689,6 +689,12 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   fallback={<DivisionIconSvg kind={iconKind} className="h-6 w-8" />}
                 />
               </div>
+              {(iconKind === 'mountaineer' || iconKind === 'marine' || iconKind === 'paratrooper') && (
+                // The three special forces share one sprite, so each carries its own symbol.
+                <span className={`-mt-2 mb-0.5 rounded-[2px] bg-[#11161B] ${iconToneClass}`}>
+                  <DivisionIconSvg kind={iconKind} className="h-[14px] w-[21px]" />
+                </span>
+              )}
                 </>
               )}
 
@@ -710,17 +716,23 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                       fallbackColor={nationMeta?.mapColor}
                     />
                     <span className={iconToneClass}>
-                      <DivisionIconSvg kind={iconKind} className="h-[11px] w-[16px]" />
+                      <DivisionIconSvg kind={iconKind} className="h-[14px] w-[21px]" />
                     </span>
                   </div>
 
-                  {/* Center/Right: numeric strength / count */}
+                  {/* Right: strength is a percentage, the division count a boxed stack badge. */}
                   <div className="ml-auto flex items-center gap-0.5 leading-none">
                     <span
                       className={`font-mono text-[11px] font-extrabold tabular-nums ${strengthTextClass}`}
                     >
-                      {stack.divs.length > 1 ? stack.divs.length : strengthPct}
+                      {strengthPct}%
                     </span>
+                    {stack.divs.length > 1 && (
+                      <span className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100">
+                        <Layers size={10} aria-hidden="true" />
+                        {stack.divs.length}
+                      </span>
+                    )}
                     {lowSupply && (
                       <AlertTriangle
                         size={10}
@@ -1012,7 +1024,12 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-violet-200">
-              <Plane size={14} className="text-violet-400" />
+              <UnitSprite
+                src="/assets/units/transport_plane.webp"
+                alt=""
+                className="h-6 w-6 object-contain"
+                fallback={<Plane size={14} className="text-violet-400" />}
+              />
               <span>{AIRDROP_UI_AR.panelTitle}</span>
             </div>
             <button

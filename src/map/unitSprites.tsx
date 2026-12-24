@@ -224,6 +224,9 @@ export function getGroundUnitSpriteSrc(kind: BattalionType, countryId?: string):
       ? '/assets/units/tank_eastern.webp'
       : '/assets/units/tank_western.webp';
   }
+  if (kind === 'mountaineer' || kind === 'marine' || kind === 'paratrooper') {
+    return '/assets/units/special_forces.webp';
+  }
   return '/assets/units/infantry.webp';
 }
 
@@ -250,7 +253,7 @@ export const DIVISION_ICON_TONE: Record<BattalionType, string> = {
 /**
  * Compact 100% offline micro-flag SVG for HOI4-style unit counters.
  * Renders recognizable tricolors/patterns for core powers and regional states,
- * falling back to a crisp national color banner for all other countries.
+ * falling back to the 3-letter country code on a national colour edge.
  */
 export function CountryMiniFlag({
   countryId,
@@ -451,11 +454,13 @@ export function CountryMiniFlag({
       );
     default:
       return (
-        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
-          <rect width="18" height="12" fill={fallbackColor} />
-          <rect y="4" width="18" height="4" fill="#f8fafc" fillOpacity="0.22" />
-          <rect width="4" height="12" fill="#11161B" fillOpacity="0.45" />
-        </svg>
+        <span
+          dir="ltr"
+          className="shrink-0 rounded-[1.5px] border-s-[3px] bg-black/60 px-0.5 font-mono text-[11px] font-bold leading-3 text-slate-100"
+          style={{ borderColor: fallbackColor }}
+        >
+          {cid}
+        </span>
       );
   }
 }
