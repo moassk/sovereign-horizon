@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection, Geometry, LineString } from 'geojson';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
-import worldAtlasRaw from 'world-atlas/countries-110m.json';
+import worldAtlasRaw from 'world-atlas/countries-50m.json';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, MAP_FEATURE_LINKS, REGIONS, regionCountry, type GeoRegion } from '../data';
 
 export interface CountryFeatureProps {
@@ -133,7 +133,7 @@ function bestGeometryCenter(geom: Geometry): { area: number; lon: number; lat: n
 }
 
 /**
- * Loads offline world boundaries from bundled world-atlas/countries-110m.json
+ * Loads offline world boundaries from bundled world-atlas/countries-50m.json
  * via topojson-client and attaches hierarchical IDs (countryId -> regionId -> provinceId)
  * plus antimeridian fixes and Arabic label anchors.
  */
