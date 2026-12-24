@@ -484,6 +484,7 @@ export const FRONTLINE_UI_AR = {
 
 export const MAP_UI_AR = {
   marchOrdered: (place: string) => `تم إصدار أمر تحريك إلى ${place}`,
+  railOrdered: (place: string) => `تم إصدار أمر نقل بالقطار إلى ${place}`,
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
@@ -735,4 +736,13 @@ export const INTEL_AR = {
     fighters: 'المقاتلات',
     warships: 'السفن الحربية',
   },
+};
+
+export const SELECTION_AR = {
+  title: (count: number) => `الفرق المحددة: ${count}`,
+  clear: 'إلغاء التحديد',
+  remove: 'إزالة من التحديد',
+  split: 'قسّم نصفين',
+  rail: 'نقل بالقطار (B)',
+  railHint: 'اختر منطقة من أرضك. النقل سريع لكنه يكلف نفطًا وتنظيمًا.',
 };

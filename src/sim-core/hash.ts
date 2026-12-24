@@ -221,7 +221,7 @@ export function hashWorld(w: WorldState): string {
     w.nextOfficerId,
     w.divisions.reduce(
       (acc, list) =>
-        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions + (d.encircledDays ?? 0) * 29 + (d.entrenchDays ?? 0) * 31 + (d.noRecoveryUntilDay ?? 0) * 37 + textSum(d.tileId) * 41 + (d.path ?? []).reduce((a, t, i) => a + textSum(t) * (i + 1), 0), 0),
+        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions + (d.encircledDays ?? 0) * 29 + (d.entrenchDays ?? 0) * 31 + (d.noRecoveryUntilDay ?? 0) * 37 + (d.byRail ? 43 : 0) + textSum(d.tileId) * 41 + (d.path ?? []).reduce((a, t, i) => a + textSum(t) * (i + 1), 0), 0),
       0,
     ),
     w.divisionTrainingQueue.reduce(

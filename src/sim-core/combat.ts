@@ -6,6 +6,8 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { RAIL_SPEEDUP } from './divisions';
+import { isFriendly } from './fogOfWar';
 import {
   terrainPenalty,
   type TerrainCapability,
@@ -355,6 +357,7 @@ function enterTile(div: DivisionUnit, tileId: string): void {
   if (div.path?.[0] === tileId) div.path.shift();
   if (!div.path?.length) {
     delete div.path;
+    delete div.byRail;
     div.targetZoneId = null;
   }
 }
@@ -420,7 +423,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
       const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(div.zoneId, next.zoneId)) : 1;
       const dailyStep =
-        (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul;
+        (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul *
+        // The train only helps while the line ahead stays in friendly hands.
+        (div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1);
       // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
       const wasAirdrop =
         div.moveProgress >= 100 &&

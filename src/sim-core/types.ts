@@ -909,6 +909,8 @@ export interface DivisionUnit {
   entrenchDays?: number;
   /** Retreat shock: no organization recovery up to and including this day. */
   noRecoveryUntilDay?: number;
+  /** Riding the railway until arrival (strategic redeployment). */
+  byRail?: boolean;
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;
@@ -1162,6 +1164,7 @@ export type PlayerCommand =
   | { type: 'assignDivisionToGeneral'; country: number; divisionId: number; generalId: number | null }
   | { type: 'selectOfficerTrait'; country: number; officerId: number; trait: GeneralTraitId }
   | { type: 'recruitGeneral'; country: number; nameAr?: string }
+  | { type: 'railRedeploy'; country: number; divisionId: number; targetZoneId: string }
   | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean; targetTileId?: string }
   | {
       type: 'assignFrontline';

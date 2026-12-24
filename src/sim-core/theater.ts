@@ -569,6 +569,9 @@ export function moveDivision(
     return { ok: false, code: 'NO_OFFICIAL_WAR', reasonAr };
   }
 
+  // A new marching order takes the division off the train.
+  delete div.byRail;
+
   // Case 1: Paratrooper Airdrop into enemy rear zone
   if (airdrop) {
     const check = evaluateAirdropConditions({

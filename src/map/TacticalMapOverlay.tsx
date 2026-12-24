@@ -33,6 +33,9 @@ import {
   type StrategicZoneDef,
 } from '../sim-core';
 import { useSimStore } from '../ui/store';
+import { registerKey } from '../ui/keyboard';
+import { SelectionPanel } from '../ui/SelectionPanel';
+import { boxBetween, divisionsInBox, type SelectionBox } from './boxSelect';
 import {
   AirRoleIconSvg,
   CasBomberSvg,
@@ -307,6 +310,56 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
     return Array.from(targetMap.values());
   }, [selectedDivisionIds, playerDetail]);
 
+  // Rail mode (B): destinations are any of our own zones joined to us by rail.
+  const [railMode, setRailMode] = useState(false);
+  useEffect(
+    () =>
+      registerKey('b', () => {
+        if (useSimStore.getState().selectedDivisionIds.length === 0) return false;
+        setRailMode((on) => !on);
+        return true;
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (selectedDivisionIds.length === 0) setRailMode(false);
+  }, [selectedDivisionIds]);
+
+  // Box select: shift-drag a rectangle over our counters.
+  const [box, setBox] = useState<SelectionBox | null>(null);
+  const ownDivisionsRef = useRef<DivisionUnit[]>([]);
+  ownDivisionsRef.current = playerDetail?.divisions ?? [];
+  useEffect(() => {
+    if (!map) return;
+    map.boxZoom?.disable();
+    const onDown = (e: { point: { x: number; y: number }; originalEvent: MouseEvent; preventDefault: () => void }) => {
+      if (!e.originalEvent.shiftKey || e.originalEvent.button !== 0) return;
+      e.preventDefault();
+      const start = e.point;
+      const onMove = (m: { point: { x: number; y: number } }) => setBox(boxBetween(start, m.point));
+      // The button may be released over a panel, so the window listens for it.
+      const onUp = (u: MouseEvent) => {
+        map.off('mousemove', onMove);
+        setBox(null);
+        const bounds = map.getCanvas().getBoundingClientRect();
+        const end = { x: u.clientX - bounds.left, y: u.clientY - bounds.top };
+        const ids = divisionsInBox(ownDivisionsRef.current, boxBetween(start, end), (lng, lat) => project(map, lng, lat));
+        if (ids.length > 0) selectDivisions(ids);
+      };
+      map.on('mousemove', onMove);
+      window.addEventListener('mouseup', onUp, { once: true });
+    };
+    map.on('mousedown', onDown);
+    return () => {
+      map.off('mousedown', onDown);
+    };
+  }, [map, selectDivisions]);
+
+  const railTargets = useMemo(
+    () => getCountryStrategicZones(playerCountry).map((zone) => ({ zone, isSea: false })),
+    [playerCountry],
+  );
+
   // Frontline highlight segments for active wars involving the player
   const frontlineSegments = useMemo(() => {
     const segs: Array<{ a: StrategicZoneDef; b: StrategicZoneDef }> = [];
@@ -492,6 +545,16 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
 
   const handleIssueMove = (targetZoneId: string) => {
     const tz = getStrategicZoneById(targetZoneId);
+    if (railMode) {
+      for (const divId of selectedDivisionIds) {
+        sendCommand(
+          { type: 'railRedeploy', country: playerCountry, divisionId: divId, targetZoneId },
+          tz ? MAP_UI_AR.railOrdered(tz.nameAr) : undefined,
+        );
+      }
+      setRailMode(false);
+      return;
+    }
     const toast = tz ? `تم إصدار أمر تحريك إلى ${tz.nameAr}` : undefined;
     for (const divId of selectedDivisionIds) {
       sendCommand(
@@ -555,6 +618,40 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             );
           });
         })}
+        {nearZoom &&
+          (playerDetail?.railLinks ?? []).map(([a, b]) => {
+            const from = getTile(a);
+            const to = getTile(b);
+            const p1 = from && project(map, from.center[0], from.center[1]);
+            const p2 = to && project(map, to.center[0], to.center[1]);
+            if (!p1 || !p2) return null;
+            return (
+              <line
+                key={`rail-${a}-${b}`}
+                data-rail="link"
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke="#cbd5e1"
+                strokeOpacity={railMode ? 0.85 : 0.4}
+                strokeWidth={2}
+                strokeDasharray="6 4"
+              />
+            );
+          })}
+        {nearZoom &&
+          (playerDetail?.hubTiles ?? []).map((id) => {
+            const tile = getTile(id);
+            const pt = tile && project(map, tile.center[0], tile.center[1]);
+            if (!pt) return null;
+            return (
+              <rect key={`hub-${id}`} data-rail="hub" x={pt.x - 5} y={pt.y + 10} width={10} height={10} rx={2} fill="#38bdf8" stroke="#0b1120" />
+            );
+          })}
+        {box && (
+          <rect x={box.left} y={box.top} width={box.width} height={box.height} fill="#D4A13E" fillOpacity={0.12} stroke="#D4A13E" strokeDasharray="4 3" />
+        )}
         <defs>
           <marker
             id="sh-arrow-land"
@@ -667,7 +764,17 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       </svg>
 
       {/* Valid Move Destination Rings (when player has divisions selected) */}
-      {showUnits && moveTargets.map(({ zone, isSea }) => {
+      {selectedDivisionIds.length > 0 && playerDetail && (
+        <SelectionPanel
+          divisions={playerDetail.divisions.filter((d) => selectedDivisionIds.includes(d.id))}
+          railMode={railMode}
+          onSelect={(ids) => selectDivisions(ids)}
+          onToggleRail={() => setRailMode((on) => !on)}
+          onClear={clearDivisionSelection}
+        />
+      )}
+
+      {showUnits && (railMode ? railTargets : moveTargets).map(({ zone, isSea }) => {
         const pt = project(map, zone.lng, zone.lat);
         if (!pt) return null;
         return (

@@ -34,6 +34,7 @@ import {
   disbandDivision,
   queueDivisionTraining,
   saveDivisionTemplate,
+  railRedeploy,
 } from './divisions';
 import { EQUIPMENT_DEFS, purchaseEquipmentFromTreasury } from './equipment';
 import {
@@ -418,6 +419,20 @@ export function applyCommands(w: WorldState): void {
           (w.generals[c]?.length ?? 0) >= MAX_GENERALS_PER_NATION
             ? `بلغت الحد الأقصى للجنرالات (${MAX_GENERALS_PER_NATION}).`
             : (shortPp(w, c, RECRUIT_GENERAL_PP_COST) ?? GENERIC));
+        break;
+      case 'railRedeploy':
+      {
+        let why = 'تعذر النقل بالقطار.';
+        attempt(
+          'MOVE_REJECTED',
+          () => {
+            const result = railRedeploy(w, c, cmd.divisionId, cmd.targetZoneId);
+            why = result.reasonAr ?? why;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'moveDivision':
       {
