@@ -670,3 +670,7 @@ export const COMPANY_UI_AR = {
   upgradeButton: (level: number, costB: string, pp: number) => `ترقية للمستوى ${level} · $${costB}B · ${pp} ن.س`,
   upgradedToast: (name: string, level: number) => `ترقية ${name} إلى المستوى ${level}`,
 };
+
+export const PURCHASE_UI_AR = {
+  buy: (amount: number, costB: number) => `شراء +${amount} · ${costB} مليار $`,
+} as const;

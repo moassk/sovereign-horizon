@@ -31,13 +31,14 @@ import {
   WarshipSvg,
 } from '../map/unitSprites';
 import { COUNTRIES, getCountryProfile } from '../data';
-import { AIR_WINGS_AR, countryIdNameAr, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR, PLAIN_LABEL_AR } from '../i18n/ar';
+import { AIR_WINGS_AR, countryIdNameAr, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR, PLAIN_LABEL_AR, PURCHASE_UI_AR } from '../i18n/ar';
 import {
   CONSCRIPTION_LAWS,
   CONSCRIPTION_LAW_DEFS,
   DETERRENCE_DOCTRINES,
   DETERRENCE_DOCTRINE_LABELS_AR,
   EQUIPMENT_DEFS,
+  getPurchaseCostB,
   ESCALATION_STAGE_LABELS_AR,
   GENERAL_TRAITS,
   GENERAL_TRAIT_DEFS,
@@ -779,7 +780,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             onClick={() => handleBuyEquipment(type, buyBatch)}
                             className="rounded border border-amber-500/35 bg-amber-500/12 py-0.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            <Bidi>{blockedLandlocked ? 'غير ساحلية' : `شراء +${buyBatch}`}</Bidi>
+                            <Bidi>
+                              {blockedLandlocked
+                                ? 'غير ساحلية'
+                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch))}
+                            </Bidi>
                           </button>
                         )}
                       </div>

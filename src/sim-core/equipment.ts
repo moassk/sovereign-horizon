@@ -47,14 +47,14 @@ export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
   armor: {
     type: 'armor',
     nameAr: 'دبابات ومدرعات',
-    unitTreasuryCostB: 0.015,
+    unitTreasuryCostB: 0.008,
     maxOrderBatch: 300,
     isNaval: false,
   },
   artillery: {
     type: 'artillery',
     nameAr: 'مدفعية ميدانية وصاروخية',
-    unitTreasuryCostB: 0.011,
+    unitTreasuryCostB: 0.006,
     maxOrderBatch: 300,
     isNaval: false,
   },
@@ -75,7 +75,7 @@ export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
   warships: {
     type: 'warships',
     nameAr: 'سفن حربية ومدمرات',
-    unitTreasuryCostB: 0.45,
+    unitTreasuryCostB: 0.6,
     maxOrderBatch: 15,
     isNaval: true,
   },
@@ -405,6 +405,11 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
   }
 }
 
+/** Price of a purchase in billions of dollars. */
+export function getPurchaseCostB(equipmentType: EquipmentType, amount: number): number {
+  return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * 100) / 100;
+}
+
 /** Direct Treasury arms purchase that adds equipment to the nation's stockpile. */
 export function purchaseEquipmentFromTreasury(
   w: WorldState,
@@ -417,7 +422,7 @@ export function purchaseEquipmentFromTreasury(
   if (def.isNaval && !isCoastalCountry(w.ids[c])) return false;
 
   const cleanAmount = Math.round(clamp(amount, 1, def.maxOrderBatch));
-  const costB = Math.round(cleanAmount * def.unitTreasuryCostB * 100) / 100;
+  const costB = getPurchaseCostB(equipmentType, cleanAmount);
   if (costB <= 0) return false;
 
   const fallbackDebtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
