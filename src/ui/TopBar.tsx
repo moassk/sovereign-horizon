@@ -1,28 +1,43 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Anchor,
   BarChart3,
   Briefcase,
   Coins,
   Crown,
   Download,
   Droplets,
+  Factory,
+  Flame,
+  Fuel,
   GitBranch,
   Globe,
+  Hammer,
+  HeartPulse,
+  Home,
   Landmark,
+  Lightbulb,
+  PackageX,
   Pause,
   Play,
   Save,
   Settings,
-  Shield,
+  Swords,
   StepForward,
   Trophy,
   Upload,
+  Users,
+  X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, UI_AR } from '../i18n/ar';
+import { formatCausalEventAr, formatSimDateAr, HUD_AR, UI_AR } from '../i18n/ar';
+import { CountryMiniFlag } from '../map/unitSprites';
 import {
+  CONSCRIPTION_LAW_DEFS,
+  CONSCRIPTION_LAWS,
+  type CountryDetailView,
   getEconomicCycleModifiers,
   INTERNAL_COLLAPSE_DAYS,
   VICTORY_PATH_LABELS_AR,
@@ -32,6 +47,83 @@ import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlo
 import { useSimStore } from './store';
 
 const SPEED_OPTIONS: Array<Exclude<SimSpeed, 0>> = [1, 2, 3, 4, 5];
+
+/** Which warnings the top bar should raise for the player. */
+export function topBarAlerts(detail: CountryDetailView | null) {
+  if (!detail) return { idleFactories: false, missingEquipment: false, emptySlot: false };
+  const stock = detail.equipmentStockpile;
+  return {
+    idleFactories: detail.buildQueue.length === 0 && detail.buildingSlotsUsed < detail.buildingSlotsMax,
+    missingEquipment: [stock.infantryGear, stock.armor, stock.artillery, stock.supportGear].some((v) => v < 1),
+    emptySlot: !detail.activeFocus,
+  };
+}
+
+/** 1 250 000 → «1.3م», 42 000 → «42أ». */
+export function compactNumber(v: number): string {
+  const n = Math.abs(v);
+  const sign = v < 0 ? '-' : '';
+  if (n >= 1e6) return `${sign}${(n / 1e6).toFixed(1)}م`;
+  if (n >= 1e3) return `${sign}${Math.round(n / 1e3)}أ`;
+  return `${sign}${Math.round(n)}`;
+}
+
+const TENSION_KINDS = new Set([
+  'war_declared',
+  'casus_belli_ready',
+  'surprise_war_penalty',
+  'coalition_intervention',
+  'peace_conference_finalized',
+  'scorched_earth',
+  'sanctions_imposed',
+]);
+
+/** One labelled figure with a hover card. Labels show on wide screens; the card always names it. */
+function Stat({
+  icon,
+  label,
+  value,
+  tone = 'text-slate-100',
+  tip,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string | number;
+  tone?: string;
+  tip?: ReactNode;
+  onClick?: () => void;
+}) {
+  return (
+    <div className="group relative shrink-0">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`${label}: ${value}`}
+        className={`flex flex-col items-center justify-center rounded-lg px-1 py-0.5 leading-tight transition duration-150 hover:bg-panel ${onClick ? '' : 'cursor-default'}`}
+      >
+        <span className="hidden whitespace-nowrap text-[11px] text-slate-400 min-[1600px]:block">{label}</span>
+        <span className={`flex items-center gap-0.5 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${tone}`}>
+          {icon}
+          {value}
+        </span>
+      </button>
+      <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-max min-w-40 max-w-72 rounded-xl border border-border bg-surface/98 p-2.5 text-right text-[11px] text-slate-300 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
+        <div className="mb-1 font-bold text-slate-100">{label}</div>
+        {tip}
+      </div>
+    </div>
+  );
+}
+
+function Row({ name, value }: { name: string; value: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span>{name}</span>
+      <strong className="font-mono tabular-nums text-slate-100">{value}</strong>
+    </div>
+  );
+}
 
 export function TopBar() {
   const day = useSimStore((s) => s.day);
@@ -139,6 +231,33 @@ export function TopBar() {
           ? 'border-amber-400/45 bg-amber-500/12 text-amber-300'
           : 'border-rose-500/50 bg-rose-500/15 text-rose-300';
 
+  const politicsOpen = useSimStore((s) => s.politicsOpen);
+  const setPoliticsOpen = useSimStore((s) => s.setPoliticsOpen);
+  const confirmOpen = useSimStore((s) => s.confirmDialogOpen);
+  const setConfirmOpen = useSimStore((s) => s.setConfirmDialogOpen);
+  const startNewCampaign = useSimStore((s) => s.startNewCampaign);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const setInspectorTab = useSimStore((s) => s.setInspectorTab);
+  const worldTension = useSimStore((s) => s.worldTension);
+  const events = useSimStore((s) => s.events);
+
+  const stability = Math.round(fields.stability[playerCountry] ?? 0);
+  const weariness = Math.round(fields.warWeariness[playerCountry] ?? 0);
+  const warSupport = Math.max(0, 100 - weariness);
+  const civil = playerDetail?.buildings.civilianFactory ?? 0;
+  const military = playerDetail?.buildings.militaryFactory ?? 0;
+  const oil = playerDetail?.strategicResources.find((r) => r.resource === 'oil');
+  const manpower = playerDetail?.manpowerPool ?? 0;
+  const tension = Math.round(worldTension);
+  const alerts = topBarAlerts(playerDetail);
+  const causes = events.filter((e) => TENSION_KINDS.has(e.kind)).slice(-4).reverse();
+
+  const openTab = (tab: 'overview' | 'economy' | 'diplomacy') => {
+    setPoliticsOpen(false);
+    selectCountry(playerCountry);
+    setInspectorTab(tab);
+  };
+
   const slots = saveMenuOpen ? listSaveSlots() : [];
 
   const handleSlotSave = async (slot: number) => {
@@ -181,138 +300,127 @@ export function TopBar() {
       : null;
 
   return (
-    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-1.5 rounded-xl border border-border bg-surface/94 px-2.5 shadow-2xl backdrop-blur-md 2xl:gap-2.5 2xl:px-3">
-      {/* Right: Brand + Player Country */}
-      <div className="flex shrink-0 items-center gap-1.5 2xl:gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gold/45 bg-gold/12 text-gold 2xl:h-8 2xl:w-8">
-          <Shield size={15} />
-        </div>
-        <div className="hidden 2xl:block">
-          <h1 className="whitespace-nowrap text-xs font-extrabold tracking-tight text-slate-100">
-            {UI_AR.title}
-          </h1>
-          <p className="whitespace-nowrap text-[9px] text-slate-400">2000 – 2040 · غرفة العمليات</p>
-        </div>
-
-        {playerDef && (
-          <button
-            type="button"
-            onClick={() => selectCountry(playerCountry)}
-            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-gold/50 bg-gold/12 px-2 py-1 text-[11px] font-extrabold text-amber-100 transition duration-150 hover:bg-gold/20 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs"
-            title={
-              campaignMode === 'sandbox'
-                ? 'عرض لوحة دولتك · نمط فوضى مفتوحة / ساندبوكس'
-                : 'عرض لوحة دولتك · الحملة التاريخية (2000–2026+)'
-            }
-          >
-            <span>{playerDef.nameAr}</span>
-            {campaignMode === 'sandbox' && (
-              <span className="rounded bg-fuchsia-500/25 px-1 py-0.5 text-[9px] font-extrabold text-fuchsia-200">
-                فوضى
-              </span>
-            )}
-          </button>
-        )}
-
-        {/* Treasury Indicator with Instant Hover Breakdown */}
-        <div className="group relative shrink-0">
-          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-air-green/40 bg-panel/95 px-1.5 py-1 font-mono text-[10px] font-bold tabular-nums text-slate-100 transition duration-150 hover:border-air-green/70 2xl:px-2 2xl:text-[11px]">
-            <Coins size={12} className="shrink-0 text-emerald-400" />
-            <span>{fmtMoney(treasury)}</span>
-            <span
-              className={`rounded px-1 py-0.5 text-[9px] font-extrabold ${
-                monthlyNet >= 0 ? 'bg-air-green/20 text-emerald-300' : 'bg-contested-red/20 text-rose-300'
-              }`}
-            >
-              {fmtMoney(monthlyNet, true)}
-            </span>
-          </div>
-          <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-surface/98 p-3 text-right opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
-            <div className="mb-1.5 flex items-center justify-between border-b border-border pb-1.5 text-xs font-extrabold text-emerald-200">
-              <span>الخزينة والتدفق الشهري</span>
-              <span className="font-mono text-[10px] font-semibold tabular-nums text-slate-400">التسوية خلال {daysToSettlement}ي</span>
+    <>
+    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-1 rounded-xl border border-border bg-surface/94 px-2 shadow-2xl backdrop-blur-md">
+      {/* Right to left: flag, then the national figures */}
+      <div className="flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          onClick={() => setPoliticsOpen(!politicsOpen)}
+          title={`${playerDef?.nameAr ?? ''} · ${HUD_AR.politicsOpen}`}
+          aria-label={HUD_AR.politicsOpen}
+          aria-expanded={politicsOpen}
+          className="flex h-9 w-10 shrink-0 items-center justify-center rounded-lg border border-gold/60 bg-gold/12 transition duration-150 hover:bg-gold/25"
+        >
+          <CountryMiniFlag
+            countryId={playerDef?.countryId}
+            fallbackColor={playerDef?.mapColor}
+            className="h-5 w-[30px] rounded-[2px] ring-1 ring-black/50"
+          />
+        </button>
+        <Stat
+          icon={<Crown size={11} className="text-violet-300" />}
+          label={HUD_AR.politicalPower}
+          value={Math.floor(politicalPower)}
+          onClick={() => setPoliticsOpen(!politicsOpen)}
+          tip={
+            <>
+              <Row name={HUD_AR.economy} value={(ppBreakdown?.economy ?? 0).toFixed(2)} />
+              <Row name={HUD_AR.military} value={(ppBreakdown?.military ?? 0).toFixed(2)} />
+              <Row name={HUD_AR.leaders} value={(ppBreakdown?.leaders ?? 0).toFixed(2)} />
+              <Row name={HUD_AR.tree} value={(ppBreakdown?.focusTree ?? 0).toFixed(2)} />
+              <Row name={HUD_AR.perDay} value={`+${dailyPpGain.toFixed(2)}`} />
+            </>
+          }
+        />
+        <Stat
+          icon={<HeartPulse size={11} className="text-emerald-300" />}
+          label={HUD_AR.stability}
+          value={`${stability}%`}
+          tone={stability >= 40 ? 'text-slate-100' : 'text-rose-300'}
+        />
+        <Stat
+          icon={<Flame size={11} className="text-amber-300" />}
+          label={HUD_AR.warSupport}
+          value={`${warSupport}%`}
+          tip={HUD_AR.weariness(weariness)}
+        />
+        <Stat
+          icon={<Users size={11} className="text-sky-300" />}
+          label={HUD_AR.manpower}
+          value={compactNumber(manpower)}
+          tip={HUD_AR.manpowerDetail(compactNumber(playerDetail?.manpowerUsed ?? 0), compactNumber(playerDetail?.manpowerMax ?? 0))}
+        />
+        <Stat icon={<Swords size={11} className="text-slate-300" />} label={HUD_AR.army} value={playerDetail?.divisions.length ?? 0} />
+        <Stat
+          icon={<Factory size={11} className="text-slate-300" />}
+          label={HUD_AR.factories}
+          value={civil + military}
+          tip={HUD_AR.factoriesDetail(civil, military)}
+        />
+        <Stat
+          icon={<Fuel size={11} className="text-amber-300" />}
+          label={HUD_AR.fuel}
+          value={compactNumber(oil?.stockpile ?? 0)}
+          tip={HUD_AR.fuelDetail(compactNumber(oil?.net ?? 0))}
+        />
+        <Stat
+          icon={<Anchor size={11} className="text-cyan-300" />}
+          label={HUD_AR.tradeShips}
+          value={playerDetail?.merchantConvoys ?? 0}
+          tip={HUD_AR.tradeDetail}
+        />
+        <Stat
+          icon={<Globe size={11} className={tension >= 50 ? 'text-rose-400' : 'text-emerald-300'} />}
+          label={HUD_AR.tension}
+          value={`${tension}%`}
+          tip={
+            <div className="space-y-1">
+              <div className="text-slate-400">{causes.length ? HUD_AR.tensionCauses : HUD_AR.tensionNoCauses}</div>
+              {causes.map((e) => (
+                <div key={e.id}>• {formatCausalEventAr(e)}</div>
+              ))}
             </div>
-            <div className="space-y-1 text-[11px]">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">+ الدخل الشهري</span>
-                <strong className="font-mono tabular-nums text-emerald-300">+{fmtMoney(cfBreakdown?.income ?? monthlyIncome)}</strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">- المصروفات الشهرية</span>
-                <strong className="font-mono tabular-nums text-rose-300">-{fmtMoney(cfBreakdown?.expenses ?? monthlyExpenses)}</strong>
-              </div>
-              {cfBreakdown && (
-                <div className="mr-2 space-y-0.5 border-r border-border pr-2 text-[10px] text-slate-400">
-                  <div className="flex justify-between">
-                    <span>صيانة عسكرية</span>
-                    <span className="font-mono tabular-nums text-rose-300/90">-{fmtMoney(cfBreakdown.military)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>استثمارات وبنية</span>
-                    <span className="font-mono tabular-nums text-amber-300/90">-{fmtMoney(cfBreakdown.investments)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>إنفاق داخلي ودين</span>
-                    <span className="font-mono tabular-nums text-slate-300">-{fmtMoney(cfBreakdown.domestic)}</span>
-                  </div>
-                </div>
-              )}
-              <div className="mt-1 flex items-center justify-between border-t border-border pt-1.5 font-extrabold">
-                <span className="text-slate-200">الصافي الشهري</span>
-                <span className={`font-mono tabular-nums ${monthlyNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                  {fmtMoney(monthlyNet, true)}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Political Power Indicator with Instant Hover Breakdown */}
-        <div className="group relative shrink-0">
-          <div className="flex cursor-default items-center gap-1 whitespace-nowrap rounded-lg border border-violet-500/35 bg-panel/95 px-1.5 py-1 font-mono text-[10px] font-bold tabular-nums text-slate-100 transition duration-150 hover:border-violet-400/60 2xl:px-2 2xl:text-[11px]">
-            <Crown size={12} className="shrink-0 text-violet-300" />
-            <span>{Math.floor(politicalPower)}</span>
-            <span className="rounded bg-violet-500/20 px-1 py-0.5 text-[9px] font-extrabold text-violet-200">
-              +{dailyPpGain.toFixed(1)}/ي
-            </span>
-          </div>
-          <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-60 rounded-xl border border-border bg-surface/98 p-3 text-right opacity-0 shadow-2xl backdrop-blur-md transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
-            <div className="mb-1.5 flex items-center justify-between border-b border-border pb-1.5 text-xs font-extrabold text-violet-200">
-              <span>النقاط السياسية</span>
-              <span className="font-mono text-[10px] font-semibold tabular-nums text-slate-400">{Math.floor(politicalPower)} ن.س</span>
-            </div>
-            <div className="space-y-1 text-[11px]">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">+ الاقتصاد</span>
-                <strong className="text-emerald-300">+{(ppBreakdown?.economy ?? 0).toFixed(2)}/ي</strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">+ العسكرية</span>
-                <strong className="text-sky-300">+{(ppBreakdown?.military ?? 0).toFixed(2)}/ي</strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">+ القادة</span>
-                <strong className={(ppBreakdown?.leaders ?? 0) >= 0 ? 'text-amber-300' : 'text-rose-300'}>
-                  {(ppBreakdown?.leaders ?? 0) >= 0 ? '+' : ''}
-                  {(ppBreakdown?.leaders ?? 0).toFixed(2)}/ي
-                </strong>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300">+ الشجرة</span>
-                <strong className="text-violet-300">+{(ppBreakdown?.focusTree ?? 0).toFixed(2)}/ي</strong>
-              </div>
-              <div className="mt-1 flex items-center justify-between border-t border-slate-800 pt-1.5 font-extrabold">
-                <span className="text-slate-200">الكسب اليومي</span>
-                <span className="text-violet-200">+{dailyPpGain.toFixed(2)} / يوم</span>
-              </div>
-            </div>
-          </div>
-        </div>
+          }
+        />
       </div>
 
-      {/* Center: Primary Actions + World Pulse + Grouped Secondary Tools */}
-      <div className="flex min-w-0 items-center gap-1 2xl:gap-1.5">
-        {/* Focus Tree */}
+      {/* Center: money, warnings and actions */}
+      <div className="flex shrink-0 items-center gap-1">
+        <Stat
+          icon={<Coins size={11} className="text-emerald-400" />}
+          label={HUD_AR.treasury}
+          value={fmtMoney(treasury)}
+          tone={monthlyNet >= 0 ? 'text-emerald-200' : 'text-rose-300'}
+          tip={
+            <>
+              <Row name={HUD_AR.income} value={fmtMoney(cfBreakdown?.income ?? monthlyIncome)} />
+              <Row name={HUD_AR.expenses} value={fmtMoney(cfBreakdown?.expenses ?? monthlyExpenses)} />
+              <Row name={HUD_AR.net} value={fmtMoney(monthlyNet, true)} />
+              <div className="text-slate-400">{HUD_AR.settlementIn(daysToSettlement)}</div>
+            </>
+          }
+        />
+        {(
+          [
+            [alerts.idleFactories, HUD_AR.alertIdle, Hammer, () => openTab('economy')],
+            [alerts.missingEquipment, HUD_AR.alertEquipment, PackageX, () => { selectCountry(playerCountry); setInspectorTab('military'); }],
+            [alerts.emptySlot, HUD_AR.alertResearch, Lightbulb, () => setFocusTreeOpen(true)],
+          ] as const
+        ).map(([on, text, Icon, go]) =>
+          on ? (
+            <button
+              key={text}
+              type="button"
+              onClick={go}
+              title={text}
+              aria-label={text}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-tension-amber/70 bg-tension-amber/15 text-amber-300 transition duration-150 hover:bg-tension-amber/30"
+            >
+              <Icon size={12} />
+            </button>
+          ) : null,
+        )}
         <button
           type="button"
           onClick={() => {
@@ -321,86 +429,51 @@ export function TopBar() {
             setFocusTreeOpen(!focusTreeOpen);
           }}
           title={`${UI_AR.focusTree} (1)`}
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition duration-150 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs ${
-            focusTreeOpen
-              ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
-              : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60 hover:text-amber-100'
-          }`}
+          aria-label={UI_AR.focusTree}
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${focusTreeOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
           <Landmark size={13} className="shrink-0 text-sky-400" />
-          <span className="hidden 2xl:inline">{UI_AR.focusTree}</span>
-          <span className="2xl:hidden">القرارات</span>
-          {activeFocus ? (
-            <span className="rounded bg-sky-500/25 px-1 py-0.5 font-mono text-[10px] tabular-nums text-sky-200 2xl:px-1.5">{focusPct}%</span>
-          ) : (
-            <span className="h-2 w-2 shrink-0 rounded-full bg-gold" title="لا يوجد قرار نشط" />
-          )}
+          <span className="hidden min-[1800px]:inline">{UI_AR.focusTree}</span>
+          {activeFocus && <span className="font-mono text-[11px] tabular-nums text-sky-200">{focusPct}%</span>}
         </button>
-
-        {/* World Ledger */}
         <button
           type="button"
-          onClick={() => {
-            setVictoryPopoverOpen(false);
-            setSaveMenuOpen(false);
-            setLedgerOpen(!ledgerOpen);
-          }}
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition duration-150 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
-            ledgerOpen
-              ? 'border-gold/75 bg-gold/20 text-amber-100'
-              : 'border-border bg-panel/95 text-slate-200 hover:border-gold/55 hover:text-amber-200'
-          }`}
-          title={`${UI_AR.worldLedger} (5)`}
+          onClick={() => setLedgerOpen(!ledgerOpen)}
+          title={UI_AR.worldLedger}
+          aria-label={UI_AR.worldLedger}
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${ledgerOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
           <BarChart3 size={13} className="shrink-0 text-gold" />
-          <span className="hidden 2xl:inline">سجل الدول</span>
-          <span className="2xl:hidden">الدول</span>
+          <span className="hidden min-[1800px]:inline">سجل الدول</span>
         </button>
-
-        {/* Influence & Global Arms Market Hub */}
         <button
           type="button"
           onClick={() => setInfluenceMarketOpen(!influenceMarketOpen)}
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition duration-150 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
-            influenceMarketOpen
-              ? 'border-air-green/75 bg-air-green/20 text-emerald-200'
-              : 'border-border bg-panel/95 text-slate-200 hover:border-air-green/60 hover:text-emerald-200'
-          }`}
           title={UI_AR.influenceMarket}
+          aria-label={UI_AR.influenceMarket}
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${influenceMarketOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
           <Briefcase size={13} className="shrink-0 text-emerald-400" />
-          <span className="hidden 2xl:inline">النفوذ والسلاح</span>
-          <span className="2xl:hidden">النفوذ</span>
+          <span className="hidden min-[1800px]:inline">النفوذ</span>
         </button>
-
-        {/* Unified Blocs & OPEC+ Council */}
         <button
           type="button"
           onClick={() => setBlocsOpen(!blocsOpen)}
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[11px] font-bold transition duration-150 2xl:gap-1.5 2xl:px-2 2xl:py-1.5 2xl:text-xs ${
-            blocsOpen
-              ? 'border-gold/75 bg-gold/20 text-amber-100'
-              : 'border-border bg-panel/95 text-slate-200 hover:border-gold/55 hover:text-amber-200'
-          }`}
           title={`${UI_AR.blocsCouncil} · النفط $${oilPrice.toFixed(1)}/برميل`}
+          aria-label={`${UI_AR.blocsCouncil} · النفط $${oilPrice.toFixed(1)}/برميل`}
+          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${blocsOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
           <Droplets size={13} className="shrink-0 text-gold" />
-          <span>التكتلات</span>
-          <span className="rounded bg-gold/20 px-1 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-amber-100 2xl:px-1.5">
-            ${Math.round(oilPrice)}
-          </span>
+          <span className="hidden min-[1800px]:inline">التكتلات</span>
         </button>
-
-        {/* Economic Cycle Compact Badge */}
         <div
-          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1.5 text-[11px] font-bold 2xl:flex ${cycleTone}`}
+          className={`hidden h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold min-[1800px]:flex ${cycleTone}`}
           title={`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`}
         >
           <Activity size={12} className="shrink-0" />
           <span>{cycleMod.shortLabelAr}</span>
         </div>
 
-        {/* Victory Progress Pill with 3-Path Popover */}
         <div ref={victoryPopoverRef} className="relative shrink-0">
           <button
             type="button"
@@ -408,21 +481,12 @@ export function TopBar() {
               setVictoryPopoverOpen(!victoryPopoverOpen);
               setSaveMenuOpen(false);
             }}
-            className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-panel/95 px-1.5 py-1 text-[11px] transition duration-150 hover:border-gold/60 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs"
+            className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-panel/95 px-1.5 text-[11px] transition duration-150 hover:border-gold/60"
             title="تقدم مسارات النصر الثلاثة وسباق المنافسين"
           >
             <Trophy size={13} className={victory.achieved ? 'text-gold' : 'text-emerald-400'} />
-            <span className="hidden text-[11px] font-semibold text-slate-300 2xl:inline">النصر</span>
-            <div className="h-1.5 w-8 overflow-hidden rounded-full bg-surface 2xl:w-12">
-              <div
-                className="h-full rounded-full bg-gradient-to-l from-gold to-air-green transition-all"
-                style={{ width: `${Math.min(100, bestVictoryPct)}%` }}
-              />
-            </div>
             <span className="font-mono text-[11px] font-extrabold tabular-nums text-emerald-300">{bestVictoryPct}%</span>
-            {victory.lowStabilityDays > 0 && (
-              <AlertTriangle size={12} className="text-contested-red" />
-            )}
+            {victory.lowStabilityDays > 0 && <AlertTriangle size={12} className="text-contested-red" />}
           </button>
 
           {victoryPopoverOpen && (
@@ -485,27 +549,19 @@ export function TopBar() {
           )}
         </div>
 
-        {/* Grouped Secondary Tools Pill */}
-        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-panel/90 p-0.5">
+        <div className="flex shrink-0 items-center rounded-lg border border-border bg-panel/90 p-0.5">
           <button
             type="button"
             onClick={() => setUnscOpen(!unscOpen)}
             title={UI_AR.unscCouncil}
-            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
-              unscOpen
-                ? 'bg-indigo-500/25 text-indigo-200'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-indigo-200'
-            }`}
+            aria-label={UI_AR.unscCouncil}
+            className={`flex items-center gap-0.5 rounded-md px-1 py-1 transition duration-150 ${unscOpen ? 'bg-indigo-500/25' : 'hover:bg-slate-800'}`}
           >
             <Globe size={13} className="shrink-0 text-indigo-400" />
-            <span className="hidden 2xl:inline">مجلس الأمن</span>
             {unscActiveMeasures.length > 0 && (
-              <span className="rounded bg-indigo-500/30 px-1 text-[9px] text-indigo-200">
-                {unscActiveMeasures.length}
-              </span>
+              <span className="text-[11px] text-indigo-200">{unscActiveMeasures.length}</span>
             )}
           </button>
-
           <button
             type="button"
             onClick={() => {
@@ -514,14 +570,10 @@ export function TopBar() {
               setCausalityOpen(!causalityOpen);
             }}
             title={`${UI_AR.whyHappened} (6)`}
-            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
-              causalityOpen
-                ? 'bg-cyan-500/25 text-cyan-200'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-cyan-200'
-            }`}
+            aria-label={UI_AR.whyHappened}
+            className={`rounded-md px-1 py-1 transition duration-150 ${causalityOpen ? 'bg-cyan-500/25' : 'hover:bg-slate-800'}`}
           >
             <GitBranch size={13} className="shrink-0 text-cyan-400" />
-            <span className="hidden 2xl:inline">السببية</span>
           </button>
 
           {/* Save / Load Popover */}
@@ -540,7 +592,7 @@ export function TopBar() {
               }`}
             >
               <Save size={13} className="shrink-0 text-emerald-400" />
-              <span className="hidden 2xl:inline">حفظ</span>
+              <span className="hidden min-[1800px]:inline">حفظ</span>
             </button>
 
             {saveMenuOpen && (
@@ -623,35 +675,40 @@ export function TopBar() {
             }}
             title="الإعدادات والصوت"
             aria-label="الإعدادات والصوت"
-            className={`flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-bold transition 2xl:px-2 ${
-              settingsOpen
-                ? 'bg-sky-500/25 text-sky-200'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-sky-200'
-            }`}
+            className={`rounded-md px-1 py-1 transition duration-150 ${settingsOpen ? 'bg-sky-500/25' : 'hover:bg-slate-800'}`}
           >
             <Settings size={13} className="shrink-0 text-slate-300" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(!confirmOpen)}
+            title={HUD_AR.mainMenu}
+            aria-label={HUD_AR.mainMenu}
+            className="rounded-md px-1 py-1 transition duration-150 hover:bg-slate-800"
+          >
+            <Home size={13} className="shrink-0 text-slate-300" />
           </button>
         </div>
       </div>
 
-      {/* Left: Clock & Speed Controls */}
-      <div className="flex shrink-0 items-center gap-1 border-r border-border pr-2 2xl:gap-1.5 2xl:pr-2.5">
+      {/* Left: date and speed */}
+      <div className="flex shrink-0 items-center gap-1 border-r border-border pr-1.5">
         <div
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-1 text-[10px] font-extrabold 2xl:px-2 2xl:text-[11px] ${
+          className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-extrabold ${
             paused
               ? 'border-tension-amber/55 bg-tension-amber/15 text-amber-200'
               : 'border-air-green/55 bg-air-green/15 text-emerald-200'
           }`}
           role="status"
           aria-live="polite"
+          title={paused ? UI_AR.statusPaused : UI_AR.statusRunning}
         >
           {paused ? <Pause size={11} className="shrink-0" /> : <Play size={11} className="shrink-0" />}
-          <span>{paused ? UI_AR.statusPaused : UI_AR.statusRunning}</span>
+          <span className="sr-only min-[1800px]:not-sr-only">{paused ? UI_AR.statusPaused : UI_AR.statusRunning}</span>
         </div>
 
-        <div className="flex min-w-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border bg-panel/95 px-1.5 py-1 font-mono text-[11px] font-bold tabular-nums text-slate-100 2xl:min-w-[118px] 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs">
-          <Activity size={12} className={paused ? 'text-slate-500' : 'text-emerald-400'} />
-          <span>{formatSimDateAr(day)}</span>
+        <div className="flex h-8 items-center whitespace-nowrap rounded-lg border border-border bg-panel/95 px-1.5 font-mono text-[11px] font-bold tabular-nums text-slate-100">
+          {formatSimDateAr(day)}
         </div>
 
         <button
@@ -659,7 +716,7 @@ export function TopBar() {
           onClick={togglePause}
           title={`${paused ? UI_AR.play : UI_AR.pause} (Space)`}
           aria-label={paused ? UI_AR.play : UI_AR.pause}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition duration-150 2xl:h-8 2xl:w-8 ${
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition duration-150 ${
             paused
               ? 'border-air-green/60 bg-air-green/18 text-emerald-300 hover:bg-air-green/28'
               : 'border-tension-amber/60 bg-tension-amber/18 text-amber-300 hover:bg-tension-amber/28'
@@ -673,7 +730,7 @@ export function TopBar() {
           onClick={stepDay}
           title={UI_AR.stepDay}
           aria-label={UI_AR.stepDay}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-panel/95 text-slate-200 transition duration-150 hover:border-gold/60 hover:text-amber-200 2xl:h-8 2xl:w-8"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-panel/95 text-slate-200 transition duration-150 hover:border-gold/60 hover:text-amber-200"
         >
           <StepForward size={13} />
         </button>
@@ -691,10 +748,8 @@ export function TopBar() {
                 type="button"
                 onClick={() => setSpeed(s)}
                 title={`سرعة ${s}x (+ / -)`}
-                className={`border-l border-border px-1.5 py-1 font-mono text-[10px] font-bold tabular-nums transition duration-150 last:border-l-0 2xl:px-2 2xl:py-1.5 2xl:text-[11px] ${
-                  active
-                    ? 'bg-gold/25 text-amber-100'
-                    : 'text-slate-400 hover:bg-surface hover:text-slate-200'
+                className={`border-l border-border px-1 py-1 font-mono text-[11px] font-bold tabular-nums transition duration-150 last:border-l-0 ${
+                  active ? 'bg-gold/25 text-amber-100' : 'text-slate-400 hover:bg-surface hover:text-slate-200'
                 }`}
               >
                 {s}x
@@ -704,5 +759,100 @@ export function TopBar() {
         </div>
       </div>
     </header>
+
+    {confirmOpen && (
+      <div role="alertdialog" aria-label={HUD_AR.newCampaign} className="fixed top-20 left-1/2 z-50 w-72 -translate-x-1/2 rounded-xl border border-tension-amber/60 bg-surface p-3 text-right shadow-2xl">
+        <p className="text-xs font-bold text-slate-100">{HUD_AR.confirmNew}</p>
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmOpen(false);
+              startNewCampaign();
+            }}
+            className="flex-1 rounded-lg border border-tension-amber/60 bg-tension-amber/20 py-1.5 text-xs font-bold text-amber-100 hover:bg-tension-amber/35"
+          >
+            {HUD_AR.confirm}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(false)}
+            className="flex-1 rounded-lg border border-border bg-panel py-1.5 text-xs font-bold text-slate-200 hover:border-gold/60"
+          >
+            {HUD_AR.cancel}
+          </button>
+        </div>
+      </div>
+    )}
+
+    {politicsOpen && (
+      <section
+        aria-label={HUD_AR.politicsTitle}
+        className="fixed top-20 right-3 z-40 max-h-[calc(100vh-96px)] w-[372px] overflow-y-auto rounded-xl border border-gold/50 bg-surface p-3 text-right shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-border pb-2">
+          <h2 className="font-editorial text-base font-bold text-slate-50">{HUD_AR.politicsTitle}</h2>
+          <button type="button" onClick={() => setPoliticsOpen(false)} aria-label={UI_AR.close} className="text-slate-400 hover:text-slate-100">
+            <X size={15} />
+          </button>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-xs text-slate-300">
+          <span>
+            {playerDef?.nameAr}
+            {campaignMode === 'sandbox' ? ` · ${HUD_AR.sandbox}` : ''}
+          </span>
+          <strong className="flex items-center gap-1 font-mono tabular-nums text-violet-200">
+            <Crown size={12} />
+            {Math.floor(politicalPower)} (+{dailyPpGain.toFixed(1)} {HUD_AR.perDay})
+          </strong>
+        </div>
+
+        <h3 className="mt-3 text-xs font-extrabold text-slate-100">{HUD_AR.conscription}</h3>
+        <div className="mt-1 space-y-1">
+          {CONSCRIPTION_LAWS.map((id) => {
+            const law = CONSCRIPTION_LAW_DEFS[id];
+            const current = playerDetail?.conscriptionLaw === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={current || politicalPower < law.ppCost}
+                onClick={() => sendCommand({ type: 'setConscriptionLaw', country: playerCountry, law: id }, HUD_AR.lawSet(law.nameAr))}
+                className={`w-full rounded-lg border px-2 py-1.5 text-right transition duration-150 ${current ? 'border-gold/70 bg-gold/15' : 'border-border bg-panel hover:border-gold/50 disabled:opacity-55'}`}
+              >
+                <span className="flex items-center justify-between text-xs font-bold text-slate-100">
+                  {law.nameAr}
+                  <span className="text-[11px] text-violet-200">{current ? `✓ ${HUD_AR.current}` : HUD_AR.cost(law.ppCost)}</span>
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-400">{law.descAr}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <h3 className="mt-3 text-xs font-extrabold text-slate-100">{HUD_AR.otherSpending}</h3>
+        <div className="mt-1 grid grid-cols-2 gap-1">
+          {(
+            [
+              [HUD_AR.openEconomy, () => openTab('economy')],
+              [HUD_AR.openDiplomacy, () => openTab('diplomacy')],
+              [HUD_AR.openTree, () => { setPoliticsOpen(false); setFocusTreeOpen(true); }],
+              [HUD_AR.openCountry, () => openTab('overview')],
+            ] as const
+          ).map(([text, go]) => (
+            <button
+              key={text}
+              type="button"
+              onClick={go}
+              className="rounded-lg border border-border bg-panel px-2 py-1.5 text-[11px] font-bold text-slate-200 transition duration-150 hover:border-gold/55"
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-[11px] text-slate-500">{HUD_AR.partiesLater}</p>
+      </section>
+    )}
+    </>
   );
 }

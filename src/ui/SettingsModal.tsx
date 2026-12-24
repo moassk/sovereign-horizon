@@ -1,4 +1,5 @@
 import {
+  Home,
   Image,
   PauseCircle,
   RotateCcw,
@@ -9,6 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { HUD_AR } from '../i18n/ar';
 import { playUiSfx } from './audio';
 import { useSimStore, type PortraitRenderMode } from './store';
 
@@ -29,6 +31,7 @@ export function SettingsModal() {
   const setPortraitMode = useSimStore((s) => s.setPortraitMode);
   const setReducedEffects = useSimStore((s) => s.setReducedEffects);
   const resetSettings = useSimStore((s) => s.resetSettings);
+  const setConfirmDialogOpen = useSimStore((s) => s.setConfirmDialogOpen);
 
   if (!settingsOpen) return null;
 
@@ -220,6 +223,18 @@ export function SettingsModal() {
               </button>
             </div>
           </section>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsOpen(false);
+              setConfirmDialogOpen(true);
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-tension-amber/50 bg-tension-amber/10 py-2 text-xs font-bold text-amber-200 transition duration-150 hover:bg-tension-amber/25"
+          >
+            <Home size={14} />
+            {HUD_AR.mainMenu}
+          </button>
 
           {/* Active Campaign Info */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5 text-[11px] text-slate-400">

@@ -154,6 +154,7 @@ interface SimStore {
   victoryPopoverOpen: boolean;
   settingsOpen: boolean;
   confirmDialogOpen: boolean;
+  politicsOpen: boolean;
   victoryDismissed: boolean;
   selectedEventId: number | null;
   sfxEnabled: boolean;
@@ -242,6 +243,7 @@ interface SimStore {
   setVictoryPopoverOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setConfirmDialogOpen: (open: boolean) => void;
+  setPoliticsOpen: (open: boolean) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setAutoPauseNewspaper: (enabled: boolean) => void;
@@ -311,6 +313,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   victoryPopoverOpen: false,
   settingsOpen: false,
   confirmDialogOpen: false,
+  politicsOpen: false,
   victoryDismissed: false,
   selectedEventId: null,
   sfxEnabled: INITIAL_SETTINGS.sfxEnabled,
@@ -666,6 +669,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       saveMenuOpen: false,
       victoryPopoverOpen: false,
       settingsOpen: false,
+      politicsOpen: false,
+      confirmDialogOpen: false,
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
     });
@@ -796,6 +801,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
     set({ confirmDialogOpen: open });
   },
 
+  setPoliticsOpen(open) {
+    set({ politicsOpen: open });
+  },
+
   setSfxEnabled(enabled) {
     set({ sfxEnabled: enabled });
     const st = get();
@@ -909,6 +918,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       saveMenuOpen: false,
       victoryPopoverOpen: false,
       confirmDialogOpen: false,
+      politicsOpen: false,
     });
     client.loadSave(save);
   },
@@ -942,6 +952,7 @@ export function registerStoreEscapeChain(manager: KeyboardManager = keyboardMana
         [st.victoryPopoverOpen, st.setVictoryPopoverOpen],
         [st.saveMenuOpen, st.setSaveMenuOpen],
         [st.settingsOpen, st.setSettingsOpen],
+        [st.politicsOpen, st.setPoliticsOpen],
         [st.ledgerOpen, st.setLedgerOpen],
         [st.unscOpen, st.setUnscOpen],
         [st.blocsOpen, st.setBlocsOpen],
