@@ -611,7 +611,8 @@ export function weeklyNavalTick(w: WorldState): void {
         w.merchantConvoys[route.ownerIndex] = Math.max(0, w.merchantConvoys[route.ownerIndex] - sunk);
         route.count = Math.max(0, route.count - sunk);
         route.status = 'raided';
-        route.efficiency = Math.round(clamp(route.efficiency * (1 - netThreat * 0.6), 0.2, 1.0) * 100) / 100;
+        const afloat = route.count / (route.count + sunk);
+        route.efficiency = Math.round(clamp(route.efficiency * Math.min(afloat, 1 - netThreat * 0.6), 0.2, 1.0) * 100) / 100;
         w.stats.convoysRaided += sunk;
 
         const id = emitEvent(

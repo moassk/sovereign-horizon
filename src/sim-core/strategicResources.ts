@@ -108,6 +108,17 @@ export function getResourceStockpileCap(w: WorldState, c: number): number {
   return 100 + silos * 40;
 }
 
+/** Share of a contract that arrives: 1 unless its sea route was raided this week. */
+export function raidedDeliveryShare(w: WorldState, importer: number, exporter: number): number {
+  let share = 1;
+  for (const r of w.convoyRoutes ?? []) {
+    if (r.kind === 'trade' && r.status === 'raided' && r.ownerIndex === importer && r.partnerIndex === exporter) {
+      share = Math.min(share, r.efficiency);
+    }
+  }
+  return share;
+}
+
 /** Recomputes effective production, consumption, net balance, and deficits across all nations. */
 export function recomputeStrategicResources(w: WorldState): void {
   if (!w.resourceBaseProd || !w.resourceProd) return;
@@ -119,7 +130,9 @@ export function recomputeStrategicResources(w: WorldState): void {
   for (const tr of w.resourceTrades) {
     if (!tr.active) continue;
     const ri = STRATEGIC_RESOURCE_INDEX[tr.resource];
-    imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+    // What a raided convoy route loses never reaches the importer.
+    const delivered = raidedDeliveryShare(w, tr.importerIndex, tr.exporterIndex);
+    imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2(tr.amount * delivered);
     exported[tr.exporterIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
   }
 
