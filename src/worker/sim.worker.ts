@@ -7,6 +7,7 @@ import {
   exportWorldState,
   flushCommands,
   importWorldState,
+  commandRefused,
   isCampaignOver,
   stepDay,
   type DiffTracker,
@@ -307,14 +308,7 @@ function handleWorkerMessage(ev: MessageEvent<WorkerCommand>): void {
         }
         dirty = true;
         flush(true);
-        const nextErr = world.lastCommandError;
-        const rejected =
-          nextErr !== null &&
-          nextErr.countryIndex === c &&
-          (!prevErr ||
-            prevErr.code !== nextErr.code ||
-            prevErr.day !== nextErr.day ||
-            prevErr.messageAr !== nextErr.messageAr);
+        const rejected = commandRefused(prevErr, world, c);
         if (rejected) {
           post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.commandRejected' });
         } else {

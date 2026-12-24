@@ -32,6 +32,7 @@ export * from './ai/nemesis';
 export * from './pulse';
 export * from './victory';
 export { createWorld } from './world';
+export { commandRefused } from './commands';
 export { CAMPAIGN_DAYS, enqueueCommand, flushCommands, isCampaignOver, runDays, stepDay } from './engine';
 export * from './diff';
 export { hashWorld } from './hash';
