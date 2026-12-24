@@ -3,7 +3,7 @@ import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Spar
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
 import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
 import { LeaderPortrait } from './components/LeaderPortrait';
-import { listSaveSlots, loadFromSlot } from './saveLoad';
+import { listSaveSlots, loadLatestSave } from './saveLoad';
 import { useSimStore } from './store';
 
 /**
@@ -227,7 +227,7 @@ export function CountrySelectOverlay() {
                 type="button"
                 title="تحميل آخر حفظ"
                 onClick={() => {
-                  const s = loadFromSlot(slots[0]!.slot);
+                  const s = loadLatestSave();
                   if (s) loadSave(s);
                 }}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"

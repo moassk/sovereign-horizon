@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorld, exportWorldState, importWorldState, SAVE_VERSION } from '../../sim-core';
-import { listSaveSlots, loadFromSlot, parseSaveFile } from '../saveLoad';
+import { listSaveSlots, loadFromSlot, loadLatestSave, parseSaveFile } from '../saveLoad';
 
 const save = (version: number) => ({ ...exportWorldState(createWorld(20261224)), version });
 
@@ -27,5 +27,18 @@ describe('saves from older versions', () => {
     expect(loadFromSlot(1)).toBeNull();
     const file = { text: async () => JSON.stringify(save(version)) } as File;
     await expect(parseSaveFile(file)).rejects.toThrow();
+  });
+});
+
+describe('continue button', () => {
+  it('picks the newest save, not the first filled slot', () => {
+    const at = (day: number, savedAtIso?: string) => JSON.stringify({ ...save(SAVE_VERSION), day, savedAtIso });
+    const slots: Record<string, string> = {
+      sh2000_save_slot_1: at(1, '2026-01-01T10:00:00.000Z'),
+      sh2000_save_slot_2: at(2, '2026-01-02T10:00:00.000Z'),
+      sh2000_save_slot_3: at(3),
+    };
+    vi.stubGlobal('localStorage', { getItem: (key: string) => slots[key] ?? null });
+    expect(loadLatestSave()?.day).toBe(2);
   });
 });

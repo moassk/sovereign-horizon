@@ -47,6 +47,16 @@ export function loadFromSlot(slot: number): SerializedWorldState | null {
   }
 }
 
+/** The most recently written loadable slot; saves without a timestamp count as oldest. */
+export function loadLatestSave(): SerializedWorldState | null {
+  let latest: SerializedWorldState | null = null;
+  for (const slot of [1, 2, 3]) {
+    const save = loadFromSlot(slot);
+    if (save && (!latest || (save.savedAtIso ?? '') > (latest.savedAtIso ?? ''))) latest = save;
+  }
+  return latest;
+}
+
 export function downloadSaveJson(save: SerializedWorldState): void {
   const countryId = COUNTRIES[save.player]?.countryId ?? 'WORLD';
   const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' });
