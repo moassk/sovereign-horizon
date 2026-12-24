@@ -1,0 +1,610 @@
+{
+  "nation": "ARE",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "yemen": "are_yemen_join"
+  },
+  "decisions": [
+    {
+      "id": "are_freezones",
+      "name": "المناطق الحرة",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_04",
+      "requires": [],
+      "gives": "نمو +0.3%، الغرب +3",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.3,
+        "relations": {
+          "west": 3
+        }
+      }
+    },
+    {
+      "id": "are_aviation",
+      "name": "مركز الطيران والسياحة",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_26",
+      "requires": [
+        "are_freezones"
+      ],
+      "gives": "نمو +0.3%، مصنع مدني",
+      "cost": "الدين +2%",
+      "effects": {
+        "growth": 0.3,
+        "civilianFactories": 1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "are_finance",
+      "name": "مركز دبي المالي",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_29",
+      "requires": [
+        "are_freezones"
+      ],
+      "gives": "نمو +0.3%، أوروبا +5",
+      "cost": "تضخم +1%",
+      "effects": {
+        "growth": 0.3,
+        "inflation": 1,
+        "relations": {
+          "europe": 5
+        }
+      }
+    },
+    {
+      "id": "are_nuclear",
+      "name": "محطة براكة النووية",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_17",
+      "requires": [],
+      "gives": "نمو +0.3%، أمريكا +5، كوريا +10",
+      "cost": "الدين +4%، إيران -5",
+      "effects": {
+        "growth": 0.3,
+        "debt": 4,
+        "relations": {
+          "USA": 5,
+          "KOR": 10,
+          "IRN": -5
+        }
+      }
+    },
+    {
+      "id": "are_ai",
+      "name": "استراتيجية الذكاء الاصطناعي",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 240,
+      "icon": "focus_08",
+      "requires": [],
+      "requiresAny": [
+        "are_nuclear",
+        "are_finance"
+      ],
+      "gives": "سرعة البحث +8%، نمو +0.2%",
+      "cost": "الدين +1%، الصين -3",
+      "effects": {
+        "researchSpeed": 8,
+        "growth": 0.2,
+        "debt": 1,
+        "relations": {
+          "CHN": -3
+        }
+      }
+    },
+    {
+      "id": "are_space",
+      "name": "برنامج الفضاء",
+      "branch": "economy",
+      "col": 3,
+      "row": 4,
+      "days": 365,
+      "icon": "focus_27",
+      "requires": [],
+      "requiresAny": [
+        "are_nuclear",
+        "are_finance"
+      ],
+      "gives": "سرعة البحث +5%، استقرار +2",
+      "cost": "الدين +1%",
+      "effects": {
+        "researchSpeed": 5,
+        "stability": 2,
+        "debt": 1
+      }
+    },
+    {
+      "id": "are_china",
+      "name": "الشراكة مع الصين",
+      "branch": "politics",
+      "col": 4,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "الصين +15، نمو +0.2%",
+      "cost": "أمريكا -8",
+      "effects": {
+        "growth": 0.2,
+        "relations": {
+          "CHN": 15,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "are_yemen_join",
+      "name": "المشاركة في تحالف اليمن",
+      "branch": "politics",
+      "col": 1,
+      "row": 2,
+      "days": 30,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "yemen",
+      "opens": "2015-03-01",
+      "closes": "2015-12-31",
+      "gives": "السعودية +15، ردع +5، تنظيم الفرق +5%",
+      "cost": "الدين +2%، استقرار -2، إيران -15",
+      "effects": {
+        "deterrence": 5,
+        "divisionOrg": 5,
+        "debt": 2,
+        "stability": -2,
+        "relations": {
+          "SAU": 15,
+          "IRN": -15
+        }
+      }
+    },
+    {
+      "id": "are_yemen_stay",
+      "name": "البقاء خارج اليمن",
+      "branch": "politics",
+      "col": 3,
+      "row": 2,
+      "days": 30,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "yemen",
+      "opens": "2015-03-01",
+      "closes": "2015-12-31",
+      "gives": "استقرار +2",
+      "cost": "السعودية -10",
+      "effects": {
+        "stability": 2,
+        "relations": {
+          "SAU": -10
+        }
+      }
+    },
+    {
+      "id": "are_iran_talk",
+      "name": "قناة اتصال مع طهران",
+      "branch": "politics",
+      "col": 3,
+      "row": 3,
+      "days": 90,
+      "icon": "focus_21",
+      "requires": [],
+      "opens": "2019-05-12",
+      "gives": "إيران +15، توتر -2",
+      "cost": "أمريكا -5، السعودية -3",
+      "effects": {
+        "worldTension": -2,
+        "relations": {
+          "IRN": 15,
+          "USA": -5,
+          "SAU": -3
+        }
+      }
+    },
+    {
+      "id": "are_abraham",
+      "name": "الاتفاق الإبراهيمي",
+      "branch": "politics",
+      "col": 1,
+      "row": 4,
+      "days": 60,
+      "icon": "focus_32",
+      "requires": [],
+      "opens": "2020-09-15",
+      "gives": "إسرائيل +40، أمريكا +12، نمو +0.2%",
+      "cost": "إيران -10، استقرار -2",
+      "effects": {
+        "growth": 0.2,
+        "stability": -2,
+        "relations": {
+          "ISR": 40,
+          "USA": 12,
+          "IRN": -10,
+          "PSE": -15
+        }
+      }
+    },
+    {
+      "id": "are_edge",
+      "name": "مجموعة إيدج للصناعات الدفاعية",
+      "branch": "army",
+      "col": 2,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_24",
+      "requires": [],
+      "gives": "يفتح التصنيع المحلي، مصنع مدني",
+      "cost": "الدين +2%",
+      "effects": {
+        "unlockLocalArms": true,
+        "civilianFactories": 1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "are_f16",
+      "name": "مقاتلة F-16 بلوك 60",
+      "branch": "army",
+      "col": 1,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_11",
+      "requires": [],
+      "opens": "2005-05-03",
+      "gives": "ردع +8، أمريكا +8",
+      "cost": "الدين +3%",
+      "effects": {
+        "deterrence": 8,
+        "debt": 3,
+        "relations": {
+          "USA": 8
+        }
+      }
+    },
+    {
+      "id": "are_thaad",
+      "name": "منظومة ثاد",
+      "branch": "army",
+      "col": 3,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_18",
+      "requires": [],
+      "opens": "2011-12-25",
+      "gives": "الدفاع الصاروخي +20%، أمريكا +5",
+      "cost": "الدين +2%، إيران -5",
+      "effects": {
+        "missileDefense": 20,
+        "debt": 2,
+        "relations": {
+          "USA": 5,
+          "IRN": -5
+        }
+      }
+    },
+    {
+      "id": "are_rafale",
+      "name": "صفقة رافال",
+      "branch": "army",
+      "col": 1,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_11",
+      "requires": [
+        "are_f16"
+      ],
+      "opens": "2021-12-03",
+      "gives": "ردع +8، فرنسا +15",
+      "cost": "الدين +4%، أمريكا -5",
+      "effects": {
+        "deterrence": 8,
+        "debt": 4,
+        "importPrice": [
+          {
+            "from": "FRA",
+            "item": "fighters",
+            "pct": -10
+          }
+        ],
+        "relations": {
+          "FRA": 15,
+          "USA": -5
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "are_ev_911",
+      "name": "هجمات 11 سبتمبر",
+      "date": "2001-09-11",
+      "text": "تدقيق على الأموال: أمريكا -5، نمو -0.2% لسنة",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "USA": -5
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.2
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "are_ev_iraq",
+      "name": "الحرب على العراق",
+      "date": "2003-03-20",
+      "text": "توتر في الخليج +3",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "worldTension": 3
+      }
+    },
+    {
+      "id": "are_ev_zayed",
+      "name": "وفاة الشيخ زايد",
+      "date": "2004-11-02",
+      "text": "انتقال هادئ للحكم، استقرار -2",
+      "pauses": false,
+      "effects": {
+        "stability": -2
+      }
+    },
+    {
+      "id": "are_ev_2008",
+      "name": "الأزمة المالية العالمية",
+      "date": "2008-09-15",
+      "text": "نمو -3% لسنة",
+      "pauses": false,
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "are_ev_dubai",
+      "name": "أزمة ديون دبي",
+      "date": "2009-11-25",
+      "text": "تنقذها أبوظبي أو تعيد دبي الهيكلة؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "إنقاذ من أبوظبي",
+          "effects": {
+            "debt": 10,
+            "stability": 2
+          }
+        },
+        {
+          "name": "إعادة هيكلة",
+          "effects": {
+            "stability": -4,
+            "relations": {
+              "europe": -5
+            },
+            "timed": [
+              {
+                "effect": {
+                  "growth": -1
+                },
+                "forDays": 730
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "are_ev_qatar",
+      "name": "مقاطعة قطر",
+      "date": "2017-06-05",
+      "text": "تقاطع أو تتوسط؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نقاطع",
+          "effects": {
+            "relations": {
+              "QAT": -40,
+              "SAU": 10,
+              "EGY": 8,
+              "TUR": -10
+            }
+          }
+        },
+        {
+          "name": "نتوسط",
+          "effects": {
+            "relations": {
+              "QAT": 10,
+              "SAU": -8,
+              "KWT": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "are_ev_tankers",
+      "name": "تخريب الناقلات قبالة الفجيرة",
+      "date": "2019-05-12",
+      "text": "يفتح خيار التواصل مع طهران",
+      "pauses": false,
+      "effects": {
+        "worldTension": 3,
+        "relations": {
+          "IRN": -5
+        }
+      }
+    },
+    {
+      "id": "are_ev_covid",
+      "name": "جائحة كورونا",
+      "date": "2020-03-15",
+      "text": "نمو -3% لسنة",
+      "pauses": false,
+      "effects": {
+        "stability": -2,
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "are_aviation",
+          "result": {
+            "multiply": 1.25
+          }
+        },
+        {
+          "decision": "are_finance",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "are_ev_barakah",
+      "name": "تشغيل براكة التجاري",
+      "date": "2021-04-06",
+      "text": "نمو +0.2%",
+      "pauses": false,
+      "showIf": "decision:ARE.are_nuclear",
+      "effects": {
+        "growth": 0.2
+      }
+    },
+    {
+      "id": "are_ev_strike",
+      "name": "هجوم على أبوظبي",
+      "date": "2022-01-17",
+      "text": "استقرار -4، توتر +3",
+      "pauses": false,
+      "showIf": "decision:ARE.are_yemen_join",
+      "effects": {
+        "stability": -4,
+        "worldTension": 3
+      },
+      "changedBy": [
+        {
+          "decision": "are_thaad",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "are_ev_yemenexit",
+      "name": "الخروج من اليمن",
+      "date": "2025-12-30",
+      "text": "سحب آخر القوات، السعودية -10",
+      "pauses": false,
+      "showIf": "decision:ARE.are_yemen_join",
+      "effects": {
+        "relations": {
+          "SAU": -10
+        }
+      }
+    },
+    {
+      "id": "are_ev_iranstrikes",
+      "name": "الضربات الإيرانية على الإمارات",
+      "date": "2026-02-28",
+      "text": "استقرار -5، نمو -1% لسنة، إيران -30",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "worldTension": 5,
+        "relations": {
+          "IRN": -30
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -1
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "are_thaad",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "are_iran_talk",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "are_ev_opec",
+      "name": "الخروج من أوبك",
+      "date": "2026-04-28",
+      "text": "تغادر أوبك أو تبقى؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نغادر",
+          "effects": {
+            "growth": 0.3,
+            "relations": {
+              "SAU": -12,
+              "USA": 5
+            }
+          }
+        },
+        {
+          "name": "نبقى",
+          "effects": {
+            "relations": {
+              "SAU": 5
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
