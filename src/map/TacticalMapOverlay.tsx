@@ -1,3 +1,6 @@
+import { getSeaBorders, getSeaTile, getSeaTiles } from '../data/tiles';
+import { convoyTileId, fleetTileId } from '../sim-core/naval';
+import { useUnitLens } from '../ui/LensBar';
 import { getTile } from '../data/tiles';
 import { divisionTileId } from '../sim-core/theater';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +14,7 @@ import {
   formatSoldiersApproxAr,
   formatSoldiersAr,
   PLAIN_LABEL_AR,
+  MAP_UI_AR,
 } from '../i18n/ar';
 import {
   computeZoneDistanceKm,
@@ -113,9 +117,23 @@ export function stackSoldiers(divs: readonly DivisionUnit[]): number {
   );
 }
 
-/** Own fleets are solid pills; foreign fleets are sharp, dashed boxes with a diamond mark. */
-export function fleetBadgeShape(isPlayer: boolean): string {
-  return isPlayer ? 'rounded-full border-solid px-2 border-ocean hover:border-gold/70' : 'rounded-none border-dashed px-1.5 border-contested-red';
+/** Own fleets are solid pills, allied ones soft boxes; other fleets are sharp, dashed boxes with a diamond mark. */
+export function fleetBadgeShape(isPlayer: boolean, isAllied = false): string {
+  if (isPlayer) return 'rounded-full border-solid px-2 border-ocean hover:border-gold/70';
+  return isAllied
+    ? 'rounded-md border-double px-1.5 border-air-green'
+    : 'rounded-none border-dashed px-1.5 border-contested-red';
+}
+
+/** The sea tile under a click, when the click is not far from any. */
+export function nearestSeaTile(lng: number, lat: number) {
+  let best: ReturnType<typeof getSeaTiles>[number] | undefined;
+  let bestD = 12 ** 2; // degrees squared: ignore clicks nowhere near a sea anchor
+  for (const tile of getSeaTiles()) {
+    const d = (tile.center[0] - lng) ** 2 + (tile.center[1] - lat) ** 2;
+    if (d < bestD) [bestD, best] = [d, tile];
+  }
+  return best;
 }
 
 export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
@@ -134,6 +152,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const activeBattles = useSimStore((s) => s.activeBattles);
   const fleets = useSimStore((s) => s.fleets);
   const convoyRoutes = useSimStore((s) => s.convoyRoutes);
+  const day = useSimStore((s) => s.day);
   const airAssignments = useSimStore((s) => s.airAssignments);
   const wars = useSimStore((s) => s.wars);
   const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
@@ -181,6 +200,33 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       window.removeEventListener('resize', onResizeEvent);
     };
   }, [map]);
+
+  // Navy lens: a click on open water sends the selected fleet to that tile.
+  const lens = useUnitLens((s) => s.lens);
+  useEffect(() => {
+    if (!map || activeFleetPopoverId === null) return;
+    const onClick = (e: { point: { x: number; y: number }; lngLat: { lng: number; lat: number } }) => {
+      const fleet = useSimStore.getState().fleets.find((f) => f.id === activeFleetPopoverId);
+      if (!fleet || map.queryRenderedFeatures([e.point.x, e.point.y], { layers: ['country-fill'] }).length > 0) return;
+      const tile = nearestSeaTile(e.lngLat.lng, e.lngLat.lat);
+      if (!tile) return;
+      sendCommand(
+        {
+          type: 'setFleetMission',
+          country: playerCountry,
+          fleetId: fleet.id,
+          mission: fleet.mission,
+          seaZoneId: tile.zoneId,
+          seaTileId: tile.id,
+        },
+        MAP_UI_AR.marchOrdered(SEA_ZONE_DEFS[tile.zoneId].nameAr),
+      );
+    };
+    map.on('click', onClick);
+    return () => {
+      map.off('click', onClick);
+    };
+  }, [map, activeFleetPopoverId, playerCountry, sendCommand]);
 
   // Divisions shown on map: player, every nation at war with the player, and the inspected country.
   const visibleDivisions = useMemo(
@@ -536,6 +582,35 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           );
         })}
 
+        {/* Navy lens: sea tile borders, convoy routes and fleets under way */}
+        {lens === 'navy' &&
+          getSeaBorders().map(([a, b], i) => {
+            const p1 = project(map, a[0], a[1]);
+            const p2 = project(map, b[0], b[1]);
+            if (!p1 || !p2) return null;
+            return <line key={`sb-${i}`} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#7dd3fc" strokeWidth="1" strokeOpacity="0.55" />;
+          })}
+        {lens === 'navy' &&
+          [
+            ...convoyRoutes.map((r) => ({ key: `cr-${r.id}`, ids: r.path ?? [], color: '#2dd4bf', dash: '2 5' })),
+            ...fleets
+              .filter((f) => f.path?.length)
+              .map((f) => ({ key: `fp-${f.id}`, ids: [fleetTileId(f), ...f.path!], color: '#fbbf24', dash: '6 4' })),
+          ].map(({ key, ids, color, dash }) => {
+            const points = ids.map((id) => getSeaTile(id)?.center).map((c) => (c ? project(map, c[0], c[1]) : null));
+            if (points.length < 2 || points.some((p) => !p)) return null;
+            return (
+              <polyline
+                key={key}
+                points={points.map((p) => `${p!.x},${p!.y}`).join(' ')}
+                fill="none"
+                stroke={color}
+                strokeWidth="2"
+                strokeDasharray={dash}
+              />
+            );
+          })}
+
         {/* Dashed Movement Arrows: along the tile path, with a dot at the division's progress */}
         {showUnits && movementArrows.map((arr) => {
           const points = arr.way.map(([lng, lat]) => project(map, lng, lat));
@@ -823,7 +898,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 setActiveFleetPopoverId(activeFleetPopoverId === fleet.id ? null : fleet.id);
               }}
               title={`${fleet.nameAr} · حربيات ${fleet.warships} · نقل ${fleet.transportShips}`}
-              className={`flex items-center gap-1 border-2 bg-surface/92 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${fleetBadgeShape(isPlayer)}`}
+              className={`flex items-center gap-1 border-2 bg-surface/92 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${fleetBadgeShape(isPlayer, playerDetail?.allies.includes(fleet.countryIndex))}`}
             >
               {!isPlayer && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-contested-red" />}
               <div style={{ transform: `rotate(${rot}deg)` }} className="shrink-0">
@@ -861,7 +936,8 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
 
       {/* 2B. Top-Down Commercial Ships (Oil Tankers & Container Ships along Convoy Routes) */}
       {showUnits && convoyRoutes.map((route, idx) => {
-        const pt = project(map, route.lng, route.lat);
+        const [lng, lat] = getSeaTile(convoyTileId(route, day))?.center ?? [route.lng, route.lat];
+        const pt = project(map, lng, lat);
         if (!pt) return null;
         const offsetX = 18 + (idx % 2) * 14;
         const offsetY = 18 + (idx % 3) * 10;
