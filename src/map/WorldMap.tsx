@@ -190,6 +190,35 @@ function stripePattern(color: string): ImageData | null {
   return ctx.getImageData(0, 0, size, size);
 }
 
+/** The player's country name, drawn above unit badges so they never hide it. */
+function PlayerNameLabel({ map, lon, lat, nameAr }: { map: MapLibreMap | null; lon: number; lat: number; nameAr: string }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const place = () => {
+      const el = ref.current;
+      if (!el) return;
+      const pt = map.project([lon, lat]);
+      el.style.transform = `translate(${pt.x}px, ${pt.y}px) translate(-50%, -50%)`;
+    };
+    place();
+    map.on('render', place);
+    return () => {
+      map.off('render', place);
+    };
+  }, [map, lon, lat]);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 left-0 z-[16] whitespace-nowrap rounded border border-gold/70 bg-[#0b1120]/80 px-1.5 text-[13px] font-bold leading-5 text-amber-100"
+    >
+      {nameAr}
+    </div>
+  );
+}
+
 interface HoverState {
   x: number;
   y: number;
@@ -252,6 +281,11 @@ export function WorldMap() {
   const phase = useSimStore((s) => s.phase);
   const zoneControl = useSimStore((s) => s.zoneControl);
   const occupationSigRef = useRef('');
+
+  const playerAnchor = useMemo(
+    () => labelAnchors.find((a) => a.countryIndex === playerCountry),
+    [labelAnchors, playerCountry],
+  );
 
   const warCountries = useMemo(() => {
     const s = new Set<number>();
@@ -724,6 +758,9 @@ export function WorldMap() {
         warCountries={warCountries}
       />
       <TacticalMapOverlay map={mapInstance} />
+      {phase === 'playing' && playerAnchor && (
+        <PlayerNameLabel map={mapInstance} lon={playerAnchor.lon} lat={playerAnchor.lat} nameAr={playerAnchor.nameAr} />
+      )}
       {phase === 'playing' && (
         <button
           type="button"
