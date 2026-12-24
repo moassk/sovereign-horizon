@@ -254,6 +254,7 @@ export function createWorld(
     nextOfficerId,
 
     zoneControl: {},
+    tileControl: {},
     zoneLogisticsDamage: {},
     activeBattles: [],
     nextBattleId: 1,

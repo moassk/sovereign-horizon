@@ -425,7 +425,7 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'MOVE_REJECTED',
           () => {
-            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop));
+            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
             why = result.reasonAr ?? why;
             return result.ok;
           },

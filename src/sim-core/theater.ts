@@ -22,6 +22,7 @@ import {
   primarySeaZoneForCountry,
 } from './naval';
 import { getZoneTotalLogisticsDamage } from './occupation';
+import { getTile, getZoneTiles } from '../data/tiles';
 import {
   CAUSE_SLOT,
   type DivisionUnit,
@@ -391,6 +392,90 @@ export function getZoneOwner(w: WorldState, zoneId: string): number {
   return getStrategicZoneById(zoneId)?.countryIndex ?? -1;
 }
 
+/** The tile a division stands on; a stale tile id (the zone changed under it) falls back to the city. */
+export function divisionTileId(div: Pick<DivisionUnit, 'zoneId' | 'tileId'>): string {
+  return div.tileId && getTile(div.tileId)?.zoneId === div.zoneId ? div.tileId : div.zoneId;
+}
+
+export function getTileOwner(w: WorldState, tileId: string): number {
+  return w.tileControl[tileId] ?? getZoneOwner(w, getTile(tileId)?.zoneId ?? tileId);
+}
+
+/**
+ * Gives a tile to `c`. The zone changes hands only when `c` holds its main-city tile and more than
+ * half of its tiles. Returns true when the zone flipped.
+ */
+export function captureTile(w: WorldState, tileId: string, c: number): boolean {
+  const zoneId = getTile(tileId)?.zoneId ?? tileId;
+  const zoneOwner = getZoneOwner(w, zoneId);
+  if (c === zoneOwner) {
+    delete w.tileControl[tileId];
+    return false;
+  }
+  w.tileControl[tileId] = c;
+  const tiles = getZoneTiles(zoneId);
+  const held = tiles.filter((t) => getTileOwner(w, t.id) === c).length;
+  if (getTileOwner(w, zoneId) !== c || held * 2 <= tiles.length) return false;
+
+  const owners = tiles.map((t) => [t.id, getTileOwner(w, t.id)] as const);
+  w.zoneControl[zoneId] = c;
+  for (const [id, owner] of owners) {
+    if (owner === c) delete w.tileControl[id];
+    else w.tileControl[id] = owner;
+  }
+  return true;
+}
+
+/** Drops tile holdings that no war backs any more (peace, liberation or a returned zone). */
+export function cleanTileControl(w: WorldState): void {
+  for (const id of Object.keys(w.tileControl)) {
+    const zoneOwner = getZoneOwner(w, getTile(id)?.zoneId ?? id);
+    const holder = w.tileControl[id];
+    if (holder === zoneOwner || !findWar(w, holder, zoneOwner)) delete w.tileControl[id];
+  }
+}
+
+/**
+ * Shortest tile path for `c`, over the start zone, the goal zone and ground it or its allies hold.
+ * Returns the tiles after `from` up to `to`, or null when there is no such way.
+ */
+export function findTilePath(w: WorldState, c: number, from: string, to: string): string[] | null {
+  const zones = new Set([getTile(from)?.zoneId, getTile(to)?.zoneId]);
+  const came = new Map<string, string>([[from, from]]);
+  const open = [from];
+  for (let i = 0; i < open.length; i++) {
+    for (const next of getTile(open[i])?.neighbors ?? []) {
+      if (came.has(next)) continue;
+      const zoneId = getTile(next)!.zoneId;
+      if (!zones.has(zoneId)) {
+        const owner = getZoneOwner(w, zoneId);
+        if (owner !== c && w.alliances[c * w.n + owner] !== 1) continue;
+      }
+      came.set(next, open[i]);
+      if (next === to) {
+        const path = [to];
+        for (let step = open[i]; step !== from; step = came.get(step)!) path.unshift(step);
+        return path;
+      }
+      open.push(next);
+    }
+  }
+  return null;
+}
+
+/** Tiles of `c` that touch tiles held by `enemy`, in zone order. */
+export function getBorderTiles(w: WorldState, c: number, enemy: number): string[] {
+  const out: string[] = [];
+  for (const zone of [...getCountryStrategicZones(c), ...getCountryStrategicZones(enemy)]) {
+    for (const tile of getZoneTiles(zone.id)) {
+      if (getTileOwner(w, tile.id) === c && tile.neighbors.some((n) => getTileOwner(w, n) === enemy)) {
+        out.push(tile.id);
+      }
+    }
+  }
+  return out;
+}
+
 /** Zones bordering the worst-related neighbour first, then other borders, then the interior. */
 function orderZonesByThreat(zones: StrategicZoneDef[], c: number, relations: Float32Array, n: number): StrategicZoneDef[] {
   const threat = (zone: StrategicZoneDef) => {
@@ -465,6 +550,7 @@ export function moveDivision(
   divisionId: number,
   targetZoneId: string,
   airdrop = false,
+  targetTileId?: string,
 ): MoveDivisionResult {
   if (c < 0 || c >= w.n) return { ok: false, code: 'INVALID_COUNTRY', reasonAr: 'دولة غير صالحة' };
   const div = w.divisions[c]?.find((d) => d.id === divisionId);
@@ -472,7 +558,8 @@ export function moveDivision(
   const fromZone = getStrategicZoneById(div.zoneId);
   const toZone = getStrategicZoneById(targetZoneId);
   if (!fromZone || !toZone) return { ok: false, code: 'ZONE_NOT_FOUND', reasonAr: 'المنطقة الاستراتيجية غير موجودة' };
-  if (fromZone.id === toZone.id) return { ok: false, code: 'ALREADY_THERE', reasonAr: 'الفرقة متمركزة في هذه المنطقة بالفعل' };
+  const tileTarget = targetTileId && getTile(targetTileId)?.zoneId === toZone.id ? targetTileId : toZone.id;
+  if (divisionTileId(div) === tileTarget) return { ok: false, code: 'ALREADY_THERE', reasonAr: 'الفرقة متمركزة في هذه المنطقة بالفعل' };
 
   const targetOwner = getZoneOwner(w, targetZoneId);
   const isHostileZone = targetOwner !== c && findWar(w, c, targetOwner) !== undefined;
@@ -500,6 +587,7 @@ export function moveDivision(
     }
 
     div.targetZoneId = targetZoneId;
+    div.path = [tileTarget];
     div.moveProgress = 100;
     div.moveSeaZoneId = null;
     div.supplyStatus = computeDivisionSupplyStatus(w, c, targetZoneId);
@@ -520,7 +608,8 @@ export function moveDivision(
   // Case 2: Direct land adjacency or friendly domestic redeployment
   const isDirectLand = fromZone.landNeighbors.includes(targetZoneId);
   const isSameNationDomestic = fromZone.countryIndex === c && toZone.countryIndex === c && targetOwner === c;
-  if (isDirectLand || isSameNationDomestic) {
+  if (isDirectLand || isSameNationDomestic || fromZone.id === toZone.id) {
+    div.path = findTilePath(w, c, divisionTileId(div), tileTarget) ?? [tileTarget];
     div.targetZoneId = targetZoneId;
     div.moveProgress = 0;
     div.moveSeaZoneId = null;
@@ -546,6 +635,7 @@ export function moveDivision(
       return { ok: false, code: check.code, reasonAr };
     }
     div.targetZoneId = targetZoneId;
+    div.path = [tileTarget];
     div.moveProgress = 0;
     div.moveSeaZoneId = seaLink.seaZoneId;
     return { ok: true, code: 'SEA_CROSSING_STARTED' };
@@ -613,6 +703,7 @@ export function dailyStrandedDivisionTick(w: WorldState): void {
       for (const div of w.divisions[c]) {
         if (!g.assignedDivisionIds.includes(div.id) || div.targetZoneId) continue;
         if ((div.entrenchDays ?? 0) < MAX_IDLE_OFF_FRONT_DAYS || isFrontZone(w, c, enemy, div.zoneId)) continue;
+        if (getTile(divisionTileId(div))?.neighbors.some((n) => getTileOwner(w, n) === enemy)) continue;
         if (w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId)) continue;
         const step = stepTowardFront(w, c, enemy, div.zoneId);
         if (step) moveDivision(w, c, div.id, step, false);
@@ -688,17 +779,21 @@ export function assignFrontline(
     planner.planBonusPct = 0;
   }
 
+  // Spread over the tiles that touch the enemy; without any, over the border zones' cities.
+  const borderTiles = getBorderTiles(w, c, targetCountry);
+  const destinations = borderTiles.length > 0 ? borderTiles : borderZones.map((z) => z.id);
+
   let moved = 0;
   for (let i = 0; i < targetDivs.length; i++) {
     const div = targetDivs[i];
-    const dest = borderZones[i % borderZones.length];
-    if (div.zoneId === dest.id) {
+    const dest = destinations[i % destinations.length];
+    if (divisionTileId(div) === dest) {
       div.targetZoneId = null;
       div.moveProgress = 0;
       moved++;
       continue;
     }
-    const res = moveDivision(w, c, div.id, dest.id, false);
+    const res = moveDivision(w, c, div.id, getTile(dest)!.zoneId, false, dest);
     if (res.ok) moved++;
   }
   return moved;

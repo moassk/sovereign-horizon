@@ -239,6 +239,7 @@ export interface WorldSnapshot {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -291,6 +292,7 @@ export interface WorldDelta {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -542,6 +544,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
+        tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
@@ -639,6 +642,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
+        tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),

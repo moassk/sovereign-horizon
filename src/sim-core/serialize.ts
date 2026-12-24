@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -168,6 +168,7 @@ export interface SerializedWorldState {
   generals?: MilitaryOfficer[][];
   nextOfficerId?: number;
   zoneControl?: Record<string, number>;
+  tileControl?: Record<string, number>;
   zoneLogisticsDamage?: Record<string, number>;
   activeBattles?: ActiveBattle[];
   nextBattleId?: number;
@@ -363,6 +364,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     divisions: w.divisions.map((list) =>
       list.map((d) => ({
         ...d,
+        ...(d.path ? { path: d.path.slice() } : {}),
         stats: {
           ...d.stats,
           equipmentCost: { ...d.stats.equipmentCost },
@@ -392,6 +394,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     ),
     nextOfficerId: w.nextOfficerId,
     zoneControl: { ...w.zoneControl },
+    tileControl: { ...w.tileControl },
     zoneLogisticsDamage: { ...w.zoneLogisticsDamage },
     activeBattles: w.activeBattles.map((b) => ({
       ...b,
@@ -699,6 +702,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   }
   if (data.nextOfficerId !== undefined) w.nextOfficerId = data.nextOfficerId;
   if (data.zoneControl) w.zoneControl = { ...data.zoneControl };
+  if (data.tileControl) w.tileControl = { ...data.tileControl };
   if (data.zoneLogisticsDamage) w.zoneLogisticsDamage = { ...data.zoneLogisticsDamage };
   if (Array.isArray(data.activeBattles)) {
     w.activeBattles = data.activeBattles.map((b) => ({

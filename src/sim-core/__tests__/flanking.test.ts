@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { computeFlankingBonus, dailyTheaterAndCombatTick } from '../combat';
 import { dailyDivisionLifecycleTick } from '../divisions';
+import { getTile, getZoneTiles } from '../../data/tiles';
 import { createWorld, getCountryStrategicZones, startWar } from '../index';
 import { getStrategicZoneById } from '../theater';
 import type { ActiveBattle, DivisionUnit } from '../types';
@@ -48,6 +49,12 @@ function front() {
   return { w, sau, irq, zone, attackers, defender, battle };
 }
 
+/** Puts a division on a given tile. */
+function place(d: DivisionUnit, tileId: string) {
+  d.tileId = tileId;
+  d.zoneId = getTile(tileId)!.zoneId;
+}
+
 /** Surrounds the defender: every neighbouring zone belongs to the attacker. */
 function encircle(f: ReturnType<typeof front>) {
   for (const n of f.zone.landNeighbors) f.w.zoneControl[n] = f.sau;
@@ -56,9 +63,10 @@ function encircle(f: ReturnType<typeof front>) {
 describe('P3C2.1 — flanking and surrender', () => {
   it('gives rising bonuses from 1, 2, 3 and 4 directions', () => {
     const f = front();
-    expect(f.zone.landNeighbors.length).toBeGreaterThanOrEqual(4);
+    const around = getTile(f.zone.id)!.neighbors;
+    expect(around.length).toBeGreaterThanOrEqual(4);
     const bonuses = [1, 2, 3, 4].map((directions) => {
-      f.attackers.forEach((d, i) => (d.zoneId = f.zone.landNeighbors[Math.min(i, directions - 1)]));
+      f.attackers.forEach((d, i) => place(d, around[Math.min(i, directions - 1)]));
       return computeFlankingBonus(f.w, f.battle);
     });
     expect(bonuses).toEqual([0, 0.15, 0.3, 0.6]);
@@ -66,7 +74,7 @@ describe('P3C2.1 — flanking and surrender', () => {
 
   it('is cancelled when the defender has more than twice the strength', () => {
     const f = front();
-    f.attackers.forEach((d, i) => (d.zoneId = f.zone.landNeighbors[i]));
+    f.attackers.forEach((d, i) => place(d, getTile(f.zone.id)!.neighbors[i]));
     for (const d of f.attackers) d.strength = 1;
     expect(computeFlankingBonus(f.w, f.battle)).toBe(0);
   });
@@ -93,6 +101,8 @@ describe('P3C2.1 — flanking and surrender', () => {
     const pocket = 'IRQ_erbil'; // borders only the battle zone and the lost capital
     expect(f.zone.landNeighbors).toContain(pocket);
     delete f.w.zoneControl[pocket];
+    // The attacker already holds the other tiles of the zone, so winning the city flips it.
+    for (const t of getZoneTiles(f.zone.id)) if (!t.main) f.w.tileControl[t.id] = f.sau;
     f.battle.progress = 100;
     f.w.activeBattles = [f.battle];
     dailyTheaterAndCombatTick(f.w);

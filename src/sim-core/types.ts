@@ -894,6 +894,10 @@ export interface DivisionUnit {
   moveProgress: number;
   moveSeaZoneId: SeaZoneId | null;
   supplyStatus: number;
+  /** Tile the division stands on (absent means the zone's main-city tile). */
+  tileId?: string;
+  /** Tiles still to walk, ending in `targetZoneId`. */
+  path?: string[];
   /** Consecutive days without a supply path (absent means 0). */
   encircledDays?: number;
   /** Days spent standing still, up to 15 (absent means 0). */
@@ -964,6 +968,8 @@ export interface StrategicZoneDef {
 export interface ActiveBattle {
   id: number;
   zoneId: string;
+  /** Tile being fought over (absent means the zone's main-city tile). */
+  tileId?: string;
   lng: number;
   lat: number;
   attackerIndex: number;
@@ -1145,7 +1151,7 @@ export type PlayerCommand =
   | { type: 'assignDivisionToGeneral'; country: number; divisionId: number; generalId: number | null }
   | { type: 'selectOfficerTrait'; country: number; officerId: number; trait: GeneralTraitId }
   | { type: 'recruitGeneral'; country: number; nameAr?: string }
-  | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean }
+  | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean; targetTileId?: string }
   | {
       type: 'assignFrontline';
       country: number;
@@ -1356,6 +1362,8 @@ export interface WorldState {
 
   // Strategic Zones, Ground Battles, Naval Fleets/Convoys & Air/CAS (Phase 3-B)
   /** Occupied zone overrides: zoneId -> controlling countryIndex (only stored when != default owner). */
+  /** Tiles held by someone other than the holder of their zone. */
+  tileControl: Record<string, number>;
   zoneControl: Record<string, number>;
   /** CAS-damaged logistics penalty per zoneId (0..0.45). */
   zoneLogisticsDamage: Record<string, number>;

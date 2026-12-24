@@ -3,7 +3,7 @@ import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { dailyTheaterAndCombatTick, ATTACK_HARD_WEIGHT, ATTACK_SOFT_WEIGHT, DEFENSE_STAT_WEIGHT } from '../combat';
 import { computeDivisionStats, createDefaultDivisionTemplates, getArmorShare, isDivisionEncircled } from '../divisions';
 import { createWorld, startWar } from '../index';
-import { getStrategicZoneById, getStrategicZoneGraph } from '../theater';
+import { getStrategicZoneById, getStrategicZoneGraph, getTileOwner } from '../theater';
 import type { BattalionType, DivisionTemplate, ZoneTerrain } from '../types';
 
 const nine = (type: BattalionType): DivisionTemplate => ({
@@ -53,7 +53,7 @@ export function duel(attackerTpl: DivisionTemplate, defenderTpl: DivisionTemplat
     dailyTheaterAndCombatTick(w);
     w.day++;
     if (day > 1 && w.activeBattles.length === 0) {
-      return { attackerWon: w.zoneControl[target.id] === sau, days: day };
+      return { attackerWon: getTileOwner(w, target.id) === sau, days: day };
     }
   }
   return { attackerWon: false, days: 60 };
