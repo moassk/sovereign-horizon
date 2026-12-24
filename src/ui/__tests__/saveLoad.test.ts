@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWorld, exportWorldState, importWorldState, SAVE_VERSION } from '../../sim-core';
-import { listSaveSlots, loadFromSlot, loadLatestSave, parseSaveFile } from '../saveLoad';
+
+vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: () => {} }));
+import {
+  createWorld,
+  exportWorldState,
+  importWorldState,
+  SAVE_VERSION,
+  type SerializedWorldState,
+} from '../../sim-core';
+import { listSaveSlots, loadFromSlot, loadLatestSave, parseSaveFile, saveProblemAr } from '../saveLoad';
+import { useSimStore } from '../store';
 
 const save = (version: number) => ({ ...exportWorldState(createWorld(20261224)), version });
 
@@ -14,6 +23,13 @@ function stubSlot1(version: number): void {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('saves from older versions', () => {
+  it('survives a fake old save with a supported number but missing data', () => {
+    const fake = { version: 3, gdpBillions: [1], player: 0, day: 0, seed: 1 } as unknown as SerializedWorldState;
+    expect(() => useSimStore.getState().loadSave(fake)).not.toThrow();
+    expect(useSimStore.getState().phase).toBe('select');
+    expect(useSimStore.getState().toast).toContain('تعذر تحميل الحفظ');
+  });
+
   it.each([14, SAVE_VERSION])('lists, loads and imports a version %i save', async (version) => {
     stubSlot1(version);
     expect(listSaveSlots()[0]).not.toBeNull();
@@ -22,9 +38,13 @@ describe('saves from older versions', () => {
     await expect(parseSaveFile(file)).resolves.toMatchObject({ version });
   });
 
-  it.each([1, SAVE_VERSION + 1])('rejects unsupported version %i', async (version) => {
+  it.each([1, SAVE_VERSION + 1])('explains unsupported version %i instead of loading it', async (version) => {
     stubSlot1(version);
-    expect(loadFromSlot(1)).toBeNull();
+    expect(listSaveSlots()[0]?.countryNameAr).toBe('حفظ غير متوافق');
+    expect(saveProblemAr(loadFromSlot(1))).toContain(String(version));
+    useSimStore.getState().loadSave(loadFromSlot(1)!);
+    expect(useSimStore.getState().phase).toBe('select');
+    expect(useSimStore.getState().toast).toContain('نسخة الحفظ');
     const file = { text: async () => JSON.stringify(save(version)) } as File;
     await expect(parseSaveFile(file)).rejects.toThrow();
   });

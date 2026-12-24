@@ -1,3 +1,5 @@
+import { importWorldState } from '../sim-core';
+import { saveProblemAr } from './saveLoad';
 import { isolateNumbers } from '../i18n/numberFormat';
 import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
@@ -920,7 +922,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   showToast(msg) {
     if (toastTimer) clearTimeout(toastTimer);
     set({ toast: isolateNumbers(msg) });
-    toastTimer = setTimeout(() => set({ toast: null }), 3200);
+    // Long explanations stay up long enough to be read.
+    toastTimer = setTimeout(() => set({ toast: null }), Math.max(3200, msg.length * 70));
   },
 
   async exportSave() {
@@ -929,6 +932,19 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   loadSave(save) {
+    // Check before leaving the current screen: a save the engine cannot read must not break the game.
+    let problem = saveProblemAr(save);
+    if (!problem) {
+      try {
+        importWorldState(save);
+      } catch {
+        problem = 'تعذر تحميل الحفظ: بياناته ناقصة أو لا تطابق هذا الإصدار من اللعبة.';
+      }
+    }
+    if (problem) {
+      get().showToast(problem);
+      return;
+    }
     if (!client) return;
     set({
       phase: 'playing',
