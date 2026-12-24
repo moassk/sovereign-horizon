@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TerrainReadiness } from './TerrainReadiness';
 import { decisionModifiers } from '../sim-core/decisionModifiers';
 import {
   AlertTriangle,
@@ -737,6 +738,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               })}
             </div>
           </section>
+
+          {isPlayer && <TerrainReadiness />}
 
           {/* Categorized Equipment Stockpile */}
           <section className="space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/85 p-3">

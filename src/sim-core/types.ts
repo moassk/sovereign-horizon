@@ -911,6 +911,12 @@ export interface DivisionUnit {
   noRecoveryUntilDay?: number;
   /** Riding the railway until arrival (strategic redeployment). */
   byRail?: boolean;
+  /** Terrain the division is trained for, and the training under way. */
+  terrainTraining?: 'desert' | 'mountain' | 'river';
+  trainingTerrain?: 'desert' | 'mountain' | 'river';
+  trainingDaysLeft?: number;
+  /** Terrain kit carried (river: amphibious equipment). */
+  terrainKit?: 'desert' | 'mountain' | 'river';
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;
@@ -1156,6 +1162,9 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'trainTerrain'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' }
+  | { type: 'assignTerrainKit'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' | null }
+  | { type: 'purchaseTerrainKit'; country: number; terrain: 'desert' | 'mountain' | 'river'; amount: number }
   | { type: 'purchaseEquipment'; country: number; equipmentType: EquipmentType; amount: number }
   | { type: 'saveDivisionTemplate'; country: number; template: DivisionTemplate }
   | { type: 'queueDivisionTraining'; country: number; templateId: string; nameAr?: string }
@@ -1365,6 +1374,10 @@ export interface WorldState {
   manpowerPool: Float64Array; // length n (available personnel)
   manpowerUsed: Float64Array; // length n (deployed + training personnel)
   equipmentStockpile: Float64Array; // length n * 9
+  /** Army experience, spent on terrain training. */
+  armyXp: Float64Array; // length n
+  /** Terrain kit sets in stock: desert, mountain, amphibious. */
+  terrainKits: Float64Array; // length n * 3
   equipmentWeeklyProd: Float64Array; // length n * 9 (cached weekly production)
   divisionTemplates: DivisionTemplate[][]; // length n
   divisions: DivisionUnit[][]; // length n

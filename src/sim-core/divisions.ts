@@ -6,6 +6,7 @@
  * - Deterministic training queue consuming manpowerPool & equipmentStockpile.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { dailyTerrainPrepTick } from './terrainPrep';
 import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { getTile } from '../data/tiles';
@@ -949,6 +950,7 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
 /** Daily deterministic training queue tick (O(n) fast-skip for empty queues). */
 export function dailyDivisionTrainingTick(w: WorldState): void {
   dailyDivisionLifecycleTick(w);
+  dailyTerrainPrepTick(w);
   if (!w.divisionTrainingQueue) return;
 
   for (let c = 0; c < w.n; c++) {

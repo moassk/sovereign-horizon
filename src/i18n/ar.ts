@@ -804,3 +804,16 @@ export const SHORTCUTS_AR = {
     ['Shift + سحب', 'تحديد بمربع'],
   ] as [string, string][],
 };
+
+export const TERRAIN_PREP_AR = {
+  title: 'الاستعداد للتضاريس',
+  armyXp: (xp: number) => `خبرة الجيش: ${xp}`,
+  kits: { desert: 'معدات صحراوية', mountain: 'معدات جبلية', river: 'معدات برمائية' },
+  buyHint: (amount: number) => `اشترِ ${amount} طقم`,
+  none: 'لا قدرات خاصة',
+  train: 'تدريب على التضاريس',
+  trainCost: (xp: number) => `درّب (${xp} خبرة)`,
+  training: (terrain: string, days: number) => `تتدرب على ${terrain}: بقي ${days} يومًا`,
+  kit: 'المعدات',
+  noKit: 'بلا معدات',
+};

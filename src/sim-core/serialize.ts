@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -159,6 +159,8 @@ export interface SerializedWorldState {
   manpowerPool?: number[];
   manpowerUsed?: number[];
   equipmentStockpile?: number[];
+  armyXp?: number[];
+  terrainKits?: number[];
   equipmentWeeklyProd?: number[];
   divisionTemplates?: DivisionTemplate[][];
   divisions?: DivisionUnit[][];
@@ -356,6 +358,8 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     manpowerPool: Array.from(w.manpowerPool),
     manpowerUsed: Array.from(w.manpowerUsed),
     equipmentStockpile: Array.from(w.equipmentStockpile),
+    armyXp: Array.from(w.armyXp),
+    terrainKits: Array.from(w.terrainKits),
     equipmentWeeklyProd: Array.from(w.equipmentWeeklyProd),
     divisionTemplates: w.divisionTemplates.map((list) =>
       list.map((t) => ({
@@ -642,6 +646,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.equipmentStockpile && data.equipmentStockpile.length === w.equipmentStockpile.length) {
     w.equipmentStockpile.set(data.equipmentStockpile);
   }
+  if (data.armyXp?.length === w.armyXp.length) w.armyXp.set(data.armyXp);
+  if (data.terrainKits?.length === w.terrainKits.length) w.terrainKits.set(data.terrainKits);
   if (data.equipmentWeeklyProd && data.equipmentWeeklyProd.length === w.equipmentWeeklyProd.length) {
     w.equipmentWeeklyProd.set(data.equipmentWeeklyProd);
   }

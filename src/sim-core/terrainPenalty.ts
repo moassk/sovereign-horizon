@@ -4,7 +4,18 @@
  */
 export type TerrainObstacle = 'mountain' | 'desert' | 'river';
 
-export type TerrainCapability = 'mountaineers' | 'marines' | 'paratroopers' | 'engineer' | 'airSuperiority';
+export type TerrainCapability =
+  | 'mountaineers'
+  | 'marines'
+  | 'paratroopers'
+  | 'engineer'
+  | 'airSuperiority'
+  | 'desertTraining'
+  | 'mountainTraining'
+  | 'riverTraining'
+  | 'desertKit'
+  | 'mountainKit'
+  | 'amphibiousKit';
 
 /** Penalty in percent: [infantry, heavy equipment]. */
 const BASE: Record<TerrainObstacle, readonly [number, number]> = {
@@ -17,15 +28,21 @@ const FLOOR: readonly [number, number] = [0, 10];
 /** What each obstacle accepts. Entries of one group count once (marines and paratroopers are one). */
 const REDUCTIONS: Record<TerrainObstacle, readonly { group: string; points: number; any: TerrainCapability[] }[]> = {
   mountain: [
-    { group: 'specialized', points: 15, any: ['mountaineers'] },
+    { group: 'specialized', points: 15, any: ['mountaineers', 'mountainTraining'] },
+    { group: 'equipment', points: 20, any: ['mountainKit'] },
     { group: 'engineer', points: 10, any: ['engineer'] },
     { group: 'air', points: 10, any: ['airSuperiority'] },
   ],
   river: [
-    { group: 'specialized', points: 15, any: ['marines', 'paratroopers'] },
+    { group: 'specialized', points: 15, any: ['marines', 'paratroopers', 'riverTraining'] },
+    { group: 'equipment', points: 20, any: ['amphibiousKit'] },
     { group: 'engineer', points: 10, any: ['engineer'] },
   ],
-  desert: [{ group: 'engineer', points: 10, any: ['engineer'] }],
+  desert: [
+    { group: 'specialized', points: 15, any: ['desertTraining'] },
+    { group: 'equipment', points: 20, any: ['desertKit'] },
+    { group: 'engineer', points: 10, any: ['engineer'] },
+  ],
 };
 
 export const TERRAIN_CAPABILITY_AR: Record<TerrainCapability, string> = {
@@ -34,6 +51,12 @@ export const TERRAIN_CAPABILITY_AR: Record<TerrainCapability, string> = {
   paratroopers: 'مظليون',
   engineer: 'سرية هندسة',
   airSuperiority: 'تفوق جوي',
+  desertTraining: 'تدريب صحراوي',
+  mountainTraining: 'تدريب جبلي',
+  riverTraining: 'تدريب عبور الأنهار',
+  desertKit: 'معدات صحراوية',
+  mountainKit: 'معدات جبلية',
+  amphibiousKit: 'معدات برمائية',
 };
 
 export const TERRAIN_OBSTACLE_AR: Record<TerrainObstacle, string> = {

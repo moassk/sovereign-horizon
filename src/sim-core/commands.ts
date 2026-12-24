@@ -1,4 +1,5 @@
 import * as act from './actions';
+import { assignTerrainKit, purchaseTerrainKit, startTerrainTraining } from './terrainPrep';
 import { evaluateNemesis } from './ai/nemesis';
 import { assignAirMission, recallAirMission } from './air';
 import {
@@ -386,6 +387,27 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'setConscriptionLaw':
         attempt('CONSCRIPTION_REJECTED', () => setConscriptionLaw(w, c, cmd.law), () => getConscriptionLawQuote(w, c, cmd.law).reasonAr ?? GENERIC);
+        break;
+      case 'trainTerrain':
+      case 'assignTerrainKit':
+      case 'purchaseTerrainKit':
+      {
+        let why = 'تعذر تنفيذ الأمر.';
+        attempt(
+          'TERRAIN_PREP_REJECTED',
+          () => {
+            const result =
+              cmd.type === 'trainTerrain'
+                ? startTerrainTraining(w, c, cmd.divisionId, cmd.terrain)
+                : cmd.type === 'assignTerrainKit'
+                  ? assignTerrainKit(w, c, cmd.divisionId, cmd.terrain)
+                  : purchaseTerrainKit(w, c, cmd.terrain, cmd.amount);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'purchaseEquipment':
         attempt('PURCHASE_REJECTED', () => purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount), () => 

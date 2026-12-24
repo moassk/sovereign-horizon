@@ -3,6 +3,9 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { divisionCapabilities } from './combat';
+import { terrainPenalty, type TerrainCapability, type TerrainObstacle } from './terrainPenalty';
+import { kitStock, TERRAIN_FOCUSES } from './terrainPrep';
 import { marchEtaDays } from './combat';
 import { buildBattleReport, buildWarReport, type BattleReport, type WarReport } from './warReport';
 import { getBuildingCount } from './construction';
@@ -162,6 +165,14 @@ export interface CountryDetailView {
   warReports?: WarReport[];
   battleReports?: BattleReport[];
   marchEta?: Record<number, number>;
+  armyXp?: number;
+  /** Desert, mountain and amphibious kit sets in stock. */
+  terrainKits?: number[];
+  terrainReadiness?: {
+    divisionId: number;
+    capabilities: TerrainCapability[];
+    penalties: Record<TerrainObstacle, number>;
+  }[];
   hostileZones?: string[];
   foggedTiles?: string[];
   /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
@@ -511,6 +522,16 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.foggedTiles = enemies.size === 0 ? [] : getLandTiles()
     .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
     .map((t) => t.id);
+  // Terrain readiness of every division, and the national stock behind it.
+  detail.armyXp = Math.floor(w.armyXp[w.player]);
+  detail.terrainKits = TERRAIN_FOCUSES.map((t) => Math.floor(kitStock(w, w.player, t)));
+  detail.terrainReadiness = (w.divisions[w.player] ?? []).map((d) => {
+    const { heavyShare, capabilities } = divisionCapabilities(w, d);
+    const [mountain, river, desert] = (['mountain', 'river', 'desert'] as const).map(
+      (o) => terrainPenalty(o, heavyShare, capabilities).penaltyPct,
+    );
+    return { divisionId: d.id, capabilities, penalties: { mountain, river, desert } };
+  });
   // Days left on every march, and the zones where a march is an attack.
   detail.marchEta = {};
   for (const d of w.divisions[w.player] ?? []) {

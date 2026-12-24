@@ -1,4 +1,5 @@
 import { ADJACENCY } from '../data/adjacency';
+import { ARMY_XP_START } from './terrainPrep';
 import { COUNTRIES } from '../data/countries';
 import { getCountryProfile } from '../data/profiles';
 import { RESOURCES } from '../data/resources';
@@ -243,6 +244,8 @@ export function createWorld(
     manpowerPool,
     manpowerUsed,
     equipmentStockpile,
+    armyXp: f64(n).fill(ARMY_XP_START),
+    terrainKits: f64(n * 3),
     equipmentWeeklyProd,
     divisionTemplates,
     divisions,

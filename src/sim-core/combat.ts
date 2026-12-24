@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
 import { RAIL_SPEEDUP } from './divisions';
 import { isFriendly } from './fogOfWar';
 import {
@@ -143,15 +144,11 @@ export const DEFENSE_STAT_WEIGHT = 0.5;
 export const ATTACK_SOFT_WEIGHT = 0.7;
 export const ATTACK_HARD_WEIGHT = 0.3;
 
-/** The terrain and river penalties one attacking division suffers in a battle. */
-export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battle: ActiveBattle): TerrainPenalty[] {
-  const tile = getTile(battle.tileId ?? battle.zoneId);
-  if (!tile) return [];
-  const obstacles: TerrainObstacle[] = [];
-  if (tile.terrain === 'mountain' || tile.terrain === 'desert') obstacles.push(tile.terrain);
-  if (tile.riverNeighbors.includes(divisionTileId(div))) obstacles.push('river');
-  if (obstacles.length === 0) return [];
-
+/** What a division brings against terrain, wherever it fights (air cover is judged per battle). */
+export function divisionCapabilities(
+  w: WorldState,
+  div: DivisionUnit,
+): { heavyShare: number; capabilities: TerrainCapability[] } {
   const tpl = w.divisionTemplates[div.countryIndex]?.find((t) => t.id === div.templateId);
   const battalions = tpl?.battalions ?? [];
   const heavyShare = battalions.length
@@ -162,6 +159,21 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
   if (battalions.includes('marine')) capabilities.push('marines');
   if (battalions.includes('paratrooper')) capabilities.push('paratroopers');
   if (tpl?.supportCompanies.includes('engineer')) capabilities.push('engineer');
+  if (div.terrainTraining) capabilities.push(`${div.terrainTraining}Training`);
+  if (div.terrainKit) capabilities.push(div.terrainKit === 'river' ? 'amphibiousKit' : `${div.terrainKit}Kit`);
+  return { heavyShare, capabilities };
+}
+
+/** The terrain and river penalties one attacking division suffers in a battle. */
+export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battle: ActiveBattle): TerrainPenalty[] {
+  const tile = getTile(battle.tileId ?? battle.zoneId);
+  if (!tile) return [];
+  const obstacles: TerrainObstacle[] = [];
+  if (tile.terrain === 'mountain' || tile.terrain === 'desert') obstacles.push(tile.terrain);
+  if (tile.riverNeighbors.includes(divisionTileId(div))) obstacles.push('river');
+  if (obstacles.length === 0) return [];
+
+  const { heavyShare, capabilities } = divisionCapabilities(w, div);
   if (getAirSuperiority(w, div.countryIndex, battle.zoneId) > 0.5) capabilities.push('airSuperiority');
   return obstacles.map((o) => terrainPenalty(o, heavyShare, capabilities));
 }
@@ -636,6 +648,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     // Award XP to Generals & Field Marshal on both sides
     awardCombatXp(w, battle.attackerIndex, 3.0);
     awardCombatXp(w, battle.defenderIndex, 3.0);
+    addArmyXp(w, battle.attackerIndex, ARMY_XP_PER_BATTLE_DAY);
+    addArmyXp(w, battle.defenderIndex, ARMY_XP_PER_BATTLE_DAY);
 
     // Check battle victory / defeat resolution
     if (battle.progress >= 100 || defAliveOrg <= 0.1) {
