@@ -1,0 +1,630 @@
+{
+  "nation": "RUS",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "oil_money": "rus_fund",
+    "crimea": "rus_crimea",
+    "ukraine_war": "rus_war"
+  },
+  "decisions": [
+    {
+      "id": "rus_flat",
+      "name": "ضريبة موحدة 13%",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_03",
+      "requires": [],
+      "gives": "نمو +0.3%، استقرار +1",
+      "cost": "الدين +2%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "rus_fund",
+      "name": "صندوق الاستقرار",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_29",
+      "requires": [
+        "rus_flat"
+      ],
+      "choiceGroup": "oil_money",
+      "gives": "الدين -15%، ويخفف الأزمة المالية إلى النصف",
+      "cost": "نمو -0.1% لسنتين",
+      "effects": {
+        "debt": -15,
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.1
+            },
+            "forDays": 730
+          }
+        ]
+      }
+    },
+    {
+      "id": "rus_projects",
+      "name": "المشاريع الوطنية",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_28",
+      "requires": [
+        "rus_flat"
+      ],
+      "choiceGroup": "oil_money",
+      "gives": "نمو +0.3%، استقرار +3",
+      "cost": "الدين +5%، تضخم +1%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 3,
+        "debt": 5,
+        "inflation": 1
+      }
+    },
+    {
+      "id": "rus_importsub",
+      "name": "إحلال الواردات",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_02",
+      "requires": [],
+      "opens": "2014-03-18",
+      "gives": "مصنعان مدنيان، نمو +0.2%",
+      "cost": "تضخم +1.5%، أوروبا -5",
+      "effects": {
+        "civilianFactories": 2,
+        "growth": 0.2,
+        "inflation": 1.5,
+        "relations": {
+          "europe": -5
+        }
+      }
+    },
+    {
+      "id": "rus_vertical",
+      "name": "تقوية السلطة المركزية",
+      "branch": "politics",
+      "col": 1,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_14",
+      "requires": [],
+      "gives": "استقرار +8",
+      "cost": "الغرب -8",
+      "effects": {
+        "stability": 8,
+        "relations": {
+          "west": -8
+        }
+      }
+    },
+    {
+      "id": "rus_china",
+      "name": "الشراكة مع الصين",
+      "branch": "politics",
+      "col": 3,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "الصين +15، نمو +0.2%",
+      "cost": "أمريكا -5",
+      "effects": {
+        "growth": 0.2,
+        "relations": {
+          "CHN": 15,
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "rus_crimea",
+      "name": "ضم القرم",
+      "branch": "politics",
+      "col": 1,
+      "row": 2,
+      "days": 30,
+      "icon": "focus_30",
+      "requires": [],
+      "choiceGroup": "crimea",
+      "opens": "2014-02-22",
+      "closes": "2014-12-31",
+      "gives": "استقرار +10، ردع +5",
+      "cost": "الغرب -25، أوكرانيا -50، نمو -0.8% لثلاث سنوات",
+      "effects": {
+        "stability": 10,
+        "deterrence": 5,
+        "worldTension": 8,
+        "relations": {
+          "west": -25,
+          "UKR": -50
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.8
+            },
+            "forDays": 1095
+          }
+        ]
+      }
+    },
+    {
+      "id": "rus_restraint",
+      "name": "ضبط النفس في أوكرانيا",
+      "branch": "politics",
+      "col": 2,
+      "row": 2,
+      "days": 30,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "crimea",
+      "opens": "2014-02-22",
+      "closes": "2014-12-31",
+      "gives": "أوروبا +10، أوكرانيا +10",
+      "cost": "استقرار -6",
+      "effects": {
+        "stability": -6,
+        "relations": {
+          "europe": 10,
+          "UKR": 10
+        }
+      }
+    },
+    {
+      "id": "rus_syria",
+      "name": "التدخل في سوريا",
+      "branch": "politics",
+      "col": 4,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_20",
+      "requires": [],
+      "opens": "2015-09-30",
+      "closes": "2017-12-31",
+      "gives": "نفوذك في سوريا +25%، ردع +5",
+      "cost": "الدين +2%، تركيا -10، الغرب -5",
+      "effects": {
+        "deterrence": 5,
+        "debt": 2,
+        "influence": {
+          "country": "SYR",
+          "by": "RUS",
+          "pct": 25
+        },
+        "relations": {
+          "SYR": 20,
+          "TUR": -10,
+          "west": -5
+        }
+      }
+    },
+    {
+      "id": "rus_war",
+      "name": "العملية العسكرية في أوكرانيا",
+      "branch": "politics",
+      "col": 1,
+      "row": 4,
+      "days": 30,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "ukraine_war",
+      "opens": "2022-02-24",
+      "closes": "2022-06-30",
+      "gives": "نفوذك في أوكرانيا +20%، استقرار +3",
+      "cost": "الغرب -40، نمو -1.5% لسنتين، تضخم +5%، توتر +15",
+      "effects": {
+        "stability": 3,
+        "inflation": 5,
+        "worldTension": 15,
+        "influence": {
+          "country": "UKR",
+          "by": "RUS",
+          "pct": 20
+        },
+        "relations": {
+          "west": -40,
+          "UKR": -60
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -1.5
+            },
+            "forDays": 730
+          }
+        ]
+      }
+    },
+    {
+      "id": "rus_talks",
+      "name": "التفاوض بدل الحرب",
+      "branch": "politics",
+      "col": 2,
+      "row": 4,
+      "days": 30,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "ukraine_war",
+      "opens": "2022-02-24",
+      "closes": "2022-06-30",
+      "gives": "توتر -5، أوروبا +10",
+      "cost": "استقرار -5، ردع -5",
+      "effects": {
+        "worldTension": -5,
+        "stability": -5,
+        "deterrence": -5,
+        "relations": {
+          "europe": 10
+        }
+      }
+    },
+    {
+      "id": "rus_reform",
+      "name": "إصلاح الجيش",
+      "branch": "army",
+      "col": 2,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_24",
+      "requires": [],
+      "opens": "2008-08-08",
+      "gives": "تنظيم الفرق +10%، كفاءة المصانع العسكرية +10%",
+      "cost": "استقرار -2",
+      "effects": {
+        "divisionOrg": 10,
+        "militaryFactoryEfficiency": 10,
+        "stability": -2
+      }
+    },
+    {
+      "id": "rus_s400",
+      "name": "منظومة S-400",
+      "branch": "army",
+      "col": 1,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_07",
+      "requires": [],
+      "opens": "2007-04-28",
+      "gives": "الدفاع الجوي +15%، ردع +5",
+      "cost": "أمريكا -5",
+      "effects": {
+        "airDefense": 15,
+        "deterrence": 5,
+        "relations": {
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "rus_su57",
+      "name": "مقاتلة Su-57",
+      "branch": "army",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_11",
+      "requires": [],
+      "opens": "2020-12-01",
+      "gives": "ردع +5، سرعة البحث +3%",
+      "cost": "الدين +2%",
+      "effects": {
+        "deterrence": 5,
+        "researchSpeed": 3,
+        "debt": 2
+      }
+    },
+    {
+      "id": "rus_oreshnik",
+      "name": "صاروخ أوريشنيك",
+      "branch": "army",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_18",
+      "requires": [
+        "rus_s400"
+      ],
+      "opens": "2024-11-21",
+      "gives": "ردع +10",
+      "cost": "أوروبا -10، توتر +5",
+      "effects": {
+        "deterrence": 10,
+        "worldTension": 5,
+        "relations": {
+          "europe": -10
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "rus_ev_kursk",
+      "name": "غرق الغواصة كورسك",
+      "date": "2000-08-12",
+      "text": "استقرار -3",
+      "pauses": false,
+      "effects": {
+        "stability": -3
+      }
+    },
+    {
+      "id": "rus_ev_theatre",
+      "name": "أزمة مسرح موسكو",
+      "date": "2002-10-23",
+      "text": "استقرار -3",
+      "pauses": false,
+      "effects": {
+        "stability": -3
+      }
+    },
+    {
+      "id": "rus_ev_beslan",
+      "name": "مأساة بيسلان",
+      "date": "2004-09-01",
+      "text": "استقرار -5",
+      "pauses": false,
+      "effects": {
+        "stability": -5
+      },
+      "changedBy": [
+        {
+          "decision": "rus_vertical",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_georgia",
+      "name": "حرب جورجيا",
+      "date": "2008-08-08",
+      "text": "ترد عسكريًا أو تشتكي دوليًا؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نرد",
+          "effects": {
+            "stability": 4,
+            "worldTension": 5,
+            "relations": {
+              "GEO": -40,
+              "west": -10
+            }
+          }
+        },
+        {
+          "name": "نشتكي",
+          "effects": {
+            "stability": -4,
+            "relations": {
+              "west": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_2008",
+      "name": "الأزمة المالية العالمية",
+      "date": "2008-09-15",
+      "text": "نمو -5% لسنة، استقرار -4",
+      "pauses": false,
+      "effects": {
+        "stability": -4,
+        "timed": [
+          {
+            "effect": {
+              "growth": -5
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "rus_fund",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_bolotnaya",
+      "name": "احتجاجات الانتخابات",
+      "date": "2011-12-10",
+      "text": "استقرار -5",
+      "pauses": false,
+      "effects": {
+        "stability": -5
+      },
+      "changedBy": [
+        {
+          "decision": "rus_vertical",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "rus_projects",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_oil14",
+      "name": "هبوط النفط والروبل",
+      "date": "2014-12-16",
+      "text": "نمو -2% لسنة، تضخم +6%",
+      "pauses": false,
+      "effects": {
+        "inflation": 6,
+        "timed": [
+          {
+            "effect": {
+              "growth": -2
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "rus_fund",
+          "result": {
+            "multiply": 0.75
+          }
+        },
+        {
+          "decision": "rus_importsub",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_const",
+      "name": "التعديلات الدستورية",
+      "date": "2020-07-01",
+      "text": "استقرار +3",
+      "pauses": false,
+      "effects": {
+        "stability": 3
+      }
+    },
+    {
+      "id": "rus_ev_mobil",
+      "name": "التعبئة الجزئية",
+      "date": "2022-09-21",
+      "text": "تعلن التعبئة أو تعتمد على المتطوعين؟",
+      "pauses": true,
+      "showIf": "decision:RUS.rus_war",
+      "options": [
+        {
+          "name": "نعلن التعبئة",
+          "effects": {
+            "stability": -6,
+            "divisionOrg": 5
+          }
+        },
+        {
+          "name": "متطوعين فقط",
+          "effects": {
+            "debt": 2,
+            "divisionOrg": -5
+          }
+        }
+      ]
+    },
+    {
+      "id": "rus_ev_wagner",
+      "name": "تمرد فاغنر",
+      "date": "2023-06-23",
+      "text": "استقرار -6",
+      "pauses": false,
+      "showIf": "decision:RUS.rus_war",
+      "effects": {
+        "stability": -6
+      }
+    },
+    {
+      "id": "rus_ev_kursk24",
+      "name": "التوغل الأوكراني في كورسك",
+      "date": "2024-08-06",
+      "text": "استقرار -4، ردع -3",
+      "pauses": false,
+      "showIf": "decision:RUS.rus_war",
+      "effects": {
+        "stability": -4,
+        "deterrence": -3
+      }
+    },
+    {
+      "id": "rus_ev_assad",
+      "name": "سقوط الأسد",
+      "date": "2024-12-08",
+      "text": "نفوذك في سوريا يتراجع، ردع -3",
+      "pauses": false,
+      "effects": {
+        "deterrence": -3,
+        "influence": {
+          "country": "SYR",
+          "by": "RUS",
+          "pct": -30
+        }
+      }
+    },
+    {
+      "id": "rus_ev_newstart",
+      "name": "انتهاء معاهدة نيو ستارت",
+      "date": "2026-02-05",
+      "text": "توتر +5",
+      "pauses": false,
+      "effects": {
+        "worldTension": 5
+      }
+    },
+    {
+      "id": "rus_ev_duma",
+      "name": "انتخابات الدوما 2026",
+      "date": "2026-09-20",
+      "text": "الحزب الحاكم يفوز بأغلبية كبيرة، استقرار +3",
+      "pauses": false,
+      "effects": {
+        "stability": 3
+      }
+    },
+    {
+      "id": "rus_ev_truce",
+      "name": "هدنة الأعياد",
+      "date": "2026-12-24",
+      "text": "تقبل الهدنة أو ترفضها؟",
+      "pauses": true,
+      "showIf": "decision:RUS.rus_war",
+      "options": [
+        {
+          "name": "نقبل",
+          "effects": {
+            "worldTension": -5,
+            "relations": {
+              "USA": 8,
+              "europe": 3
+            }
+          }
+        },
+        {
+          "name": "نرفض",
+          "effects": {
+            "worldTension": 3,
+            "relations": {
+              "USA": -8
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
