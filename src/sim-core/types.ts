@@ -681,6 +681,11 @@ export interface VictoryStatus {
   regionalMilRank: number;
   allianceCount: number;
   inStrongestAlliance: boolean;
+  allianceMembers: number;
+  leadsAlliance: boolean;
+  chokepointsHeld: number;
+  chokepointsTotal: number;
+  capitalKept: boolean;
   highRelKeyNations: number;
   targetKeyNations: number;
   hasCustomTank: boolean;
@@ -1406,6 +1411,8 @@ export interface WorldState {
   prevGdpRank: Int16Array;
   /** Baseline count of key nations with relations >= 75 at Day 0 (prevents Day-0 instant bloc victory). */
   initialHighRelCount: Uint8Array;
+  /** 1 once a nation's capital has ever been held by another. */
+  capitalLost: Uint8Array;
 
   // Diplomacy & Conflicts
   relations: Float32Array; // n * n (-100..+100)

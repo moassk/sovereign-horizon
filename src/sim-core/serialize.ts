@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -189,6 +189,7 @@ export interface SerializedWorldState {
   customTankDesigned?: number[];
   warsWon?: number[];
   lowStabilityDays?: number[];
+  capitalLost?: number[];
   prevGdpRank?: number[];
   initialHighRelCount?: number[];
   relations: number[];
@@ -422,6 +423,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     customTankDesigned: Array.from(w.customTankDesigned),
     warsWon: Array.from(w.warsWon),
     lowStabilityDays: Array.from(w.lowStabilityDays),
+    capitalLost: Array.from(w.capitalLost),
     prevGdpRank: Array.from(w.prevGdpRank),
     initialHighRelCount: Array.from(w.initialHighRelCount),
     relations: Array.from(w.relations),
@@ -745,6 +747,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.customTankDesigned) w.customTankDesigned.set(data.customTankDesigned);
   if (data.warsWon) w.warsWon.set(data.warsWon);
   if (data.lowStabilityDays) w.lowStabilityDays.set(data.lowStabilityDays);
+  if (data.capitalLost) w.capitalLost.set(data.capitalLost);
   if (data.prevGdpRank) w.prevGdpRank.set(data.prevGdpRank);
   if (data.initialHighRelCount) w.initialHighRelCount.set(data.initialHighRelCount);
   w.relations.set(data.relations);

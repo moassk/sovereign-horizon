@@ -275,6 +275,7 @@ export function createWorld(
     customTankDesigned: new Uint8Array(n),
     warsWon: new Uint16Array(n),
     lowStabilityDays: new Uint16Array(n),
+    capitalLost: new Uint8Array(n),
     playerMilitaryDefeat: false,
     freeplayMode: false,
     prevGdpRank: new Int16Array(n),

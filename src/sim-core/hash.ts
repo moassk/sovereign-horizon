@@ -62,6 +62,7 @@ export function hashWorld(w: WorldState): string {
     w.customTankDesigned,
     w.warsWon,
     w.lowStabilityDays,
+    w.capitalLost,
     w.prevGdpRank,
     w.relations,
     w.alliances,

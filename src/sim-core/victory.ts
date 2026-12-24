@@ -1,17 +1,13 @@
 /**
  * Pure Headless Victory & Loss Engine + Tier-1 AI Victory Race (Milestone M2.5-A).
  *
- * 3 Victory Paths (tracked for both Player & all Tier-1 AI competitors):
- *  1) القطب الاقتصادي (Economic Hegemon):
- *     High target GDP share (scaled by starting tier) OR (Top-3 global GDP & >= 1.45x GDP),
- *     AND Debt/GDP <= 60%, AND Stability >= 70.
- *  2) زعيم التكتل والنفوذ (Bloc & Influence Leader):
- *     Lead/belong to the strongest military alliance (>= 2 allies)
- *     AND high relations (>= 75) with at least 5 key nations (or initialHighRel + 2 for Day-0 superpowers)
- *     AND Stability >= 60.
- *  3) السيادة العسكرية والتقنية (Military & Tech Supremacy):
- *     Defense Industry L3 + Custom National Tank designed during campaign
- *     AND (won a major war OR Top-3 global military power with strong deterrence).
+ * 3 Victory Paths, as docs/ROADMAP_RULES.md states them (tracked for the Player & all Tier-1 AIs):
+ *  1) economic — القطب الاقتصادي: world GDP share at least 1.5x the 2000 share, Debt/GDP < 60%,
+ *     Stability >= 70.
+ *  2) bloc — الزعامة الإقليمية: lead a defensive alliance of 5+ members that is the strongest in the region.
+ *  3) military — الأمن: hold the core sea chokepoints, rank in the top 3 armies, and never have lost
+ *     the capital.
+ * No path counts in the first five years, so starting positions alone never win early.
  *
  * 2 Loss Conditions:
  *  1) الانهيار الداخلي (Internal Collapse): Stability < 10 for 6 consecutive months (180 days).
@@ -21,10 +17,13 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause } from './causality';
+import { isCoastalCountry } from './construction';
+import { getNavalSupremacy, primarySeaZoneForCountry } from './naval';
 import {
   CAUSE_SLOT,
   type AiRivalProgress,
   type DefeatReason,
+  type SeaZoneId,
   type VictoryPath,
   type VictoryStatus,
   type WorldState,
@@ -32,11 +31,54 @@ import {
 import { clamp, countAlliances, militaryPower } from './util';
 
 export const INTERNAL_COLLAPSE_DAYS = 180;
+export const VICTORY_MIN_DAY = 5 * 365;
+export const ECONOMIC_SHARE_MULTIPLE = 1.5;
+export const REGIONAL_ALLIANCE_SIZE = 5;
+/** Naval supremacy over a chokepoint that counts as holding it. */
+export const CHOKEPOINT_SUPREMACY = 0.6;
+
+const CHOKEPOINTS: Record<string, readonly SeaZoneId[]> = {
+  SAU: ['strait_of_hormuz', 'bab_el_mandeb'],
+  IRN: ['strait_of_hormuz'],
+  IRQ: ['strait_of_hormuz'],
+  ARE: ['strait_of_hormuz'],
+  OMN: ['strait_of_hormuz'],
+  QAT: ['strait_of_hormuz'],
+  KWT: ['strait_of_hormuz'],
+  YEM: ['bab_el_mandeb'],
+  DJI: ['bab_el_mandeb'],
+  ERI: ['bab_el_mandeb'],
+  EGY: ['red_sea', 'mediterranean'],
+  TUR: ['black_sea', 'mediterranean'],
+  USA: ['atlantic', 'pacific'],
+  CHN: ['south_china_sea'],
+};
+
+/** The sea passages a nation's security rests on; a landlocked nation has none. */
+export function coreChokepoints(countryId: string, geoRegion: string): readonly SeaZoneId[] {
+  if (!isCoastalCountry(countryId)) return [];
+  return CHOKEPOINTS[countryId] ?? [primarySeaZoneForCountry(countryId, geoRegion)];
+}
+
+/** A nation and everyone allied to it or sharing a defence bloc with it. */
+function defenseNetwork(w: WorldState, c: number): number[] {
+  const out = [c];
+  for (let j = 0; j < w.n; j++) {
+    if (j === c) continue;
+    const bloc = w.blocs.some(
+      (b) => b.kind === 'defense' && b.collectiveDefense && b.members.includes(c) && b.members.includes(j),
+    );
+    if (w.alliances[c * w.n + j] === 1 || bloc) out.push(j);
+  }
+  return out;
+}
+
+const score = (done: boolean, raw: number) => (done ? 100 : Math.min(99, Math.round(raw * 100)));
 
 export const VICTORY_PATH_LABELS_AR: Record<Exclude<VictoryPath, 'none'>, string> = {
   economic: 'القطب الاقتصادي',
-  bloc: 'زعيم التكتل والنفوذ',
-  military: 'السيادة العسكرية والتقنية',
+  bloc: 'الزعامة الإقليمية',
+  military: 'الأمن والسيادة',
 };
 
 export const DEFEAT_REASON_LABELS_AR: Record<Exclude<DefeatReason, 'none'>, string> = {
@@ -64,6 +106,11 @@ export function createEmptyVictoryStatus(): VictoryStatus {
     regionalMilRank: 1,
     allianceCount: 0,
     inStrongestAlliance: false,
+    allianceMembers: 1,
+    leadsAlliance: false,
+    chokepointsHeld: 0,
+    chokepointsTotal: 0,
+    capitalKept: true,
     highRelKeyNations: 0,
     targetKeyNations: 5,
     hasCustomTank: false,
@@ -126,6 +173,11 @@ export interface CountryVictoryEval {
   regionalMilRank: number;
   allianceCount: number;
   inStrongestAlliance: boolean;
+  allianceMembers: number;
+  leadsAlliance: boolean;
+  chokepointsHeld: number;
+  chokepointsTotal: number;
+  capitalKept: boolean;
   highRelKeyNations: number;
   targetKeyNations: number;
   hasCustomTank: boolean;
@@ -161,76 +213,72 @@ export function evaluateCountryVictory(
   const gdpShare = gdp / g.worldGdp;
   const initialShare = w.initialGdp[c] / Math.max(1, w.market.worldGdp0);
   const tier = w.aiTier[c];
-  const targetShare = clamp(
-    tier === 1
-      ? Math.max(0.06, initialShare * 1.28)
-      : tier === 2
-        ? Math.max(0.025, initialShare * 1.45)
-        : Math.max(0.012, initialShare * 1.6),
-    0.012,
-    0.42,
+  const targetShare = initialShare * ECONOMIC_SHARE_MULTIPLE;
+
+  const eligible = w.day >= VICTORY_MIN_DAY;
+
+  // --- Path 1: economic ---
+  const econShare = gdpShare >= targetShare;
+  const econDebt = w.debtToGdp[c] < 60;
+  const econStab = w.stability[c] >= 70;
+  const econDone = eligible && econShare && econDebt && econStab;
+  const economicPct = score(
+    econDone,
+    clamp(gdpShare / targetShare, 0, 1) * 0.6 +
+      (econDebt ? 0.2 : 0.2 * clamp(1 - (w.debtToGdp[c] - 60) / 70, 0, 1)) +
+      0.2 * clamp(w.stability[c] / 70, 0, 1),
   );
 
-  // --- Path 1: Economic Hegemon (القطب الاقتصادي) ---
-  const scaleByShare = clamp(gdpShare / targetShare, 0, 1);
-  const scaleByTop3 = gdpRank <= 3 ? clamp((gdpMultiple - 1) / 0.45, 0.35, 1) : 0;
-  const econScaleScore = Math.max(scaleByShare, scaleByTop3);
-  const econScaleMet = gdpShare >= targetShare || (gdpRank <= 3 && gdpMultiple >= 1.45);
-  const econDebtMet = w.debtToGdp[c] <= 60;
-  const econStabMet = w.stability[c] >= 70;
-  const econDebtScore = econDebtMet ? 1 : clamp(1 - (w.debtToGdp[c] - 60) / 70, 0, 1);
-  const econStabScore = clamp(w.stability[c] / 70, 0, 1);
-  const econDone = econScaleMet && econDebtMet && econStabMet;
-  const rawEconPct = Math.round((econScaleScore * 0.5 + econDebtScore * 0.25 + econStabScore * 0.25) * 100);
-  const economicPct = econDone ? 100 : Math.min(99, rawEconPct);
-
-  // --- Path 2: Bloc & Influence Leader (زعيم التكتل والنفوذ) ---
+  // --- Path 2: regional leadership ---
+  const members = defenseNetwork(w, c);
   const allianceCount = countAlliances(w, c);
   const netPower = g.allianceNetworkPowers[c];
-  const inStrongestAlliance =
-    allianceCount >= 1 && g.maxAlliancePower > 0 && netPower >= g.maxAlliancePower * 0.999;
-
-  let highRelKeyNations = 0;
-  let totalInfluenceScore = 0;
-  const row = c * n;
-  for (let o = 0; o < n; o++) {
-    if (o !== c && w.aiTier[o] <= 2) {
-      const inf = w.influence[row + o];
-      totalInfluenceScore += inf;
-      if (w.relations[row + o] >= 75 || inf >= 35 || (w.relations[row + o] >= 55 && inf >= 20)) {
-        highRelKeyNations++;
-      }
+  // Strongest: no alliance of a nation of this region, outside this one, is stronger.
+  let inStrongestAlliance = allianceCount >= 1;
+  let leadsAlliance = inStrongestAlliance;
+  for (let i = 0; i < n; i++) {
+    if (i === c) continue;
+    if (members.includes(i)) {
+      if (g.milPowers[i] > myMil) leadsAlliance = false;
+    } else if (COUNTRIES[i].geoRegion === region && g.allianceNetworkPowers[i] > netPower) {
+      inStrongestAlliance = false;
     }
   }
-  const targetKeyNations = Math.max(5, (w.initialHighRelCount[c] ?? 0) + (tier === 1 ? 5 : 2));
-  const blocAllianceScore =
-    allianceCount < 1 || g.maxAlliancePower <= 0
-      ? 0
-      : clamp(netPower / g.maxAlliancePower, 0, 1) * (allianceCount >= 2 ? 1 : 0.7);
-  const influenceLift = clamp(totalInfluenceScore / 220, 0, 0.25);
-  const baseRelRatio = clamp(highRelKeyNations / targetKeyNations, 0, 1);
-  const blocRelScore = clamp(baseRelRatio + influenceLift * (1 - baseRelRatio), 0, 1);
-  const blocStabScore = clamp(w.stability[c] / 60, 0, 1);
-  const blocDone =
-    inStrongestAlliance && allianceCount >= 2 && highRelKeyNations >= targetKeyNations && w.stability[c] >= 60;
-  const rawBlocPct = Math.round((blocAllianceScore * 0.45 + blocRelScore * 0.4 + blocStabScore * 0.15) * 100);
-  const blocPct = blocDone ? 100 : Math.min(99, rawBlocPct);
+  const allianceMembers = members.length;
+  const blocDone = eligible && leadsAlliance && inStrongestAlliance && allianceMembers >= REGIONAL_ALLIANCE_SIZE;
+  // Influence only nudges the bar toward the goal; it is not one of the conditions.
+  let influence = 0;
+  for (let o = 0; o < n; o++) if (o !== c && w.aiTier[o] <= 2) influence += w.influence[c * n + o];
+  const blocPct = score(
+    blocDone,
+    clamp(allianceMembers / REGIONAL_ALLIANCE_SIZE, 0, 1) * 0.45 +
+      (leadsAlliance ? 0.2 : 0) +
+      (inStrongestAlliance ? 0.2 : 0) +
+      clamp(influence / 220, 0, 1) * 0.15,
+  );
 
-  // --- Path 3: Military & Tech Supremacy (السيادة العسكرية والتقنية) ---
-  const isL3 = w.industryLevel[c] >= 3;
+  // --- Path 3: security ---
+  const chokepoints = coreChokepoints(w.ids[c], region);
+  const chokepointsHeld = chokepoints.filter((z) => getNavalSupremacy(w, c, z) >= CHOKEPOINT_SUPREMACY).length;
+  const capitalKept = w.capitalLost[c] === 0;
+  const militaryDone = eligible && chokepointsHeld === chokepoints.length && milRank <= 3 && capitalKept;
+  const militaryPct = score(
+    militaryDone,
+    (chokepoints.length ? chokepointsHeld / chokepoints.length : 1) * 0.4 +
+      (milRank <= 3 ? 0.4 : 0.4 * clamp(1 - (milRank - 3) / 18, 0.05, 0.85)) +
+      (capitalKept ? 0.2 : 0),
+  );
+
+  // Relations figures kept for the diplomacy summary.
+  let highRelKeyNations = 0;
+  const row = c * n;
+  for (let o = 0; o < n; o++) {
+    if (o !== c && w.aiTier[o] <= 2 && w.relations[row + o] >= 75) highRelKeyNations++;
+  }
+  const targetKeyNations = Math.max(5, (w.initialHighRelCount[c] ?? 0) + (tier === 1 ? 5 : 2));
   const hasCustomTank = w.customTank[c] !== null && w.customTankDesigned[c] === 1;
   const warsWon = w.warsWon[c];
   const completedFocusCount = w.completedFocuses[c].length;
-  const top3Deterrence = milRank <= 3 && completedFocusCount >= 4 && w.stability[c] >= 65;
-  const deterrenceMet = warsWon >= 1 || top3Deterrence;
-  const indScore = clamp(w.industryLevel[c] / 3, 0, 1);
-  const tankScore = hasCustomTank ? 1 : w.customTank[c] !== null ? 0.35 : 0;
-  const milRankScore = milRank <= 3 ? 1 : clamp(1 - (milRank - 3) / 18, 0.05, 0.85);
-  const focusFactor = clamp(completedFocusCount / 4, 0, 1);
-  const detScore = deterrenceMet ? 1 : clamp(milRankScore * 0.6 + focusFactor * 0.4, 0, 0.9);
-  const militaryDone = isL3 && hasCustomTank && deterrenceMet;
-  const rawMilPct = Math.round((indScore * 0.35 + tankScore * 0.25 + detScore * 0.4) * 100);
-  const militaryPct = militaryDone ? 100 : Math.min(99, rawMilPct);
 
   let achievedPath: VictoryPath = 'none';
   if (econDone) achievedPath = 'economic';
@@ -250,6 +298,11 @@ export function evaluateCountryVictory(
     regionalMilRank,
     allianceCount,
     inStrongestAlliance,
+    allianceMembers,
+    leadsAlliance,
+    chokepointsHeld,
+    chokepointsTotal: chokepoints.length,
+    capitalKept,
     highRelKeyNations,
     targetKeyNations,
     hasCustomTank,
@@ -300,6 +353,12 @@ export function evaluateTier1VictoryRace(w: WorldState): Tier1VictoryRaceSnapsho
 
 /** Daily tracker for Internal Collapse (stability < 10 for 180 consecutive days). */
 export function dailyVictoryLossTick(w: WorldState): void {
+  // A capital that ever falls is remembered: the security path needs one never lost.
+  for (const zoneId in w.zoneControl) {
+    if (!zoneId.endsWith('_capital')) continue;
+    const nation = w.index[zoneId.slice(0, -'_capital'.length)];
+    if (nation !== undefined && w.zoneControl[zoneId] !== nation) w.capitalLost[nation] = 1;
+  }
   const p = w.player;
   if (p < 0 || p >= w.n) return;
 
@@ -412,6 +471,11 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
     regionalMilRank: pe.regionalMilRank,
     allianceCount: pe.allianceCount,
     inStrongestAlliance: pe.inStrongestAlliance,
+    allianceMembers: pe.allianceMembers,
+    leadsAlliance: pe.leadsAlliance,
+    chokepointsHeld: pe.chokepointsHeld,
+    chokepointsTotal: pe.chokepointsTotal,
+    capitalKept: pe.capitalKept,
     highRelKeyNations: pe.highRelKeyNations,
     targetKeyNations: pe.targetKeyNations,
     hasCustomTank: pe.hasCustomTank,
