@@ -1,8 +1,9 @@
+import { existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BATTALION_TYPES } from '../../sim-core';
-import { CountryMiniFlag, DivisionIconSvg, getGroundUnitSpriteSrc } from '../unitSprites';
+import { CountryMiniFlag, DivisionIconSvg, getGroundUnitSpriteSrc, LIVERY_IDS } from '../unitSprites';
 
 describe('unit icons', () => {
   it('tells the six land types apart by shape, not colour', () => {
@@ -24,5 +25,19 @@ describe('unit icons', () => {
     expect(html).toContain('>برا<');
     expect(html).not.toContain('BRA');
     expect(renderToStaticMarkup(createElement(CountryMiniFlag, { countryId: 'SAU' }))).toContain('<svg');
+  });
+
+  it('gives each core nation its own paint, and everyone else the stock sprite', () => {
+    expect(LIVERY_IDS.size).toBe(9);
+    for (const nation of LIVERY_IDS) {
+      for (const kind of BATTALION_TYPES) {
+        const src = getGroundUnitSpriteSrc(kind, nation);
+        expect(src).toMatch(new RegExp(`/liveries/[a-z_]+_${nation}\\.webp$`));
+        expect(existsSync(new URL(`../../../public${src}`, import.meta.url)), src).toBe(true);
+      }
+    }
+    expect(getGroundUnitSpriteSrc('armor', 'SAU')).toBe('/assets/units/liveries/tank_western_SAU.webp');
+    expect(getGroundUnitSpriteSrc('armor', 'IRQ')).toBe('/assets/units/liveries/tank_eastern_IRQ.webp');
+    expect(getGroundUnitSpriteSrc('armor', 'JOR')).toBe('/assets/units/tank_western.webp');
   });
 });

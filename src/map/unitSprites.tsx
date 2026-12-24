@@ -216,19 +216,23 @@ const EASTERN_ARMOR_IDS = new Set([
   'SDN', 'LBY', 'ETH', 'AGO', 'MMR',
 ]);
 
+/** Nations with their own paint scheme (scripts/build-unit-liveries.py); the rest use the stock sprites. */
+export const LIVERY_IDS: ReadonlySet<string> = new Set([
+  'SAU', 'ARE', 'IRQ', 'EGY', 'IRN', 'TUR', 'RUS', 'CHN', 'USA',
+]);
+
+function groundSpriteName(kind: BattalionType, countryId: string): string {
+  if (kind === 'artillery') return 'artillery';
+  if (kind === 'armor') return EASTERN_ARMOR_IDS.has(countryId) ? 'tank_eastern' : 'tank_western';
+  if (kind === 'mountaineer' || kind === 'marine' || kind === 'paratrooper') return 'special_forces';
+  return 'infantry';
+}
+
 /** Maps a ground division icon kind and country ID to its 2.5D transparent WebP sprite. */
 export function getGroundUnitSpriteSrc(kind: BattalionType, countryId?: string): string {
-  if (kind === 'artillery') return '/assets/units/artillery.webp';
-  if (kind === 'armor') {
-    const cid = (countryId ?? '').toUpperCase();
-    return EASTERN_ARMOR_IDS.has(cid)
-      ? '/assets/units/tank_eastern.webp'
-      : '/assets/units/tank_western.webp';
-  }
-  if (kind === 'mountaineer' || kind === 'marine' || kind === 'paratrooper') {
-    return '/assets/units/special_forces.webp';
-  }
-  return '/assets/units/infantry.webp';
+  const nation = (countryId ?? '').toUpperCase();
+  const name = groundSpriteName(kind, nation);
+  return LIVERY_IDS.has(nation) ? `/assets/units/liveries/${name}_${nation}.webp` : `/assets/units/${name}.webp`;
 }
 
 export function getDivisionIconKind(template?: DivisionTemplate): BattalionType {
