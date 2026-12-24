@@ -15,7 +15,9 @@ export type TerrainCapability =
   | 'riverTraining'
   | 'desertKit'
   | 'mountainKit'
-  | 'amphibiousKit';
+  | 'amphibiousKit'
+  | 'bridge'
+  | 'militaryRoad';
 
 /** Penalty in percent: [infantry, heavy equipment]. */
 const BASE: Record<TerrainObstacle, readonly [number, number]> = {
@@ -30,12 +32,14 @@ const REDUCTIONS: Record<TerrainObstacle, readonly { group: string; points: numb
   mountain: [
     { group: 'specialized', points: 15, any: ['mountaineers', 'mountainTraining'] },
     { group: 'equipment', points: 20, any: ['mountainKit'] },
+    { group: 'works', points: 20, any: ['militaryRoad'] },
     { group: 'engineer', points: 10, any: ['engineer'] },
     { group: 'air', points: 10, any: ['airSuperiority'] },
   ],
   river: [
     { group: 'specialized', points: 15, any: ['marines', 'paratroopers', 'riverTraining'] },
     { group: 'equipment', points: 20, any: ['amphibiousKit'] },
+    { group: 'works', points: 20, any: ['bridge'] },
     { group: 'engineer', points: 10, any: ['engineer'] },
   ],
   desert: [
@@ -57,6 +61,8 @@ export const TERRAIN_CAPABILITY_AR: Record<TerrainCapability, string> = {
   desertKit: 'معدات صحراوية',
   mountainKit: 'معدات جبلية',
   amphibiousKit: 'معدات برمائية',
+  bridge: 'جسر',
+  militaryRoad: 'طريق عسكري',
 };
 
 export const TERRAIN_OBSTACLE_AR: Record<TerrainObstacle, string> = {

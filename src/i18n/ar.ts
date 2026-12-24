@@ -816,4 +816,7 @@ export const TERRAIN_PREP_AR = {
   training: (terrain: string, days: number) => `تتدرب على ${terrain}: بقي ${days} يومًا`,
   kit: 'المعدات',
   noKit: 'بلا معدات',
+  build: (cost: number) => `ابنِ (${cost} مليار $)`,
+  built: 'مكتمل',
+  building: (days: number) => `قيد البناء: ${days} يومًا`,
 };

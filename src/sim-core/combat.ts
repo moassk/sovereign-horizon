@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
 import { RAIL_SPEEDUP } from './divisions';
 import { isFriendly } from './fogOfWar';
@@ -175,6 +176,10 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
 
   const { heavyShare, capabilities } = divisionCapabilities(w, div);
   if (getAirSuperiority(w, div.countryIndex, battle.zoneId) > 0.5) capabilities.push('airSuperiority');
+  // Bridges and roads of the zone the attack is launched from.
+  const from = getTile(divisionTileId(div))!.zoneId;
+  if (hasZoneWork(w, from, 'bridge')) capabilities.push('bridge');
+  if (hasZoneWork(w, from, 'militaryRoad')) capabilities.push('militaryRoad');
   return obstacles.map((o) => terrainPenalty(o, heavyShare, capabilities));
 }
 

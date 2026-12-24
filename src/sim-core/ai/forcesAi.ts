@@ -2,6 +2,7 @@
  * The AI's buildings, fleets, air wings and mercenaries, all through the same functions, limits and
  * prices as the player's orders. Runs once a month per nation.
  */
+import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
 import { getBuildingCount, getQueueBuildingQuote, queueBuilding } from '../construction';
 import {
@@ -103,6 +104,22 @@ function aiMercenaries(w: WorldState, c: number, enemies: number[]): void {
   }
 }
 
+/** One bridge or military road at a time, in a zone facing an enemy (or a threatening neighbour). */
+function aiZoneWorks(w: WorldState, c: number, enemies: number[]): void {
+  if (w.zoneWorks.some((z) => z.builder === c && z.daysLeft > 0)) return;
+  const rivals = enemies.length > 0 ? enemies : w.adjacency[c].filter((nb) => threat(w, c) > 0.75 && nb !== c);
+  if (rivals.length === 0) return;
+  for (const zone of getCountryStrategicZones(c)) {
+    if (getZoneOwner(w, zone.id) !== c) continue;
+    if (!zone.landNeighbors.some((n) => rivals.includes(getZoneOwner(w, n)))) continue;
+    for (const type of ['bridge', 'militaryRoad'] as const) {
+      // Peacetime projects wait for spare money.
+      if (enemies.length === 0 && w.treasury[c] < ZONE_WORK_DEFS[type].costB * 4) continue;
+      if (buildZoneWork(w, c, zone.id, type).ok) return;
+    }
+  }
+}
+
 export function aiForces(w: WorldState, c: number): void {
   // Refused orders are the AI's own business, not messages for the screen.
   const error = w.lastCommandError;
@@ -111,5 +128,6 @@ export function aiForces(w: WorldState, c: number): void {
   aiNavy(w, c, enemies);
   aiAir(w, c, enemies);
   aiMercenaries(w, c, enemies);
+  aiZoneWorks(w, c, enemies);
   w.lastCommandError = error;
 }

@@ -34,6 +34,7 @@ describe('4D.1 — terrain effects', () => {
     expect(terrainPenalty('mountain', 0, ['engineer']).wouldLower.map((x) => [x.capability, x.points])).toEqual([
       ['mountaineers', 15],
       ['mountainKit', 20],
+      ['militaryRoad', 20],
       ['airSuperiority', 10],
     ]);
     expect(terrainPenalty('river', 0, []).wouldLower[0].labelAr).toBe('مشاة بحرية');

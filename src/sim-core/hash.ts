@@ -219,6 +219,7 @@ export function hashWorld(w: WorldState): string {
     w.convoyRoutes.reduce((acc, r) => acc + r.id * 3 + r.count * 5 + Math.round(r.efficiency * 100), 0),
     w.airAssignments.reduce((acc, a) => acc + a.id * 3 + a.fighters * 7 + a.casBombers * 13, 0),
     w.nextDivisionId,
+    w.zoneWorks.reduce((acc, z, i) => acc + (textSum(z.zoneId) * 3 + textSum(z.type) * 5 + z.builder * 7 + z.daysLeft * 11) * (i + 1), 0),
     w.nextTrainingOrderId,
     w.nextOfficerId,
     w.divisions.reduce(

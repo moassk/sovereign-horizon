@@ -719,6 +719,15 @@ export interface ResourceTradeContract {
   active: boolean;
 }
 
+export type ZoneWorkType = 'bridge' | 'militaryRoad';
+
+export interface ZoneWork {
+  zoneId: string;
+  type: ZoneWorkType;
+  builder: number;
+  daysLeft: number;
+}
+
 export const BUILDING_TYPES = [
   'civilianFactory',
   'militaryFactory',
@@ -1162,6 +1171,7 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'buildZoneWork'; country: number; zoneId: string; work: ZoneWorkType }
   | { type: 'trainTerrain'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' }
   | { type: 'assignTerrainKit'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' | null }
   | { type: 'purchaseTerrainKit'; country: number; terrain: 'desert' | 'mountain' | 'river'; amount: number }
@@ -1374,6 +1384,8 @@ export interface WorldState {
   manpowerPool: Float64Array; // length n (available personnel)
   manpowerUsed: Float64Array; // length n (deployed + training personnel)
   equipmentStockpile: Float64Array; // length n * 9
+  /** Bridges and military roads, finished (daysLeft 0) or under way. */
+  zoneWorks: ZoneWork[];
   /** Army experience, spent on terrain training. */
   armyXp: Float64Array; // length n
   /** Terrain kit sets in stock: desert, mountain, amphibious. */

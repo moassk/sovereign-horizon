@@ -1,4 +1,6 @@
 import { Mountain } from 'lucide-react';
+import { getStrategicZoneById } from '../sim-core';
+import { ZONE_WORK_DEFS } from '../sim-core/construction';
 import { TERRAIN_PREP_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { TERRAIN_CAPABILITY_AR, TERRAIN_OBSTACLE_AR } from '../sim-core/terrainPenalty';
@@ -40,6 +42,31 @@ export function TerrainReadiness() {
           </button>
         ))}
       </div>
+
+      {(detail.zoneWorks?.length ?? 0) > 0 && (
+        <ul className="max-h-32 space-y-1 overflow-y-auto text-[11px]">
+          {detail.zoneWorks!.map((work) => (
+            <li key={`${work.zoneId}-${work.type}`} className="flex items-center justify-between gap-2">
+              <span className="truncate text-slate-300">
+                {ZONE_WORK_DEFS[work.type].nameAr} — {getStrategicZoneById(work.zoneId)?.nameAr}
+              </span>
+              {work.daysLeft === undefined ? (
+                <button
+                  type="button"
+                  onClick={() => sendCommand({ type: 'buildZoneWork', country, zoneId: work.zoneId, work: work.type })}
+                  className="shrink-0 rounded border border-slate-700 px-1.5 py-0.5 font-bold text-sky-200 hover:border-sky-400"
+                >
+                  <Bidi>{TERRAIN_PREP_AR.build(ZONE_WORK_DEFS[work.type].costB)}</Bidi>
+                </button>
+              ) : (
+                <span className="shrink-0 text-amber-300">
+                  <Bidi>{work.daysLeft === 0 ? TERRAIN_PREP_AR.built : TERRAIN_PREP_AR.building(work.daysLeft)}</Bidi>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ul className="max-h-64 space-y-1.5 overflow-y-auto">
         {detail.terrainReadiness.map((row) => {

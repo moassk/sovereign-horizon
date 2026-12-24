@@ -1,4 +1,5 @@
 import * as act from './actions';
+import { buildZoneWork } from './construction';
 import { assignTerrainKit, purchaseTerrainKit, startTerrainTraining } from './terrainPrep';
 import { evaluateNemesis } from './ai/nemesis';
 import { assignAirMission, recallAirMission } from './air';
@@ -387,6 +388,20 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'setConscriptionLaw':
         attempt('CONSCRIPTION_REJECTED', () => setConscriptionLaw(w, c, cmd.law), () => getConscriptionLawQuote(w, c, cmd.law).reasonAr ?? GENERIC);
+        break;
+      case 'buildZoneWork':
+      {
+        let why = 'تعذر بدء المشروع.';
+        attempt(
+          'ZONE_WORK_REJECTED',
+          () => {
+            const result = buildZoneWork(w, c, cmd.zoneId, cmd.work);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'trainTerrain':
       case 'assignTerrainKit':

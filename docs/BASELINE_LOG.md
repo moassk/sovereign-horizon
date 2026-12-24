@@ -461,3 +461,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.7, 14.7, 13.1]` → `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.8, 14.7, 13.2]`
 - **Reason:** One order now walks a division to any zone reachable through friendly ground (AI front planning benefits too): war lab battles 447 -> 396, attacker win rate 31% -> 44%; no collapses.
+
+## 4D2.2 — bridges and military roads
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.7` → `6.5`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `66.7`
+  - `avgSanctionsImposed`: `22.5` → `22.55`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.25` → `48.95`
+  - `avgStability`: `75.5` → `75.4`
+  - `avgOilPriceUsd`: `40.8` → `34.3`
+  - `avgMaxInflationPct`: `9.7` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.8, 14.7, 13.2]` → `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]`
+- **Reason:** The AI now builds bridges and military roads on zones facing its enemies. No collapses.

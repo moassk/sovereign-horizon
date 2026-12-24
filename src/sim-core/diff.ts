@@ -3,6 +3,9 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { zoneNeedsWork } from './construction';
+import { getCountryStrategicZones, getZoneOwner } from './theater';
+import type { ZoneWorkType } from './types';
 import { divisionCapabilities } from './combat';
 import { terrainPenalty, type TerrainCapability, type TerrainObstacle } from './terrainPenalty';
 import { kitStock, TERRAIN_FOCUSES } from './terrainPrep';
@@ -166,6 +169,8 @@ export interface CountryDetailView {
   battleReports?: BattleReport[];
   marchEta?: Record<number, number>;
   armyXp?: number;
+  /** `daysLeft` is absent until the work is ordered and 0 once built. */
+  zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
   /** Desert, mountain and amphibious kit sets in stock. */
   terrainKits?: number[];
   terrainReadiness?: {
@@ -532,6 +537,18 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     );
     return { divisionId: d.id, capabilities, penalties: { mountain, river, desert } };
   });
+  // Zones where a bridge or a military road would help, and the state of each.
+  detail.zoneWorks = getCountryStrategicZones(w.player)
+    .filter((z) => getZoneOwner(w, z.id) === w.player)
+    .flatMap((z) =>
+      (['bridge', 'militaryRoad'] as const)
+        .filter((type) => zoneNeedsWork(z.id, type))
+        .map((type) => ({
+          zoneId: z.id,
+          type,
+          daysLeft: w.zoneWorks.find((x) => x.zoneId === z.id && x.type === type)?.daysLeft,
+        })),
+    );
   // Days left on every march, and the zones where a march is an attack.
   detail.marchEta = {};
   for (const d of w.divisions[w.player] ?? []) {

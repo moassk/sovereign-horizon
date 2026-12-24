@@ -244,6 +244,7 @@ export function createWorld(
     manpowerPool,
     manpowerUsed,
     equipmentStockpile,
+    zoneWorks: [],
     armyXp: f64(n).fill(ARMY_XP_START),
     terrainKits: f64(n * 3),
     equipmentWeeklyProd,
