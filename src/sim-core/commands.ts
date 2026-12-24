@@ -1,14 +1,26 @@
 import * as act from './actions';
 import { evaluateNemesis } from './ai/nemesis';
 import { assignAirMission, recallAirMission } from './air';
-import { proposeBlocMotion } from './blocs';
-import { upgradeCompany } from './companies';
-import { cancelBuilding, getQueueBuildingQuote, orderBuilding } from './construction';
+import {
+  proposeBlocMotion,
+  canProposeBlocMotion,
+} from './blocs';
+import {
+  upgradeCompany,
+  getCompanyUpgradeQuote,
+} from './companies';
+import {
+  cancelBuilding,
+  getQueueBuildingQuote,
+  orderBuilding,
+  isCoastalCountry,
+} from './construction';
 import {
   deescalateCrisis,
   setDeterrenceDoctrine,
   signalDeterrence,
   stockpileStrategicMunitions,
+  quoteDoctrineChange,
 } from './deterrence';
 import {
   cancelCasusBelli,
@@ -23,14 +35,24 @@ import {
   queueDivisionTraining,
   saveDivisionTemplate,
 } from './divisions';
-import { purchaseEquipmentFromTreasury } from './equipment';
+import { EQUIPMENT_DEFS, purchaseEquipmentFromTreasury } from './equipment';
 import {
   assignDivisionToGeneral,
   recruitGeneral,
   selectOfficerTrait,
+  MAX_DIVISIONS_PER_GENERAL,
+  MAX_GENERALS_PER_NATION,
+  RECRUIT_GENERAL_PP_COST,
 } from './generals';
-import { saveCustomTankDesign, startIndustryUpgrade } from './industry';
-import { setConscriptionLaw } from './manpower';
+import {
+  saveCustomTankDesign,
+  startIndustryUpgrade,
+  getIndustryUpgradeQuote,
+} from './industry';
+import {
+  setConscriptionLaw,
+  getConscriptionLawQuote,
+} from './manpower';
 import { dismissMercenaryContract, hireMercenaryContract } from './mercenaries';
 import { deployFleet, purchaseMerchantConvoys, setFleetMission } from './naval';
 import { lootZone, scorchedEarth } from './occupation';
@@ -40,19 +62,55 @@ import {
   submitPeaceDemand,
 } from './peaceConference';
 import { resolveNewspaperChoice } from './pulse';
-import { launchCyberOperation } from './shadowWar';
-import { cancelResourceTrade, createResourceTrade } from './strategicResources';
+import {
+  launchCyberOperation,
+  getCyberOpQuote,
+} from './shadowWar';
+import {
+  cancelResourceTrade,
+  createResourceTrade,
+  getResourceTradeQuote,
+} from './strategicResources';
 import { assignFrontline, moveDivision } from './theater';
 import {
   buyArmsPackage,
   launchForeignInvestment,
   listCustomTankForExport,
   unlistCustomTankForExport,
+  canBuyArmsPackage,
+  canInvestInCountry,
+  canListCustomTankForExport,
 } from './tradeInfluence';
+import { PP_COSTS } from './economy';
+import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
+
+const GENERIC = 'رُفض الأمر: شروطه غير متوفرة حالياً.';
+const INVALID_TARGET = 'الدولة المستهدفة غير صالحة.';
+
+function refuse(w: WorldState, c: number, code: string, messageAr: string): void {
+  w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
+}
+
+const shortPp = (w: WorldState, c: number, cost: number): string | undefined =>
+  w.politicalPower[c] < cost
+    ? `القوة السياسية غير كافية (المطلوب ${cost}، المتوفر ${Math.floor(w.politicalPower[c])}).`
+    : undefined;
+
+const noFunds = (w: WorldState, c: number): string =>
+  `الخزينة لا تكفي والدين السيادي (${Math.round(w.debtToGdp[c])}%) يمنع الاقتراض لهذا الطلب.`;
+
+/**
+ * True when the orders just flushed refused one from `c`. Every refusal writes a new error object,
+ * so identity is compared: the same refusal twice on one day is still reported twice.
+ */
+export function commandRefused(before: WorldState['lastCommandError'], w: WorldState, c: number): boolean {
+  const after = w.lastCommandError;
+  return after !== null && after !== before && after.countryIndex === c;
+}
 
 export function applyCommands(w: WorldState): void {
   if (w.commands.length === 0) return;
@@ -69,205 +127,333 @@ export function applyCommands(w: WorldState): void {
     if (w.player >= 0 && cmd.country !== w.player) continue;
     const c = cmd.country;
 
+    /**
+     * Runs one order. A refusal always leaves a fresh `lastCommandError`: the one the engine set
+     * itself, or else the reason given here. Orders never report success when nothing happened.
+     */
+    const attempt = (code: string, action: () => unknown, reason: () => string): void => {
+      const before = w.lastCommandError;
+      if (!action()) {
+        if (w.lastCommandError === before) refuse(w, c, code, reason());
+        return;
+      }
+      // With credit refused and too little cash the engine still delivers without charging; say so.
+      const after = w.lastCommandError;
+      if (after && after !== before && after.code === 'CREDIT_REFUSED') {
+        refuse(w, c, after.code, `نُفّذ الطلب دون خصم ثمنه كاملاً. ${after.messageAr}`);
+      }
+    };
+
     switch (cmd.type) {
       case 'setPolicy':
-        act.setPolicies(w, c, {
-          taxLevel: cmd.taxLevel,
-          milSpendPct: cmd.milSpendPct,
-          infraInvestment: cmd.infraInvestment,
-          debtRepayment: cmd.debtRepayment,
-          eduBudget: cmd.eduBudget,
-          secBudget: cmd.secBudget,
-          welfareBudget: cmd.welfareBudget,
-        });
+        attempt(
+          'POLICY_REJECTED',
+          () =>
+            act.setPolicies(w, c, {
+              taxLevel: cmd.taxLevel,
+              milSpendPct: cmd.milSpendPct,
+              infraInvestment: cmd.infraInvestment,
+              debtRepayment: cmd.debtRepayment,
+              eduBudget: cmd.eduBudget,
+              secBudget: cmd.secBudget,
+              welfareBudget: cmd.welfareBudget,
+            }),
+          () => {
+            const pillar =
+              (cmd.eduBudget !== undefined && cmd.eduBudget !== Math.round(w.eduBudget[c])) ||
+              (cmd.secBudget !== undefined && cmd.secBudget !== Math.round(w.secBudget[c])) ||
+              (cmd.welfareBudget !== undefined && cmd.welfareBudget !== Math.round(w.welfareBudget[c]));
+            const cost = pillar ? PP_COSTS.policyPillarShift : PP_COSTS.policySliderShift;
+            return shortPp(w, c, cost) ?? 'لم تتغير السياسة: هذه القيمة مطبقة بالفعل أو تتجاوز الحد المسموح لدولتك.';
+          },
+        );
         break;
       case 'startFocus':
-        act.startFocus(w, c, cmd.focusId);
+        attempt('FOCUS_REJECTED', () => act.startFocus(w, c, cmd.focusId), () => 
+          w.activeFocus[c] !== null
+            ? 'يوجد قرار آخر قيد التنفيذ.'
+            : w.completedFocuses[c].includes(cmd.focusId)
+              ? 'هذا القرار منجز بالفعل.'
+              : 'لا يمكن بدء هذا القرار: متطلباته أو كلفته غير متوفرة.');
         break;
       case 'stockpileAmmo':
-        act.stockpileAmmo(w, c, cmd.kind);
+        attempt('STOCKPILE_REJECTED', () => act.stockpileAmmo(w, c, cmd.kind), () => noFunds(w, c));
         break;
       case 'improveRelations':
-        if (valid(w, cmd.target)) act.improveRelations(w, c, cmd.target);
+        attempt(
+          'RELATIONS_REJECTED',
+          () => valid(w, cmd.target) && act.improveRelations(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? (shortPp(w, c, PP_COSTS.improveRelations) ?? 'لا يمكن تحسين العلاقات مع دولة في حالة حرب معك.') : INVALID_TARGET),
+        );
         break;
       case 'formAlliance':
-        if (valid(w, cmd.target)) act.formAlliance(w, c, cmd.target);
+        attempt(
+          'ALLIANCE_REJECTED',
+          () => valid(w, cmd.target) && act.formAlliance(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? act.canFormAlliance(w, c, cmd.target)
+              ? (shortPp(w, c, PP_COSTS.formAlliance) ?? GENERIC)
+              : 'لا يمكن التحالف: يتطلب علاقات +35 على الأقل دون حرب أو عقوبات أو تحالف قائم.' : INVALID_TARGET),
+        );
         break;
       case 'breakAlliance':
-        if (valid(w, cmd.target)) act.breakAlliance(w, c, cmd.target);
+        attempt(
+          'ALLIANCE_BREAK_REJECTED',
+          () => valid(w, cmd.target) && act.breakAlliance(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? isAllied(w, c, cmd.target) ? (shortPp(w, c, PP_COSTS.breakAlliance) ?? GENERIC) : 'لا يوجد تحالف قائم لإلغائه.' : INVALID_TARGET),
+        );
         break;
       case 'imposeSanctions':
-        if (valid(w, cmd.target)) act.imposeSanctions(w, c, cmd.target);
+        attempt(
+          'SANCTIONS_REJECTED',
+          () => valid(w, cmd.target) && act.imposeSanctions(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? hasSanctions(w, c, cmd.target)
+              ? 'العقوبات مفروضة بالفعل.'
+              : (shortPp(w, c, PP_COSTS.imposeSanctions) ?? GENERIC) : INVALID_TARGET),
+        );
         break;
       case 'liftSanctions':
-        if (valid(w, cmd.target)) act.liftSanctions(w, c, cmd.target);
+        attempt(
+          'SANCTIONS_LIFT_REJECTED',
+          () => valid(w, cmd.target) && act.liftSanctions(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? hasSanctions(w, c, cmd.target) ? (shortPp(w, c, PP_COSTS.liftSanctions) ?? GENERIC) : 'لا توجد عقوبات لرفعها.' : INVALID_TARGET),
+        );
         break;
       case 'declareWar':
-        if (valid(w, cmd.target)) {
-          declareWarWithCasusBelli(w, c, cmd.target, {
-            allowSurprise: cmd.allowSurprise,
-            casusBelliId: cmd.casusBelliId,
-            intensity: 0.8,
-          });
-        }
+        attempt(
+          'WAR_REJECTED',
+          () =>
+            valid(w, cmd.target) &&
+            declareWarWithCasusBelli(w, c, cmd.target, {
+              allowSurprise: cmd.allowSurprise,
+              casusBelliId: cmd.casusBelliId,
+              intensity: 0.8,
+            }).ok,
+          () => (valid(w, cmd.target) ? 'تعذر إعلان الحرب على هذه الدولة.' : INVALID_TARGET),
+        );
         break;
       case 'justifyCasusBelli':
-        if (valid(w, cmd.target)) startCasusBelliJustification(w, c, cmd.target, cmd.cbType);
+        attempt(
+          'CASUS_BELLI_REJECTED',
+          () => valid(w, cmd.target) && startCasusBelliJustification(w, c, cmd.target, cmd.cbType),
+          () => (valid(w, cmd.target) ? 'تعذر بدء تبرير الحرب.' : INVALID_TARGET),
+        );
         break;
       case 'cancelCasusBelli':
-        cancelCasusBelli(w, c, cmd.cbId);
+        attempt('CASUS_BELLI_CANCEL_REJECTED', () => cancelCasusBelli(w, c, cmd.cbId), () => 'لا يوجد تبرير قيد التحضير لإلغائه.');
         break;
       case 'issueGuarantee':
-        if (valid(w, cmd.target)) issueDefensiveGuarantee(w, c, cmd.target);
+        attempt(
+          'GUARANTEE_REJECTED',
+          () => valid(w, cmd.target) && issueDefensiveGuarantee(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? 'لا يمكن منح الضمان: الضمان قائم بالفعل أو الدولة في حرب معك.' : INVALID_TARGET),
+        );
         break;
       case 'revokeGuarantee':
-        if (valid(w, cmd.target)) revokeDefensiveGuarantee(w, c, cmd.target);
+        attempt(
+          'GUARANTEE_REVOKE_REJECTED',
+          () => valid(w, cmd.target) && revokeDefensiveGuarantee(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? 'لا يوجد ضمان دفاعي قائم لسحبه.' : INVALID_TARGET),
+        );
         break;
       case 'submitPeaceDemand':
-        submitPeaceDemand(w, cmd.conferenceId, c, cmd.demand);
+        attempt('PEACE_DEMAND_REJECTED', () => submitPeaceDemand(w, cmd.conferenceId, c, cmd.demand), () => 'تعذر تقديم هذا المطلب.');
         break;
       case 'passPeaceConference':
-        passPeaceConference(w, cmd.conferenceId, c);
+        attempt('PEACE_PASS_REJECTED', () => passPeaceConference(w, cmd.conferenceId, c), () => 'المؤتمر مغلق أو دولتك ليست طرفاً منتصراً فيه.');
         break;
       case 'finalizePeaceConference':
-        finalizePeaceConference(w, cmd.conferenceId);
+        attempt('PEACE_FINALIZE_REJECTED', () => finalizePeaceConference(w, cmd.conferenceId), () => 'مؤتمر السلام غير مفتوح.');
         break;
       case 'lootZone':
-        lootZone(w, c, cmd.zoneId);
+        attempt('LOOT_REJECTED', () => lootZone(w, c, cmd.zoneId).ok, () => 'تعذر نهب هذه المنطقة.');
         break;
       case 'scorchedEarth':
-        scorchedEarth(w, c, cmd.zoneId);
+        attempt('SCORCHED_REJECTED', () => scorchedEarth(w, c, cmd.zoneId).ok, () => 'تعذر تنفيذ الأرض المحروقة.');
         break;
       case 'hireMercenary':
-        hireMercenaryContract(w, c, cmd.contractType);
+        attempt('MERCENARY_HIRE_REJECTED', () => hireMercenaryContract(w, c, cmd.contractType), () => 'تعذر التعاقد مع المرتزقة.');
         break;
       case 'dismissMercenary':
-        dismissMercenaryContract(w, c, cmd.contractId, 'dismissed');
+        attempt('MERCENARY_DISMISS_REJECTED', () => dismissMercenaryContract(w, c, cmd.contractId, 'dismissed'), () => 'لا يوجد عقد نشط بهذا الرقم.');
         break;
       case 'proposePeace':
-        if (valid(w, cmd.target)) act.proposePeace(w, c, cmd.target);
+        attempt(
+          'PEACE_REFUSED',
+          () => valid(w, cmd.target) && act.proposePeace(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? findWar(w, c, cmd.target) ? 'رفض الطرف الآخر عرض السلام.' : 'لا توجد حرب قائمة مع هذه الدولة.' : INVALID_TARGET),
+        );
         break;
       case 'upgradeIndustry':
-        startIndustryUpgrade(w, c);
+        attempt('INDUSTRY_REJECTED', () => startIndustryUpgrade(w, c), () => getIndustryUpgradeQuote(w, c).reasonAr ?? GENERIC);
         break;
       case 'saveTankDesign':
-        saveCustomTankDesign(w, c, cmd.design);
+        attempt('TANK_DESIGN_REJECTED', () => saveCustomTankDesign(w, c, cmd.design), () => 
+          w.industryLevel[c] < 2
+            ? 'اعتماد تصميم الدبابة يتطلب صناعة دفاعية من المستوى 2.'
+            : 'العقوبات تمنع استخدام القطع عالية التقنية المستوردة في هذا التصميم.');
         break;
       case 'proposeUnscResolution':
-        if (valid(w, cmd.target)) proposeUnscResolution(w, c, cmd.target, cmd.resolutionType);
+        attempt(
+          'UNSC_PROPOSAL_REJECTED',
+          () => valid(w, cmd.target) && proposeUnscResolution(w, c, cmd.target, cmd.resolutionType),
+          () => (valid(w, cmd.target) ? 'تعذر طرح مشروع القرار.' : INVALID_TARGET),
+        );
         break;
       case 'lobbyP5Veto':
-        if (valid(w, cmd.p5Country)) lobbyP5Veto(w, c, cmd.p5Country);
+        attempt(
+          'LOBBY_REJECTED',
+          () => valid(w, cmd.p5Country) && lobbyP5Veto(w, c, cmd.p5Country),
+          () => (valid(w, cmd.p5Country) ? 'رُفض طلب الحماية: يتطلب عضواً دائماً وعلاقات غير معادية وقدرة على تحمل الدين.' : INVALID_TARGET),
+        );
         break;
       case 'resolveNewspaperChoice':
-        resolveNewspaperChoice(w, c, cmd.eventId, cmd.choiceId);
+        attempt('NEWS_CHOICE_REJECTED', () => resolveNewspaperChoice(w, c, cmd.eventId, cmd.choiceId), () => 'هذا الخبر لم يعد بانتظار قرار.');
         break;
       case 'enableFreeplay':
         w.freeplayMode = true;
         break;
       case 'investForeign':
-        if (valid(w, cmd.target)) launchForeignInvestment(w, c, cmd.target, cmd.projectType);
+        attempt(
+          'INVEST_REJECTED',
+          () => valid(w, cmd.target) && launchForeignInvestment(w, c, cmd.target, cmd.projectType),
+          () => (valid(w, cmd.target) ? (canInvestInCountry(w, c, cmd.target, cmd.projectType).reasonAr ?? GENERIC) : INVALID_TARGET),
+        );
         break;
       case 'buyArmsPackage':
-        buyArmsPackage(w, c, cmd.packageId);
+        attempt('ARMS_PURCHASE_REJECTED', () => buyArmsPackage(w, c, cmd.packageId), () => canBuyArmsPackage(w, c, cmd.packageId).reasonAr ?? GENERIC);
         break;
       case 'listCustomTankExport':
-        listCustomTankForExport(w, c, cmd.priceBillions);
+        attempt('TANK_EXPORT_REJECTED', () => listCustomTankForExport(w, c, cmd.priceBillions), () => canListCustomTankForExport(w, c).reasonAr ?? GENERIC);
         break;
       case 'unlistCustomTankExport':
-        unlistCustomTankForExport(w, c);
+        attempt('TANK_UNLIST_REJECTED', () => unlistCustomTankForExport(w, c), () => 'لا توجد دبابة معروضة للتصدير.');
         break;
       case 'proposeBlocMotion':
-        proposeBlocMotion(w, c, cmd.blocId, cmd.motion, cmd.target ?? -1);
+        attempt('BLOC_MOTION_REJECTED', () => proposeBlocMotion(w, c, cmd.blocId, cmd.motion, cmd.target ?? -1), () => canProposeBlocMotion(w, c, cmd.blocId, cmd.motion, cmd.target ?? -1).reasonAr ?? GENERIC);
         break;
       case 'launchCyberOp':
-        if (valid(w, cmd.target)) {
-          launchCyberOperation(w, c, cmd.target, cmd.opType, cmd.falseFlagTarget ?? -1);
-        }
+        attempt(
+          'CYBER_REJECTED',
+          () => valid(w, cmd.target) && launchCyberOperation(w, c, cmd.target, cmd.opType, cmd.falseFlagTarget ?? -1),
+          () =>
+            valid(w, cmd.target)
+              ? (getCyberOpQuote(w, c, cmd.target, cmd.opType, cmd.falseFlagTarget ?? -1).reasonAr ?? GENERIC)
+              : INVALID_TARGET,
+        );
         break;
       case 'setDeterrenceDoctrine':
-        setDeterrenceDoctrine(w, c, cmd.doctrine);
+        attempt('DOCTRINE_REJECTED', () => setDeterrenceDoctrine(w, c, cmd.doctrine), () => quoteDoctrineChange(w, c, cmd.doctrine).reasonAr ?? GENERIC);
         break;
       case 'stockpileStrategicMunitions':
-        stockpileStrategicMunitions(w, c);
+        attempt('MUNITIONS_REJECTED', () => stockpileStrategicMunitions(w, c), () => 'الدين السيادي مرتفع جداً (260% أو أكثر) لتمويل الذخائر.');
         break;
       case 'signalDeterrence':
-        if (valid(w, cmd.target)) signalDeterrence(w, c, cmd.target);
+        attempt(
+          'SIGNAL_REJECTED',
+          () => valid(w, cmd.target) && signalDeterrence(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? 'لا يمكن إرسال إشارة ردع: الدولة حليفة أو لا يوجد توتر يبررها.' : INVALID_TARGET),
+        );
         break;
       case 'deescalateCrisis':
-        deescalateCrisis(w, c, valid(w, cmd.target) ? cmd.target : -1);
+        attempt('DEESCALATE_REJECTED', () => deescalateCrisis(w, c, valid(w, cmd.target) ? cmd.target : -1), () => 'لا يوجد تصعيد لخفضه.');
         break;
       case 'createResourceTrade':
-        if (valid(w, cmd.exporter)) createResourceTrade(w, c, cmd.exporter, cmd.resource, cmd.amount);
+        attempt(
+          'TRADE_REJECTED',
+          () => valid(w, cmd.exporter) && createResourceTrade(w, c, cmd.exporter, cmd.resource, cmd.amount),
+          () =>
+            valid(w, cmd.exporter)
+              ? (getResourceTradeQuote(w, c, cmd.exporter, cmd.resource, cmd.amount).reasonAr ?? GENERIC)
+              : INVALID_TARGET,
+        );
         break;
       case 'cancelResourceTrade':
-        cancelResourceTrade(w, c, cmd.contractId);
+        attempt('TRADE_CANCEL_REJECTED', () => cancelResourceTrade(w, c, cmd.contractId), () => 'العقد غير موجود أو أُلغي من قبل.');
         break;
       case 'queueBuilding':
-        if (orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop }).length === 0) {
-          w.lastCommandError = {
-            code: 'BUILD_REJECTED',
-            messageAr: getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
-            day: w.day,
-            countryIndex: c,
-          };
-        }
+        attempt(
+          'BUILD_REJECTED',
+          () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop }).length > 0,
+          () => getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
+        );
         break;
       case 'cancelBuilding':
-        cancelBuilding(w, c, cmd.itemId);
+        attempt('BUILD_CANCEL_REJECTED', () => cancelBuilding(w, c, cmd.itemId), () => 'المشروع غير موجود في الطابور.');
         break;
       case 'upgradeCompany':
-        upgradeCompany(w, c, cmd.sector);
+        attempt('COMPANY_REJECTED', () => upgradeCompany(w, c, cmd.sector), () => getCompanyUpgradeQuote(w, c, cmd.sector).reasonAr ?? GENERIC);
         break;
       case 'setConscriptionLaw':
-        setConscriptionLaw(w, c, cmd.law);
+        attempt('CONSCRIPTION_REJECTED', () => setConscriptionLaw(w, c, cmd.law), () => getConscriptionLawQuote(w, c, cmd.law).reasonAr ?? GENERIC);
         break;
       case 'purchaseEquipment':
-        purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount);
+        attempt('PURCHASE_REJECTED', () => purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount), () => 
+          EQUIPMENT_DEFS[cmd.equipmentType]?.isNaval && !isCoastalCountry(w.ids[c])
+            ? 'دولتك غير ساحلية: لا يمكنها شراء معدات بحرية.'
+            : noFunds(w, c));
         break;
       case 'saveDivisionTemplate':
-        saveDivisionTemplate(w, c, cmd.template);
+        attempt('TEMPLATE_SAVE_REJECTED', () => saveDivisionTemplate(w, c, cmd.template), () => 'تعذر حفظ قالب الفرقة.');
         break;
       case 'queueDivisionTraining':
-        queueDivisionTraining(w, c, cmd.templateId, cmd.nameAr);
+        attempt('DIVISION_TRAIN_REJECTED', () => queueDivisionTraining(w, c, cmd.templateId, cmd.nameAr), () => 'تعذر بدء تدريب الفرقة.');
         break;
       case 'cancelDivisionTraining':
-        cancelDivisionTraining(w, c, cmd.orderId);
+        attempt('TRAINING_CANCEL_REJECTED', () => cancelDivisionTraining(w, c, cmd.orderId), () => 'أمر التدريب غير موجود.');
         break;
       case 'disbandDivision':
-        disbandDivision(w, c, cmd.divisionId);
+        attempt('DISBAND_REJECTED', () => disbandDivision(w, c, cmd.divisionId), () => 'الفرقة غير موجودة.');
         break;
       case 'assignDivisionToGeneral':
-        assignDivisionToGeneral(w, c, cmd.divisionId, cmd.generalId);
+        attempt('ASSIGN_REJECTED', () => assignDivisionToGeneral(w, c, cmd.divisionId, cmd.generalId), () => 
+          w.generals[c]?.some((g) => g.id === cmd.generalId && g.assignedDivisionIds.length >= MAX_DIVISIONS_PER_GENERAL)
+            ? `بلغ الجنرال الحد الأقصى (${MAX_DIVISIONS_PER_GENERAL} فرق).`
+            : 'الفرقة أو الجنرال غير موجود.');
         break;
       case 'selectOfficerTrait':
-        selectOfficerTrait(w, c, cmd.officerId, cmd.trait);
+        attempt('TRAIT_REJECTED', () => selectOfficerTrait(w, c, cmd.officerId, cmd.trait), () => 'لا يمكن تفعيل السمة: لا توجد نقطة سمة متاحة أو السمة مفعّلة.');
         break;
       case 'recruitGeneral':
-        recruitGeneral(w, c, cmd.nameAr);
+        attempt('RECRUIT_REJECTED', () => recruitGeneral(w, c, cmd.nameAr), () => 
+          (w.generals[c]?.length ?? 0) >= MAX_GENERALS_PER_NATION
+            ? `بلغت الحد الأقصى للجنرالات (${MAX_GENERALS_PER_NATION}).`
+            : (shortPp(w, c, RECRUIT_GENERAL_PP_COST) ?? GENERIC));
         break;
       case 'moveDivision':
-        moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop));
+      {
+        let why = 'تعذر تحريك الفرقة.';
+        attempt(
+          'MOVE_REJECTED',
+          () => {
+            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop));
+            why = result.reasonAr ?? why;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'assignFrontline':
-        if (valid(w, cmd.targetCountry)) {
-          assignFrontline(w, c, cmd.targetCountry, cmd.generalId, cmd.divisionIds);
-        }
+        attempt(
+          'FRONT_REJECTED',
+          () => valid(w, cmd.targetCountry) && assignFrontline(w, c, cmd.targetCountry, cmd.generalId, cmd.divisionIds),
+          () => (valid(w, cmd.targetCountry) ? 'تعذر رسم الجبهة: لا توجد فرق يمكنها الانتشار.' : INVALID_TARGET),
+        );
         break;
       case 'deployFleet':
-        deployFleet(w, c, cmd.seaZoneId, cmd.warships, cmd.transportShips, cmd.mission, cmd.nameAr);
+        attempt('FLEET_REJECTED', () => deployFleet(w, c, cmd.seaZoneId, cmd.warships, cmd.transportShips, cmd.mission, cmd.nameAr), () => 'تعذر تشكيل الأسطول.');
         break;
       case 'setFleetMission':
-        setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId);
+        attempt('FLEET_UPDATE_REJECTED', () => setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId), () => 'تعذر تحديث الأسطول.');
         break;
       case 'purchaseConvoys':
-        purchaseMerchantConvoys(w, c, cmd.amount);
+        attempt('CONVOY_REJECTED', () => purchaseMerchantConvoys(w, c, cmd.amount), () => isCoastalCountry(w.ids[c]) ? noFunds(w, c) : 'دولتك غير ساحلية: لا يمكنها شراء سفن تجارية.');
         break;
       case 'assignAirMission':
-        assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers);
+        attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
         break;
       case 'recallAirMission':
-        recallAirMission(w, c, cmd.assignmentId);
+        attempt('AIR_RECALL_REJECTED', () => recallAirMission(w, c, cmd.assignmentId), () => 'تعذر استدعاء السرب.');
         break;
     }
   }

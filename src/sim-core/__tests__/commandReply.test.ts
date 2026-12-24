@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMMAND_ERROR_AR } from '../../i18n/ar';
-import { createWorld, enqueueCommand, flushCommands, type PlayerCommand, type WorldState } from '..';
+import { commandRefused, createWorld, enqueueCommand, flushCommands, type PlayerCommand, type WorldState } from '..';
 import type { WorkerMessage } from '../../worker/protocol';
 
 type CommandReply = Extract<WorkerMessage, { type: 'COMMAND_RESULT' }>;
@@ -24,14 +24,7 @@ function executeConfirmedCommand(
     const prevErr = world.lastCommandError;
     enqueueCommand(world, command);
     flushCommands(world);
-    const nextErr = world.lastCommandError;
-    const rejected =
-      nextErr !== null &&
-      nextErr.countryIndex === c &&
-      (!prevErr ||
-        prevErr.code !== nextErr.code ||
-        prevErr.day !== nextErr.day ||
-        prevErr.messageAr !== nextErr.messageAr);
+    const rejected = commandRefused(prevErr, world, c);
     if (rejected) {
       return { type: 'COMMAND_RESULT', id, ok: false, reason: 'cmd.error.commandRejected' };
     }
