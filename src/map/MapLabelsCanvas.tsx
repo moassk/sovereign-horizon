@@ -102,6 +102,11 @@ export const MAP_CITIES: readonly MapCity[] = [
   city('واشنطن', -77.04, 38.9, true),
 ];
 
+/** Country name size in px: grows with the square root of its width, and gently with zoom. */
+export function countryLabelSize(spanDeg: number, zoom: number): number {
+  return Math.max(11, Math.min(19, 8.5 + Math.sqrt(spanDeg) * 1.15 + zoom * 0.55));
+}
+
 interface MapLabelsCanvasProps {
   map: MapLibreMap | null;
   anchors: CountryLabelAnchor[];
@@ -149,20 +154,20 @@ export function MapLabelsCanvas({
       const zoom = map.getZoom();
       const { selectedCountry: sel, playerCountry: plr, warCountries: wars } = stateRef.current;
 
-      // Priority order: selected & player first, then belligerents, Tier-1, Tier-2, Tier-3
+      // Priority order: selected & player first, then belligerents, then the largest countries
       const prioritized = anchors.slice().sort((a, b) => {
         const pa =
           (a.countryIndex === sel ? 100 : 0) +
           (a.countryIndex === plr ? 80 : 0) +
           (wars.has(a.countryIndex) ? 50 : 0) +
-          (4 - a.aiTier) * 10 +
-          a.spanDeg * 0.25;
+          a.spanDeg +
+          (3 - a.aiTier);
         const pb =
           (b.countryIndex === sel ? 100 : 0) +
           (b.countryIndex === plr ? 80 : 0) +
           (wars.has(b.countryIndex) ? 50 : 0) +
-          (4 - b.aiTier) * 10 +
-          b.spanDeg * 0.25;
+          b.spanDeg +
+          (3 - b.aiTier);
         return pb - pa;
       });
 
@@ -205,14 +210,7 @@ export function MapLabelsCanvas({
         const pt = map.project([a.lon, a.lat]);
         if (pt.x < -60 || pt.x > w + 60 || pt.y < 52 || pt.y > h - 52) continue;
 
-        const baseSize =
-          isSel || isPlr
-            ? Math.min(16, 11.5 + zoom * 0.9)
-            : a.aiTier === 1
-              ? Math.min(14.5, 10 + zoom * 0.85)
-              : a.aiTier === 2
-                ? Math.min(13, 8.8 + zoom * 0.75)
-                : Math.min(11.5, 7.8 + zoom * 0.65);
+        const baseSize = countryLabelSize(a.spanDeg, zoom);
 
         const weight = isSel || isPlr || a.aiTier === 1 ? 700 : 600;
         ctx.font = `${weight} ${baseSize.toFixed(1)}px "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif`;
@@ -276,6 +274,13 @@ export function MapLabelsCanvas({
         ctx.fillText(c.nameAr, pt.x, ty);
       }
 
+      // Names sit above the tactical overlay; keep its popovers readable.
+      const origin = canvas.getBoundingClientRect();
+      for (const el of canvas.parentElement?.querySelectorAll('.fixed.pointer-events-auto') ?? []) {
+        const r = el.getBoundingClientRect();
+        ctx.clearRect(r.left - origin.left, r.top - origin.top, r.width, r.height);
+      }
+
       ctx.restore();
     };
 
@@ -293,6 +298,17 @@ export function MapLabelsCanvas({
       draw();
     };
 
+    // Redraw when the overlay opens or closes a popover.
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        draw();
+      });
+    });
+    const host = canvasRef.current?.parentElement;
+    if (host) observer.observe(host, { childList: true, subtree: true });
+
     map.on('move', draw);
     map.on('zoom', draw);
     map.on('moveend', draw);
@@ -307,6 +323,8 @@ export function MapLabelsCanvas({
     }
 
     return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
       map.off('move', draw);
       map.off('zoom', draw);
       map.off('moveend', draw);
@@ -322,7 +340,7 @@ export function MapLabelsCanvas({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-[16] h-full w-full"
     />
   );
 }

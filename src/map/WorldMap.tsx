@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type ExpressionSpecification,
+  type FilterSpecification,
   LngLat,
   Map as MapLibreMap,
   type GeoJSONSource,
@@ -16,6 +17,7 @@ import { COUNTRIES } from '../data';
 import { getCountryStrategicZones, getStrategicZoneById } from '../sim-core/theater';
 import { formatGdpAr, MAP_UI_AR, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
+import { useUnitLens } from '../ui/LensBar';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { bakeRegionalTerrain } from './terrainBaker';
@@ -263,6 +265,22 @@ export function playerEnemies(
   return out;
 }
 
+/** Small rivers (high scalerank) appear only as the player zooms in. */
+export const RIVER_FILTER: FilterSpecification = [
+  'step',
+  ['zoom'],
+  ['<=', ['get', 'sr'], 4],
+  3,
+  ['<=', ['get', 'sr'], 5],
+  4,
+  true,
+];
+
+/** Below this zoom fleet badges are hidden, unless the navy lens is on. */
+export const FLEET_BADGE_MIN_ZOOM = 3;
+/** Matches the fleet badge title written by TacticalMapOverlay. */
+export const FLEET_BADGE_SELECTOR = 'button[title*="· حربيات "]';
+
 const POLITICAL_OPACITY: ExpressionSpecification = [
   'case',
   ['boolean', ['feature-state', 'hover'], false],
@@ -331,6 +349,27 @@ export function WorldMap() {
   }, [wars]);
   const enemies = useMemo(() => playerEnemies(wars, playerCountry), [wars, playerCountry]);
   const [terrainView, setTerrainView] = useState(false);
+  const unitLens = useUnitLens((s) => s.lens);
+  const [zoomedOut, setZoomedOut] = useState(true);
+
+  useEffect(() => {
+    if (!mapInstance) return;
+    const sync = () => setZoomedOut(mapInstance.getZoom() < FLEET_BADGE_MIN_ZOOM);
+    sync();
+    mapInstance.on('zoom', sync);
+    return () => void mapInstance.off('zoom', sync);
+  }, [mapInstance]);
+
+  // A new war against the player clears the screen: close the side panel and fold the guide.
+  const knownEnemiesRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    const started = [...enemies].some((c) => !knownEnemiesRef.current.has(c));
+    knownEnemiesRef.current = enemies;
+    if (!started) return;
+    useSimStore.getState().selectCountry(null);
+    // The guide keeps its fold state to itself; press its own fold button if it is open.
+    document.querySelector<HTMLButtonElement>('button[aria-label="طي الدليل"]')?.click();
+  }, [enemies]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -436,6 +475,7 @@ export function WorldMap() {
           id: 'rivers-bank',
           type: 'line',
           source: 'rivers',
+          filter: RIVER_FILTER,
           layout: {
             'line-cap': 'round',
             'line-join': 'round',
@@ -458,6 +498,7 @@ export function WorldMap() {
           id: 'rivers-core',
           type: 'line',
           source: 'rivers',
+          filter: RIVER_FILTER,
           layout: {
             'line-cap': 'round',
             'line-join': 'round',
@@ -848,7 +889,8 @@ export function WorldMap() {
   }, [hover, dataVersion, playerRelations, warCountries]);
 
   return (
-    <div className="absolute inset-0 h-full w-full">
+    <div className="absolute inset-0 h-full w-full" data-map-far={zoomedOut && unitLens !== 'navy' ? '' : undefined}>
+      <style>{`[data-map-far] ${FLEET_BADGE_SELECTOR} { display: none; }`}</style>
       <div ref={containerRef} className="h-full w-full" />
       <MapLabelsCanvas
         map={mapInstance}
