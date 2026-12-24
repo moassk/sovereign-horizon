@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
+import { assignAirMission, getAirbaseCapacity, getAssignedAirTotals } from '../air';
 import { STANDING_DIVISIONS_2000 } from '../divisions';
 import { getEquipmentCount } from '../equipment';
 import { getCountryMaxManpower } from '../manpower';
@@ -73,6 +74,28 @@ describe('P2.11 — year-2000 divisions', () => {
       const c = COUNTRY_INDEX_BY_ID[id];
       const men = w.divisions[c].reduce((s, d) => s + d.stats.manpowerCost, 0);
       expect(men).toBeLessThanOrEqual(getCountryMaxManpower(w, c));
+    }
+  });
+});
+
+describe('P2.11 — airbase capacity', () => {
+  it('lets the nine nations assign their aircraft (Iraq up to its two airbases), never more than capacity', () => {
+    const w = createWorld(20261224);
+    for (const id of Object.keys(TABLE_A)) {
+      const c = COUNTRY_INDEX_BY_ID[id];
+      const fighters = getEquipmentCount(w, c, 'fighters');
+      const bombers = getEquipmentCount(w, c, 'casBombers');
+      const zone = getCountryStrategicZones(c)[0].id;
+      assignAirMission(w, c, zone, 'airSuperiority', fighters, 0);
+      assignAirMission(w, c, zone, 'cas', 0, bombers);
+      // Iraq has two airbases (120) for 158 aircraft, and session 2D fixes its allowance at +0.
+      const expected = id === 'IRQ' ? getAirbaseCapacity(w, c) : fighters + bombers;
+      expect([id, getAssignedAirTotals(w, c).total]).toEqual([id, expected]);
+
+      // Extra aircraft beyond capacity stay on the ground.
+      w.equipmentStockpile[c * 9 + 6] = getAirbaseCapacity(w, c) + 500;
+      assignAirMission(w, c, zone, 'airSuperiority', 1e6, 0);
+      expect(getAssignedAirTotals(w, c).total).toBeLessThanOrEqual(getAirbaseCapacity(w, c));
     }
   });
 });

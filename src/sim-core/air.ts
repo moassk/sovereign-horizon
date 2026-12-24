@@ -19,13 +19,23 @@ import { clamp, findWar } from './util';
 
 export const AIRCRAFT_PER_AIRBASE = 60;
 export const MIN_AIRBASE_CAPACITY = 40;
+/** Fixed year-2000 national capacity on top of the buildings (not saved: derived from the nation). */
+export const NATIONAL_AIR_ALLOWANCE: Readonly<Record<string, number>> = {
+  USA: 1860,
+  RUS: 920,
+  CHN: 970,
+  SAU: 120,
+  EGY: 230,
+  TUR: 170,
+};
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Total aircraft capacity supported by a nation's airbases. */
 export function getAirbaseCapacity(w: WorldState, c: number): number {
   if (c < 0 || c >= w.n) return 0;
-  return Math.max(MIN_AIRBASE_CAPACITY, getBuildingCount(w, c, 'airbase') * AIRCRAFT_PER_AIRBASE);
+  const buildings = Math.max(MIN_AIRBASE_CAPACITY, getBuildingCount(w, c, 'airbase') * AIRCRAFT_PER_AIRBASE);
+  return buildings + (NATIONAL_AIR_ALLOWANCE[w.ids[c]] ?? 0);
 }
 
 /** Counts currently deployed aircraft across all active air zone assignments for a country. */
