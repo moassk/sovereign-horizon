@@ -57,7 +57,7 @@ const DEFAULT_PLAYER = COUNTRY_INDEX_BY_ID['SAU'] ?? 0;
 const SETTINGS_STORAGE_KEY = 'sh2000_settings_v1';
 
 export type CampaignPhase = 'select' | 'playing';
-export type InspectorTab = 'overview' | 'economy' | 'military' | 'diplomacy';
+export type InspectorTab = 'overview' | 'diplomacy';
 export type CommandWindow = 'economy' | 'forces';
 export type PortraitRenderMode = 'auto' | 'svg_only';
 

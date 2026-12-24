@@ -28,8 +28,6 @@ import {
 } from '../i18n/ar';
 import { dayToDate, getNationContentPack, INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
-import { EconomyPolicyTab } from './EconomyPolicyTab';
-import { MilitaryTab } from './MilitaryTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -157,12 +155,10 @@ export function InspectorDrawer() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="grid grid-cols-4 gap-1 border-b border-border bg-panel/70 p-1.5 text-[11px] font-bold">
+      <div className="grid grid-cols-2 gap-1 border-b border-border bg-panel/70 p-1.5 text-[11px] font-bold">
         {(
           [
             ['overview', 'نظرة عامة', Crown],
-            ['economy', 'الاقتصاد', Landmark],
-            ['military', 'القوات', Swords],
             ['diplomacy', 'الدبلوماسية', Handshake],
           ] as const
         ).map(([id, label, Icon]) => (
@@ -557,8 +553,6 @@ export function InspectorDrawer() {
           </div>
         )}
 
-        {tab === 'economy' && <EconomyPolicyTab countryIndex={selected} isPlayer={isPlayer} />}
-        {tab === 'military' && <MilitaryTab countryIndex={selected} isPlayer={isPlayer} />}
         {tab === 'diplomacy' && <DiplomacyTab countryIndex={selected} isPlayer={isPlayer} />}
       </div>
     </aside>
