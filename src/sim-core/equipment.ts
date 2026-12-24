@@ -7,6 +7,7 @@
  * active TankDesign, power grid, and conscription law); Naval Dockyards produce ships.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { decisionModifiers } from './decisionModifiers';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
@@ -406,8 +407,8 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
 }
 
 /** Price of a purchase in billions of dollars. */
-export function getPurchaseCostB(equipmentType: EquipmentType, amount: number): number {
-  return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * 100) / 100;
+export function getPurchaseCostB(equipmentType: EquipmentType, amount: number, priceMul = 1): number {
+  return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * priceMul * 100) / 100;
 }
 
 /** Direct Treasury arms purchase that adds equipment to the nation's stockpile. */
@@ -422,7 +423,8 @@ export function purchaseEquipmentFromTreasury(
   if (def.isNaval && !isCoastalCountry(w.ids[c])) return false;
 
   const cleanAmount = Math.round(clamp(amount, 1, def.maxOrderBatch));
-  const costB = getPurchaseCostB(equipmentType, cleanAmount);
+  const priceMul = decisionModifiers(w.ids[c], w.completedFocuses[c]).procurementMul;
+  const costB = getPurchaseCostB(equipmentType, cleanAmount, priceMul);
   if (costB <= 0) return false;
 
   const fallbackDebtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);

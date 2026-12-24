@@ -3,7 +3,10 @@ import { createWorld, stepDay } from '../index';
 
 describe('3E.3 — the AI follows casus belli rules', () => {
   it('records a casus belli for every AI war over ten years', () => {
-    const w = createWorld(20261224);
+    // Some ten-year worlds stay at peace, so two are run.
+    let wars = 0;
+    for (const seed of [20261224, 1]) {
+    const w = createWorld(seed);
     w.player = -1;
     const seen = new Set<number>();
     for (let day = 0; day < 3650; day++) {
@@ -18,6 +21,8 @@ describe('3E.3 — the AI follows casus belli rules', () => {
         ]);
       }
     }
-    expect(seen.size).toBeGreaterThan(0);
-  }, 60_000);
+    wars += seen.size;
+    }
+    expect(wars).toBeGreaterThan(0);
+  }, 120_000);
 });

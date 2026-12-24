@@ -1,3 +1,4 @@
+import { SATELLITE_DECISIONS } from '../satellites';
 import { NationContentPack } from '../types';
 
 export const saudiArabiaContentPack: NationContentPack = {
@@ -611,7 +612,8 @@ export const saudiArabiaContentPack: NationContentPack = {
       prerequisites: ['sau_m_07'],
       effects: { strategicDeterrence: 0.22, stability: 0.08, airSuperiority: 0.06 },
       tradeOff: 'إيجابية: حماية شبه مطلقة للعمق الاستراتيجي والمنشآت النفطية. سلبية: كلفة باهظة جداً لشراء وصيانة الصواريخ الاعتراضية.'
-    }
+    },
+    ...SATELLITE_DECISIONS,
   ],
   events: [
     {

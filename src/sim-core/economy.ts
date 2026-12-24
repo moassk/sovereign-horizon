@@ -181,7 +181,7 @@ export function computeBudget(w: WorldState, c: number): number {
   const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
   const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
   const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
   const effInfraSpend = w.infraInvestment[c] * infraMul;
@@ -230,7 +230,7 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
   );
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
   const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
   const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
   const milPct = Math.max(0, effMilSpend + detUpkeep + w.warExposure[c] * 1.6);
@@ -409,7 +409,7 @@ function computeBudgetAndCashflowCore(
   const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, 0, 0.4);
+  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
   const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
   const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
   const effInfraSpend = w.infraInvestment[c] * infraMul;

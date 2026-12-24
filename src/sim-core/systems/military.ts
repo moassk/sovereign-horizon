@@ -19,7 +19,7 @@ import { clamp, leaderBonuses } from '../util';
 
 export function effectiveMilBudget(w: WorldState, c: number): number {
   const leader = leaderBonuses(w, c);
-  const effBonus = 1 + clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + leader.domesticIndustryBonus * 0.5, 0, 0.4);
+  const effBonus = 1 + clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + leader.domesticIndustryBonus * 0.5, -0.2, 0.4);
   return ((w.gdpBillions[c] * w.milSpendPct[c]) / 100) * w.ppp[c] * effBonus;
 }
 

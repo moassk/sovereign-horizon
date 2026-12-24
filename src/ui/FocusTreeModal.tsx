@@ -136,8 +136,11 @@ function buildUnifiedNodes(countryId: string, gdpBillions: number): UnifiedTreeN
       costTreasuryB: Math.round((dn.costMoney / 1000) * 100) / 100,
       costPoliticalPower: dn.costPoliticalPower,
       prerequisites: dn.prerequisites,
-      effectsAr: formatDecisionEffects(dn.effects),
+      effectsAr: dn.unlockSatellite
+        ? [{ label: SATELLITE_LABELS_AR[dn.unlockSatellite], positive: true }]
+        : formatDecisionEffects(dn.effects),
       tradeOffAr: dn.tradeOff,
+      unlockSatellite: dn.unlockSatellite,
     }));
   }
 

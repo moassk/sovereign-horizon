@@ -142,6 +142,7 @@ export interface SuccessionTraitDeltas {
   defenseEfficiency: number;
   domesticIndustryBonus: number;
   intelBonus: number;
+  upkeepDiscount: number;
 }
 
 function accumulateTraitModifiers(acc: SuccessionTraitDeltas, mod: TraitModifiers, weight: number): void {
@@ -151,6 +152,7 @@ function accumulateTraitModifiers(acc: SuccessionTraitDeltas, mod: TraitModifier
   if (mod.strategicDeterrence) acc.defenseEfficiency += mod.strategicDeterrence * 0.35 * weight;
   if (mod.techLocalization) acc.domesticIndustryBonus += mod.techLocalization * 0.4 * weight;
   if (mod.intelligenceEfficiency) acc.intelBonus += mod.intelligenceEfficiency * 0.35 * weight;
+  if (mod.defenseBudgetCost) acc.upkeepDiscount -= mod.defenseBudgetCost * weight;
 }
 
 /** True once someone other than the year-2000 head of state leads the nation. */
@@ -167,6 +169,7 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
     defenseEfficiency: 0,
     domesticIndustryBonus: 0,
     intelBonus: 0,
+    upkeepDiscount: 0,
   };
   const year = dayToDate(w.day).year;
   // Year 2000 baseline already uses profile.politicalLeaders; apply incremental content-pack deltas after transitions or from ministers
@@ -199,6 +202,7 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
   out.defenseEfficiency = clamp(out.defenseEfficiency, 0, 0.18);
   out.domesticIndustryBonus = clamp(out.domesticIndustryBonus, 0, 0.16);
   out.intelBonus = clamp(out.intelBonus, 0, 0.15);
+  out.upkeepDiscount = clamp(out.upkeepDiscount, -0.1, 0.1);
   return out;
 }
 

@@ -60,6 +60,7 @@ export function dailyFocusTick(w: WorldState): void {
     const decisionNode = getContentPackDecisionNode(w.ids[c], active.focusId);
     if (decisionNode) {
       const fx = decisionNode.effects;
+      if (fx.nationalCohesion) w.stability[c] = clamp(w.stability[c] + fx.nationalCohesion * 45, 0, 100);
       if (fx.stability) w.stability[c] = clamp(w.stability[c] + fx.stability * 45, 0, 100);
       if (fx.unrestRate) w.stability[c] = clamp(w.stability[c] - fx.unrestRate * 35, 0, 100);
       if (fx.taxRevenue) {
@@ -119,6 +120,7 @@ export function dailyFocusTick(w: WorldState): void {
 
       const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, decisionNode.name);
       setCause(w, c, CAUSE_SLOT.focus, id);
+      if (decisionNode.unlockSatellite) unlockSatellite(w, c, decisionNode.unlockSatellite, [id]);
       if (fx.investmentRate || fx.industrialCapacity || fx.taxRevenue) setCause(w, c, CAUSE_SLOT.gdp, id);
       if (fx.stability || fx.unrestRate) setCause(w, c, CAUSE_SLOT.stability, id);
       if ((fx.techLocalization ?? 0) >= 0.08 && w.industryLevel[c] < 3) {

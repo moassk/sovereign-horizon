@@ -110,6 +110,7 @@ export interface DecisionNode {
   prerequisites: string[];
   effects: TraitModifiers;
   tradeOff: string;
+  unlockSatellite?: 'sigint' | 'comms' | 'early_warning';
 }
 
 export interface EventOption {

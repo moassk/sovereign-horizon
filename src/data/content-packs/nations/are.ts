@@ -1,3 +1,4 @@
+import { SATELLITE_DECISIONS } from '../satellites';
 import { NationContentPack } from '../types';
 
 export const uaeContentPack: NationContentPack = {
@@ -444,7 +445,8 @@ export const uaeContentPack: NationContentPack = {
       prerequisites: ['are_m_07'],
       effects: { groundCombat: 0.08, strategicDeterrence: 0.09, militaryTraining: 0.06 },
       tradeOff: 'إيجابية: رفع الجاهزية والردع الميداني. سلبية: ارتفاع كلفة الصيانة والتوتر الإقليمي.'
-    }
+    },
+    ...SATELLITE_DECISIONS,
   ],
   events: [
     {

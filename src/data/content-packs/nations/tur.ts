@@ -1,3 +1,4 @@
+import { SATELLITE_DECISIONS } from '../satellites';
 import { NationContentPack } from '../types';
 
 export const turkeyContentPack: NationContentPack = {
@@ -620,7 +621,8 @@ export const turkeyContentPack: NationContentPack = {
       prerequisites: ['tur_m_07'],
       effects: { navalPower: 0.18, airSuperiority: 0.14, strategicDeterrence: 0.15 },
       tradeOff: 'إيجابية: قدرة إسقاط قوة بحرية وجوية بعيدة المدى بكلفة أقل بكثير من الحاملات التقليدية. سلبية: تصاعد سباق التسلح البحري في المتوسط.'
-    }
+    },
+    ...SATELLITE_DECISIONS,
   ],
   events: [
     {

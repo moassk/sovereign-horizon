@@ -371,3 +371,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]` → `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]`
 - **Reason:** Old head-of-state bonuses are dropped once a successor takes over, so late-game bonuses shrink; no nation collapses.
+
+## 3G.1 — satellites and decision modifiers
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.1` → `4.1`
+  - `avgWarsActive`: `0.05` → `0.1`
+  - `avgAlliancesFormed`: `68.3` → `69.25`
+  - `avgSanctionsImposed`: `23.2` → `22.1`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.88` → `50.04`
+  - `avgStability`: `74.2` → `75.5`
+  - `avgOilPriceUsd`: `34.2` → `34.3`
+  - `avgMaxInflationPct`: `9.4` → `9.2`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
+- **Reason:** Satellites added to 9 decision trees; defense cost, procurement cost, cohesion, intelligence and command now apply. AI wars per run 6.1 -> 4.1; no nation collapses.

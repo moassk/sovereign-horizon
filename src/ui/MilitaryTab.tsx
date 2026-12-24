@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { decisionModifiers } from '../sim-core/decisionModifiers';
 import {
   AlertTriangle,
   Anchor,
@@ -783,7 +784,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             <Bidi>
                               {blockedLandlocked
                                 ? 'غير ساحلية'
-                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch))}
+                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch, decisionModifiers(def.countryId, detail?.completedFocuses ?? []).procurementMul))}
                             </Bidi>
                           </button>
                         )}
