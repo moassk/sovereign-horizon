@@ -108,10 +108,10 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div>
           <div className="text-xs font-extrabold text-slate-100">{info.title}</div>
-          <div className="text-[10px] font-bold text-sky-300"><Bidi>{info.subtitle}</Bidi></div>
+          <div className="text-[11px] font-bold text-sky-300"><Bidi>{info.subtitle}</Bidi></div>
         </div>
         {info.ppCost !== undefined && (
-          <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-200">
+          <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
             <Crown size={10} />
             {info.ppCost} ن.س
           </span>
@@ -127,7 +127,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
 
       {info.pros.length > 0 && (
         <div className="mt-2 space-y-1">
-          <div className="text-[10px] font-extrabold text-emerald-400">الميزات</div>
+          <div className="text-[11px] font-extrabold text-emerald-400">الميزات</div>
           {info.pros.map((item, idx) => (
             <div key={idx} className="flex items-start gap-1.5 text-[11px] text-emerald-300">
               <span>•</span>
@@ -139,7 +139,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
 
       {info.cons.length > 0 && (
         <div className="mt-2 space-y-1">
-          <div className="text-[10px] font-extrabold text-rose-400">الكلفة / المخاطر</div>
+          <div className="text-[11px] font-extrabold text-rose-400">الكلفة / المخاطر</div>
           {info.cons.map((item, idx) => (
             <div key={idx} className="flex items-start gap-1.5 text-[11px] text-rose-300">
               <span>•</span>

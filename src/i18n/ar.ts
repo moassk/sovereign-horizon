@@ -653,3 +653,12 @@ export const WINDOWS_AR = {
   economyTitle: 'الاقتصاد والإنفاق',
   forcesTitle: 'القوات المسلحة',
 };
+
+export const COMPANY_UI_AR = {
+  level: (level: number) => `المستوى ${level} / 3`,
+  currentLevel: (level: number) => `المستوى الحالي: ${level} / 3`,
+  maxed: 'بلغت الشركة الحد الأقصى للترقية (المستوى 3)',
+  ppCost: (cost: number) => `يستهلك ${cost} نقطة سياسية`,
+  upgradeButton: (level: number, costB: string, pp: number) => `ترقية للمستوى ${level} · $${costB}B · ${pp} ن.س`,
+  upgradedToast: (name: string, level: number) => `ترقية ${name} إلى المستوى ${level}`,
+};

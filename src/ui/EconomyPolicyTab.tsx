@@ -177,6 +177,20 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
     welfareBudget?: BudgetPillarLevel;
   }) => {
     if (!isPlayer) return;
+    // Picking the value already in force changes nothing and costs nothing, so no success message.
+    const current = {
+      taxLevel: tax,
+      milSpendPct: mil,
+      infraInvestment: infra,
+      debtRepayment: repay,
+      eduBudget,
+      secBudget,
+      welfareBudget,
+    };
+    const unchanged = (Object.keys(patch) as Array<keyof typeof patch>).every(
+      (key) => Math.abs((patch[key] ?? 0) - current[key]) <= 1e-4,
+    );
+    if (unchanged) return;
     const isPillar =
       patch.eduBudget !== undefined || patch.secBudget !== undefined || patch.welfareBudget !== undefined;
     const cost = isPillar ? PP_COSTS.policyPillarShift : PP_COSTS.policySliderShift;
@@ -413,7 +427,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                 onMouseEnter={() => setHoverInfo(buildPillarHover(kind, current, lvl))}
                 onMouseLeave={() => setHoverInfo(null)}
                 onClick={() => onSelect(lvl)}
-                className={`border-l border-slate-800 px-2 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
+                className={`border-l border-slate-800 px-2 py-0.5 text-[11px] font-bold transition last:border-l-0 disabled:cursor-default ${
                   active
                     ? lvl === 2
                       ? 'bg-emerald-500/25 text-emerald-200'
@@ -429,7 +443,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           })}
         </div>
       </div>
-      <p className="mt-1 text-[10px] leading-snug text-slate-400"><Bidi>{hint}</Bidi></p>
+      <p className="mt-1 text-[11px] leading-snug text-slate-400"><Bidi>{hint}</Bidi></p>
     </div>
   );
 
@@ -476,7 +490,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                 setSubTab(t.id);
                 setHoverInfo(null);
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[9.5px] font-bold transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-bold transition ${
                 active
                   ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200'
                   : 'border border-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
@@ -492,7 +506,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       {/* Budget & Treasury Summary (always visible) */}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="flex items-center gap-1 text-[10px] text-slate-400">
+          <div className="flex items-center gap-1 text-[11px] text-slate-400">
             <Coins size={11} className="text-emerald-400" />
             <span>الخزينة السائلة (الصافي الشهري)</span>
           </div>
@@ -505,13 +519,13 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="text-[10px] text-slate-400"><Bidi>الميزانية ({formatPct(budget, true)}) · الدفاع</Bidi></div>
+          <div className="text-[11px] text-slate-400"><Bidi>الميزانية ({formatPct(budget, true)}) · الدفاع</Bidi></div>
           <div className="mt-0.5 text-sm font-bold text-sky-300">{milBudgetB.toFixed(1)} مليار $</div>
         </div>
       </div>
 
       {subTab === 'policies' && (
-        <>
+        <div className="gap-3 space-y-3 lg:columns-2 [&>*]:break-inside-avoid">
           {/* Global Economic Cycle Compact Strip */}
           <div className={`rounded-lg border px-2.5 py-2 text-[11px] ${cycleBadgeTone}`}>
             <div className="flex items-center justify-between font-bold">
@@ -520,7 +534,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                 <span>الدورة العالمية: {cycleMod.labelAr}</span>
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap gap-2 text-[10px] opacity-90">
+            <div className="mt-1 flex flex-wrap gap-2 text-[11px] opacity-90">
               <span><Bidi>النمو: {cycleMod.growthDelta >= 0 ? `+${cycleMod.growthDelta}%` : `${cycleMod.growthDelta}%`}</Bidi></span>
               <span>·</span>
               <span><Bidi>الضرائب: {Math.round(cycleMod.taxYieldMul * 100)}%</Bidi></span>
@@ -544,7 +558,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             style={{ width: `${Math.min(100, Math.max(0, corruption))}%` }}
           />
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400">
           <span>تسرب ضريبي: <strong className="text-rose-300"><Bidi>-{skimPct}%</Bidi></strong></span>
           <span>كلفة البنية: <strong className="text-amber-300"><Bidi>+{infraSurchargePct}%</Bidi></strong></span>
           <span>كلفة الصناعة: <strong className="text-amber-300"><Bidi>+{indSurchargePct}%</Bidi></strong></span>
@@ -555,7 +569,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-bold text-slate-200">
           <span>الميزانية الثلاثية المختصرة</span>
-          {!isPlayer && <span className="text-[10px] font-normal text-slate-500">للعرض فقط</span>}
+          {!isPlayer && <span className="text-[11px] font-normal text-slate-500">للعرض فقط</span>}
         </div>
 
         {renderPillarRow(
@@ -617,7 +631,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         clearDraftSlider('taxLevel');
                         updatePolicy({ taxLevel: TAX_TRIAD_VALUES[lvl] });
                       }}
-                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
+                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[11px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-amber-500/25 text-amber-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
                     >
@@ -639,7 +653,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('taxLevel', tax)}
             className="mt-1.5 w-full accent-amber-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400"><Bidi>
+          <p className="mt-1 text-[11px] text-slate-400"><Bidi>
             يحسّن فائض الميزانية ويخفض الدين، لكنه يبطئ النمو ويضغط على الاستقرار فوق 26%.
           </Bidi></p>
         </div>
@@ -666,7 +680,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         clearDraftSlider('milSpendPct');
                         updatePolicy({ milSpendPct: MIL_TRIAD_VALUES[lvl] });
                       }}
-                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
+                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[11px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-rose-500/25 text-rose-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
                     >
@@ -688,7 +702,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('milSpendPct', mil)}
             className="mt-1.5 w-full accent-rose-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-400">
             يرفع إنتاج القوات الست والذخائر الصاروخية والاعتراضية على حساب العجز المالي.
           </p>
         </div>
@@ -715,7 +729,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         clearDraftSlider('infraInvestment');
                         updatePolicy({ infraInvestment: INFRA_TRIAD_VALUES[lvl] });
                       }}
-                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[10px] font-bold transition last:border-l-0 disabled:cursor-default ${
+                      className={`border-l border-slate-800 px-1.5 py-0.5 text-[11px] font-bold transition last:border-l-0 disabled:cursor-default ${
                         active ? 'bg-emerald-500/25 text-emerald-200' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
                       }`}
                     >
@@ -737,7 +751,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('infraInvestment', infra)}
             className="mt-1.5 w-full accent-emerald-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400"><Bidi>
+          <p className="mt-1 text-[11px] text-slate-400"><Bidi>
             يعزز النمو والاستقرار الداخلي، لكن الإفراط فوق 3% يرفع التضخم والعجز.
           </Bidi></p>
         </div>
@@ -761,7 +775,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('debtRepayment', repay)}
             className="mt-1.5 w-full accent-indigo-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-400">
             يسرّع خفض الدين السيادي ويكبح التضخم مع تباطؤ طفيف في النمو قصير الأجل.
           </p>
         </div>
@@ -770,7 +784,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       {/* Global Resource Prices Ticker */}
       <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
         <div className="mb-1.5 text-[11px] font-bold text-slate-300">الأسعار العالمية للموارد (2000+)</div>
-        <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
           {RESOURCES.map((r, ri) => (
             <div
               key={r.id}
@@ -784,24 +798,24 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           ))}
         </div>
       </div>
-        </>
+        </div>
       )}
 
       {/* SUB-TAB 2: STRATEGIC RESOURCES & TRADE */}
       {subTab === 'resources' && (
-        <div className="space-y-2.5">
+        <div className="gap-3 space-y-2.5 lg:columns-2 [&>*]:break-inside-avoid">
           <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
             <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-200">
               <span className="flex items-center gap-1.5">
                 <Flame size={13} className="text-amber-400" />
                 <span>الموارد الاستراتيجية الـ 5 (خط أساس 2000)</span>
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[11px] text-slate-400">
                 مصانع مدنية متاحة: <strong className="text-emerald-300">{availableCivFactories}</strong>/{totalCivFactories}
               </span>
             </div>
             {underSanctions && (
-              <div className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-200">
+              <div className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200">
                 تحذير: تخضع الدولة لعقوبات/حظر يعطّل عقود الاستيراد الجديدة.
               </div>
             )}
@@ -832,7 +846,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       })
                     }
                     onMouseLeave={() => setHoverInfo(null)}
-                    className="rounded-lg border border-slate-800/90 bg-slate-950/70 p-2 text-[10px] transition hover:border-sky-500/40"
+                    className="rounded-lg border border-slate-800/90 bg-slate-950/70 p-2 text-[11px] transition hover:border-sky-500/40"
                   >
                     <div className="flex items-center justify-between font-bold">
                       <span className={RESOURCE_COLORS[sr.resource]}>{meta.nameAr}</span>
@@ -841,7 +855,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         {sr.net.toFixed(1)}
                       </Bidi></span>
                     </div>
-                    <div className="mt-1 grid grid-cols-3 gap-1 text-[9.5px] text-slate-400">
+                    <div className="mt-1 grid grid-cols-3 gap-1 text-[11px] text-slate-400">
                       <span>إنتاج: <strong className="text-emerald-300">{sr.prod.toFixed(1)}</strong></span>
                       <span>استهلاك: <strong className="text-rose-300">{sr.cons.toFixed(1)}</strong></span>
                       <span>مخزون: <strong className="text-slate-200">{sr.stockpile.toFixed(0)}/{sr.stockpileCap}</strong></span>
@@ -902,7 +916,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                           `طلب استيراد 8 ${meta.nameAr} من ${countryNameAr(expIdx)}`,
                         );
                       }}
-                      className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-[10px] transition hover:border-sky-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-[11px] transition hover:border-sky-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <span className="font-bold text-slate-200">
                         {countryNameAr(expIdx)} · <span className={RESOURCE_COLORS[exp.resource]}>{meta.nameAr}</span>
@@ -922,13 +936,13 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
               عقود الاستيراد النشطة ({activeImports.length})
             </div>
             {activeImports.length === 0 ? (
-              <div className="text-[10px] text-slate-500">لا توجد عقود استيراد نشطة حالياً.</div>
+              <div className="text-[11px] text-slate-500">لا توجد عقود استيراد نشطة حالياً.</div>
             ) : (
               <div className="space-y-1">
                 {activeImports.map((tr) => (
                   <div
                     key={tr.id}
-                    className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px]"
+                    className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[11px]"
                   >
                     <span className="text-slate-200"><Bidi>
                       {STRATEGIC_RESOURCE_META[tr.resource].nameAr} +{tr.amount} ({countryNameAr(tr.exporterIndex)})

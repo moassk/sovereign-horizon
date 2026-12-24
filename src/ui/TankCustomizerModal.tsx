@@ -128,7 +128,7 @@ export function TankCustomizerModal() {
                 <h2 className="text-base font-extrabold text-slate-50">
                   {UI_AR.tankCustomizer} — {country.nameAr}
                 </h2>
-                <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300">
                   {INDUSTRY_LEVEL_LABELS_AR[level]}
                 </span>
               </div>
@@ -204,7 +204,7 @@ export function TankCustomizerModal() {
 
             {/* Live Layered SVG Showcase */}
             <div className="relative flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.75)_0%,_rgba(11,17,32,0.95)_80%)] p-4">
-              <div className="mb-1 flex w-full items-center justify-between text-[10px] text-slate-400">
+              <div className="mb-1 flex w-full items-center justify-between text-[11px] text-slate-400">
                 <span>مخطط هندسي حي · 4 طبقات</span>
                 <span className="font-mono text-sky-300">{country.countryId} · L{level}</span>
               </div>
@@ -223,7 +223,7 @@ export function TankCustomizerModal() {
                       key={c.id}
                       type="button"
                       onClick={() => setDesign({ ...design, camo: c.id })}
-                      className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px] font-bold transition ${
+                      className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[11px] font-bold transition ${
                         active
                           ? 'border-sky-400 bg-sky-500/15 text-sky-200'
                           : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-600'
@@ -248,7 +248,7 @@ export function TankCustomizerModal() {
                   الإحصائيات المحسوبة للدبابة
                 </span>
                 {stats.sanctionPenaltyApplied && (
-                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300"><Bidi>
+                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] text-rose-300"><Bidi>
                     -15% اعتمادية (عقوبات)
                   </Bidi></span>
                 )}
@@ -300,7 +300,7 @@ export function TankCustomizerModal() {
                     }`}
                   >
                     <div className="text-xs font-bold">{opt.labelAr}</div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">{opt.noteAr}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{opt.noteAr}</div>
                   </button>
                 ))}
               </div>
@@ -329,7 +329,7 @@ export function TankCustomizerModal() {
                         <span>{opt.labelAr}</span>
                         {locked && <Lock size={12} className="shrink-0 text-rose-400" />}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">{opt.noteAr}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">{opt.noteAr}</div>
                     </button>
                   );
                 })}
@@ -359,7 +359,7 @@ export function TankCustomizerModal() {
                         <span>{opt.labelAr}</span>
                         {locked && <Lock size={12} className="shrink-0 text-rose-400" />}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">{opt.noteAr}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">{opt.noteAr}</div>
                     </button>
                   );
                 })}
@@ -389,7 +389,7 @@ export function TankCustomizerModal() {
                         <span>{opt.labelAr}</span>
                         {locked && <Lock size={12} className="shrink-0 text-rose-400" />}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">{opt.noteAr}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">{opt.noteAr}</div>
                     </button>
                   );
                 })}

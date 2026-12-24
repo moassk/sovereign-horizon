@@ -16,7 +16,7 @@ export function isolateNumbers(text: string): string {
   return text
     .split(/(\u2066[^\u2069]*\u2069)/)
     .map((part) =>
-      part.startsWith(LRI) ? part : part.replace(NUMBER, (n) => (/[+\-−±%]/.test(n) ? `${LRI}${n}${PDI}` : n)),
+      part.startsWith(LRI) ? part : part.replace(NUMBER, (n) => (/[+\-−±%$]/.test(n) ? `${LRI}${n}${PDI}` : n)),
     )
     .join('');
 }

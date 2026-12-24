@@ -19,6 +19,10 @@ describe('signed numbers in Arabic text', () => {
     expect(isolateNumbers('1.4+%')).toContain(LRI);
   });
 
+  it('keeps the dollar sign with its amount next to other numbers', () => {
+    expect(isolateNumbers('ترقية · $2.8B · 35')).toBe(`ترقية · ${ltr('$2.8B')} · 35`);
+  });
+
   it('leaves names, ranges, plain numbers and isolated text alone', () => {
     for (const text of ['F-16C', '2000-2040', 'القوة 100', '#12']) expect(isolateNumbers(text)).toBe(text);
     expect(isolateNumbers(isolateNumbers('+3%'))).toBe(ltr('+3%'));

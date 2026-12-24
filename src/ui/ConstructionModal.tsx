@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Building2, Crown, Trash2, TrendingUp, Zap } from 'lucide-react';
-import { CONSTRUCTION_UI_AR } from '../i18n/ar';
+import { CONSTRUCTION_UI_AR,
+  COMPANY_UI_AR,
+} from '../i18n/ar';
 import {
   BUILDING_DEFS,
   COMPANY_SECTORS,
@@ -402,16 +404,16 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                 onMouseEnter={() =>
                   setHoverInfo({
                     title: def.nameAr,
-                    subtitle: `المستوى الحالي: Lv ${lvl} / 3`,
+                    subtitle: COMPANY_UI_AR.currentLevel(lvl),
                     costLabel: cost ? `$${cost.treasuryCostB.toFixed(1)}B` : 'أعلى مستوى',
                     ppCost: cost?.ppCost,
                     pros: [def.descAr, `المكافأة النشطة حالياً: ${activeBonusText}`],
                     cons: cost
                       ? [
                           `خصم $${cost.treasuryCostB.toFixed(1)}B من الخزينة السائلة`,
-                          `يستهلك ${cost.ppCost} نقطة سياسية (PP)`,
+                          COMPANY_UI_AR.ppCost(cost.ppCost),
                         ]
-                      : ['بلغت الشركة الحد الأقصى للترقية (Lv 3)'],
+                      : [COMPANY_UI_AR.maxed],
                   })
                 }
                 onMouseLeave={() => setHoverInfo(null)}
@@ -426,7 +428,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                     <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>{def.descAr}</Bidi></div>
                   </div>
                   <span className="shrink-0 rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-extrabold text-sky-200">
-                    Lv {lvl}/3
+                    {COMPANY_UI_AR.level(lvl)}
                   </span>
                 </div>
 
@@ -439,14 +441,14 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                       if (disabled || !nextLvl) return;
                       sendCommand(
                         { type: 'upgradeCompany', country: countryIndex, sector },
-                        `ترقية ${def.nameAr} إلى Lv ${nextLvl}`,
+                        COMPANY_UI_AR.upgradedToast(def.nameAr, nextLvl),
                       );
                     }}
                     className="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {isMax
                       ? 'الحد الأقصى'
-                      : `ترقية Lv ${nextLvl} · $${cost!.treasuryCostB.toFixed(1)}B · ${cost!.ppCost}PP`}
+                      : <Bidi>{COMPANY_UI_AR.upgradeButton(nextLvl!, cost!.treasuryCostB.toFixed(1), cost!.ppCost)}</Bidi>}
                   </button>
                 </div>
               </div>

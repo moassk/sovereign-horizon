@@ -23,12 +23,12 @@ export function CommandWindows() {
   return (
     <>
       <WideModal open={open === 'economy'} title={WINDOWS_AR.economyTitle} onClose={close}>
-        <div className="mx-auto max-w-2xl">
+        <div>
           <EconomyPolicyTab countryIndex={playerCountry} isPlayer />
         </div>
       </WideModal>
       <WideModal open={open === 'forces'} title={WINDOWS_AR.forcesTitle} onClose={close}>
-        <div className="mx-auto max-w-2xl">
+        <div>
           <MilitaryTab countryIndex={playerCountry} isPlayer />
         </div>
       </WideModal>

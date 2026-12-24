@@ -30,7 +30,9 @@ import {
   UnitSprite,
   WarshipSvg,
 } from '../map/unitSprites';
-import { COUNTRIES, getCountryProfile } from '../data';
+import { COUNTRIES, getCountryProfile,
+  COUNTRY_INDEX_BY_ID,
+} from '../data';
 import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR } from '../i18n/ar';
 import {
   CONSCRIPTION_LAWS,
@@ -66,6 +68,7 @@ import {
   type MilitaryOfficer,
   type NavalMissionType,
   type SeaZoneId,
+  computeMercenaryMonthlyUpkeepB,
 } from '../sim-core';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import {
@@ -256,6 +259,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const airAssignments = useSimStore((s) => s.airAssignments);
   const fleets = useSimStore((s) => s.fleets);
   const wars = useSimStore((s) => s.wars);
+  const worldTension = useSimStore((s) => s.worldTension);
   const nemesis = useSimStore((s) => s.nemesis);
   const playerRelations = useSimStore((s) => s.playerRelations);
   const dataVersion = useSimStore((s) => s.dataVersion);
@@ -453,10 +457,18 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
     : nemesis.rivalIndex >= 0
       ? nemesis.rivalIndex
       : -1;
+  // Mirrors the engine's rule; a signal it would ignore must not look available.
   const canSignal =
     signalTarget >= 0 &&
     signalTarget !== playerCountry &&
-    ((playerRelations[signalTarget] ?? 0) < -20 || nemesis.rivalIndex === signalTarget);
+    !(detail?.allies.includes(signalTarget) ?? false) &&
+    ((playerRelations[signalTarget] ?? 0) < -20 ||
+      worldTension >= 45 ||
+      wars.some(
+        (w) =>
+          (w.attacker === playerCountry && w.defender === signalTarget) ||
+          (w.defender === playerCountry && w.attacker === signalTarget),
+      ));
 
   const quote = detail?.industryQuote;
   const activeTank = detail?.customTank ?? profile.defaultTankVisual;
@@ -519,19 +531,19 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               key={tid}
               onMouseEnter={() => setHoverInfo(buildTraitTooltip(tid))}
               onMouseLeave={() => setHoverInfo(null)}
-              className="cursor-help rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+              className="cursor-help rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-200"
             >
               {GENERAL_TRAIT_DEFS[tid].nameAr}
             </span>
           ))
         ) : (
-          <span className="text-[10px] text-slate-500">لا توجد سمات مُفعّلة بعد</span>
+          <span className="text-[11px] text-slate-500">لا توجد سمات مُفعّلة بعد</span>
         )}
       </div>
 
       {isPlayer && officer.availableTraitPoints > 0 && (
         <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-1.5">
-          <div className="mb-1 text-[10px] font-bold text-emerald-300">
+          <div className="mb-1 text-[11px] font-bold text-emerald-300">
             اختر سمة جديدة (متاح: {officer.availableTraitPoints})
           </div>
           <div className="flex flex-wrap gap-1">
@@ -552,7 +564,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     `تم تفعيل سمة ${GENERAL_TRAIT_DEFS[tid].nameAr} لـ ${officer.nameAr}`,
                   );
                 }}
-                className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
               ><Bidi>
                 + {GENERAL_TRAIT_DEFS[tid].nameAr}
               </Bidi></button>
@@ -608,11 +620,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
       {/* Power & Weariness Header */}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="text-[10px] text-slate-400">مؤشر القوة القتالية</div>
+          <div className="text-[11px] text-slate-400">مؤشر القوة القتالية</div>
           <div className="mt-0.5 text-base font-bold text-sky-300">{detail?.militaryPower ?? '—'}</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="text-[10px] text-slate-400">إنهاك الحرب</div>
+          <div className="text-[11px] text-slate-400">إنهاك الحرب</div>
           <div className={`mt-0.5 text-base font-bold ${weariness > 35 ? 'text-rose-400' : 'text-emerald-400'}`}><Bidi>
             {weariness}%
           </Bidi></div>
@@ -638,7 +650,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 setSubTab(id);
                 setHoverInfo(null);
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-[10px] font-bold transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-[11px] font-bold transition ${
                 active
                   ? 'border border-sky-400/50 bg-sky-500/20 text-sky-100 shadow-sm'
                   : 'border border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200'
@@ -653,7 +665,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
       {/* ==================== SUB-TAB 1: MANPOWER & EQUIPMENT ==================== */}
       {subTab === 'manpower' && (
-        <div className="space-y-3">
+        <div className="gap-3 space-y-3 lg:columns-2 [&>*]:break-inside-avoid">
           {/* Manpower Pool & Conscription Laws */}
           <section className="space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/85 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -661,22 +673,22 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <Users size={14} className="text-sky-400" />
                 <span>القوى البشرية وقوانين التجنيد</span>
               </div>
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
                 {CONSCRIPTION_LAW_DEFS[conscriptionLaw].nameAr}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 text-center">
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                <div className="text-[9px] text-slate-400">الاحتياطي المتاح</div>
+                <div className="text-[11px] text-slate-400">الاحتياطي المتاح</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-emerald-300">{fmtNum(manpowerPool)}</div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                <div className="text-[9px] text-slate-400">المُستخدم</div>
+                <div className="text-[11px] text-slate-400">المُستخدم</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-amber-300">{fmtNum(manpowerUsed)}</div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                <div className="text-[9px] text-slate-400">الحد الأقصى</div>
+                <div className="text-[11px] text-slate-400">الحد الأقصى</div>
                 <div className="mt-0.5 font-mono text-xs font-bold text-sky-300">{fmtNum(manpowerMax)}</div>
               </div>
             </div>
@@ -712,11 +724,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span className="text-[11px] font-bold">{lDef.nameAr}</span>
-                      <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-bold text-violet-200">
+                      <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[11px] font-bold text-violet-200">
                         {lDef.ppCost} ن.س
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[9px] text-slate-400"><Bidi>
+                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
                       {(lDef.popRate * 100).toFixed(1)}% من السكان
                       {isActive ? ' · مُفعّل' : ''}
                     </Bidi></div>
@@ -751,11 +763,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         className="flex flex-col justify-between rounded-lg border border-border bg-panel/85 p-2"
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="flex min-w-0 items-center gap-1 text-[10px] font-bold text-slate-200">
+                          <span className="flex min-w-0 items-center gap-1 text-[11px] font-bold text-slate-200">
                             <EquipmentUnitIcon type={type} />
                             <span className="truncate">{shortAr}</span>
                           </span>
-                          <span className="font-mono text-[9px] tabular-nums text-emerald-400"><Bidi>
+                          <span className="font-mono text-[11px] tabular-nums text-emerald-400"><Bidi>
                             +{weekly.toFixed(1)}/أ
                           </Bidi></span>
                         </div>
@@ -767,9 +779,9 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             type="button"
                             disabled={Boolean(blockedLandlocked)}
                             onClick={() => handleBuyEquipment(type, buyBatch)}
-                            className="rounded border border-amber-500/35 bg-amber-500/12 py-0.5 text-[9px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded border border-amber-500/35 bg-amber-500/12 py-0.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            {blockedLandlocked ? 'غير ساحلية' : `شراء +${buyBatch}`}
+                            <Bidi>{blockedLandlocked ? 'غير ساحلية' : `شراء +${buyBatch}`}</Bidi>
                           </button>
                         )}
                       </div>
@@ -787,21 +799,21 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] font-bold text-cyan-200">
+                            <span className="text-[11px] font-bold text-cyan-200">
                               الأسطول البحري (L{industryLevel})
                             </span>
-                            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300">
+                            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
                               {techEraYear}
                             </span>
                           </div>
-                          <div className="mt-0.5 text-[9px] text-slate-400">
+                          <div className="mt-0.5 text-[11px] text-slate-400">
                             يتطور مظهر القطع البحرية تلقائياً مع ترقية الصناعة الدفاعية.
                           </div>
                         </div>
                       </div>
                       <div className="col-span-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
                       <div>
-                        <div className="text-[10px] font-bold text-slate-200">سفن تجارية (قوافل إمداد)</div>
+                        <div className="text-[11px] font-bold text-slate-200">سفن تجارية (قوافل إمداد)</div>
                         <div className="font-mono text-sm font-bold text-cyan-300">
                           {fmtNum(merchantConvoys)}
                         </div>
@@ -816,9 +828,9 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                               'تم شراء +5 سفن تجارية',
                             );
                           }}
-                          className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          {detail && !detail.isCoastal ? 'غير ساحلية' : 'شراء +5'}
+                          <Bidi>{detail && !detail.isCoastal ? 'غير ساحلية' : 'شراء +5'}</Bidi>
                         </button>
                       )}
                     </div>
@@ -836,14 +848,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold text-amber-200">
+                        <span className="text-[11px] font-bold text-amber-200">
                           المدرعات الرئيسية (L{industryLevel})
                         </span>
-                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
                           {techEraYear}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[9px] text-slate-400">
+                      <div className="mt-0.5 text-[11px] text-slate-400">
                         يتطور طراز الدبابة القتالية تلقائياً مع ترقية الصناعة الدفاعية.
                       </div>
                     </div>
@@ -860,14 +872,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-bold text-sky-200">
+                        <span className="text-[11px] font-bold text-sky-200">
                           أسطول المقاتلات (L{industryLevel})
                         </span>
-                        <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">
+                        <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-300">
                           {techEraYear}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[9px] text-slate-400">
+                      <div className="mt-0.5 text-[11px] text-slate-400">
                         يتطور الجيل الجوي تلقائياً عبر 4 حقب (2000–2026) مع الصناعة الدفاعية.
                       </div>
                     </div>
@@ -884,7 +896,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <Plane size={14} className="text-sky-400" />
                 <span>{AIR_WINGS_AR.sectionTitle}</span>
               </div>
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300"><Bidi>
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300"><Bidi>
                 {AIR_WINGS_AR.airbaseCapacity(assignedAirTotal, airbaseCapacity)}
               </Bidi></span>
             </div>
@@ -895,7 +907,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   <button
                     type="button"
                     onClick={() => setAirMission('airSuperiority')}
-                    className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                    className={`rounded-md border px-2 py-1.5 text-[11px] font-bold transition ${
                       airMission === 'airSuperiority'
                         ? 'border-sky-400/70 bg-sky-500/20 text-sky-100'
                         : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -906,7 +918,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   <button
                     type="button"
                     onClick={() => setAirMission('cas')}
-                    className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                    className={`rounded-md border px-2 py-1.5 text-[11px] font-bold transition ${
                       airMission === 'cas'
                         ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
                         : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -918,13 +930,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
                 <div className="grid grid-cols-3 gap-1.5">
                   <div className="col-span-2">
-                    <label className="mb-1 block text-[9px] text-slate-400">
+                    <label className="mb-1 block text-[11px] text-slate-400">
                       {AIR_WINGS_AR.targetZoneLabel}
                     </label>
                     <select
                       value={airTargetZoneId}
                       onChange={(e) => setAirTargetZoneId(e.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-sky-400"
+                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-slate-100 outline-none focus:border-sky-400"
                     >
                       {ownZones.length > 0 && (
                         <optgroup label={AIR_WINGS_AR.groupOwnZones}>
@@ -955,7 +967,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-[9px] text-slate-400">
+                    <label className="mb-1 block text-[11px] text-slate-400">
                       {AIR_WINGS_AR.aircraftCountLabel}
                     </label>
                     <input
@@ -964,12 +976,12 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       max={Math.max(1, maxAssignableAir)}
                       value={airCount}
                       onChange={(e) => setAirCount(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-sky-200 outline-none focus:border-sky-400"
+                      className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] font-bold text-sky-200 outline-none focus:border-sky-400"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[9px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span><Bidi>{AIR_WINGS_AR.availableHint(availAircraftForMission, availAirCapForMission)}</Bidi></span>
                 </div>
 
@@ -977,7 +989,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   type="button"
                   disabled={!airTargetZoneId || maxAssignableAir <= 0}
                   onClick={handleAssignAirWing}
-                  className="w-full rounded-md border border-sky-400/50 bg-sky-500/20 py-1.5 text-[10px] font-bold text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="w-full rounded-md border border-sky-400/50 bg-sky-500/20 py-1.5 text-[11px] font-bold text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {maxAssignableAir <= 0 ? AIR_WINGS_AR.noAircraftAvailable : AIR_WINGS_AR.assignButton}
                 </button>
@@ -985,11 +997,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             )}
 
             <div className="space-y-1.5">
-              <div className="text-[10px] font-bold text-slate-300">
+              <div className="text-[11px] font-bold text-slate-300">
                 {AIR_WINGS_AR.activeMissionsTitle} ({countryAirAssignments.length})
               </div>
               {countryAirAssignments.length === 0 ? (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-500">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[11px] text-slate-500">
                   {AIR_WINGS_AR.noActiveMissions}
                 </div>
               ) : (
@@ -997,13 +1009,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   {countryAirAssignments.map((a) => (
                     <div
                       key={a.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1.5 text-[10px]"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1.5 text-[11px]"
                     >
                       <div className="min-w-0">
                         <div className="truncate font-bold text-slate-100">
                           {resolveAirZoneName(a.targetZoneId)}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[9px] text-slate-400">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                           <span
                             className={`rounded px-1 py-0.5 font-bold ${
                               a.mission === 'airSuperiority'
@@ -1026,7 +1038,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         <button
                           type="button"
                           onClick={() => handleRecallAirWing(a.id, a.targetZoneId)}
-                          className="shrink-0 rounded border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[9px] font-bold text-rose-200 transition hover:bg-rose-500/25"
+                          className="shrink-0 rounded border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25"
                         >
                           {AIR_WINGS_AR.recallButton}
                         </button>
@@ -1045,32 +1057,32 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <Anchor size={14} className="text-cyan-400" />
                 <span>{FLEETS_AR.sectionTitle}</span>
               </div>
-              <span className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300"><Bidi>
+              <span className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-300"><Bidi>
                 {FLEETS_AR.fleetCountBadge(countryFleets.length)}
               </Bidi></span>
             </div>
 
             {!isCoastal ? (
-              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-400">
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[11px] text-slate-400">
                 {FLEETS_AR.landlockedNotice}
               </div>
             ) : (
               <>
                 {isPlayer && (
                   <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-                    <div className="text-[9px] text-slate-400"><Bidi>
+                    <div className="text-[11px] text-slate-400"><Bidi>
                       {FLEETS_AR.availableShipsHint(availFleetWarships, availFleetTransports)}
                     </Bidi></div>
 
                     <div className="grid grid-cols-2 gap-1.5">
                       <div>
-                        <label className="mb-1 block text-[9px] text-slate-400">
+                        <label className="mb-1 block text-[11px] text-slate-400">
                           {FLEETS_AR.seaZoneLabel}
                         </label>
                         <select
                           value={fleetSeaZoneId}
                           onChange={(e) => setFleetSeaZoneId(e.target.value as SeaZoneId)}
-                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-cyan-400"
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-slate-100 outline-none focus:border-cyan-400"
                         >
                           {SEA_ZONES.map((szId) => (
                             <option key={szId} value={szId}>
@@ -1081,13 +1093,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[9px] text-slate-400">
+                        <label className="mb-1 block text-[11px] text-slate-400">
                           {FLEETS_AR.missionLabel}
                         </label>
                         <select
                           value={fleetMission}
                           onChange={(e) => setFleetMission(e.target.value as NavalMissionType)}
-                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-cyan-400"
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-slate-100 outline-none focus:border-cyan-400"
                         >
                           {NAVAL_MISSIONS.map((m) => (
                             <option key={m} value={m}>
@@ -1100,7 +1112,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
                     <div className="grid grid-cols-2 gap-1.5">
                       <div>
-                        <label className="mb-1 block text-[9px] text-slate-400">
+                        <label className="mb-1 block text-[11px] text-slate-400">
                           {FLEETS_AR.warshipsLabel}
                         </label>
                         <input
@@ -1109,11 +1121,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           max={Math.max(0, availFleetWarships)}
                           value={fleetWarshipsReq}
                           onChange={(e) => setFleetWarshipsReq(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-cyan-200 outline-none focus:border-cyan-400"
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] font-bold text-cyan-200 outline-none focus:border-cyan-400"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[9px] text-slate-400">
+                        <label className="mb-1 block text-[11px] text-slate-400">
                           {FLEETS_AR.transportsLabel}
                         </label>
                         <input
@@ -1122,7 +1134,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           max={Math.max(0, availFleetTransports)}
                           value={fleetTransportsReq}
                           onChange={(e) => setFleetTransportsReq(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[10px] font-bold text-sky-200 outline-none focus:border-cyan-400"
+                          className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] font-bold text-sky-200 outline-none focus:border-cyan-400"
                         />
                       </div>
                     </div>
@@ -1135,7 +1147,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           Math.min(availFleetTransports, Math.floor(fleetTransportsReq) || 0) <= 0)
                       }
                       onClick={handleDeployFleet}
-                      className="w-full rounded-md border border-cyan-400/50 bg-cyan-500/20 py-1.5 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="w-full rounded-md border border-cyan-400/50 bg-cyan-500/20 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {availFleetWarships <= 0 && availFleetTransports <= 0
                         ? FLEETS_AR.noShipsAvailable
@@ -1145,11 +1157,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 )}
 
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-bold text-slate-300">
+                  <div className="text-[11px] font-bold text-slate-300">
                     {FLEETS_AR.activeFleetsTitle} ({countryFleets.length})
                   </div>
                   {countryFleets.length === 0 ? (
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[10px] text-slate-500">
+                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center text-[11px] text-slate-500">
                       {FLEETS_AR.noActiveFleets}
                     </div>
                   ) : (
@@ -1157,11 +1169,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       {countryFleets.map((fl) => (
                         <div
                           key={fl.id}
-                          className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[10px]"
+                          className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[11px]"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate font-bold text-slate-100">{fl.nameAr}</span>
-                            <span className="shrink-0 font-mono text-[9px] text-cyan-300"><Bidi>
+                            <span className="shrink-0 font-mono text-[11px] text-cyan-300"><Bidi>
                               {FLEETS_AR.shipSummary(fl.warships, fl.transportShips)}
                             </Bidi></span>
                           </div>
@@ -1179,7 +1191,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                                     true,
                                   )
                                 }
-                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[9px] font-bold text-cyan-100 outline-none focus:border-cyan-400"
+                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-bold text-cyan-100 outline-none focus:border-cyan-400"
                               >
                                 {SEA_ZONES.map((szId) => (
                                   <option key={szId} value={szId}>
@@ -1199,7 +1211,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                                     false,
                                   )
                                 }
-                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[9px] font-bold text-slate-200 outline-none focus:border-cyan-400"
+                                className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] font-bold text-slate-200 outline-none focus:border-cyan-400"
                               >
                                 {NAVAL_MISSIONS.map((m) => (
                                   <option key={m} value={m}>
@@ -1209,7 +1221,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                               </select>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between text-[9px] text-slate-400">
+                            <div className="flex items-center justify-between text-[11px] text-slate-400">
                               <span>{SEA_ZONE_DEFS[fl.seaZoneId].nameAr}</span>
                               <span>{FLEETS_AR.missions[fl.mission]}</span>
                             </div>
@@ -1230,7 +1242,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <Factory size={14} className="text-amber-400" />
                 <span>الصناعة الدفاعية والترسانة</span>
               </div>
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300">
                 {INDUSTRY_LEVEL_LABELS_AR[industryLevel]}
               </span>
             </div>
@@ -1240,7 +1252,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               <div className="mt-0.5 flex items-center justify-center gap-2 text-[11px] font-bold text-slate-200">
                 <span>{activeTank.nameAr}</span>
                 {detail?.customTank && (
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[11px] text-emerald-300">
                     تصميم وطني
                   </span>
                 )}
@@ -1249,7 +1261,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
             {leverage?.isVulnerable && (
               <div
-                className={`flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] ${
+                className={`flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] ${
                   leverage.sparePartsCutoffActive
                     ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
                     : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
@@ -1257,7 +1269,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               >
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                 <span><Bidi>
-                  اعتماد تسليحي مرتفع على <strong>{leverage.dominantSupplierId}</strong> (
+                  اعتماد تسليحي مرتفع على <strong>{countryNameAr(COUNTRY_INDEX_BY_ID[leverage.dominantSupplierId ?? ''] ?? -1)}</strong> (
                   {Math.round(leverage.dominantShare * 100)}%)
                   {leverage.sparePartsCutoffActive
                     ? ' — قطع الغيار متوقفة (-25% اعتمادية قتالية)!'
@@ -1294,7 +1306,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         ? `جاري الترقية إلى L${quote.nextLevel}...`
                         : `ترقية الصناعة إلى L${quote.nextLevel}`}
                     </span>
-                    <span className="font-mono text-[10px] text-sky-300"><Bidi>
+                    <span className="font-mono text-[11px] text-sky-300"><Bidi>
                       {quote.inProgress
                         ? `${quote.daysLeft}ي متبقي`
                         : `+${quote.debtCostPct}% دين · ${quote.durationDays}ي`}
@@ -1323,13 +1335,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   key={kind}
                   className="flex flex-col justify-between rounded-lg border border-slate-800 bg-slate-900/75 p-2 text-center"
                 >
-                  <div className="text-[10px] text-slate-400"><Bidi>{label}</Bidi></div>
+                  <div className="text-[11px] text-slate-400"><Bidi>{label}</Bidi></div>
                   <div className={`my-1 font-mono text-sm font-bold ${tone}`}>{qty}</div>
                   {isPlayer && (
                     <button
                       type="button"
                       onClick={() => handleStockpile(kind, label)}
-                      className="rounded border border-amber-500/40 bg-amber-500/12 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/25"
+                      className="rounded border border-amber-500/40 bg-amber-500/12 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25"
                     ><Bidi>
                       تخزين +
                     </Bidi></button>
@@ -1347,7 +1359,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <span>الذخائر الاستراتيجية والردع النووي</span>
               </div>
               <span
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                   escalation >= 3
                     ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
                     : escalation >= 2
@@ -1395,7 +1407,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       'تم تعزيز مخزون الذخائر الاستراتيجية والاعتراضية',
                     );
                   }}
-                  className="mt-2 w-full rounded-md border border-amber-500/40 bg-amber-500/12 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/22"
+                  className="mt-2 w-full rounded-md border border-amber-500/40 bg-amber-500/12 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/22"
                 ><Bidi>
                   تخزين استراتيجي (+12% ذخائر · +18 صواريخ · +1.4% دين)
                 </Bidi></button>
@@ -1403,7 +1415,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
                 <span>عقيدة الردع المعتمدة</span>
                 <span className="font-bold text-slate-200">{DETERRENCE_DOCTRINE_LABELS_AR[doctrine]}</span>
               </div>
@@ -1433,7 +1445,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           `تم اعتماد عقيدة: ${DETERRENCE_DOCTRINE_LABELS_AR[doc]}`,
                         );
                       }}
-                      className={`rounded-md border px-1.5 py-1.5 text-[10px] font-bold transition ${
+                      className={`rounded-md border px-1.5 py-1.5 text-[11px] font-bold transition ${
                         active
                           ? 'border-rose-400/70 bg-rose-500/20 text-rose-100'
                           : canPick
@@ -1456,7 +1468,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   onClick={() => {
                     if (signalTarget >= 0) setPending(deterrenceSignalAction(playerCountry, signalTarget));
                   }}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[10px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Flame size={12} />
                   <span>إشارة ردع</span>
@@ -1474,7 +1486,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       'تم فتح قناة تهدئة دبلوماسية لخفض التصعيد',
                     );
                   }}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 px-2 py-1.5 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/22 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 px-2 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <span>خفض التصعيد</span>
                 </button>
@@ -1519,7 +1531,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   <Crown size={14} className="text-amber-400" />
                   <span>القائد العام (المشير)</span>
                 </span>
-                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[9px] font-bold text-amber-200"><Bidi>
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-200"><Bidi>
                   ينقل 50% من مكافآته
                 </Bidi></span>
               </div>
@@ -1536,13 +1548,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-bold text-slate-100">{fieldMarshal.nameAr}</span>
-                    <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                    <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-200">
                       م{fieldMarshal.level}
                     </span>
                   </div>
 
                   {/* XP Bar */}
-                  <div className="mt-1 flex items-center gap-1.5 text-[9px] text-slate-400">
+                  <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
                     <span>خبرة</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
                       <div
@@ -1557,7 +1569,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     </span>
                   </div>
 
-                  <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[9px]">
+                  <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[11px]">
                     <div className="rounded bg-slate-950/70 py-1">
                       <div className="text-slate-400">هجوم</div>
                       <div className="font-mono font-bold text-rose-300">{fieldMarshal.attack}</div>
@@ -1600,7 +1612,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     'تم تجنيد جنرال ميداني جديد',
                   );
                 }}
-                className="flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <UserPlus size={12} />
                 <span>جنرال جديد ({RECRUIT_GENERAL_PP_COST} ن.س)</span>
@@ -1609,7 +1621,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
           </div>
 
           {/* Generals Grid */}
-          <div className="space-y-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {generals.map((gen) => {
               const assignedDivs = divisions.filter((d) => gen.assignedDivisionIds.includes(d.id));
               const xpPct = Math.min(100, (gen.xp / Math.max(1, gen.xpToNext)) * 100);
@@ -1626,11 +1638,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-bold text-slate-100">{gen.nameAr}</span>
                         <div className="flex shrink-0 items-center gap-1">
-                          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-200">
+                          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-200">
                             م{gen.level}
                           </span>
                           <span
-                            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
                               isFull
                                 ? 'bg-amber-500/20 text-amber-300'
                                 : 'bg-slate-800 text-slate-300'
@@ -1642,7 +1654,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       </div>
 
                       {/* XP Bar */}
-                      <div className="mt-1 flex items-center gap-1.5 text-[9px] text-slate-400">
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
                           <div
                             className="h-full rounded-full bg-sky-400 transition-all"
@@ -1654,7 +1666,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         </span>
                       </div>
 
-                      <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[9px]">
+                      <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-[11px]">
                         <div className="rounded bg-slate-950/75 py-0.5">
                           <span className="text-slate-400">هـ </span>
                           <strong className="font-mono text-rose-300">{gen.attack}</strong>
@@ -1679,7 +1691,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
 
                   {/* Assigned Divisions (up to 4) + Easy Assign/Unassign */}
                   <div className="mt-2 space-y-1 border-t border-slate-800 pt-2">
-                    <div className="flex items-center justify-between text-[9px] font-bold text-slate-400">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
                       <span>الفرق الموكلة إليه ({assignedDivs.length}/{MAX_DIVISIONS_PER_GENERAL})</span>
                     </div>
 
@@ -1688,7 +1700,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         {assignedDivs.map((div) => (
                           <span
                             key={div.id}
-                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-200"
+                            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-950/80 px-1.5 py-0.5 text-[11px] font-bold text-slate-200"
                           >
                             <span>{div.nameAr}</span>
                             {isPlayer && (
@@ -1733,7 +1745,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                           );
                           e.target.value = '';
                         }}
-                        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-sky-200 outline-none focus:border-sky-400"
+                        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-sky-200 outline-none focus:border-sky-400"
                       >
                         <option value="">+ إسناد فرقة غير معينة...</option>
                         {unassignedDivisions.map((d) => (
@@ -1761,15 +1773,15 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-2.5 text-[11px] text-amber-200">
               <div className="flex items-center justify-between font-extrabold">
                 <span>عقود الشركات العسكرية الخاصة (PMC)</span>
-                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px]">
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px]">
                   {activeMercs.length}/{MAX_ACTIVE_MERCENARY_CONTRACTS}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] leading-relaxed text-amber-100/90">
+              <div className="mt-1 text-[11px] leading-relaxed text-amber-100/90">
                 لا تستهلك المرتزقة <strong>القوة البشرية</strong> الوطنية، لكنها تنسحب وتُسرّح تلقائياً وفوراً إذا نفد رصيد الخزينة.
               </div>
               {activeMercs.length > 0 && (
-                <div className="mt-1.5 flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px]">
+                <div className="mt-1.5 flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[11px]">
                   <span className="text-slate-300">إجمالي الصيانة الشهرية</span>
                   <strong className="text-rose-300">{totalUpkeep.toFixed(1)} مليار $/شهر</strong>
                 </div>
@@ -1787,7 +1799,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   >
                     <div>
                       <div className="font-bold text-slate-100">{mc.nameAr}</div>
-                      <div className="text-[10px] text-emerald-300">صيانة: {mc.monthlyUpkeepB} مليار $/شهر</div>
+                      <div className="text-[11px] text-emerald-300">صيانة: {mc.monthlyUpkeepB} مليار $/شهر</div>
                     </div>
                     {isPlayer && (
                       <button
@@ -1798,7 +1810,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             `تم إنهاء عقد ${mc.nameAr}`,
                           );
                         }}
-                        className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2.5 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
+                        className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25"
                       >
                         إنهاء العقد
                       </button>
@@ -1809,13 +1821,14 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             )}
 
             {/* Available PMC Pool */}
-            <div className="space-y-2">
-              <div className="text-[11px] font-bold text-slate-200">العقود المتاحة للتعاقد</div>
+            <div className="grid gap-2 lg:grid-cols-2">
+              <div className="col-span-full text-[11px] font-bold text-slate-200">العقود المتاحة للتعاقد</div>
               {MERCENARY_CONTRACT_TYPES.map((type: MercenaryContractType) => {
                 const def = MERCENARY_POOL[type];
                 const isAlreadyHired = activeMercs.some((mc) => mc.type === type);
                 const capReached = activeMercs.length >= MAX_ACTIVE_MERCENARY_CONTRACTS;
                 const canAfford = treasury >= def.upfrontCostB;
+                const upkeepB = computeMercenaryMonthlyUpkeepB(fields.gdpBillions[countryIndex], type);
                 const canHire = isPlayer && !isAlreadyHired && !capReached && canAfford;
                 const stats = computeDivisionStats(
                   { id: `pmc_${type}`, nameAr: def.nameAr, battalions: def.battalions, supportCompanies: def.supportCompanies },
@@ -1829,13 +1842,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       setHoverInfo({
                         title: def.nameAr,
                         subtitle: `خبرة قتالية ${def.experience}% · ${def.battalions.length} كتائب`,
-                        costLabel: `${def.upfrontCostB} مليار $ مقدماً · ${def.monthlyUpkeepB}/شهر`,
+                        costLabel: `${def.upfrontCostB} مليار $ مقدماً · ${upkeepB}/شهر`,
                         pros: [
                           'صفر استنزاف من القوة البشرية الوطنية والمخزون',
                           `هجوم ${stats.softAttack.toFixed(0)} · دفاع ${stats.defense.toFixed(0)} · تنظيم ${stats.organization.toFixed(0)}`,
                         ],
                         cons: [
-                          `صيانة شهرية عالية (${def.monthlyUpkeepB} مليار $)`,
+                          `صيانة شهرية عالية (${upkeepB} مليار $)`,
                           `ترفع التوتر العالمي +${def.tensionDelta}%`,
                           'تنسحب تلقائياً إذا نفدت الخزينة',
                         ],
@@ -1847,13 +1860,13 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-bold text-slate-100">{def.nameAr}</div>
-                        <div className="mt-0.5 text-[10px] text-slate-400"><Bidi>{def.descAr}</Bidi></div>
+                        <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>{def.descAr}</Bidi></div>
                       </div>
-                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-200">
                         {def.upfrontCostB}B$
                       </span>
                     </div>
-                    <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px]">
                       <div className="rounded bg-slate-950/70 py-1">
                         <span className="text-slate-400">هجوم </span>
                         <strong className="text-sky-300">{stats.softAttack.toFixed(0)}</strong>
@@ -1864,7 +1877,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       </div>
                       <div className="rounded bg-slate-950/70 py-1">
                         <span className="text-slate-400">شهرياً </span>
-                        <strong className="text-rose-300">{def.monthlyUpkeepB}B$</strong>
+                        <strong className="text-rose-300">{upkeepB}B$</strong>
                       </div>
                     </div>
                     {isPlayer && (
@@ -1897,7 +1910,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
       })()}
 
       {!isPlayer && (
-        <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
           <ShieldAlert size={12} />
           <span>يمكنك تجنيد القوات وتعديل القوالب وتعيين الجنرالات من لوحة دولتك فقط.</span>
         </div>
