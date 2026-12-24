@@ -274,3 +274,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.3, 14.4, 25.1, 35, 41.7, 31.7, 26.7, 22.4, 16, 14.5]` → `[12.2, 14.6, 21.5, 34.7, 32.2, 22.7, 18.7, 15.6, 14, 13.7]`
 - **Reason:** The nine nations start with the divisions of Table B at reduced strength, placed on hostile borders first; all others keep the old rule. Under-strength divisions reinforce from day one (P3.7b). Year 1, 20 seeds: none of the nine goes bankrupt or collapses and none is at war before or after; year-1 treasury/inflation changes are small (USA 386.7→391.4 / 3.74→3.70, RUS 17.1→16.1 / 16.24→15.91, CHN 54.4→54.8 / 0.84→0.95, SAU 14.4→14.1 / 0.79→0.83, ARE 6.7→6.9 / 1.53→1.47, EGY 4.6→4.9 / 2.69→2.88, TUR 11.8→10.6 / 16.74→16.16, IRN 3.2→3.5 / 15.14→15.10, IRQ 1.2→1.2 / 14.28→14.50). Over 10 years avgWarsStarted falls because the large armies deter. Allowed by session 2D.
+
+## BAL.1 — armor battalion defense 16 -> 24
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.3` → `8.1`
+  - `avgWarsActive`: `0` → `0.1`
+  - `avgAlliancesFormed`: `69.5` → `69.05`
+  - `avgSanctionsImposed`: `22.55` → `22.6`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.46` → `49.94`
+  - `avgStability`: `75.6` → `74.4`
+  - `avgOilPriceUsd`: `35.9` → `33.6`
+  - `avgMaxInflationPct`: `9.3` → `9.4`
+  - `collapses`: `0` {} → `1` {'JPN': 1}
+  - `worldTensionPerYear`: `[12.2, 14.6, 21.5, 34.7, 32.2, 22.7, 18.7, 15.6, 14, 13.7]` → `[12.2, 14.9, 20.2, 38.6, 40.8, 25.8, 24.2, 20, 14.8, 17.3]`
+- **Reason:** Armor defense change shifts AI war decisions (more wars). The single JPN collapse was accepted by the user; JPN can already collapse on unchanged code in other seeds (2/60).

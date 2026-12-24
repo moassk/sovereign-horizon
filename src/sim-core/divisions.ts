@@ -94,7 +94,7 @@ export const BATTALION_DEFS: Readonly<Record<BattalionType, BattalionDef>> = {
     isSpecialForces: false,
     softAttack: 18,
     hardAttack: 24,
-    defense: 16,
+    defense: 24,
     organization: 30,
     speed: 8.5,
     supplyUse: 1.6,
