@@ -12,7 +12,13 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  assignFrontline,
   createWorld,
+  getStrategicZoneById,
+  getZoneOwner,
+  moveDivision,
+  startWar,
+  type WorldState,
   evaluateTier1VictoryRace,
   INTERNAL_COLLAPSE_DAYS,
   isCampaignOver,
@@ -173,6 +179,66 @@ let nationDebtSum: Float64Array | null = null;
 let nationStabSum: Float64Array | null = null;
 let nationArmySum: Float64Array | null = null;
 
+interface LandBattles {
+  started: number;
+  resolved: number;
+  attackerWins: number;
+}
+
+/** Adds the attacker victories among the events newer than `lastId`; returns the newest event id. */
+function countAttackerWins(w: WorldState, lastId: number, out: LandBattles): number {
+  for (let e = w.events.length - 1; e >= 0 && w.events[e].id > lastId; e--) {
+    if (w.events[e].kind === 'battle_resolved' && w.events[e].value === 100) out.attackerWins++;
+  }
+  return w.events.length ? w.events[w.events.length - 1].id : lastId;
+}
+
+function describeLandBattles(label: string, b: LandBattles): string {
+  const rate = b.resolved ? Math.round((b.attackerWins / b.resolved) * 1000) / 10 : 0;
+  return `${label}: ${b.started} land battles, ${b.resolved} resolved, attacker win rate ${rate}%`;
+}
+
+/** Seeded scripted wars, so battle balance is measured even when the AI never fights on land. */
+const WAR_LAB: Array<[string, string]> = [
+  ['IRQ', 'IRN'],
+  ['IRN', 'IRQ'],
+  ['IRQ', 'SAU'],
+  ['SAU', 'IRQ'],
+  ['TUR', 'IRQ'],
+  ['IRN', 'TUR'],
+  ['EGY', 'SAU'],
+  ['SAU', 'ARE'],
+  ['RUS', 'CHN'],
+  ['CHN', 'RUS'],
+];
+
+function runWarLab(): LandBattles {
+  const total: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
+  WAR_LAB.forEach(([attackerId, defenderId], i) => {
+    const w = createWorld(20000000 + i);
+    w.player = -1;
+    const a = w.ids.indexOf(attackerId);
+    const d = w.ids.indexOf(defenderId);
+    startWar(w, a, d, [], 0.8);
+    assignFrontline(w, a, d);
+    let lastId = w.events.length ? w.events[w.events.length - 1].id : 0;
+    for (let day = 0; day < 365; day++) {
+      for (const div of w.divisions[a]) {
+        if (div.targetZoneId || div.organization < div.stats.organization * 0.8) continue;
+        const next = getStrategicZoneById(div.zoneId)?.landNeighbors.find((z) => getZoneOwner(w, z) === d);
+        if (next) moveDivision(w, a, div.id, next, false);
+      }
+      stepDay(w);
+      lastId = countAttackerWins(w, lastId, total);
+    }
+    total.started += w.stats.battlesStarted;
+    total.resolved += w.stats.battlesResolved;
+  });
+  return total;
+}
+
+const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
+
 for (let i = 0; i < finalRuns; i++) {
   const seed = 20000000 + i;
   const w = createWorld(seed);
@@ -216,9 +282,11 @@ for (let i = 0; i < finalRuns; i++) {
     military: 0,
   };
 
+  let lastEventId = 0;
   let lastYearRecorded = -1;
   for (let d = 0; d < finalDays && !isCampaignOver(w); d++) {
     stepDay(w);
+    lastEventId = countAttackerWins(w, lastEventId, aiBattles);
 
     for (let c = 0; c < n; c++) {
       if (w.stability[c] < 10) {
@@ -272,6 +340,8 @@ for (let i = 0; i < finalRuns; i++) {
     console.error(`Seed ${seed} invalid:`, invalid);
   }
 
+  aiBattles.started += w.stats.battlesStarted;
+  aiBattles.resolved += w.stats.battlesResolved;
   wars += w.stats.warsStarted;
   warsActive += w.wars.length;
   alliances += w.stats.alliancesFormed;
@@ -545,5 +615,9 @@ if (compareMode) {
     ),
   );
 }
+
+console.log('\n=== Land battles ===');
+console.log(describeLandBattles('AI-only batch', aiBattles));
+console.log(describeLandBattles('Scripted war lab', runWarLab()));
 
 process.exit(invalidRuns > 0 ? 1 : 0);
