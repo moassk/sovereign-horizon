@@ -249,11 +249,12 @@ function sideStrength(w: WorldState, c: number, divIds: number[]): number {
   return total;
 }
 
-/**
- * Flanking: +15% from 2 neighbouring zones, +30% from 3, +60% from 4 or more or with the defender
- * encircled. A defender more than twice as strong as the attackers cancels it.
- */
-export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): number {
+export const DEFENDER_WIDTH = 4;
+export const ATTACKER_WIDTH = 4;
+export const ATTACKER_WIDTH_PER_EXTRA_DIRECTION = 2;
+
+/** Neighbouring zones the attackers of a battle come from. */
+function attackDirections(w: WorldState, battle: ActiveBattle): number {
   const zone = getStrategicZoneById(battle.zoneId);
   if (!zone) return 0;
   const origins = new Set<string>();
@@ -261,10 +262,31 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
     const d = findDivision(w, battle.attackerIndex, id);
     if (d && zone.landNeighbors.includes(d.zoneId)) origins.add(d.zoneId);
   }
+  return origins.size;
+}
+
+export function attackerWidth(w: WorldState, battle: ActiveBattle): number {
+  return ATTACKER_WIDTH + Math.max(0, attackDirections(w, battle) - 1) * ATTACKER_WIDTH_PER_EXTRA_DIRECTION;
+}
+
+/**
+ * The divisions that fight today: the first `width` that still have organization. The rest wait in
+ * reserve, lose nothing and take the place of those that drop out.
+ */
+function frontLine(w: WorldState, c: number, divIds: number[], width: number): number[] {
+  return divIds.filter((id) => (findDivision(w, c, id)?.organization ?? 0) > 0.1).slice(0, width);
+}
+
+/**
+ * Flanking: +15% from 2 neighbouring zones, +30% from 3, +60% from 4 or more or with the defender
+ * encircled. A defender more than twice as strong as the attackers cancels it.
+ */
+export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): number {
+  if (!getStrategicZoneById(battle.zoneId)) return 0;
   const attackers = sideStrength(w, battle.attackerIndex, battle.attackerDivisionIds);
   if (sideStrength(w, battle.defenderIndex, battle.defenderDivisionIds) > attackers * 2) return 0;
   if (isDivisionEncircled(w, battle.defenderIndex, battle)) return FLANKING_BONUS[4];
-  return FLANKING_BONUS[Math.min(4, origins.size)];
+  return FLANKING_BONUS[Math.min(4, attackDirections(w, battle))];
 }
 
 /**
@@ -419,6 +441,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       continue;
     }
 
+    const attFront = frontLine(w, battle.attackerIndex, battle.attackerDivisionIds, attackerWidth(w, battle));
+    const defFront = frontLine(w, battle.defenderIndex, battle.defenderDivisionIds, DEFENDER_WIDTH);
+
     const attCas = applyCasStrikeInBattle(w, battle.attackerIndex, battle.defenderIndex, battle.zoneId);
     const defCas = applyCasStrikeInBattle(w, battle.defenderIndex, battle.attackerIndex, battle.zoneId);
 
@@ -426,7 +451,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       computeSideCombatPower(
         w,
         battle.attackerIndex,
-        battle.attackerDivisionIds,
+        attFront,
         zone.terrain,
         true,
         battle.isAmphibious,
@@ -441,7 +466,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       computeSideCombatPower(
         w,
         battle.defenderIndex,
-        battle.defenderDivisionIds,
+        defFront,
         zone.terrain,
         false,
         false,
@@ -469,8 +494,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       return recordBattleCasualties(war, c, d.stats, before, d.strength);
     };
 
-    let attAliveOrg = 0;
-    for (const aid of battle.attackerDivisionIds) {
+    for (const aid of attFront) {
       const d = findDivision(w, battle.attackerIndex, aid);
       if (!d) continue;
       const terrainShare = battle.isAmphibious || battle.isAirdrop ? 0 : BREAKTHROUGH_TERRAIN[zone.terrain];
@@ -478,18 +502,21 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       d.organization = r1(Math.max(0, d.organization - orgLoss));
       battle.attackerCasualties += takeLosses(battle.attackerIndex, d, attStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
-      attAliveOrg += d.organization;
     }
 
-    let defAliveOrg = 0;
-    for (const did of battle.defenderDivisionIds) {
+    for (const did of defFront) {
       const d = findDivision(w, battle.defenderIndex, did);
       if (!d) continue;
       d.organization = r1(Math.max(0, d.organization - defOrgLoss));
       battle.defenderCasualties += takeLosses(battle.defenderIndex, d, defStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
-      defAliveOrg += d.organization;
     }
+
+    // Reserves count: a side breaks only when none of its divisions can fight.
+    const orgLeft = (c: number, ids: number[]) =>
+      ids.reduce((sum, id) => sum + (findDivision(w, c, id)?.organization ?? 0), 0);
+    const attAliveOrg = orgLeft(battle.attackerIndex, battle.attackerDivisionIds);
+    const defAliveOrg = orgLeft(battle.defenderIndex, battle.defenderDivisionIds);
 
     // Award XP to Generals & Field Marshal on both sides
     awardCombatXp(w, battle.attackerIndex, 3.0);
