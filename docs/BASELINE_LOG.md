@@ -317,3 +317,21 @@
   - `collapses`: `1` {'JPN': 1} → `0` {}
   - `worldTensionPerYear`: `[12.2, 14.9, 20.2, 38.6, 40.8, 25.8, 24.2, 20, 14.8, 17.3]` → `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]`
 - **Reason:** The AI now trains divisions, covers borders, attacks and takes land (0 -> 336 land battles in the AI-only batch); it releases conquered nations it cannot afford. No nation collapses.
+
+## 3E.2 — AI buildings, navy, air, mercenaries
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `11` → `9.05`
+  - `avgWarsActive`: `0.05` → `0`
+  - `avgAlliancesFormed`: `64.35` → `68.8`
+  - `avgSanctionsImposed`: `22.8` → `22.95`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.35` → `49.95`
+  - `avgStability`: `74.4` → `75`
+  - `avgOilPriceUsd`: `37.8` → `31.2`
+  - `avgMaxInflationPct`: `9.9` → `9.3`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]` → `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]`
+- **Reason:** The AI now builds (11342 projects over 20 runs), deploys fleets (2260), flies air missions (446) and hires mercenaries (6) with the player's functions and prices. No nation collapses.

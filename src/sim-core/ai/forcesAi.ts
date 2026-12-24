@@ -1,0 +1,113 @@
+/**
+ * The AI's buildings, fleets, air wings and mercenaries, all through the same functions, limits and
+ * prices as the player's orders. Runs once a month per nation.
+ */
+import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
+import { getBuildingCount, getQueueBuildingQuote, queueBuilding } from '../construction';
+import {
+  dismissMercenaryContract,
+  getActiveMercenaryContracts,
+  getHireMercenaryQuote,
+  hireMercenaryContract,
+} from '../mercenaries';
+import { deployFleet, getDeployedFleetShips, primarySeaZoneForCountry, setFleetMission } from '../naval';
+import { getEquipmentCount } from '../equipment';
+import { getCountryStrategicZones, getZoneOwner } from '../theater';
+import { MERCENARY_CONTRACT_TYPES, type BuildingType, type NavalFleet, type WorldState } from '../types';
+import { COUNTRIES } from '../../data';
+import { enemiesAtWar, threat } from './assess';
+
+/** Cash the AI keeps back: it builds only with this many times the price in hand. */
+const BUILD_CASH_FACTOR = 4;
+/** No new building or contract above this debt. */
+const MAX_DEBT_PCT = 90;
+
+function aiBuild(w: WorldState, c: number, atWar: boolean): void {
+  if ((w.buildQueue[c]?.length ?? 0) > 0 || w.debtToGdp[c] > MAX_DEBT_PCT) return;
+  const fighters = getEquipmentCount(w, c, 'fighters');
+  const wants: BuildingType[] = [];
+  if (atWar || threat(w, c) > 0.75) {
+    if (fighters > getAirbaseCapacity(w, c)) wants.push('airbase');
+    wants.push('militaryFactory');
+  }
+  // One of each in turn: whichever of the two the nation has fewer of.
+  wants.push(
+    getBuildingCount(w, c, 'civilianFactory') <= getBuildingCount(w, c, 'railwayLevel') * 4
+      ? 'civilianFactory'
+      : 'railwayLevel',
+  );
+  for (const type of wants) {
+    const quote = getQueueBuildingQuote(w, c, type);
+    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * BUILD_CASH_FACTOR && queueBuilding(w, c, type)) return;
+  }
+}
+
+function aiNavy(w: WorldState, c: number, enemies: number[]): void {
+  const own: NavalFleet[] = w.fleets.filter((f) => f.countryIndex === c);
+  const home = primarySeaZoneForCountry(w.ids[c], COUNTRIES[c]?.geoRegion ?? 'mena');
+  if (own.length === 0) {
+    const out = getDeployedFleetShips(w, c);
+    const warships = getEquipmentCount(w, c, 'warships') - out.warships;
+    const transports = getEquipmentCount(w, c, 'transportShips') - out.transportShips;
+    if (warships < 1) return;
+    // Half the navy puts to sea; the rest stays in port.
+    deployFleet(w, c, home, Math.ceil(warships / 2), Math.floor(transports / 2), 'supremacy');
+    return;
+  }
+  const enemy = enemies[0];
+  const goal =
+    enemy === undefined ? home : primarySeaZoneForCountry(w.ids[enemy], COUNTRIES[enemy]?.geoRegion ?? 'mena');
+  const mission = enemy === undefined ? 'supremacy' : 'raidConvoys';
+  for (const f of own) {
+    if (f.mission !== mission || (f.seaZoneId !== goal && !f.path)) setFleetMission(w, c, f.id, mission, goal);
+  }
+}
+
+/** Where the air force is needed: the war zones, or nowhere in peacetime. */
+function aiAir(w: WorldState, c: number, enemies: number[]): void {
+  const target =
+    enemies.length === 0
+      ? undefined
+      : (w.activeBattles.find((b) => b.attackerIndex === c || b.defenderIndex === c)?.zoneId ??
+        enemies
+          .flatMap((e) => getCountryStrategicZones(e))
+          .find(
+            (z) => enemies.includes(getZoneOwner(w, z.id)) && z.landNeighbors.some((n) => getZoneOwner(w, n) === c),
+          )?.id);
+  for (const a of w.airAssignments.filter((x) => x.countryIndex === c)) {
+    if (a.targetZoneId !== target) recallAirMission(w, c, a.id);
+  }
+  if (!target) return;
+  const half = Math.floor(getAirbaseCapacity(w, c) / 2);
+  if (getEquipmentCount(w, c, 'fighters') >= 1) assignAirMission(w, c, target, 'airSuperiority', half, 0);
+  if (getEquipmentCount(w, c, 'casBombers') >= 1) assignAirMission(w, c, target, 'cas', 0, half);
+}
+
+/** Contracts are for serious wars, against an army at least a third of one's own, and end with the war. */
+function aiMercenaries(w: WorldState, c: number, enemies: number[]): void {
+  const active = getActiveMercenaryContracts(w, c);
+  if (enemies.length === 0) {
+    for (const contract of active) dismissMercenaryContract(w, c, contract.id);
+    return;
+  }
+  const enemyDivisions = enemies.reduce((sum, e) => sum + w.divisions[e].length, 0);
+  if (enemyDivisions * 3 < w.divisions[c].length || w.debtToGdp[c] > MAX_DEBT_PCT) return;
+  for (const type of MERCENARY_CONTRACT_TYPES) {
+    const quote = getHireMercenaryQuote(w, c, type);
+    if (quote.canHire && w.treasury[c] >= quote.upfrontCostB + quote.monthlyUpkeepB * 6) {
+      hireMercenaryContract(w, c, type);
+      return;
+    }
+  }
+}
+
+export function aiForces(w: WorldState, c: number): void {
+  // Refused orders are the AI's own business, not messages for the screen.
+  const error = w.lastCommandError;
+  const enemies = enemiesAtWar(w, c);
+  aiBuild(w, c, enemies.length > 0);
+  aiNavy(w, c, enemies);
+  aiAir(w, c, enemies);
+  aiMercenaries(w, c, enemies);
+  w.lastCommandError = error;
+}

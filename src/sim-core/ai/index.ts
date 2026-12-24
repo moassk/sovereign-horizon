@@ -1,4 +1,5 @@
 import type { WorldState } from '../types';
+import { aiForces } from './forcesAi';
 import { tier1Decide } from './tier1';
 import { tier2Decide } from './tier2';
 import { tier3Decide } from './tier3';
@@ -13,5 +14,6 @@ export function runMonthlyAiTick(w: WorldState): void {
     else tier3Decide(w, c);
     aiReleaseUnaffordableLands(w, c);
     aiTrainDivision(w, c);
+    aiForces(w, c);
   }
 }

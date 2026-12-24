@@ -237,11 +237,14 @@ function runWarLab(): LandBattles {
   return total;
 }
 
+const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
 for (let i = 0; i < finalRuns; i++) {
   const seed = 20000000 + i;
   const w = createWorld(seed);
+  const firstBuildItemId = w.nextBuildItemId;
+  const firstFleetId = w.nextFleetId;
   w.player = -1;
 
   const n = w.n;
@@ -341,6 +344,10 @@ for (let i = 0; i < finalRuns; i++) {
   }
 
   aiBattles.started += w.stats.battlesStarted;
+  aiUse.buildings += w.nextBuildItemId - firstBuildItemId;
+  aiUse.airAssignments += w.nextAirAssignmentId - 1;
+  aiUse.fleets += w.nextFleetId - firstFleetId;
+  aiUse.mercenaries += w.stats.mercenariesHired;
   aiBattles.resolved += w.stats.battlesResolved;
   wars += w.stats.warsStarted;
   warsActive += w.wars.length;
@@ -616,6 +623,7 @@ if (compareMode) {
   );
 }
 
+console.log(`\nAI use over all runs: ${JSON.stringify(aiUse)}`);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));
 console.log(describeLandBattles('Scripted war lab', runWarLab()));
