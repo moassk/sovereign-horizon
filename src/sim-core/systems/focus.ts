@@ -1,6 +1,9 @@
 /**
  * DAILY TICK — Focus Tree progression & completion effects + CausalEvent emission.
  */
+import { dayToDate } from '../calendar';
+import { applyTreeEffects, treeModsDailyTick } from './treeEffects';
+import { treeValue } from './treeValues';
 import type { TreeDecision } from '../../data/trees';
 import { dueDefaults, treeDecision } from './treeRules';
 import { COUNTRIES } from '../../data/countries';
@@ -51,9 +54,11 @@ export function getDecisionCost(w: WorldState, c: number, focusId: string): Deci
 function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): void {
   const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, node.name);
   setCause(w, c, CAUSE_SLOT.focus, id);
+  applyTreeEffects(w, c, node.effects);
 }
 
 export function dailyFocusTick(w: WorldState): void {
+  treeModsDailyTick(w, dayToDate(w.day).day === 1);
   for (let c = 0; c < w.n; c++) {
     for (const node of dueDefaults(w, c)) {
       w.completedFocuses[c].push(node.id);
@@ -63,7 +68,12 @@ export function dailyFocusTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const active = w.activeFocus[c];
     if (!active) continue;
-    active.daysDone += educationResearchSpeedMul(w, c) * getCompanyBonuses(w, c).researchSpeedMul;
+    const branch = treeDecision(w, c, active.focusId)?.branch;
+    const domestic = branch === 'economy' || branch === 'society' ? treeValue(w, c, 'domesticDecisionSpeed') : 0;
+    active.daysDone +=
+      educationResearchSpeedMul(w, c) *
+      getCompanyBonuses(w, c).researchSpeedMul *
+      (1 + (treeValue(w, c, 'researchSpeed') + domestic) / 100);
     if (active.daysDone < active.durationDays) continue;
 
     // Focus completed!

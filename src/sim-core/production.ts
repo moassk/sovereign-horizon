@@ -2,6 +2,7 @@
  * Factory lines (P5.11). Each line turns a share of the military factories (or dockyards) into one
  * item. A line that keeps producing the same item grows efficient; switching it starts over.
  */
+import { treeValue } from './systems/treeValues';
 import { EQUIPMENT_TYPES, type EquipmentType, type FactoryLine, type WorldState } from './types';
 
 export const NAVAL_ITEMS: ReadonlySet<EquipmentType> = new Set(['transportShips', 'warships']);
@@ -28,6 +29,7 @@ export const UPKEEP_ACTIVE_B = 0.001;
 export const UPKEEP_IDLE_B = 0.0004;
 
 export function canProduceLocally(w: WorldState, c: number, item: EquipmentType): boolean {
+  if (treeValue(w, c, 'unlockLocalArms') > 0) return true;
   if (w.licenses.some((l) => l.country === c && l.item === item)) return true;
   return !(GCC_IDS.has(w.ids[c]) && GCC_IMPORT_ONLY.has(item) && w.industryLevel[c] < LOCALIZATION_LEVEL);
 }

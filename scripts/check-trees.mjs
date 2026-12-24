@@ -2,6 +2,10 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 const DIR = 'src/data/trees';
 let bad = 0;
+const source = readFileSync('src/sim-core/systems/treeEffects.ts', 'utf8');
+const KEYS = ['MODIFIER_KEYS', 'INSTANT_KEYS', 'PENDING_KEYS'].flatMap((name) =>
+  [...source.match(new RegExp(`${name} = \\[([^\\]]*)\\]`))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]),
+);
 const err = (f, m) => { bad++; console.log(`✗ ${f}: ${m}`); };
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
@@ -34,6 +38,17 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
   const CONDITIONS = [/^iraq_crisis_active$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^event_option:\w+=\d+$/];
   for (const x of [...ds, ...evs]) {
     if (x.showIf && !CONDITIONS.some((re) => re.test(x.showIf))) err(f, `"${x.name}": شرط غير معروف "${x.showIf}"`);
+  }
+  const checkKeys = (name, effects = {}) => {
+    for (const [k, v] of Object.entries(effects)) {
+      if (!KEYS.includes(k)) err(f, `"${name}": تأثير غير معروف "${k}"`);
+      if (k === 'timed') for (const t of v) checkKeys(name, t.effect);
+      if (k === 'followUp') checkKeys(name, v.effects);
+    }
+  };
+  for (const x of [...ds, ...evs]) {
+    checkKeys(x.name, x.effects);
+    for (const o of x.options ?? []) checkKeys(x.name, o.effects);
   }
   for (const [g, id] of Object.entries(t.defaults ?? {})) if (dec.get(id)?.choiceGroup !== g) err(f, `الاختيار التلقائي "${id}" ليس من مجموعة "${g}"`);
   const st = new Map();

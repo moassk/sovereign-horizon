@@ -7,6 +7,7 @@
  * active TankDesign, power grid, and conscription law); Naval Dockyards produce ships.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
 import { canProduceLocally, EFFICIENCY_PER_WEEK, lineShare, NAVAL_ITEMS, UPKEEP_ACTIVE_B, UPKEEP_IDLE_B } from './production';
 import { tankProductionMul } from './industry';
 import type { CountryMetadata } from '../data/types';
@@ -390,7 +391,8 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const tankDesignBonus = w.customTankStats?.[c]
       ? 1 + clamp((w.customTankStats[c]!.reliability - 65) / 250, -0.05, 0.18)
       : 1.0;
-    const landEff = milFac * techMul * pwr * compMul * conscriptionMul * deficitMul * warMul;
+    const treeMul = 1 + treeValue(w, c, 'militaryFactoryEfficiency') / 100;
+    const landEff = milFac * techMul * pwr * compMul * conscriptionMul * deficitMul * warMul * treeMul;
 
     const infProd = r1(landEff * 18);
     const armorProd = r1(landEff * 2.4 * steelMul * tankDesignBonus * tankProductionMul(w.customTankStats?.[c]));

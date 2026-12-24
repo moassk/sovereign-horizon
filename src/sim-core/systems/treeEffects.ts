@@ -1,0 +1,186 @@
+/**
+ * One handler per effect key used in the tree files. Keys whose system does not exist yet are listed
+ * as pending and shown as "قريبًا". scripts/check-trees.mjs reads both lists from this file.
+ */
+import type { TreeEffects } from '../../data/trees';
+import { COUNTRIES } from '../../data/countries';
+import { endWar, startWar } from '../actions';
+import { addInfluence } from '../tradeInfluence';
+import type { TreeMod, WorldState } from '../types';
+import { addRelation, adjustWorldTension, clamp, findWar } from '../util';
+import { NAMED_WARS } from './treeRules';
+
+/** Read continuously while the effect lasts (see treeValues.ts and the monthly tick). */
+export const MODIFIER_KEYS = [
+  'civilianFactories', 'militaryFactoryEfficiency', 'unlockLocalArms', 'researchSpeed', 'airDefense', 'missileDefense',
+  'divisionOrg', 'importPrice', 'oilIncome', 'oilProduction', 'taxIncome', 'domesticDecisionSpeed', 'stabilityPerWarYear',
+];
+/** Applied once when the effect takes hold. */
+export const INSTANT_KEYS = [
+  'stability', 'growth', 'debt', 'inflation', 'worldTension', 'deterrence', 'relations', 'influence', 'treasuryPctGdp',
+  'oilPrice', 'defensePact', 'unlockSupplier', 'sanctionsRelief', 'endCrisis', 'startWar', 'endWar', 'followUp', 'timed',
+];
+export const PENDING_KEYS = [
+  'borderDefense', 'borderClash', 'terrorRisk', 'rentSlots', 'powerDemand', 'power', 'workforce', 'oilDependence',
+  'canJoinWar', 'neutralIn', 'keepAlly', 'foreignTroopsLeave', 'allies', 'leader',
+];
+
+const ISLAMIC = ['SAU', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'EGY', 'TUR', 'PAK', 'IDN', 'MYS', 'JOR', 'MAR', 'DZA', 'IRQ', 'IRN', 'SYR', 'YEM', 'AFG', 'BGD'];
+const ARMS_SELLERS = ['USA', 'RUS', 'CHN', 'GBR', 'FRA'];
+const GROUPS: Record<string, (o: number, w: WorldState) => boolean> = {
+  gcc: (o) => COUNTRIES[o].bloc === 'gcc',
+  arab: (o) => COUNTRIES[o].bloc === 'gcc' || COUNTRIES[o].bloc === 'arab',
+  west: (o) => COUNTRIES[o].bloc === 'west',
+  europe: (o) => COUNTRIES[o].regionId.startsWith('europe'),
+  islamic: (o, w) => ISLAMIC.includes(w.ids[o]),
+  majors: (o) => COUNTRIES[o].aiTier === 1,
+  armsSellers: (o, w) => ARMS_SELLERS.includes(w.ids[o]),
+};
+
+/** Lifts `pct` percent of the sanctions on a nation, the smaller powers' first. */
+function relieveSanctions(w: WorldState, c: number, pct: number): void {
+  const actors: number[] = [];
+  for (let o = 0; o < w.n; o++) if (w.sanctions[o * w.n + c] === 1) actors.push(o);
+  actors.sort((a, b) => Number(COUNTRIES[a].aiTier === 1) - Number(COUNTRIES[b].aiTier === 1) || a - b);
+  for (const o of actors.slice(0, Math.round((actors.length * pct) / 100))) w.sanctions[o * w.n + c] = 0;
+}
+
+function declareNamedWar(w: WorldState, name: string): void {
+  const attackers = name === 'IRQ_coalition' ? ['USA', 'GBR'] : [NAMED_WARS[name]?.[0]];
+  const target = NAMED_WARS[name]?.[1];
+  for (const id of attackers) {
+    // Allies are not dragged in: these wars stay between the named nations.
+    if (id && target) startWar(w, w.index[id], w.index[target], [], 0.9, true);
+  }
+}
+
+function applyInstant(w: WorldState, c: number, key: string, value: unknown): void {
+  const n = value as number;
+  switch (key) {
+    case 'stability':
+      w.stability[c] = clamp(w.stability[c] + n, 0, 100);
+      break;
+    case 'growth':
+      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + n, -4, 10);
+      break;
+    case 'debt':
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + n, 0, 300);
+      break;
+    case 'inflation':
+      w.inflation[c] = clamp(w.inflation[c] + n, -2, 120);
+      break;
+    case 'worldTension':
+      adjustWorldTension(w, n);
+      break;
+    case 'deterrence':
+      w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + n, 0, 100);
+      break;
+    case 'oilPrice':
+      w.oilPrice = clamp(Math.round(w.oilPrice * (1 + n / 100) * 10) / 10, 14, 95);
+      break;
+    case 'treasuryPctGdp':
+      w.treasury[c] = Math.round((w.treasury[c] + (w.gdpBillions[c] * n) / 100) * 100) / 100;
+      break;
+    case 'relations':
+      for (const [who, delta] of Object.entries(value as Record<string, number>)) {
+        if (GROUPS[who]) {
+          for (let o = 0; o < w.n; o++) if (o !== c && GROUPS[who](o, w)) addRelation(w, c, o, delta);
+        } else if (w.index[who] !== undefined) {
+          addRelation(w, c, w.index[who], delta);
+        }
+      }
+      break;
+    case 'influence': {
+      const i = value as { country: string; by: string; pct: number };
+      addInfluence(w, w.index[i.by], w.index[i.country], i.pct);
+      break;
+    }
+    case 'defensePact':
+      for (const id of value as string[]) {
+        const o = w.index[id];
+        if (o === undefined || o === c || findWar(w, c, o)) continue;
+        w.alliances[c * w.n + o] = w.alliances[o * w.n + c] = 1;
+      }
+      break;
+    case 'unlockSupplier':
+      for (const id of value as string[]) {
+        const o = w.index[id];
+        if (o !== undefined) w.sanctions[o * w.n + c] = 0;
+      }
+      break;
+    case 'sanctionsRelief':
+      relieveSanctions(w, c, n);
+      break;
+    case 'endCrisis':
+      if (!w.treeState.flags.includes('iraqCrisisEnded')) w.treeState.flags.push('iraqCrisisEnded');
+      break;
+    case 'startWar':
+      declareNamedWar(w, value as string);
+      break;
+    case 'endWar': {
+      const pair = NAMED_WARS[value as string];
+      const war = pair && findWar(w, w.index[pair[0]], w.index[pair[1]]);
+      if (war) endWar(w, war, 'peace');
+      break;
+    }
+    case 'followUp': {
+      const f = value as { afterDays: number; effects: TreeEffects };
+      w.treeState.mods.push({ nation: c, effects: f.effects, from: w.day + f.afterDays, until: -1, started: false });
+      break;
+    }
+    case 'timed':
+      for (const t of value as Array<{ effect: TreeEffects; forDays?: number; afterDays?: number }>) {
+        const from = w.day + (t.afterDays ?? 0);
+        const mod: TreeMod = { nation: c, effects: t.effect, from, until: t.forDays ? from + t.forDays : -1, started: false };
+        w.treeState.mods.push(mod);
+        if (from <= w.day) startMod(w, mod);
+      }
+      break;
+  }
+}
+
+function startMod(w: WorldState, m: TreeMod): void {
+  m.started = true;
+  for (const [key, value] of Object.entries(m.effects)) applyInstant(w, m.nation, key, value);
+}
+
+/** Puts a set of effects on a nation now. */
+export function applyTreeEffects(w: WorldState, c: number, effects: TreeEffects): void {
+  const mod: TreeMod = { nation: c, effects, from: w.day, until: -1, started: false };
+  if (Object.keys(effects).some((k) => MODIFIER_KEYS.includes(k))) w.treeState.mods.push(mod);
+  startMod(w, mod);
+}
+
+/** Starts delayed effects, ends timed ones and charges the monthly cost of a long war. */
+export function treeModsDailyTick(w: WorldState, firstOfMonth: boolean): void {
+  for (const m of [...w.treeState.mods]) {
+    if (!m.started && w.day >= m.from) startMod(w, m);
+  }
+  w.treeState.mods = w.treeState.mods.filter((m) => {
+    if (m.until < 0 || w.day < m.until) return true;
+    // A temporary change to a standing figure is taken back when it lapses.
+    for (const key of ['stability', 'growth']) {
+      if (typeof m.effects[key] === 'number') applyInstant(w, m.nation, key, -(m.effects[key] as number));
+    }
+    return false;
+  });
+  if (!firstOfMonth) return;
+  for (const m of w.treeState.mods) {
+    const perYear = m.effects.stabilityPerWarYear;
+    if (m.started && typeof perYear === 'number' && findWar(w, m.nation, w.index['YEM'])) {
+      w.stability[m.nation] = clamp(w.stability[m.nation] + perYear / 12, 0, 100);
+    }
+  }
+}
+
+/** A set of effects made stronger or weaker by changedBy. */
+export function scaleEffects(effects: TreeEffects, factor: number): TreeEffects {
+  if (factor === 1) return effects;
+  const scale = (v: unknown, key: string): unknown => {
+    if (typeof v === 'number') return key === 'afterDays' || key === 'forDays' ? v : Math.round(v * factor * 100) / 100;
+    if (Array.isArray(v)) return v.map((x) => scale(x, key));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scale(x, k)]));
+    return v;
+  };
+  return Object.fromEntries(Object.entries(effects).map(([k, v]) => [k, scale(v, k)])) as TreeEffects;
+}

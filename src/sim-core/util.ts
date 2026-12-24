@@ -1,4 +1,5 @@
 import { getCountryProfile } from '../data/profiles';
+import { treeValue } from './systems/treeValues';
 import { getDefenseBlocReadinessBonus } from './blocs';
 import { getCompanyBonuses } from './companies';
 import { getBuildingCombatBonuses } from './construction';
@@ -218,7 +219,7 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
   const decided = decisionModifiers(w.ids[c], w.completedFocuses?.[c] ?? []);
   out.armyUpkeepDiscount += decided.upkeepDiscount;
   out.intelBonus += decided.intelBonus;
-  out.commandBonus = decided.commandBonus;
+  out.commandBonus = decided.commandBonus + treeValue(w, c, 'divisionOrg') / 100;
   return out;
 }
 
@@ -311,6 +312,7 @@ export function interceptPower(w: WorldState, c: number): number {
   return (
     s *
     (1 + cmd.airDefense + bld.antiAirInterceptBonus) *
+    (1 + (treeValue(w, c, 'airDefense') + treeValue(w, c, 'missileDefense')) / 100) *
     (1 - leverage.reliabilityPenalty * 0.6) *
     sat.earlyWarningInterceptMul
   );

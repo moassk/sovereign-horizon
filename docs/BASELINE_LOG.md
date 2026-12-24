@@ -551,3 +551,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]` → `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]`
 - **Reason:** SAU, IRQ, IRN and USA now follow their tree files (choices, dates, defaults); effects arrive in 5F0.2
+
+## 5F0.2 tree effects
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.35` → `12.75`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `62.45` → `62`
+  - `avgSanctionsImposed`: `22.85` → `22.85`
+  - `avgFocusesCompleted`: `198.3` → `197.7`
+  - `avgWorldGdpT`: `48.05` → `48.02`
+  - `avgStability`: `74.5` → `75.1`
+  - `avgOilPriceUsd`: `33` → `34.2`
+  - `avgMaxInflationPct`: `9.6` → `9.6`
+  - `collapses`: `0` {} → `1` {'JPN': 1}
+  - `worldTensionPerYear`: `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]` → `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]`
+- **Reason:** tree-file effects now act (world tension, relations, defence pacts), so AI wars per run rose from 6.35 to 12.75; one Japan collapse in 20 runs, within the rule

@@ -4,6 +4,7 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
 import { pledgedFactories } from './pledges';
@@ -270,7 +271,8 @@ export function getBuildingCount(w: WorldState, c: number, type: BuildingType): 
   const built = w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX[type]];
   // A pledged factory works for the other country until the contract ends.
   if (type !== 'civilianFactory' && type !== 'militaryFactory') return built;
-  return Math.max(0, built + pledgedFactories(w, c, type) + leasedFactories(w, c, type));
+  const fromTree = type === 'civilianFactory' ? treeValue(w, c, 'civilianFactories') : 0;
+  return Math.max(0, built + pledgedFactories(w, c, type) + leasedFactories(w, c, type) + fromTree);
 }
 
 export function getCountryBuildingsRecord(w: WorldState, c: number): Record<BuildingType, number> {

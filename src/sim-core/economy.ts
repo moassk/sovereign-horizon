@@ -7,6 +7,7 @@
  *
  * Pure headless sim-core: ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
 import { RESOURCES } from '../data/resources';
 import type { CountryMetadata } from '../data/types';
 import { BASELINE_OIL_PRICE_2000, getDefenseBlocAirUpkeepDiscount } from './blocs';
@@ -172,8 +173,9 @@ export function computeBudget(w: WorldState, c: number): number {
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
-    (1 + leader.energyIncomeBonus);
-  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
+    (1 + leader.energyIncomeBonus) *
+    (1 + treeValue(w, c, 'oilIncome') / 100);
+  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul * (1 + treeValue(w, c, 'taxIncome') / 100);
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
@@ -218,8 +220,9 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
-    (1 + leader.energyIncomeBonus);
-  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
+    (1 + leader.energyIncomeBonus) *
+    (1 + treeValue(w, c, 'oilIncome') / 100);
+  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul * (1 + treeValue(w, c, 'taxIncome') / 100);
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
@@ -400,8 +403,9 @@ function computeBudgetAndCashflowCore(
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
-    (1 + leader.energyIncomeBonus);
-  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul;
+    (1 + leader.energyIncomeBonus) *
+    (1 + treeValue(w, c, 'oilIncome') / 100);
+  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul * (1 + treeValue(w, c, 'taxIncome') / 100);
   const taxRev = grossTaxRev * (1 - skimRate);
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionWeight * 0.06;

@@ -2,6 +2,7 @@
  * Arms import contracts: paid now at a premium, taken from a major power's stock and delivered
  * later. Sanctioned buyers are refused and suppliers must be on terms with them.
  */
+import { treeImportPriceMul } from './systems/treeValues';
 import { decisionModifiers } from './decisionModifiers';
 import { spendTreasuryOrDebt } from './economy';
 import { isCoastalCountry } from './construction';
@@ -52,6 +53,7 @@ export function getImportQuote(w: WorldState, c: number, item: EquipmentType, am
     quote.supplier = s;
   }
   if (quote.supplier < 0) return { ...quote, reasonAr: 'لا توجد دولة كبرى تقبل البيع أو لديها المخزون' };
+  quote.costB = Math.round(quote.costB * treeImportPriceMul(w, c, w.ids[quote.supplier], item) * 100) / 100;
   return { ...quote, ok: true };
 }
 

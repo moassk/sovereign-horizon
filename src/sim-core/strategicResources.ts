@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
 import { getCountryStrategicZones } from './theater';
 import { getTile } from '../data/tiles';
 import { getEquipmentCount } from './equipment';
@@ -193,6 +194,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     if (core?.sanctionedOilCap !== undefined && hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS')) {
       oilProd = Math.min(oilProd, core.sanctionedOilCap);
     }
+    oilProd *= 1 + treeValue(w, c, 'oilProduction') / 100;
     const steelProd = (w.resourceBaseProd[off + 1] + Math.max(0, extractors - 1) * 4) * compMul * pwr * warMul;
     const alumProd = (w.resourceBaseProd[off + 2] + Math.max(0, extractors - 1) * 3) * compMul * pwr * warMul;
     const chromProd = (w.resourceBaseProd[off + 3] + Math.max(0, extractors - 1) * 2.5) * compMul * pwr * warMul;
