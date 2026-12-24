@@ -454,3 +454,26 @@ export const MAP_UI_AR = {
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
 } as const;
+
+export type UnitLens = 'army' | 'navy' | 'air' | 'supply';
+
+export const UNIT_LENS_AR: Record<UnitLens, string> = {
+  army: 'الجيش',
+  navy: 'البحرية',
+  air: 'الجو',
+  supply: 'الإمداد',
+};
+
+export const LENS_STRIP_AR = {
+  barLabel: 'عدسات الخريطة',
+  noFleets: 'لا توجد أساطيل',
+  noWings: 'لا توجد أسراب مكلّفة بمهام',
+  noDivisions: 'لا توجد فرق',
+  fleet: (warships: number, transports: number) => `${warships} حربية · ${transports} نقل`,
+  wing: (fighters: number, cas: number) => `${fighters} مقاتلة · ${cas} دعم أرضي`,
+  airSuperiority: 'سيادة جوية',
+  cas: 'دعم أرضي',
+  supplyLine: (pct: number) => `الإمداد ${pct}%`,
+  supplyLow: 'ناقص',
+  supplyOk: 'كافٍ',
+} as const;
