@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  LngLat,
   Map as MapLibreMap,
   setWorkerUrl,
   type MapLayerMouseEvent,
@@ -23,6 +24,20 @@ export const useCloudsStore = create<{ on: boolean; toggle: () => void }>((set) 
   on: false,
   toggle: () => set((s) => ({ on: !s.on })),
 }));
+
+/** Shifts a longitude by whole turns so it lies within 180° of the camera centre. */
+export function nearestLng(lng: number, centerLng: number): number {
+  return lng + 360 * Math.round((centerLng - lng) / 360);
+}
+
+/** With world copies on, HTML/canvas overlays must project onto the copy the camera is looking at. */
+function wrapProjection(map: MapLibreMap): void {
+  const project = map.project.bind(map);
+  map.project = (lngLat) => {
+    const at = LngLat.convert(lngLat);
+    return project([nearestLng(at.lng, map.getCenter().lng), at.lat]);
+  };
+}
 
 /** Round building clusters around each city (golden-angle spiral, deterministic). */
 export function buildCityClusters(): FeatureCollection<Point, { big: boolean; size: number }> {
@@ -387,8 +402,9 @@ export function WorldMap() {
       minZoom: 1.2,
       maxZoom: 7,
       attributionControl: false,
-      renderWorldCopies: false,
+      renderWorldCopies: true,
     });
+    wrapProjection(map);
 
     map.on('load', () => {
       loadedRef.current = true;
