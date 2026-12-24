@@ -8,6 +8,7 @@
  *   in a threatened zone to starve advancing enemies of supply (costs Political Power & damages postwar economy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { lossesAreToCoalition } from './systems/iraq';
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { addEquipment } from './equipment';
@@ -199,6 +200,7 @@ export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean 
   if (c < 0 || c >= w.n) return false;
   const zones = getCountryStrategicZones(c);
   if (!zones || zones.length === 0) return false;
+  if (lossesAreToCoalition(w, c)) return false;
   const capital = zones[0];
   if (getZoneOwner(w, capital.id) !== c) return true;
   let lost = 0;

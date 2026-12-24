@@ -12,6 +12,7 @@
  * - Supports 4 demands: `annexZone`, `puppetNation`, `warReparations` (3 years), `demilitarize` (3 years).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
@@ -132,6 +133,10 @@ export function openPeaceConference(
   primaryVictorIndex?: number,
 ): PeaceConference | null {
   if (loserIndex < 0 || loserIndex >= w.n) return null;
+  if (lossesAreToCoalition(w, loserIndex)) {
+    changeIraqRegime(w);
+    return null;
+  }
   // Prevent duplicate open conference for the same capitulated nation
   const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
   if (existing) return existing;

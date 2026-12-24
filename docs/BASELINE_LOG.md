@@ -569,3 +569,21 @@
   - `collapses`: `0` {} → `1` {'JPN': 1}
   - `worldTensionPerYear`: `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]` → `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]`
 - **Reason:** tree-file effects now act (world tension, relations, defence pacts), so AI wars per run rose from 6.35 to 12.75; one Japan collapse in 20 runs, within the rule
+
+## 5F0.3 tree events
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `12.75` → `14.25`
+  - `avgWarsActive`: `0` → `0.1`
+  - `avgAlliancesFormed`: `62` → `59.5`
+  - `avgSanctionsImposed`: `22.85` → `23.55`
+  - `avgFocusesCompleted`: `197.7` → `198.2`
+  - `avgWorldGdpT`: `48.02` → `47.72`
+  - `avgStability`: `75.1` → `75.1`
+  - `avgOilPriceUsd`: `34.2` → `38`
+  - `avgMaxInflationPct`: `9.6` → `10`
+  - `collapses`: `1` {'JPN': 1} → `0` {}
+  - `worldTensionPerYear`: `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]` → `[12.2, 28.1, 82.4, 57.3, 34.3, 25.4, 19.7, 18.4, 16.4, 19.7]`
+- **Reason:** dated tree-file events now fire, including the 2003 coalition war against Iraq

@@ -7,6 +7,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
@@ -778,7 +779,9 @@ export function resolveNewspaperChoice(
       break;
     }
     default: {
-      if (choiceId.startsWith('deterrence_')) {
+      if (choiceId.startsWith('tree:')) {
+        resolveTreeEventChoice(w, choiceId);
+      } else if (choiceId.startsWith('deterrence_')) {
         const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
         applyDeterrenceNewspaperChoice(w, c, opp, choiceId);
       } else if (choiceId.startsWith('crisis_')) {

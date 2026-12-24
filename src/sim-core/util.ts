@@ -219,7 +219,7 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
   const decided = decisionModifiers(w.ids[c], w.completedFocuses?.[c] ?? []);
   out.armyUpkeepDiscount += decided.upkeepDiscount;
   out.intelBonus += decided.intelBonus;
-  out.commandBonus = decided.commandBonus + treeValue(w, c, 'divisionOrg') / 100;
+  out.commandBonus = decided.commandBonus + (treeValue(w, c, 'divisionOrg') + treeValue(w, c, 'coalitionAttack')) / 100;
   return out;
 }
 

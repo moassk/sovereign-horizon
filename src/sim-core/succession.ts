@@ -10,6 +10,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { nationTree } from './systems/treeRules';
 import { COUNTRIES } from '../data/countries';
 import { dayToDate } from './calendar';
 import { emitEvent, getCause, setCause } from './causality';
@@ -329,7 +330,8 @@ export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId):
 
   const globalEv = findGlobalEvent(def.sourceEventId);
   const playerPack = getNationContentPack(w.ids[w.player]);
-  const nationEvent = playerPack?.events[def.chapterNumber - 1];
+  // A nation with a tree file has its own dated events there.
+  const nationEvent = nationTree(w, w.player) ? undefined : playerPack?.events[def.chapterNumber - 1];
   const playerName = COUNTRIES[w.player].nameAr;
 
   const headlineAr = globalEv

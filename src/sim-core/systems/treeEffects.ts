@@ -50,7 +50,8 @@ function declareNamedWar(w: WorldState, name: string): void {
   const target = NAMED_WARS[name]?.[1];
   for (const id of attackers) {
     // Allies are not dragged in: these wars stay between the named nations.
-    if (id && target) startWar(w, w.index[id], w.index[target], [], 0.9, true);
+    const casusBelliType = name === 'IRQ_coalition' ? 'unPariah' : 'borderDispute';
+    if (id && target) startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
   }
 }
 
