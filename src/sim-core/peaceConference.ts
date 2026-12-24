@@ -100,8 +100,13 @@ export function computeZoneAnnexBaseCost(zoneId: string, loserIndex: number): nu
  * (>= 65% of strategic zones occupied including capital, or >= 75% of all zones).
  */
 export function hasReachedZoneCapitulation(w: WorldState, loserIndex: number): boolean {
+  return capitulationProgress(w, loserIndex) >= 100;
+}
+
+/** How close a nation is to surrender: the share of the zones that must fall (65% with the capital, else 75%). */
+export function capitulationProgress(w: WorldState, loserIndex: number): number {
   const zones = getCountryStrategicZones(loserIndex);
-  if (zones.length === 0) return false;
+  if (zones.length === 0) return 0;
   let occupied = 0;
   let capitalOccupied = false;
   for (let i = 0; i < zones.length; i++) {
@@ -112,7 +117,7 @@ export function hasReachedZoneCapitulation(w: WorldState, loserIndex: number): b
     }
   }
   const ratio = occupied / zones.length;
-  return (capitalOccupied && ratio >= 0.65) || ratio >= 0.75;
+  return Math.min(100, Math.floor((ratio / (capitalOccupied ? 0.65 : 0.75)) * 100));
 }
 
 /**

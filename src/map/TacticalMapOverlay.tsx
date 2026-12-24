@@ -5,7 +5,7 @@ import { getTile } from '../data/tiles';
 import { divisionTileId } from '../sim-core/theater';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { AlertTriangle, Crosshair, Layers, Plane, Shield, Ship, X } from 'lucide-react';
+import { AlertTriangle, Crosshair, Layers, Plane, Ship, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import {
   AIRDROP_UI_AR,
@@ -35,6 +35,7 @@ import {
 import { useSimStore } from '../ui/store';
 import { registerKey } from '../ui/keyboard';
 import { SelectionPanel } from '../ui/SelectionPanel';
+import { BattleWindow } from '../ui/BattleWindow';
 import { boxBetween, divisionsInBox, type SelectionBox } from './boxSelect';
 import {
   AirRoleIconSvg,
@@ -66,13 +67,6 @@ const NAVAL_MISSION_AR: Record<NavalMissionType, string> = {
   amphibiousSupport: 'إنزال',
 };
 
-const TERRAIN_AR: Record<string, string> = {
-  plains: 'سهول',
-  desert: 'صحراء',
-  mountain: 'جبال',
-  urban: 'مدن',
-  coastal: 'ساحلي',
-};
 
 function resolveZoneCoords(zoneId: string): { lng: number; lat: number; nameAr: string } | null {
   const land = getStrategicZoneById(zoneId);
@@ -1385,78 +1379,9 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
         </div>
       )}
 
-      {/* Compact Bottom-Right Battle Card / Tooltip */}
-      {activeBattle && (() => {
-        const zone = getStrategicZoneById(activeBattle.zoneId);
-        const attName = COUNTRIES[activeBattle.attackerIndex]?.nameAr ?? 'مهاجم';
-        const defName = COUNTRIES[activeBattle.defenderIndex]?.nameAr ?? 'مدافع';
-        const casCount = airAssignments
-          .filter((a) => a.targetZoneId === activeBattle.zoneId && a.mission === 'cas')
-          .reduce((s, a) => s + a.casBombers, 0);
-
-        return (
-          <div
-            className="pointer-events-auto fixed right-4 bottom-4 z-30 w-64 rounded-xl border border-contested-red/60 bg-surface/96 p-3 shadow-2xl backdrop-blur-md"
-            dir="rtl"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
-                <Shield size={13} />
-                <span className="truncate">{zone?.nameAr ?? PLAIN_LABEL_AR.unknownZone}</span>
-              </div>
-              {selectedBattleId !== null && (
-                <button
-                  type="button"
-                  onClick={() => selectBattle(null)}
-                  className="text-slate-400 hover:text-slate-100"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-900/70">
-              <div
-                className="h-full bg-emerald-400 transition-all"
-                style={{ width: `${Math.round(activeBattle.progress)}%` }}
-              />
-            </div>
-
-            <div className="mt-2 flex items-center justify-between text-[11px]">
-              <span className="font-bold text-emerald-300">
-                {attName} ({activeBattle.attackerDivisionIds.length} فرق)
-              </span>
-              <span className="font-bold text-rose-300">
-                {defName} ({activeBattle.defenderDivisionIds.length} فرق)
-              </span>
-            </div>
-
-            <div className="mt-1.5 flex flex-wrap gap-1 border-t border-slate-800 pt-1.5 text-[11px]">
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
-                التضاريس: {TERRAIN_AR[zone?.terrain ?? 'plains'] ?? zone?.terrain}
-              </span>
-              {activeBattle.isAmphibious && (
-                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">إنزال بحري</span>
-              )}
-              {activeBattle.isAirdrop && (
-                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300">إنزال جوي</span>
-              )}
-              {casCount > 0 && (
-                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-200">
-                  {PLAIN_LABEL_AR.cas}: {casCount}
-                </span>
-              )}
-            </div>
-
-            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span><Bidi>التقدم: {Math.round(activeBattle.progress)}%</Bidi></span>
-              <span>
-                خسائر: {activeBattle.attackerCasualties} / {activeBattle.defenderCasualties}
-              </span>
-            </div>
-          </div>
-        );
-      })()}
+      {activeBattle && (
+        <BattleWindow battle={activeBattle} detailed={selectedBattleId === activeBattle.id} onClose={() => selectBattle(null)} />
+      )}
     </div>
   );
 }

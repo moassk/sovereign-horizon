@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { buildBattleReport, buildWarReport, type BattleReport, type WarReport } from './warReport';
 import { getBuildingCount } from './construction';
 import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
 import { getLandTiles } from '../data/tiles';
@@ -156,6 +157,9 @@ export interface CountryDetailView {
   /** The player's cyber risk against this country, per operation. Empty for the player's own. */
   cyberPreview?: Partial<Record<CyberOpType, CyberPreview>>;
   /** Player detail only: enemy tiles under fog. */
+  /** Player detail only: wars and battles, with foreign figures as ranges. */
+  warReports?: WarReport[];
+  battleReports?: BattleReport[];
   foggedTiles?: string[];
   /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
   railLinks?: [string, string][];
@@ -504,6 +508,8 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.foggedTiles = enemies.size === 0 ? [] : getLandTiles()
     .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
     .map((t) => t.id);
+  detail.warReports = w.wars.map((war) => buildWarReport(w, war));
+  detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
   // The player's rail lines and supply hubs, drawn at near zoom.
   const held = getLandTiles().filter((t) => getTileOwner(w, t.id) === w.player);
   const heldIds = new Set(held.map((t) => t.id));

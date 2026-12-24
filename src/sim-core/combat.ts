@@ -167,7 +167,7 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
 }
 
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
-function computeSideCombatPower(
+export function computeSideCombatPower(
   w: WorldState,
   countryIndex: number,
   divIds: number[],

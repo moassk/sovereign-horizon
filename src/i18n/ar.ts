@@ -746,3 +746,22 @@ export const SELECTION_AR = {
   rail: 'نقل بالقطار (B)',
   railHint: 'اختر منطقة من أرضك. النقل سريع لكنه يكلف نفطًا وتنظيمًا.',
 };
+
+export const BATTLE_AR = {
+  divisions: 'الفرق',
+  men: 'الجنود',
+  casualties: 'الخسائر',
+  power: 'الهجوم / الدفاع',
+  air: 'التفوق الجوي',
+  generals: 'القادة',
+  noGeneral: 'بلا قائد',
+  terrain: 'التضاريس',
+  terrainNames: { plains: 'سهول', desert: 'صحراء', mountain: 'جبال', urban: 'مدن', coastal: 'ساحلي' },
+  amphibious: 'إنزال بحري',
+  airdrop: 'إنزال جوي',
+  close: 'إغلاق',
+  capitulation: 'قرب الاستسلام',
+  armor: 'المدرعات المفقودة',
+  artillery: 'المدفعية المفقودة',
+  infantryGear: 'العتاد المفقود',
+};
