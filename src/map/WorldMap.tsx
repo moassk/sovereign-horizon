@@ -5,16 +5,89 @@ import {
   type MapLayerMouseEvent,
   type StyleSpecification,
 } from 'maplibre-gl';
+import type { Feature, FeatureCollection, Point } from 'geojson';
+import { Cloud, CloudOff } from 'lucide-react';
+import { create } from 'zustand';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { COUNTRIES } from '../data';
-import { formatGdpAr, TIER_LABEL_AR } from '../i18n/ar';
+import { formatGdpAr, MAP_UI_AR, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
-import { MapLabelsCanvas } from './MapLabelsCanvas';
+import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 
 // Preserve working offline fix: load local MapLibre worker bundle (zero network calls).
 setWorkerUrl(maplibreWorkerUrl);
+
+export const useCloudsStore = create<{ on: boolean; toggle: () => void }>((set) => ({
+  on: false,
+  toggle: () => set((s) => ({ on: !s.on })),
+}));
+
+/** Round building clusters around each city (golden-angle spiral, deterministic). */
+export function buildCityClusters(): FeatureCollection<Point, { big: boolean; size: number }> {
+  const features: Array<Feature<Point, { big: boolean; size: number }>> = [];
+  for (const c of MAP_CITIES) {
+    const count = c.big ? 42 : 8;
+    const radius = c.big ? 0.42 : 0.12;
+    for (let i = 0; i < count; i++) {
+      const r = radius * Math.sqrt((i + 0.5) / count);
+      const a = i * 2.39996;
+      features.push({
+        type: 'Feature',
+        properties: { big: c.big, size: (i % 3) + 1 },
+        geometry: {
+          type: 'Point',
+          coordinates: [c.lng + r * Math.cos(a), c.lat + r * Math.sin(a) * 0.85],
+        },
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** Soft cloud texture baked once from value noise; blank outside the browser. */
+function buildCloudImage(): string {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas.toDataURL();
+  const img = ctx.createImageData(w, h);
+  const hash = (x: number, y: number) => {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  };
+  const noise = (x: number, y: number, period: number) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const at = (dx: number, dy: number) => hash((ix + dx) % period, iy + dy);
+    const top = at(0, 0) + (at(1, 0) - at(0, 0)) * ux;
+    const bottom = at(0, 1) + (at(1, 1) - at(0, 1)) * ux;
+    return top + (bottom - top) * uy;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let v = 0;
+      for (let o = 0; o < 4; o++) {
+        const period = 8 << o; // wraps cleanly across the date line
+        v += noise((x / w) * period, (y / h) * period * 0.5, period) / (2 << o);
+      }
+      const i = (y * w + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.max(0, Math.min(235, (v - 0.4) * 1100));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
+}
 
 interface HoverState {
   x: number;
@@ -73,6 +146,9 @@ export function WorldMap() {
   const playerDetail = useSimStore((s) => s.playerDetail);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const selectCountry = useSimStore((s) => s.selectCountry);
+  const cloudsOn = useCloudsStore((s) => s.on);
+  const toggleClouds = useCloudsStore((s) => s.toggle);
+  const phase = useSimStore((s) => s.phase);
 
   const warCountries = useMemo(() => {
     const s = new Set<number>();
@@ -105,6 +181,17 @@ export function WorldMap() {
         },
         graticule: { type: 'geojson', data: graticule },
         countries: { type: 'geojson', data: geo },
+        cities: { type: 'geojson', data: buildCityClusters() },
+        clouds: {
+          type: 'image',
+          url: buildCloudImage(),
+          coordinates: [
+            [-180, 75],
+            [180, 75],
+            [180, -60],
+            [-180, -60],
+          ],
+        },
       },
       layers: [
         {
@@ -139,12 +226,7 @@ export function WorldMap() {
           type: 'fill',
           source: 'countries',
           paint: {
-            'fill-color': [
-              'case',
-              ['boolean', ['feature-state', 'hover'], false],
-              '#38bdf8',
-              ['get', 'mapColor'],
-            ],
+            'fill-color': ['get', 'mapColor'],
             // Semi-transparent political fill so terrain shaded relief shows through
             'fill-opacity': [
               'case',
@@ -218,8 +300,6 @@ export function WorldMap() {
               'case',
               ['boolean', ['feature-state', 'atWar'], false],
               '#ef4444',
-              ['boolean', ['feature-state', 'selected'], false],
-              '#38bdf8',
               ['boolean', ['feature-state', 'isPlayer'], false],
               '#D4A13E',
               ['get', 'mapColor'],
@@ -247,8 +327,6 @@ export function WorldMap() {
               'case',
               ['boolean', ['feature-state', 'atWar'], false],
               '#f87171',
-              ['boolean', ['feature-state', 'selected'], false],
-              '#7dd3fc',
               ['boolean', ['feature-state', 'isPlayer'], false],
               '#fde047',
               ['boolean', ['feature-state', 'hover'], false],
@@ -257,6 +335,45 @@ export function WorldMap() {
             ],
             'line-width': 1.2,
             'line-opacity': 0.85,
+          },
+        },
+        {
+          id: 'country-selected',
+          type: 'line',
+          source: 'countries',
+          paint: {
+            'line-color': '#D4A13E',
+            'line-width': 3,
+            'line-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 1, 0],
+          },
+        },
+        {
+          id: 'city-blocks',
+          type: 'circle',
+          source: 'cities',
+          minzoom: 2.6,
+          paint: {
+            'circle-color': '#EBDDB4',
+            'circle-stroke-color': '#3A2F1C',
+            'circle-stroke-width': 0.6,
+            'circle-radius': [
+              'interpolate',
+              ['exponential', 2],
+              ['zoom'],
+              2.6,
+              ['*', ['get', 'size'], 0.55],
+              7,
+              ['*', ['get', 'size'], 2.4],
+            ],
+          },
+        },
+        {
+          id: 'clouds',
+          type: 'raster',
+          source: 'clouds',
+          layout: { visibility: 'none' },
+          paint: {
+            'raster-opacity': ['interpolate', ['linear'], ['zoom'], 1.2, 0.7, 5, 0.3],
           },
         },
       ],
@@ -374,12 +491,7 @@ export function WorldMap() {
     if (!map.getLayer('country-fill')) return;
 
     if (lens === 'political') {
-      map.setPaintProperty('country-fill', 'fill-color', [
-        'case',
-        ['boolean', ['feature-state', 'hover'], false],
-        '#38bdf8',
-        ['get', 'mapColor'],
-      ]);
+      map.setPaintProperty('country-fill', 'fill-color', ['get', 'mapColor']);
       map.setPaintProperty('country-fill', 'fill-opacity', [
         'case',
         ['boolean', ['feature-state', 'hover'], false],
@@ -427,6 +539,12 @@ export function WorldMap() {
       map.setLayoutProperty('graticule-lines', 'visibility', reducedEffects ? 'none' : 'visible');
     }
   }, [reducedEffects]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current || !map.getLayer('clouds')) return;
+    map.setLayoutProperty('clouds', 'visibility', cloudsOn ? 'visible' : 'none');
+  }, [cloudsOn]);
 
   // Sync live economy/conflict colors & war highlight into MapLibre feature-state
   useEffect(() => {
@@ -478,6 +596,19 @@ export function WorldMap() {
         warCountries={warCountries}
       />
       <TacticalMapOverlay map={mapInstance} />
+      {phase === 'playing' && (
+        <button
+          type="button"
+          onClick={toggleClouds}
+          aria-pressed={cloudsOn}
+          className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 rounded-lg border border-border bg-surface/94 px-2.5 py-1.5 text-xs font-bold text-slate-200 shadow-lg transition duration-150 hover:bg-panel"
+        >
+          {cloudsOn ? <Cloud size={14} className="text-gold" /> : <CloudOff size={14} className="text-slate-400" />}
+          <span>
+            {MAP_UI_AR.clouds}: {cloudsOn ? MAP_UI_AR.cloudsOn : MAP_UI_AR.cloudsOff}
+          </span>
+        </button>
+      )}
       {hover && hover.props.countryIndex >= 0 && hoverLive && (
         <div
           className="pointer-events-none fixed z-40 min-w-[215px] rounded-lg border border-sky-400/40 bg-[#0b1120]/94 px-3 py-2 shadow-2xl backdrop-blur-md"

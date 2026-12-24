@@ -448,3 +448,9 @@ export const FRONTLINE_UI_AR = {
   assignedWarToast: (name: string) => `تم تعيين خط الجبهة نحو ${name}`,
   assignedPeaceToast: (name: string) => `تم نشر جبهة دفاعية على حدود ${name} (دون عبور حتى الحرب)`,
 } as const;
+
+export const MAP_UI_AR = {
+  clouds: 'الغيوم',
+  cloudsOn: 'ظاهرة',
+  cloudsOff: 'مخفية',
+} as const;
