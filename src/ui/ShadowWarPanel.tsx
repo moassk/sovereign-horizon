@@ -41,7 +41,6 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const shadowOps = useSimStore((s) => s.shadowOps);
   const events = useSimStore((s) => s.events);
-  const fields = useSimStore((s) => s.fields);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
 
@@ -49,9 +48,6 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
   const [framedIndex, setFramedIndex] = useState<number>(-1);
 
   const playerSats = playerDetail?.satellites ?? [];
-  const targetSats = selectedDetail?.satellites ?? [];
-  const hasPlayerSigint = playerSats.includes('sigint');
-  const hasTargetSigint = targetSats.includes('sigint');
 
   // Candidate third nations for False Flag (major/regional powers excluding player and target)
   const falseFlagCandidates = useMemo(() => {
@@ -67,27 +63,13 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
         ? falseFlagCandidates[0].idx
         : -1;
 
-  // Live estimated attribution fog & exposure preview for selected target
-  const targetSec = Math.round(fields.secBudget[countryIndex] ?? 1);
   const playerInd = playerDetail?.industryLevel ?? 0;
-  const targetInd = selectedDetail?.industryLevel ?? 0;
-  const baseFogConfidence = Math.min(
-    96,
-    Math.max(12, 30 + (targetSec - 1) * 12 + (hasTargetSigint ? 24 : 0) - (hasPlayerSigint ? 12 : 0)),
-  );
-  const estExposure = Math.min(
-    94,
-    Math.max(
-      8,
-      40 +
-        (targetSec - 1) * 10 +
-        (hasTargetSigint ? 24 : 0) +
-        targetInd * 4 -
-        (hasPlayerSigint ? 20 : 0) -
-        playerInd * 4 +
-        (useFalseFlag ? 10 : 0),
-    ),
-  );
+
+  // Live attribution preview from the engine, averaged over the four operations.
+  const previews = Object.values(selectedDetail?.cyberPreview ?? {});
+  const average = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / Math.max(1, values.length));
+  const baseFogConfidence = average(previews.map((p) => p.confidence));
+  const estExposure = average(previews.map((p) => (useFalseFlag ? p.falseFlagExposure : p.exposure)));
 
   // Relevant active ops (player launched or targeting player/selected)
   const activeOps = useMemo(() => {
@@ -281,6 +263,17 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                     </Bidi></span>
                   </div>
                   <div className="mt-0.5 text-[10px] leading-snug text-slate-400">{def.shortDescAr}</div>
+                  {selectedDetail?.cyberPreview?.[def.type] && (
+                    <div className="mt-0.5 text-[10px] text-rose-300">
+                      <Bidi>
+                        احتمال كشفك:{' '}
+                        {useFalseFlag
+                          ? selectedDetail.cyberPreview[def.type]!.falseFlagExposure
+                          : selectedDetail.cyberPreview[def.type]!.exposure}
+                        %
+                      </Bidi>
+                    </div>
+                  )}
                 </button>
               );
             })}

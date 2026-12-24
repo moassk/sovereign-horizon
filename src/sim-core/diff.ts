@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { previewCyberOp, type CyberPreview } from './shadowWar';
 import { getAirbaseCapacity } from './air';
 import { getCountryCompanyLevels } from './companies';
 import {
@@ -79,6 +80,7 @@ import type {
   WarReparationTreaty,
   WorldState,
   ZoneOccupationState,
+  CyberOpType,
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower } from './util';
@@ -135,7 +137,11 @@ export interface EnemyForceView {
   divisionTemplates: DivisionTemplate[];
 }
 
+const CYBER_OPS: readonly CyberOpType[] = ['INTEL_LEAK', 'GRID_DISRUPTION', 'LOGISTICS_FREEZE', 'DISINFO_CAMPAIGN'];
+
 export interface CountryDetailView {
+  /** The player's cyber risk against this country, per operation. Empty for the player's own. */
+  cyberPreview?: Partial<Record<CyberOpType, CyberPreview>>;
   countryIndex: number;
   /** Filled for the player's detail only. */
   enemyForces?: EnemyForceView[];
@@ -337,6 +343,10 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     customTank: ct ? { ...ct } : null,
     customTankStats: cts ? { ...cts, restrictedParts: cts.restrictedParts.slice() } : null,
     underSanctions: isUnderAnySanctions(w, c),
+    cyberPreview:
+      w.player >= 0 && c !== w.player
+        ? Object.fromEntries(CYBER_OPS.map((op) => [op, previewCyberOp(w, w.player, c, op)]))
+        : {},
     armsLeverage: computeArmsLeverage(w, c),
     vetoProtection: shield && shield.expiresDay > w.day ? { ...shield } : null,
     satellites: getUnlockedSatellites(w, c),

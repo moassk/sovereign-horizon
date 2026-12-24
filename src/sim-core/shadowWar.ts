@@ -116,6 +116,27 @@ export function estimateCyberAttribution(
   return { attributionConfidence, exposureRisk };
 }
 
+export interface CyberPreview {
+  /** Expected confidence of the target's attribution (%). */
+  confidence: number;
+  /** Chance the target names the true actor (%), and the same under a false flag. */
+  exposure: number;
+  falseFlagExposure: number;
+}
+
+/** What a launch would really risk, using the same rules as `launchCyberOperation`. */
+export function previewCyberOp(w: WorldState, actor: number, target: number, opType: CyberOpType): CyberPreview {
+  const plain = estimateCyberAttribution(w, actor, target, opType);
+  const flagged = estimateCyberAttribution(w, actor, target, opType, 0);
+  // An attack is named only when confidence, after noise of up to 12 either way, reaches 45.
+  const named = clamp((plain.attributionConfidence + 12 - 44.5) / 24, 0, 1);
+  return {
+    confidence: plain.attributionConfidence,
+    exposure: Math.round(named * Math.min(100, plain.exposureRisk + 12)),
+    falseFlagExposure: flagged.exposureRisk,
+  };
+}
+
 export function getCyberOpQuote(
   w: WorldState,
   actor: number,
@@ -289,12 +310,14 @@ export function launchCyberOperation(
     }
   }
 
+  // The log shows the player only what they can know: their own operations, else the apparent actor.
+  const hidden = actor !== w.player && apparentActorIndex !== actor;
   const launchEventId = emitEvent(
     w,
     'cyber_op_launched',
-    actor,
+    hidden ? apparentActorIndex : actor,
     target,
-    [getCause(w, actor, CAUSE_SLOT.diplomacy)],
+    hidden ? [] : [getCause(w, actor, CAUSE_SLOT.diplomacy)],
     op.attributionConfidence,
     def.nameAr,
   );
