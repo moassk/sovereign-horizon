@@ -220,3 +220,21 @@
     - After (R2.2):  `[12.3, 14.6, 24.1, 34.1, 35.2, 24.6, 22.8, 21.4, 17.1, 18.4]`
   - `winPathRates` (`avgFirstWinDay`): `1413` → `1413` (first winner `bloc 95% / econ 5%` unchanged; bloc achieved in any run `100%` → `95%`)
 - **Reason:** `leaders` in the SAU, IRN, TUR and RUS content packs now holds one ruler per period, and crown prince / presidents under the Supreme Leader / Davutoglu / Gul's later offices moved to `ministers`. Leader trait bonuses weigh `0.5` and minister bonuses `0.25`, so the active bonuses changed: SAU stays under King Salman from 2017, IRN under the Supreme Leader, TUR under Erdogan after 2014, and RUS returns to Putin in 2012 (with no extra modifiers, so his year-2000 bonuses are not counted twice).
+
+## P3.7b — Division reinforcement (2026-12-24)
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `8.85` → `9.2`
+  - `avgWarsActive`: `0.25` → `0.1`
+  - `avgAlliancesFormed`: `70.1` → `69.4`
+  - `avgSanctionsImposed`: `22.05` → `22.35`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.34` → `50.17`
+  - `avgStability`: `75.5` → `74.8`
+  - `avgOilPriceUsd`: `34.9` → `36.2`
+  - `avgMaxInflationPct`: `9.6` → `9.4`
+  - `collapses`: `1` {'JPN': 1} → `1` {'IRQ': 1}
+  - `worldTensionPerYear`: `[12.3, 14.6, 24.1, 34.1, 35.2, 24.6, 22.8, 21.4, 17.1, 18.4]` → `[12.3, 14.6, 25.5, 34.8, 36.5, 26.8, 24.3, 22.5, 18, 18.3]`
+- **Reason:** Damaged divisions now regain 1 strength point a day, paid from the manpower pool and equipment stockpile. This repairs the attrition that the abstract war system (systems/war.ts) applies in AI wars and that nothing repaired before; the batch has zero land battles. Baseline update for session 3C was approved by the user.

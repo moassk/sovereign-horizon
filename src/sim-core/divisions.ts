@@ -10,6 +10,7 @@ import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
+import { drawReplacements } from './manpower';
 import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
 import {
   CAUSE_SLOT,
@@ -36,6 +37,8 @@ export const AIRDROP_MAX_RANGE_KM = 1500;
 export const AIRDROP_MIN_ORG_RATIO = 0.5;
 /** A division left without a supply path for this many days in a row is destroyed. */
 export const ENCIRCLEMENT_DESTROY_DAYS = 7;
+/** Strength points a damaged division can regain per day. */
+export const REINFORCE_STRENGTH_PER_DAY = 1;
 
 export interface BattalionDef {
   type: BattalionType;
@@ -837,12 +840,38 @@ function destroyDivision(w: WorldState, c: number, index: number): void {
   setCause(w, c, CAUSE_SLOT.war, id);
 }
 
+const GEAR_TYPES = ['infantryGear', 'armor', 'artillery', 'supportGear'] as const;
+
+/**
+ * Restores up to `REINFORCE_STRENGTH_PER_DAY` strength, paid from the manpower pool and the
+ * stockpile. Costs are differences of rounded totals, so a rebuild charges whole units exactly.
+ */
+function reinforceDivision(w: WorldState, c: number, div: DivisionUnit): void {
+  const from = div.strength;
+  const share = (full: number, strength: number) => Math.round((full * strength) / 100);
+  for (let tenths = Math.round(REINFORCE_STRENGTH_PER_DAY * 10); tenths > 0; tenths--) {
+    const to = r1(Math.min(100, from + tenths / 10));
+    const men = share(div.stats.manpowerCost, to) - share(div.stats.manpowerCost, from);
+    const gear = GEAR_TYPES.map((t) => share(div.stats.equipmentCost[t], to) - share(div.stats.equipmentCost[t], from));
+    if (GEAR_TYPES.some((t, i) => getEquipmentCount(w, c, t) < gear[i])) continue;
+    if (!drawReplacements(w, c, men)) continue;
+    GEAR_TYPES.forEach((t, i) => addEquipment(w, c, t, -gear[i]));
+    div.strength = to;
+    return;
+  }
+}
+
 /** Daily: counts days spent encircled and removes encircled or zero-strength divisions. */
 export function dailyDivisionLifecycleTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const list = w.divisions[c];
     if (!list || list.length === 0) continue;
     const atWar = isAtWar(w, c);
+    const fighting = new Set<number>();
+    for (const b of w.activeBattles) {
+      if (b.attackerIndex === c) b.attackerDivisionIds.forEach((id) => fighting.add(id));
+      if (b.defenderIndex === c) b.defenderDivisionIds.forEach((id) => fighting.add(id));
+    }
     for (let i = list.length - 1; i >= 0; i--) {
       const div = list[i];
       if (atWar && isDivisionEncircled(w, c, div)) {
@@ -852,6 +881,8 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
       }
       if (div.strength <= 0 || (div.encircledDays ?? 0) >= ENCIRCLEMENT_DESTROY_DAYS) {
         destroyDivision(w, c, i);
+      } else if (div.strength < 100 && !div.isMercenary && !div.encircledDays && !fighting.has(div.id)) {
+        reinforceDivision(w, c, div);
       }
     }
   }

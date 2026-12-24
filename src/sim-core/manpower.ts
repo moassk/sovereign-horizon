@@ -220,6 +220,16 @@ export function setConscriptionLaw(w: WorldState, c: number, targetLaw: Conscrip
 }
 
 /**
+ * Takes replacement soldiers for an existing unit out of the reserve pool.
+ * `manpowerUsed` counts the unit at full establishment, so it does not change.
+ */
+export function drawReplacements(w: WorldState, c: number, men: number): boolean {
+  if (men < 0 || w.manpowerPool[c] < men) return false;
+  w.manpowerPool[c] -= men;
+  return true;
+}
+
+/**
  * Weekly deterministic manpower replenishment tick (O(n), lightweight).
  * Gently refills manpower pool toward `(maxManpower - manpowerUsed)` without exceeding cap.
  */

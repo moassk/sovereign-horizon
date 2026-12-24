@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { dailyDivisionLifecycleTick, ENCIRCLEMENT_DESTROY_DAYS } from '../divisions';
+import { getEquipmentCount } from '../equipment';
 import {
   createWorld,
   exportWorldState,
@@ -66,5 +67,39 @@ describe('P3.7a — encircled and zero-strength divisions', () => {
     const loaded = importWorldState(JSON.parse(JSON.stringify(exportWorldState(w))));
     expect(loaded.divisions[sau][0].encircledDays).toBe(1);
     expect(hashWorld(loaded)).toBe(hashWorld(w));
+  });
+});
+
+describe('P3.7b — reinforcement', () => {
+  const GEAR = ['infantryGear', 'armor', 'artillery', 'supportGear'] as const;
+
+  it('deducts exactly from the manpower pool and the stockpile', () => {
+    const w = createWorld(20261224);
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const div = w.divisions[sau][0];
+    w.divisions[sau] = [div];
+    div.strength = 70;
+    const pool = w.manpowerPool[sau];
+    const used = w.manpowerUsed[sau];
+    const stock = GEAR.map((t) => getEquipmentCount(w, sau, t));
+    for (let d = 0; d < 40; d++) dailyDivisionLifecycleTick(w);
+
+    expect(div.strength).toBe(100);
+    expect(pool - w.manpowerPool[sau]).toBe(div.stats.manpowerCost - Math.round((div.stats.manpowerCost * 70) / 100));
+    expect(w.manpowerUsed[sau]).toBe(used);
+    GEAR.forEach((t, i) => {
+      const paid = div.stats.equipmentCost[t] - Math.round((div.stats.equipmentCost[t] * 70) / 100);
+      expect(stock[i] - getEquipmentCount(w, sau, t)).toBeCloseTo(paid, 5);
+    });
+  });
+
+  it('gives nothing for free when the reserves are empty', () => {
+    const w = createWorld(20261224);
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const div = w.divisions[sau][0];
+    div.strength = 70;
+    w.manpowerPool[sau] = 0;
+    dailyDivisionLifecycleTick(w);
+    expect(div.strength).toBe(70);
   });
 });
