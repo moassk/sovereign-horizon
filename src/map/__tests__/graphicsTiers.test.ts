@@ -7,14 +7,12 @@ import { GRAPHICS_TIERS, loadGraphicsTier, useGraphicsStore } from '../WorldMap'
 afterEach(() => vi.unstubAllGlobals());
 
 describe('graphics tiers', () => {
-  it('rises in glow and sharpness, and low uses the smaller ground image', () => {
+  it('rises in sharpness, and low uses the smaller ground image', () => {
     const { low, medium, high } = GRAPHICS_TIERS;
     expect(low.satellite).not.toBe(medium.satellite);
     expect(medium.satellite).toBe(high.satellite);
-    for (const key of ['glowOpacity', 'maxPixelRatio'] as const) {
-      expect(low[key]).toBeLessThan(medium[key]);
-      expect(medium[key]).toBeLessThan(high[key]);
-    }
+    expect(low.maxPixelRatio).toBeLessThan(medium.maxPixelRatio);
+    expect(medium.maxPixelRatio).toBeLessThan(high.maxPixelRatio);
   });
 
   it('saves the choice and falls back to medium on a bad value', () => {

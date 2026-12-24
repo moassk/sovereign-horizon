@@ -486,9 +486,9 @@ export const MAP_UI_AR = {
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
-  terrain: 'عرض التضاريس',
-  terrainOn: 'مفعّل',
-  terrainOff: 'معطّل',
+  politicalColors: 'ألوان سياسية',
+  politicalColorsOn: 'مفعّلة',
+  politicalColorsOff: 'معطّلة',
 } as const;
 
 export type UnitLens = 'army' | 'navy' | 'air' | 'supply';

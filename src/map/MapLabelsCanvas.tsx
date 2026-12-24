@@ -113,6 +113,8 @@ interface MapLabelsCanvasProps {
   selectedCountry: number | null;
   playerCountry: number;
   warCountries: Set<number>;
+  /** Country whose name is already drawn above the map, so the canvas leaves it out. */
+  namedCountry?: number;
 }
 
 /**
@@ -126,10 +128,11 @@ export function MapLabelsCanvas({
   selectedCountry,
   playerCountry,
   warCountries,
+  namedCountry = -1,
 }: MapLabelsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stateRef = useRef({ selectedCountry, playerCountry, warCountries });
-  stateRef.current = { selectedCountry, playerCountry, warCountries };
+  const stateRef = useRef({ selectedCountry, playerCountry, warCountries, namedCountry });
+  stateRef.current = { selectedCountry, playerCountry, warCountries, namedCountry };
 
   useEffect(() => {
     const draw = () => {
@@ -152,7 +155,7 @@ export function MapLabelsCanvas({
       ctx.clearRect(0, 0, w, h);
 
       const zoom = map.getZoom();
-      const { selectedCountry: sel, playerCountry: plr, warCountries: wars } = stateRef.current;
+      const { selectedCountry: sel, playerCountry: plr, warCountries: wars, namedCountry: named } = stateRef.current;
 
       // Priority order: selected & player first, then belligerents, then the largest countries
       const prioritized = anchors.slice().sort((a, b) => {
@@ -236,6 +239,7 @@ export function MapLabelsCanvas({
         }
         if (collides) continue;
         placed.push([x0, y0, x1, y1]);
+        if (a.countryIndex === named) continue;
 
         ctx.lineJoin = 'round';
         ctx.lineWidth = isSel || isPlr ? 3.8 : 3.0;
@@ -334,7 +338,7 @@ export function MapLabelsCanvas({
       map.off('load', draw);
       window.removeEventListener('resize', onResize);
     };
-  }, [map, anchors, selectedCountry, playerCountry, warCountries]);
+  }, [map, anchors, selectedCountry, playerCountry, warCountries, namedCountry]);
 
   return (
     <canvas
