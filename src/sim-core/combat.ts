@@ -189,8 +189,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
     for (const div of divs) {
       if (!div.targetZoneId) {
-        // Passive organization recovery when stationary
-        if (div.organization < div.stats.organization) {
+        // Passive organization recovery when stationary (none while defending in a battle)
+        const isDefending = w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId);
+        if (!isDefending && div.organization < div.stats.organization) {
           div.organization = r1(Math.min(div.stats.organization, div.organization + 1.5));
         }
         continue;
@@ -207,7 +208,13 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
       const speedMul = TERRAIN_MOVE_SPEED_MUL[targetZone.terrain] * clamp(div.supplyStatus / 100, 0.4, 1);
       const dailyStep = (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul;
-      const wasAirdrop = div.moveProgress >= 100 && !div.moveSeaZoneId;
+      // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
+      const wasAirdrop =
+        div.moveProgress >= 100 &&
+        !div.moveSeaZoneId &&
+        !w.activeBattles.some(
+          (b) => b.zoneId === targetZone.id && b.attackerIndex === c && b.attackerDivisionIds.includes(div.id),
+        );
       div.moveProgress = Math.min(100, r1(div.moveProgress + dailyStep));
 
       if (div.moveProgress >= 100) {
