@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { FRONTLINE_UI_AR, LENS_STRIP_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
+import { FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
 import { getBorderingCountries } from '../sim-core/theater';
 import { useUnitLens } from './LensBar';
@@ -148,7 +148,7 @@ export function ArmyBar() {
         <div className="flex items-center gap-2 rounded-lg border border-gold/65 bg-surface/96 px-2.5 py-1 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-md">
           <Crosshair size={12} className="text-gold" />
           <span>محدد: <span className="font-mono tabular-nums">{selectedDivisionIds.length}</span> فرق</span>
-          <span className="text-[10px] font-normal text-slate-300">
+          <span className="text-[11px] font-normal text-slate-300">
             اضغط على منطقة مجاورة للتحريك
           </span>
           <button
@@ -177,7 +177,7 @@ export function ArmyBar() {
           </div>
           {warTargets.length > 0 && (
             <div className="mb-2">
-              <div className="mb-1 text-[10px] font-semibold text-rose-300">
+              <div className="mb-1 text-[11px] font-semibold text-rose-300">
                 {FRONTLINE_UI_AR.warFrontsHeading}
               </div>
               <div className="flex flex-wrap gap-1">
@@ -191,7 +191,7 @@ export function ArmyBar() {
                         frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
                       )
                     }
-                    className="rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/35"
+                    className="rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-200 hover:bg-rose-500/35"
                   >
                     {COUNTRIES[tc]?.nameAr ?? tc}
                   </button>
@@ -201,10 +201,10 @@ export function ArmyBar() {
           )}
           {peaceNeighborTargets.length > 0 && (
             <div>
-              <div className="mb-1 text-[10px] font-semibold text-amber-300">
+              <div className="mb-1 text-[11px] font-semibold text-amber-300">
                 {FRONTLINE_UI_AR.peaceFrontsHeading}
               </div>
-              <div className="mb-1.5 text-[9.5px] leading-snug text-slate-400">
+              <div className="mb-1.5 text-[11px] leading-snug text-slate-400">
                 {FRONTLINE_UI_AR.peacePostureHint}
               </div>
               <div className="flex flex-wrap gap-1">
@@ -218,7 +218,7 @@ export function ArmyBar() {
                         frontlinePickerOfficerId >= 0 ? frontlinePickerOfficerId : undefined,
                       )
                     }
-                    className="rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-100 hover:bg-amber-500/30"
+                    className="rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30"
                   >
                     {COUNTRIES[tc]?.nameAr ?? tc}
                   </button>
@@ -227,7 +227,7 @@ export function ArmyBar() {
             </div>
           )}
           {warTargets.length === 0 && peaceNeighborTargets.length === 0 && (
-            <div className="text-[10px] text-slate-400">
+            <div className="text-[11px] text-slate-400">
               {FRONTLINE_UI_AR.noBorderTargets}
             </div>
           )}
@@ -259,15 +259,15 @@ export function ArmyBar() {
                 className="h-full w-full object-cover"
                 fallback={<OfficerPortraitSvg isMarshal />}
               />
-              <span className="absolute bottom-0 right-0 rounded-tl bg-amber-500 px-1 text-[8px] font-black text-slate-950">
+              <span className="absolute bottom-0 right-0 rounded-tl bg-amber-500 px-1 text-[11px] font-black text-slate-950">
                 {allDivisions.length}
               </span>
             </button>
             <div className="flex flex-col leading-tight">
-              <span className="max-w-[78px] truncate text-[10px] font-bold text-amber-200">
+              <span className="max-w-[78px] truncate text-[11px] font-bold text-amber-200">
                 {fieldMarshal.nameAr}
               </span>
-              <span className="text-[9px] text-slate-400">مشير · L{fieldMarshal.level}</span>
+              <span className="text-[11px] text-slate-400">مشير · {PLAIN_LABEL_AR.level(fieldMarshal.level)}</span>
             </div>
           </div>
         )}
@@ -305,12 +305,12 @@ export function ArmyBar() {
                   className="h-full w-full object-cover"
                   fallback={<OfficerPortraitSvg />}
                 />
-                <span className="absolute bottom-0 right-0 rounded-tl bg-sky-500 px-1 text-[8px] font-black text-slate-950">
+                <span className="absolute bottom-0 right-0 rounded-tl bg-sky-500 px-1 text-[11px] font-black text-slate-950">
                   {divCount}
                 </span>
               </button>
               <div className="flex flex-col gap-0.5 leading-tight">
-                <span className="max-w-[74px] truncate text-[10px] font-bold text-slate-100">
+                <span className="max-w-[74px] truncate text-[11px] font-bold text-slate-100">
                   {gen.nameAr}
                 </span>
                 <button
@@ -324,7 +324,7 @@ export function ArmyBar() {
                       );
                     }
                   }}
-                  className="flex items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[9px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
+                  className="flex items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[11px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
                   title="تعيين خط الجبهة"
                 >
                   <Shield size={9} />

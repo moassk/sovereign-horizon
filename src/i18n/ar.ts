@@ -480,3 +480,14 @@ export const LENS_STRIP_AR = {
   supplyLow: 'ناقص',
   supplyOk: 'كافٍ',
 } as const;
+
+/** Arabic wording that replaced raw codes such as T1, L2 and CAS. */
+export const PLAIN_LABEL_AR = {
+  tierShort: (tier: number) => (TIER_LABEL_AR[tier] ?? '').split(' · ')[0]!,
+  industry: (level: number) => `صناعة ${level}`,
+  industryOf: (level: number, max: number) => `الصناعة ${level} من ${max}`,
+  rank: (n: number) => `المرتبة ${n}`,
+  level: (n: number) => `المستوى ${n}`,
+  cas: 'دعم قريب',
+  unknownZone: 'منطقة غير معروفة',
+} as const;

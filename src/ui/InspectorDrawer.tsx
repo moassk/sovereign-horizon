@@ -21,6 +21,7 @@ import {
   formatGdpAr,
   formatPct,
   GEO_REGION_AR,
+  PLAIN_LABEL_AR,
   TIER_LABEL_AR,
   UI_AR,
 } from '../i18n/ar';
@@ -42,7 +43,7 @@ function TrendBadge({
 }) {
   if (Math.abs(delta) < 0.03) {
     return (
-      <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-400">
+      <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
         <Minus size={11} />
         <span>مستقر</span>
       </span>
@@ -52,7 +53,7 @@ function TrendBadge({
   const good = positiveIsGood ? isUp : !isUp;
   const tone = good ? 'text-emerald-400' : 'text-rose-400';
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${tone}`}>
+    <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${tone}`}>
       {isUp ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
       <span>
         {isUp ? '+' : ''}
@@ -67,7 +68,6 @@ export function InspectorDrawer() {
   const tab = useSimStore((s) => s.inspectorTab);
   const setTab = useSimStore((s) => s.setInspectorTab);
   const selected = useSimStore((s) => s.selectedCountry);
-  const selectedRegionId = useSimStore((s) => s.selectedRegionId);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
@@ -123,28 +123,24 @@ export function InspectorDrawer() {
           <div className="flex items-center gap-2">
             <h2 className="font-editorial text-lg font-bold text-slate-50">{def.nameAr}</h2>
             {isPlayer && (
-              <span className="rounded-full border border-gold/55 bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+              <span className="rounded-full border border-gold/55 bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
                 دولتك
               </span>
             )}
-            <span className="rounded-full border border-sky-400/40 bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-300">
-              T{def.aiTier}
+            <span className="rounded-full border border-sky-400/40 bg-sky-500/12 px-2 py-0.5 text-[11px] font-bold text-sky-300">
+              {PLAIN_LABEL_AR.tierShort(def.aiTier)}
             </span>
-            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-              L{detail?.industryLevel ?? profile.initialIndustryLevel}
+            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+              {PLAIN_LABEL_AR.industry(detail?.industryLevel ?? profile.initialIndustryLevel)}
             </span>
             {detail?.underSanctions && (
-              <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+              <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-300">
                 عقوبات
               </span>
             )}
           </div>
           <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
             <span>{GEO_REGION_AR[def.geoRegion]}</span>
-            <span>·</span>
-            <span className="font-mono text-[10px] text-slate-500" dir="ltr">
-              {selectedRegionId ?? def.regionId}
-            </span>
           </div>
         </div>
         <button
@@ -196,7 +192,7 @@ export function InspectorDrawer() {
               >
                 <div className="flex items-center justify-between text-xs font-bold text-sky-200">
                   <span>{UI_AR.focusTree}</span>
-                  <span className="text-[10px] text-sky-300">
+                  <span className="text-[11px] text-sky-300">
                     {detail?.completedFocuses.length ?? 0} / {totalFocusNodes} منجز
                   </span>
                 </div>
@@ -204,7 +200,7 @@ export function InspectorDrawer() {
                   <div className="mt-1.5">
                     <div className="flex items-center justify-between text-[11px] text-slate-100">
                       <span>{activeFocusNameAr}</span>
-                      <span className="font-mono text-[10px] text-sky-300">
+                      <span className="font-mono text-[11px] text-sky-300">
                         {activeFocus.daysDone}/{activeFocus.durationDays} يوم
                       </span>
                     </div>
@@ -229,7 +225,7 @@ export function InspectorDrawer() {
             <section className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-300">
                 <span>{UI_AR.coreMetrics}</span>
-                <span className="text-[10px] font-normal text-slate-500">{TIER_LABEL_AR[def.aiTier]}</span>
+                <span className="text-[11px] font-normal text-slate-500">{TIER_LABEL_AR[def.aiTier]}</span>
               </div>
 
               <div className="rounded-lg border border-border bg-panel/85 p-2.5">
@@ -321,7 +317,7 @@ export function InspectorDrawer() {
                   <span>القيادة السياسية ومجلس الوزراء ({dayToDate(day).year})</span>
                 </span>
                 {detail?.activeLeader && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] text-amber-200">
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-200">
                     تعاقب تاريخي
                   </span>
                 )}
@@ -338,7 +334,7 @@ export function InspectorDrawer() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-slate-100">{detail.activeLeader.nameAr}</div>
-                        <div className="text-[10px] text-sky-300/90">
+                        <div className="text-[11px] text-sky-300/90">
                           {detail.activeLeader.titleAr} ({detail.activeLeader.startYear}–
                           {detail.activeLeader.endYear ?? 'حالياً'})
                         </div>
@@ -347,7 +343,7 @@ export function InspectorDrawer() {
                             {detail.activeLeader.traitNamesAr.map((tr, i) => (
                               <span
                                 key={i}
-                                className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300"
+                                className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300"
                               >
                                 {tr}
                               </span>
@@ -369,7 +365,7 @@ export function InspectorDrawer() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-bold text-slate-200">{min.nameAr}</div>
-                          <div className="truncate text-[10px] text-slate-400">{min.roleAr}</div>
+                          <div className="truncate text-[11px] text-slate-400">{min.roleAr}</div>
                         </div>
                       </div>
                     ))}
@@ -388,14 +384,14 @@ export function InspectorDrawer() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-slate-100">{leader.nameAr}</div>
-                        <div className="text-[10px] text-sky-300/90">{leader.roleAr}</div>
-                        <div className="mt-0.5 text-[10px] text-slate-400">{leader.traitAr}</div>
+                        <div className="text-[11px] text-sky-300/90">{leader.roleAr}</div>
+                        <div className="mt-0.5 text-[11px] text-slate-400">{leader.traitAr}</div>
                         {leader.traitBadgesAr && leader.traitBadgesAr.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {leader.traitBadgesAr.map((badge, i) => (
                               <span
                                 key={i}
-                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
                                   badge.startsWith('-') && !badge.includes('كلفة') && !badge.includes('صيانة') && !badge.includes('توتر')
                                     ? 'bg-rose-500/15 text-rose-300'
                                     : 'bg-emerald-500/15 text-emerald-300'
@@ -421,7 +417,7 @@ export function InspectorDrawer() {
                     <BookOpen size={13} className="text-amber-400" />
                     <span>فصول الأزمات الكبرى (3)</span>
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[11px] text-slate-400">
                     {crisisChapters.filter((ch) => ch.state === 'resolved').length} / {crisisChapters.length} منجز
                   </span>
                 </div>
@@ -440,7 +436,7 @@ export function InspectorDrawer() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-bold text-slate-100">{ch.titleAr}</span>
                         <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${
                             ch.state === 'resolved'
                               ? 'bg-emerald-500/20 text-emerald-200'
                               : ch.state === 'active'
@@ -456,7 +452,7 @@ export function InspectorDrawer() {
                         </span>
                       </div>
                       {ch.chosenLabelAr && (
-                        <div className="mt-0.5 truncate text-[10px] text-emerald-300/90">
+                        <div className="mt-0.5 truncate text-[11px] text-emerald-300/90">
                           القرار: {ch.chosenLabelAr}
                         </div>
                       )}
@@ -474,7 +470,7 @@ export function InspectorDrawer() {
                     <Trophy size={14} />
                     <span>مسارات النصر وسباق السيادة</span>
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
+                  <span className="text-[11px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
                 </div>
                 <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 text-[11px]">
                   <div>
@@ -485,7 +481,7 @@ export function InspectorDrawer() {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-slate-400">
                       الحصة: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
                     </div>
                   </div>
@@ -498,7 +494,7 @@ export function InspectorDrawer() {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-slate-400">
                       أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations} دول
                     </div>
                   </div>
@@ -511,19 +507,19 @@ export function InspectorDrawer() {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
-                      L{detail?.industryLevel ?? 0}/3 · دبابة وطنية: {victory.hasCustomTank ? 'جاهزة' : 'لا'} · عسكرياً #{victory.milRank}
+                    <div className="mt-0.5 text-[11px] text-slate-400">
+                      {PLAIN_LABEL_AR.industryOf(detail?.industryLevel ?? 0, 3)} · دبابة وطنية: {victory.hasCustomTank ? 'جاهزة' : 'لا'} · عسكرياً: {PLAIN_LABEL_AR.rank(victory.milRank)}
                     </div>
                   </div>
 
                   {victory.topAiRival && COUNTRIES[victory.topAiRival.countryIndex] && (
-                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-200">
+                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200">
                       أقرب منافس: <strong>{COUNTRIES[victory.topAiRival.countryIndex].nameAr}</strong> ({VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} · {victory.topAiRival.pct}%)
                     </div>
                   )}
 
                   {victory.lowStabilityDays > 0 && (
-                    <div className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-200">
+                    <div className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200">
                       خطر الانهيار الداخلي: {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً تحت 10 استقرار!
                     </div>
                   )}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { AlertTriangle, Crosshair, Layers, Plane, Shield, Ship, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { AIRDROP_UI_AR, countryNameAr } from '../i18n/ar';
+import { AIRDROP_UI_AR, countryNameAr, PLAIN_LABEL_AR } from '../i18n/ar';
 import {
   computeZoneDistanceKm,
   evaluateAirdropConditions,
@@ -455,7 +455,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
         fighters,
         casBombers,
       },
-      mission === 'cas' ? 'تم إرسال سرب دعم جوي قريب (CAS)' : 'تم إرسال سرب سيادة جوية',
+      mission === 'cas' ? 'تم إرسال سرب دعم جوي قريب' : 'تم إرسال سرب سيادة جوية',
     );
     setAirPopoverZoneId(null);
   };
@@ -562,7 +562,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             onClick={() => handleIssueMove(zone.id)}
             title={isSea ? `عبور بحري إلى ${zone.nameAr}` : `تحريك إلى ${zone.nameAr}`}
             style={{ left: pt.x, top: pt.y }}
-            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
+            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
               isSea
                 ? 'border-sky-400/90 bg-sky-950/90 text-sky-200 hover:bg-sky-800/90'
                 : 'border-amber-400/90 bg-amber-950/90 text-amber-200 hover:bg-amber-800/90'
@@ -812,10 +812,10 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 />
               </div>
               <div className="flex flex-col items-start leading-none">
-                <span className="text-[9px] font-bold text-slate-100">
+                <span className="text-[11px] font-bold text-slate-100">
                   {fleet.warships}/{fleet.transportShips}
                 </span>
-                <span className="text-[8px] font-semibold text-sky-300">
+                <span className="text-[11px] font-semibold text-sky-300">
                   {NAVAL_MISSION_AR[fleet.mission]}
                 </span>
               </div>
@@ -851,7 +851,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               className="h-4 w-6 object-contain"
               fallback={isTrade ? <OilTankerSvg className="h-4 w-6" /> : <ContainerShipSvg className="h-4 w-6" />}
             />
-            <span className="text-[9px] font-bold text-amber-200">{route.count}</span>
+            <span className="text-[11px] font-bold text-amber-200">{route.count}</span>
           </div>
         );
       })}
@@ -867,7 +867,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             type="button"
             onClick={() => setAirPopoverZoneId(airPopoverZoneId === entry.zoneId ? null : entry.zoneId)}
             style={{ left: pt.x + 22, top: pt.y - 24 }}
-            title={`قوة جوية فوق ${entry.coords.nameAr}: مقاتلات ${entry.fighters} · CAS ${entry.cas}`}
+            title={`قوة جوية فوق ${entry.coords.nameAr}: مقاتلات ${entry.fighters} · ${PLAIN_LABEL_AR.cas} ${entry.cas}`}
             className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border bg-surface/92 px-1.5 py-0.5 shadow-md backdrop-blur-sm transition duration-150 hover:scale-105 ${
               entry.playerHas ? 'border-air-green/70' : 'border-contested-red/65'
             }`}
@@ -878,7 +878,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               className="h-4 w-4 object-contain"
               fallback={hasCas ? <CasBomberSvg className="h-4 w-4" /> : <FighterJetSvg className="h-4 w-4" />}
             />
-            <span className={`font-mono text-[9px] font-bold tabular-nums ${entry.playerHas ? 'text-emerald-300' : 'text-rose-200'}`}>
+            <span className={`font-mono text-[11px] font-bold tabular-nums ${entry.playerHas ? 'text-emerald-300' : 'text-rose-200'}`}>
               {entry.fighters + entry.cas}
             </span>
           </button>
@@ -941,7 +941,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               <X size={13} />
             </button>
           </div>
-          <div className="mb-2 text-[10px] text-slate-400">
+          <div className="mb-2 text-[11px] text-slate-400">
             حربيات: {activeFleet.warships} · نقل: {activeFleet.transportShips}
           </div>
           <div className="grid grid-cols-2 gap-1">
@@ -959,7 +959,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                     });
                     setActiveFleetPopoverId(null);
                   }}
-                  className={`rounded border px-2 py-1 text-[10px] font-bold transition ${
+                  className={`rounded border px-2 py-1 text-[11px] font-bold transition ${
                     activeFleet.mission === m
                       ? 'border-sky-400 bg-sky-500/25 text-sky-100'
                       : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-sky-400/60'
@@ -992,14 +992,14 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               <X size={13} />
             </button>
           </div>
-          <div className="mb-2 truncate text-[10px] text-slate-300">
-            {resolveZoneCoords(airPopoverZoneId)?.nameAr ?? airPopoverZoneId}
+          <div className="mb-2 truncate text-[11px] text-slate-300">
+            {resolveZoneCoords(airPopoverZoneId)?.nameAr ?? PLAIN_LABEL_AR.unknownZone}
           </div>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => handleQuickAirAssign(airPopoverZoneId, 'airSuperiority')}
-              className="flex flex-1 items-center justify-center gap-1 rounded border border-air-green/60 bg-air-green/20 px-2 py-1 text-[10px] font-bold text-emerald-200 transition duration-150 hover:bg-air-green/35"
+              className="flex flex-1 items-center justify-center gap-1 rounded border border-air-green/60 bg-air-green/20 px-2 py-1 text-[11px] font-bold text-emerald-200 transition duration-150 hover:bg-air-green/35"
             >
               <AirRoleIconSvg kind="fighter" className="h-3 w-3 shrink-0" />
               <span>مقاتلات</span>
@@ -1007,10 +1007,10 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             <button
               type="button"
               onClick={() => handleQuickAirAssign(airPopoverZoneId, 'cas')}
-              className="flex flex-1 items-center justify-center gap-1 rounded border border-tension-amber/60 bg-tension-amber/20 px-2 py-1 text-[10px] font-bold text-amber-200 transition duration-150 hover:bg-tension-amber/35"
+              className="flex flex-1 items-center justify-center gap-1 rounded border border-tension-amber/60 bg-tension-amber/20 px-2 py-1 text-[11px] font-bold text-amber-200 transition duration-150 hover:bg-tension-amber/35"
             >
               <AirRoleIconSvg kind="cas" className="h-3 w-3 shrink-0" />
-              <span>دعم CAS</span>
+              <span>{PLAIN_LABEL_AR.cas}</span>
             </button>
           </div>
         </div>
@@ -1041,25 +1041,25 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             </button>
           </div>
 
-          <div className="mb-2 truncate text-[10px] font-bold text-slate-300">
+          <div className="mb-2 truncate text-[11px] font-bold text-slate-300">
             {selectedParatroopers[0].nameAr}
             {selectedParatroopers.length > 1 ? ` (+${selectedParatroopers.length - 1})` : ''}
           </div>
 
           {airdropCandidates.length === 0 ? (
-            <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[10px] text-slate-400">
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[11px] text-slate-400">
               {AIRDROP_UI_AR.noTargets}
             </div>
           ) : (
             <div className="space-y-2">
               <div>
-                <label className="mb-1 block text-[9px] text-slate-400">
+                <label className="mb-1 block text-[11px] text-slate-400">
                   {AIRDROP_UI_AR.targetLabel}
                 </label>
                 <select
                   value={airdropTargetZoneId}
                   onChange={(e) => setAirdropTargetZoneId(e.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-100 outline-none focus:border-violet-400"
+                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-slate-100 outline-none focus:border-violet-400"
                 >
                   {airdropCandidates.map((c) => (
                     <option key={c.zone.id} value={c.zone.id}>
@@ -1071,7 +1071,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
 
               {airdropEvaluation && (
                 <>
-                  <div className="space-y-1 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[10px]">
+                  <div className="space-y-1 rounded-lg border border-slate-800 bg-slate-950/75 p-2 text-[11px]">
                     {(
                       [
                         [
@@ -1111,7 +1111,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                       <div key={label} className="flex items-center justify-between gap-2">
                         <span className="text-slate-300">{label}</span>
                         <span
-                          className={`font-mono text-[9px] font-bold ${
+                          className={`font-mono text-[11px] font-bold ${
                             met ? 'text-emerald-300' : 'text-rose-300'
                           }`}
                         >
@@ -1122,7 +1122,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   </div>
 
                   {!airdropEvaluation.ok && airdropEvaluation.reasonAr && (
-                    <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2 py-1.5 text-[10px] font-bold text-rose-200">
+                    <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2 py-1.5 text-[11px] font-bold text-rose-200">
                       <AlertTriangle size={12} className="mt-0.5 shrink-0 text-rose-400" />
                       <span>{airdropEvaluation.reasonAr}</span>
                     </div>
@@ -1161,7 +1161,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
                 <Shield size={13} />
-                <span className="truncate">{zone?.nameAr ?? activeBattle.zoneId}</span>
+                <span className="truncate">{zone?.nameAr ?? PLAIN_LABEL_AR.unknownZone}</span>
               </div>
               {selectedBattleId !== null && (
                 <button
@@ -1190,7 +1190,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               </span>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap gap-1 border-t border-slate-800 pt-1.5 text-[10px]">
+            <div className="mt-1.5 flex flex-wrap gap-1 border-t border-slate-800 pt-1.5 text-[11px]">
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
                 التضاريس: {TERRAIN_AR[zone?.terrain ?? 'plains'] ?? zone?.terrain}
               </span>
@@ -1202,12 +1202,12 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               )}
               {casCount > 0 && (
                 <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-200">
-                  CAS: {casCount}
+                  {PLAIN_LABEL_AR.cas}: {casCount}
                 </span>
               )}
             </div>
 
-            <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
               <span>التقدم: {Math.round(activeBattle.progress)}%</span>
               <span>
                 خسائر: {activeBattle.attackerCasualties} / {activeBattle.defenderCasualties}
