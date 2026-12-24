@@ -5,7 +5,6 @@ import {
   BookOpen,
   Building2,
   Coins,
-  Crown,
   Factory,
   Flame,
   Hammer,
@@ -16,16 +15,11 @@ import {
   Shield,
   ShieldCheck,
   Trash2,
-  TrendingUp,
   Wallet,
-  Zap,
 } from 'lucide-react';
 import { COUNTRY_INDEX_BY_ID, RESOURCES } from '../data';
-import { countryNameAr, formatPct } from '../i18n/ar';
+import { CONSTRUCTION_UI_AR, countryNameAr, formatPct } from '../i18n/ar';
 import {
-  BUILDING_DEFS,
-  COMPANY_SECTORS,
-  COMPANY_SECTOR_DEFS,
   CORE_RESOURCE_BASELINES_2000,
   PILLAR_LEVEL_LABELS_AR,
   PP_COSTS,
@@ -35,11 +29,14 @@ import {
   corruptionTaxSkimRate,
   getEconomicCycleModifiers,
   type BudgetPillarLevel,
-  type BuildingType,
-  type CompanySectorId,
   type StrategicResourceId,
 } from '../sim-core';
-import { UnitSprite } from '../map/unitSprites';
+import {
+  ConstructionModal,
+  ConstructionPanel,
+  EconomyHoverCard,
+  type HoverTooltipInfo,
+} from './ConstructionModal';
 import { useSimStore } from './store';
 
 interface EconomyPolicyTabProps {
@@ -62,57 +59,6 @@ const SLIDER_COMMIT_KEYS = new Set([
   'Enter',
   ' ',
 ]);
-
-interface HoverTooltipInfo {
-  title: string;
-  subtitle: string;
-  costLabel?: string;
-  buildTimeLabel?: string;
-  monthlyTreasuryDeltaB?: number;
-  ppCost?: number;
-  pros: string[];
-  cons: string[];
-}
-
-const BUILDING_IMAGE_MAP: Record<BuildingType, string> = {
-  civilianFactory: '/assets/buildings/civilian_factory.webp',
-  militaryFactory: '/assets/buildings/military_factory.webp',
-  navalDockyard: '/assets/buildings/dockyard.webp',
-  refinery: '/assets/buildings/oil_refinery.webp',
-  extractionSite: '/assets/buildings/extraction_site.webp',
-  railwayLevel: '/assets/buildings/railway_hub.webp',
-  supplyHub: '/assets/buildings/supply_hub.webp',
-  powerPlant: '/assets/buildings/power_station.webp',
-  fuelMunitionsSilo: '/assets/buildings/fuel_silo.webp',
-  airbase: '/assets/buildings/airbase.webp',
-  navalBase: '/assets/buildings/naval_base.webp',
-  landFort: '/assets/buildings/fortification.webp',
-  coastalFort: '/assets/buildings/coastal_fort.webp',
-  radar: '/assets/buildings/radar_station.webp',
-  antiAir: '/assets/buildings/anti_air.webp',
-};
-
-const BUILDING_CATEGORIES: Array<{
-  id: string;
-  titleAr: string;
-  items: BuildingType[];
-}> = [
-  {
-    id: 'industry',
-    titleAr: 'الصناعة والموارد',
-    items: ['civilianFactory', 'militaryFactory', 'navalDockyard', 'refinery', 'extractionSite'],
-  },
-  {
-    id: 'logistics',
-    titleAr: 'اللوجستيات والطاقة والتخزين',
-    items: ['railwayLevel', 'supplyHub', 'powerPlant', 'fuelMunitionsSilo'],
-  },
-  {
-    id: 'defense',
-    titleAr: 'القواعد والدفاعات',
-    items: ['airbase', 'navalBase', 'landFort', 'coastalFort', 'radar', 'antiAir'],
-  },
-];
 
 const CORE_EXPORTERS: Array<{ id: string; resource: StrategicResourceId }> = Object.entries(
   CORE_RESOURCE_BASELINES_2000,
@@ -160,6 +106,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const [subTab, setSubTab] = useState<EconSubTab>('policies');
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
   const [sliderDraft, setSliderDraft] = useState<Partial<Record<SliderPolicyField, number>>>({});
+  const [constructionOpen, setConstructionOpen] = useState(false);
   const sliderDraftRef = useRef<Partial<Record<SliderPolicyField, number>>>({});
 
   useEffect(() => {
@@ -489,16 +436,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const activeImports = resourceTrades.filter((t) => t.active && t.importerIndex === countryIndex);
   const allocatedCivFactories = activeImports.reduce((sum, t) => sum + t.civFactoriesAllocated, 0);
   const availableCivFactories = Math.max(1, totalCivFactories - allocatedCivFactories);
-  const powerEff = detail?.powerEfficiency ?? 1;
-  const supplyEff = detail?.supplyThroughput ?? 1;
-  const isCoastal = detail?.isCoastal ?? true;
   const underSanctions = detail?.underSanctions ?? false;
-  const buildSpeedMul = (() => {
-    const lv = detail?.companies.constructionLogistics ?? 1;
-    return lv === 3 ? 1.38 : lv === 2 ? 1.18 : 1.0;
-  })();
-  const dailyBuildPts = Math.max(1, availableCivFactories * 10 * powerEff * buildSpeedMul);
-
   const isTradeBlockedWith = (exporterIdx: number) => {
     if (exporterIdx < 0 || exporterIdx === countryIndex) return true;
     if (underSanctions) return true;
@@ -514,17 +452,6 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       return true;
     }
     return false;
-  };
-
-  const computeCompanyUpgradeCost = (sector: CompanySectorId, nextLevel: 2 | 3) => {
-    const def = COMPANY_SECTOR_DEFS[sector];
-    const raw = gdp * def.gdpTreasuryFactorByNextLevel[nextLevel];
-    const treasuryCostB =
-      Math.round(
-        Math.min(def.maxTreasuryByNextLevel[nextLevel], Math.max(def.minTreasuryByNextLevel[nextLevel], raw)) * 100,
-      ) / 100;
-    const ppCost = def.ppCostByNextLevel[nextLevel];
-    return { treasuryCostB, ppCost };
   };
 
   const subTabs: Array<{ id: EconSubTab; label: string; icon: React.ReactNode }> = [
@@ -1028,337 +955,30 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
         </div>
       )}
 
-      {/* SUB-TAB 3: CONSTRUCTION & BUILDINGS */}
-      {subTab === 'construction' && (
-        <div className="space-y-2.5">
-          {/* Compact Industrial Stats */}
-          <div className="grid grid-cols-3 gap-1.5 text-center text-[10px]">
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">
-              <div className="text-slate-400">المصانع المدنية</div>
-              <div className="font-bold text-emerald-300">
-                {availableCivFactories} / {totalCivFactories}
-              </div>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">
-              <div className="text-slate-400">خانات البناء</div>
-              <div className="font-bold text-sky-300">
-                {detail?.buildingSlotsUsed ?? 0} / {detail?.buildingSlotsMax ?? 0}
-              </div>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">
-              <div className="flex items-center justify-center gap-0.5 text-slate-400">
-                <Zap size={9} className="text-amber-400" />
-                <span>الطاقة</span>
-              </div>
-              <div className="font-bold text-amber-300">{Math.round(powerEff * 100)}%</div>
-            </div>
-          </div>
-
-          {/* Active Construction Queue */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-200">
-              <span>طابور البناء النشط ({detail?.buildQueue.length ?? 0}/8)</span>
-              <span className="text-[10px] font-normal text-slate-400">
-                إمداد الحدود: {Math.round(supplyEff * 100)}%
-              </span>
-            </div>
-            {!detail?.buildQueue.length ? (
-              <div className="text-[10px] text-slate-500">لا توجد مشاريع قيد الإنشاء حالياً.</div>
-            ) : (
-              <div className="space-y-1.5">
-                {detail.buildQueue.map((item) => {
-                  const def = BUILDING_DEFS[item.type];
-                  const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.cost)) * 100));
-                  const remDays = Math.max(1, Math.ceil((item.cost - item.progress) / dailyBuildPts));
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded border border-slate-800 bg-slate-950/75 p-2 text-[10px]"
-                    >
-                      <div className="flex items-center gap-2">
-                        <UnitSprite
-                          src={BUILDING_IMAGE_MAP[item.type]}
-                          alt={def.nameAr}
-                          className="h-8 w-10 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
-                          fallback={
-                            <div className="flex h-8 w-10 shrink-0 items-center justify-center rounded border border-slate-700/80 bg-slate-900 text-slate-400">
-                              <Building2 size={14} />
-                            </div>
-                          }
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <span className="truncate font-bold text-slate-200">{def.nameAr}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sky-300">{pct}% (~{remDays} يوم)</span>
-                              {isPlayer && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    sendCommand({ type: 'cancelBuilding', country: countryIndex, itemId: item.id })
-                                  }
-                                  className="text-rose-400 hover:text-rose-300"
-                                  title="إلغاء المشروع (استرداد 70%)"
-                                >
-                                  <Trash2 size={11} />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                            <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Categorized Build Buttons */}
-          {BUILDING_CATEGORIES.map((cat) => (
-            <div key={cat.id} className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-              <div className="mb-1.5 text-[11px] font-bold text-slate-200">{cat.titleAr}</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {cat.items.map((bType) => {
-                  const def = BUILDING_DEFS[bType];
-                  const count = detail?.buildings[bType] ?? 0;
-                  const coastalBlocked = def.coastalOnly && !isCoastal;
-                  const slotBlocked =
-                    def.usesSlot && (detail?.buildingSlotsUsed ?? 0) >= (detail?.buildingSlotsMax ?? 0);
-                  const queueFull = (detail?.buildQueue.length ?? 0) >= 8;
-                  const noMoney = treasury < def.treasuryCostB;
-                  const maxReached = count >= def.maxCount;
-                  const disabled = !isPlayer || coastalBlocked || slotBlocked || queueFull || noMoney || maxReached;
-                  const estDays = Math.max(1, Math.ceil(def.buildCost / dailyBuildPts));
-
-                  return (
-                    <button
-                      key={bType}
-                      type="button"
-                      disabled={disabled}
-                      onMouseEnter={() =>
-                        setHoverInfo({
-                          title: def.nameAr,
-                          subtitle: `الحالي: ${count} / ${def.maxCount}${def.usesSlot ? ' · يشغل خانة' : ' · بدون خانة'}`,
-                          costLabel: `$${def.treasuryCostB.toFixed(1)}B (${def.buildCost} نقطة)`,
-                          buildTimeLabel: `~${estDays} يوم`,
-                          pros: [def.descAr, 'يدعم البناء المتواصل عبر المصانع المدنية المتاحة'],
-                          cons: [
-                            def.powerDemand > 0 ? `استهلاك كهرباء: ${def.powerDemand.toFixed(1)} وحدة` : 'عرضة لهجمات تعطيل الشبكات السيبرانية',
-                            coastalBlocked
-                              ? 'يتطلب منفذاً ساحلياً (الدولة حبيسة)'
-                              : slotBlocked
-                                ? 'لا توجد خانات بناء شاغرة حالياً'
-                                : `يُخصم $${def.treasuryCostB.toFixed(1)}B فور الإدراج`,
-                          ],
-                        })
-                      }
-                      onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => {
-                        if (disabled) return;
-                        sendCommand(
-                          { type: 'queueBuilding', country: countryIndex, buildingType: bType },
-                          `تمت إضافة ${def.nameAr} إلى طابور البناء`,
-                        );
-                      }}
-                      className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-950/75 px-1.5 py-1.5 text-right text-[10px] transition hover:border-emerald-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      <UnitSprite
-                        src={BUILDING_IMAGE_MAP[bType]}
-                        alt={def.nameAr}
-                        className="h-9 w-9 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
-                        fallback={
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-slate-700/80 bg-slate-900 text-slate-400">
-                            <Building2 size={14} />
-                          </div>
-                        }
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex w-full items-center justify-between gap-1 font-bold text-slate-200">
-                          <span className="truncate">{def.nameAr}</span>
-                          <span className="text-sky-300">{count}</span>
-                        </div>
-                        <div className="mt-0.5 flex w-full items-center justify-between text-[9px] text-slate-400">
-                          <span>${def.treasuryCostB.toFixed(1)}B</span>
-                          <span>~{estDays}ي</span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* SUB-TABS 3 and 4: construction and companies live in ConstructionModal.tsx */}
+      {(subTab === 'construction' || subTab === 'companies') && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setHoverInfo(null);
+              setConstructionOpen(true);
+            }}
+            className="w-full rounded-lg border border-gold/55 bg-gold/12 py-1.5 text-[11px] font-bold text-amber-100 transition duration-150 hover:bg-gold/25"
+          >
+            {CONSTRUCTION_UI_AR.openWide}
+          </button>
+          <ConstructionPanel countryIndex={countryIndex} isPlayer={isPlayer} section={subTab} />
+          <ConstructionModal
+            open={constructionOpen}
+            onClose={() => setConstructionOpen(false)}
+            countryIndex={countryIndex}
+            isPlayer={isPlayer}
+          />
+        </>
       )}
 
-      {/* SUB-TAB 4: SPECIALIZED ECONOMIC COMPANIES */}
-      {subTab === 'companies' && (
-        <div className="space-y-2">
-          {COMPANY_SECTORS.map((sector) => {
-            const def = COMPANY_SECTOR_DEFS[sector];
-            const lvl = detail?.companies[sector] ?? 1;
-            const isMax = lvl >= 3;
-            const nextLvl = isMax ? null : ((lvl + 1) as 2 | 3);
-            const cost = nextLvl ? computeCompanyUpgradeCost(sector, nextLvl) : null;
-            const canAfford =
-              cost !== null && treasury >= cost.treasuryCostB && politicalPower >= cost.ppCost;
-            const disabled = !isPlayer || isMax || !canAfford;
-
-            const activeBonusText =
-              sector === 'energyMining'
-                ? lvl === 3
-                  ? '+32% استخراج موارد'
-                  : lvl === 2
-                    ? '+15% استخراج موارد'
-                    : 'أساسي (+0%)'
-                : sector === 'constructionLogistics'
-                  ? lvl === 3
-                    ? '+38% بناء · +25% إمداد'
-                    : lvl === 2
-                      ? '+18% بناء · +12% إمداد'
-                      : 'أساسي (+0%)'
-                  : sector === 'defenseIndustrial'
-                    ? lvl === 3
-                      ? '+16% جودة · -20% تجنيد'
-                      : lvl === 2
-                        ? '+8% جودة · -10% تجنيد'
-                        : 'أساسي (+0%)'
-                    : lvl === 3
-                      ? '+25% بحث · +45% صمود سيبراني'
-                      : lvl === 2
-                        ? '+12% بحث · +22% صمود سيبراني'
-                        : 'أساسي (+0%)';
-
-            return (
-              <div
-                key={sector}
-                onMouseEnter={() =>
-                  setHoverInfo({
-                    title: def.nameAr,
-                    subtitle: `المستوى الحالي: Lv ${lvl} / 3`,
-                    costLabel: cost ? `$${cost.treasuryCostB.toFixed(1)}B` : 'أعلى مستوى',
-                    ppCost: cost?.ppCost,
-                    pros: [def.descAr, `المكافأة النشطة حالياً: ${activeBonusText}`],
-                    cons: cost
-                      ? [
-                          `خصم $${cost.treasuryCostB.toFixed(1)}B من الخزينة السائلة`,
-                          `يستهلك ${cost.ppCost} نقطة سياسية (PP)`,
-                        ]
-                      : ['بلغت الشركة الحد الأقصى للترقية (Lv 3)'],
-                  })
-                }
-                onMouseLeave={() => setHoverInfo(null)}
-                className="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 transition hover:border-sky-400/45"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-100">
-                      <TrendingUp size={12} className="text-emerald-400" />
-                      <span>{def.nameAr}</span>
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">{def.descAr}</div>
-                  </div>
-                  <span className="shrink-0 rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-200">
-                    Lv {lvl}/3
-                  </span>
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
-                  <span className="text-[10px] font-bold text-emerald-300">{activeBonusText}</span>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => {
-                      if (disabled || !nextLvl) return;
-                      sendCommand(
-                        { type: 'upgradeCompany', country: countryIndex, sector },
-                        `ترقية ${def.nameAr} إلى Lv ${nextLvl}`,
-                      );
-                    }}
-                    className="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    {isMax
-                      ? 'الحد الأقصى'
-                      : `ترقية Lv ${nextLvl} · $${cost!.treasuryCostB.toFixed(1)}B · ${cost!.ppCost}PP`}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Instant Fixed Bottom-Right Hover Info Card (Arabic RTL, no click required) */}
-      {hoverInfo && (
-        <div
-          dir="rtl"
-          className="pointer-events-none fixed right-4 bottom-4 z-50 w-80 rounded-xl border border-sky-400/50 bg-[#0b1120]/96 p-3.5 text-right shadow-2xl backdrop-blur-md"
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <div>
-              <div className="text-xs font-extrabold text-slate-100">{hoverInfo.title}</div>
-              <div className="text-[10px] font-bold text-sky-300">{hoverInfo.subtitle}</div>
-            </div>
-            {hoverInfo.ppCost !== undefined && (
-              <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-200">
-                <Crown size={10} />
-                {hoverInfo.ppCost} ن.س
-              </span>
-            )}
-          </div>
-
-          {(hoverInfo.costLabel || hoverInfo.buildTimeLabel) && (
-            <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
-              <span className="text-slate-300">الكلفة / المدة</span>
-              <strong className="text-amber-300">
-                {[hoverInfo.costLabel, hoverInfo.buildTimeLabel].filter(Boolean).join(' · ')}
-              </strong>
-            </div>
-          )}
-
-          {hoverInfo.monthlyTreasuryDeltaB !== undefined && (
-            <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
-              <span className="text-slate-300">التأثير الشهري المتوقع على الخزينة</span>
-              <strong
-                className={
-                  hoverInfo.monthlyTreasuryDeltaB > 0
-                    ? 'text-emerald-300'
-                    : hoverInfo.monthlyTreasuryDeltaB < 0
-                      ? 'text-rose-300'
-                      : 'text-slate-200'
-                }
-              >
-                {hoverInfo.monthlyTreasuryDeltaB > 0 ? '+' : hoverInfo.monthlyTreasuryDeltaB < 0 ? '-' : ''}$
-                {Math.abs(hoverInfo.monthlyTreasuryDeltaB).toFixed(2)} مليار/ش
-              </strong>
-            </div>
-          )}
-
-          <div className="mt-2 space-y-1">
-            <div className="text-[10px] font-extrabold text-emerald-400">الميزات</div>
-            {hoverInfo.pros.map((item, idx) => (
-              <div key={idx} className="flex items-start gap-1.5 text-[11px] text-emerald-300">
-                <span>•</span>
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-2 space-y-1">
-            <div className="text-[10px] font-extrabold text-rose-400">الكلفة / السلبيات</div>
-            {hoverInfo.cons.map((item, idx) => (
-              <div key={idx} className="flex items-start gap-1.5 text-[11px] text-rose-300">
-                <span>•</span>
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <EconomyHoverCard info={hoverInfo} />
     </div>
   );
 }

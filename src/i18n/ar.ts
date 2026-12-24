@@ -542,3 +542,9 @@ export const HUD_AR = {
   confirm: 'نعم، حملة جديدة',
   cancel: 'إلغاء',
 } as const;
+
+export const CONSTRUCTION_UI_AR = {
+  title: 'البناء والشركات',
+  companies: 'الشركات',
+  openWide: 'فتح نافذة البناء والشركات',
+} as const;
