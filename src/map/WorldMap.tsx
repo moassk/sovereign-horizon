@@ -2,15 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LngLat,
   Map as MapLibreMap,
+  type GeoJSONSource,
   setWorkerUrl,
   type MapLayerMouseEvent,
   type StyleSpecification,
 } from 'maplibre-gl';
-import type { Feature, FeatureCollection, Point } from 'geojson';
+import type { Feature, FeatureCollection, MultiPolygon, Point, Position } from 'geojson';
 import { Cloud, CloudOff } from 'lucide-react';
 import { create } from 'zustand';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { COUNTRIES } from '../data';
+import { getCountryStrategicZones, getStrategicZoneById } from '../sim-core/theater';
 import { formatGdpAr, MAP_UI_AR, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
@@ -104,6 +106,90 @@ function buildCloudImage(): string {
   return canvas.toDataURL();
 }
 
+/** Keeps the part of a ring where `side(p) <= 0` (Sutherland–Hodgman against one half-plane). */
+function clipRing(ring: Position[], side: (p: Position) => number): Position[] {
+  const out: Position[] = [];
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[i + 1];
+    const da = side(a);
+    const db = side(b);
+    if (da <= 0) out.push(a);
+    if (da <= 0 !== db <= 0) {
+      const t = da / (da - db);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  if (out.length >= 3) out.push(out[0]);
+  return out;
+}
+
+/**
+ * One area per zone held by a foreign power: the part of the owner's territory that is
+ * nearer to that zone than to any other zone of the same country.
+ */
+export function buildOccupationAreas(
+  zoneControl: Record<string, number>,
+): FeatureCollection<MultiPolygon, { zoneId: string; occupier: number; pattern: string }> {
+  const { geo, countryToFeatures } = getWorldGeoJson();
+  const features: Array<Feature<MultiPolygon, { zoneId: string; occupier: number; pattern: string }>> = [];
+  for (const zoneId of Object.keys(zoneControl).sort()) {
+    const occupier = zoneControl[zoneId];
+    const zone = getStrategicZoneById(zoneId);
+    if (!zone || occupier === zone.countryIndex || occupier < 0) continue;
+    const ids = new Set(countryToFeatures[zone.countryIndex] ?? []);
+    let polys: Position[][][] = [];
+    for (const f of geo.features) {
+      if (!ids.has(f.properties.featureId)) continue;
+      if (f.geometry.type === 'Polygon') polys.push(f.geometry.coordinates);
+      else if (f.geometry.type === 'MultiPolygon') polys.push(...f.geometry.coordinates);
+    }
+    const k = Math.cos((zone.lat * Math.PI) / 180);
+    for (const other of getCountryStrategicZones(zone.countryIndex)) {
+      if (other.id === zone.id) continue;
+      const nx = (other.lng - zone.lng) * k;
+      const ny = other.lat - zone.lat;
+      const mx = ((other.lng + zone.lng) / 2) * k;
+      const my = (other.lat + zone.lat) / 2;
+      const side = (p: Position) => (p[0] * k - mx) * nx + (p[1] - my) * ny;
+      polys = polys
+        .map((rings) => {
+          const outer = clipRing(rings[0], side);
+          if (outer.length < 4) return [];
+          return [outer, ...rings.slice(1).map((r) => clipRing(r, side)).filter((r) => r.length >= 4)];
+        })
+        .filter((rings) => rings.length > 0);
+    }
+    if (polys.length === 0) continue;
+    features.push({
+      type: 'Feature',
+      properties: { zoneId, occupier, pattern: `occupied-${occupier}` },
+      geometry: { type: 'MultiPolygon', coordinates: polys },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** Occupier's colour with diagonal dark stripes, so occupation never relies on colour alone. */
+function stripePattern(color: string): ImageData | null {
+  const size = 16;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(17, 22, 27, 0.85)';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  for (const offset of [-size, 0, size]) {
+    ctx.moveTo(offset, size);
+    ctx.lineTo(offset + size, 0);
+  }
+  ctx.stroke();
+  return ctx.getImageData(0, 0, size, size);
+}
+
 interface HoverState {
   x: number;
   y: number;
@@ -164,6 +250,8 @@ export function WorldMap() {
   const cloudsOn = useCloudsStore((s) => s.on);
   const toggleClouds = useCloudsStore((s) => s.toggle);
   const phase = useSimStore((s) => s.phase);
+  const zoneControl = useSimStore((s) => s.zoneControl);
+  const occupationSigRef = useRef('');
 
   const warCountries = useMemo(() => {
     const s = new Set<number>();
@@ -197,6 +285,7 @@ export function WorldMap() {
         graticule: { type: 'geojson', data: graticule },
         countries: { type: 'geojson', data: geo },
         cities: { type: 'geojson', data: buildCityClusters() },
+        occupation: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         clouds: {
           type: 'image',
           url: buildCloudImage(),
@@ -250,6 +339,12 @@ export function WorldMap() {
               0.35,
             ],
           },
+        },
+        {
+          id: 'occupation-fill',
+          type: 'fill',
+          source: 'occupation',
+          paint: { 'fill-pattern': ['get', 'pattern'], 'fill-opacity': 0.82 },
         },
         {
           id: 'rivers-bank',
@@ -561,6 +656,23 @@ export function WorldMap() {
     if (!map || !loadedRef.current || !map.getLayer('clouds')) return;
     map.setLayoutProperty('clouds', 'visibility', cloudsOn ? 'visible' : 'none');
   }, [cloudsOn]);
+
+  // Occupied and annexed zones follow the front, in both directions.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    const sig = JSON.stringify(zoneControl);
+    if (sig === occupationSigRef.current) return;
+    occupationSigRef.current = sig;
+    const areas = buildOccupationAreas(zoneControl);
+    for (const f of areas.features) {
+      const { pattern, occupier } = f.properties;
+      if (map.hasImage(pattern)) continue;
+      const image = stripePattern(COUNTRIES[occupier]?.mapColor ?? '#DC2626');
+      if (image) map.addImage(pattern, image);
+    }
+    (map.getSource('occupation') as GeoJSONSource | undefined)?.setData(areas);
+  }, [zoneControl, dataVersion]);
 
   // Sync live economy/conflict colors & war highlight into MapLibre feature-state
   useEffect(() => {
