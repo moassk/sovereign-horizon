@@ -53,6 +53,12 @@ import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
 export const SAVE_VERSION = 15;
+/** Oldest save version importWorldState still reads. */
+export const MIN_SAVE_VERSION = 2;
+
+export function isSupportedSaveVersion(version: unknown): boolean {
+  return Number.isInteger(version) && (version as number) >= MIN_SAVE_VERSION && (version as number) <= SAVE_VERSION;
+}
 
 export interface SerializedWorldState {
   version: number;
@@ -472,23 +478,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
 }
 
 export function importWorldState(data: SerializedWorldState): WorldState {
-  if (
-    !data ||
-    (data.version !== SAVE_VERSION &&
-      data.version !== 14 &&
-      data.version !== 13 &&
-      data.version !== 12 &&
-      data.version !== 11 &&
-      data.version !== 10 &&
-      data.version !== 9 &&
-      data.version !== 8 &&
-      data.version !== 7 &&
-      data.version !== 6 &&
-      data.version !== 5 &&
-      data.version !== 4 &&
-      data.version !== 3 &&
-      data.version !== 2)
-  ) {
+  if (!data || !isSupportedSaveVersion(data.version)) {
     throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');

@@ -1,6 +1,6 @@
 import { COUNTRIES } from '../data';
 import { formatSimDateAr } from '../i18n/ar';
-import { SAVE_VERSION, type SerializedWorldState } from '../sim-core';
+import { isSupportedSaveVersion, type SerializedWorldState } from '../sim-core';
 
 const SLOT_PREFIX = 'sh2000_save_slot_';
 
@@ -17,7 +17,7 @@ export function listSaveSlots(): Array<SaveSlotMeta | null> {
       const raw = localStorage.getItem(`${SLOT_PREFIX}${slot}`);
       if (!raw) return null;
       const data = JSON.parse(raw) as SerializedWorldState;
-      if (!data || data.version !== SAVE_VERSION) return null;
+      if (!data || !isSupportedSaveVersion(data.version)) return null;
       const country = COUNTRIES[data.player]?.nameAr ?? 'دولة';
       return {
         slot,
@@ -40,7 +40,7 @@ export function loadFromSlot(slot: number): SerializedWorldState | null {
     const raw = localStorage.getItem(`${SLOT_PREFIX}${slot}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SerializedWorldState;
-    if (!parsed || parsed.version !== SAVE_VERSION) return null;
+    if (!parsed || !isSupportedSaveVersion(parsed.version)) return null;
     return parsed;
   } catch {
     return null;
@@ -63,7 +63,7 @@ export function downloadSaveJson(save: SerializedWorldState): void {
 export async function parseSaveFile(file: File): Promise<SerializedWorldState> {
   const text = await file.text();
   const parsed = JSON.parse(text) as SerializedWorldState;
-  if (!parsed || parsed.version !== SAVE_VERSION || !Array.isArray(parsed.gdpBillions)) {
+  if (!parsed || !isSupportedSaveVersion(parsed.version) || !Array.isArray(parsed.gdpBillions)) {
     throw new Error('ملف الحفظ غير صالح أو غير متوافق.');
   }
   return parsed;
