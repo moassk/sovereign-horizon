@@ -768,3 +768,13 @@ export const BATTLE_AR = {
   artillery: 'المدفعية المفقودة',
   infantryGear: 'العتاد المفقود',
 };
+
+export const COMMANDER_AR = {
+  divisions: 'فرق',
+  front: 'الجبهة',
+  noFront: 'بلا جبهة',
+  readiness: 'جاهزية',
+  supply: 'إمداد',
+  frontButton: 'جبهة',
+  orders: { none: 'بلا فرق', fighting: 'في معركة', moving: 'تتحرك', attacking: 'تهاجم', guarding: 'ترابط', holding: 'تدافع' },
+};
