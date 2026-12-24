@@ -223,6 +223,29 @@ export function getWorldGeoJson(): BuiltWorldGeo {
   return cached;
 }
 
+/** True when the point lies inside one of the country's polygons (holes excluded). */
+export function isPointInCountry(countryIndex: number, lng: number, lat: number): boolean {
+  const { geo, countryToFeatures } = getWorldGeoJson();
+  const ids = new Set(countryToFeatures[countryIndex] ?? []);
+  for (const f of geo.features) {
+    if (!ids.has(f.properties.featureId)) continue;
+    const g = f.geometry;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    for (const rings of polys) {
+      let inside = false;
+      for (const ring of rings) {
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [ax, ay] = ring[i];
+          const [bx, by] = ring[j];
+          if (ay > lat !== by > lat && lng < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside;
+        }
+      }
+      if (inside) return true;
+    }
+  }
+  return false;
+}
+
 /** Procedural offline graticule grid lines for the tactical backdrop. */
 export function buildGraticule(): FeatureCollection<LineString> {
   const features: Array<Feature<LineString>> = [];
