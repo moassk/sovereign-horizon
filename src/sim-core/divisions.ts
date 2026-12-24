@@ -11,7 +11,12 @@ import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
 import { drawReplacements } from './manpower';
-import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
+import {
+  computeDivisionSupplyStatus,
+  getCountryStrategicZones,
+  getStrategicZoneById,
+  getZoneOwner,
+} from './theater';
 import {
   CAUSE_SLOT,
   SPECIAL_FORCES_BATTALIONS,
@@ -39,6 +44,12 @@ export const AIRDROP_MIN_ORG_RATIO = 0.5;
 export const ENCIRCLEMENT_DESTROY_DAYS = 7;
 /** Strength points a damaged division can regain per day. */
 export const REINFORCE_STRENGTH_PER_DAY = 1;
+/** Supply of an encircled division (the lowest value the supply formula gives). */
+export const ENCIRCLED_SUPPLY = 10;
+/** Below this supply a division is cut off and loses organization every day. */
+export const OUT_OF_SUPPLY_THRESHOLD = 30;
+/** Larger than the 1.5 a standing division recovers per day, so a cut-off one keeps falling. */
+export const OUT_OF_SUPPLY_ORG_LOSS_PER_DAY = 5;
 
 export interface BattalionDef {
   type: BattalionType;
@@ -861,7 +872,10 @@ function reinforceDivision(w: WorldState, c: number, div: DivisionUnit): void {
   }
 }
 
-/** Daily: counts days spent encircled and removes encircled or zero-strength divisions. */
+/**
+ * Daily: updates every division's supply, drains cut-off ones, counts days spent encircled,
+ * removes encircled or zero-strength divisions and reinforces damaged ones.
+ */
 export function dailyDivisionLifecycleTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const list = w.divisions[c];
@@ -874,7 +888,12 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
     }
     for (let i = list.length - 1; i >= 0; i--) {
       const div = list[i];
-      if (atWar && isDivisionEncircled(w, c, div)) {
+      const encircled = atWar && isDivisionEncircled(w, c, div);
+      div.supplyStatus = encircled ? ENCIRCLED_SUPPLY : computeDivisionSupplyStatus(w, c, div.zoneId);
+      if (div.supplyStatus < OUT_OF_SUPPLY_THRESHOLD) {
+        div.organization = r1(Math.max(0, div.organization - OUT_OF_SUPPLY_ORG_LOSS_PER_DAY));
+      }
+      if (encircled) {
         div.encircledDays = (div.encircledDays ?? 0) + 1;
       } else if (div.encircledDays) {
         div.encircledDays = 0;

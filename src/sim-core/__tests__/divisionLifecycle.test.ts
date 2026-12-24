@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
-import { dailyDivisionLifecycleTick, ENCIRCLEMENT_DESTROY_DAYS } from '../divisions';
+import { dailyTheaterAndCombatTick } from '../combat';
+import {
+  dailyDivisionLifecycleTick,
+  ENCIRCLED_SUPPLY,
+  ENCIRCLEMENT_DESTROY_DAYS,
+} from '../divisions';
 import { getEquipmentCount } from '../equipment';
 import {
   createWorld,
@@ -101,5 +106,31 @@ describe('P3.7b — reinforcement', () => {
     w.manpowerPool[sau] = 0;
     dailyDivisionLifecycleTick(w);
     expect(div.strength).toBe(70);
+  });
+});
+
+describe('P3.7c — supply for standing divisions', () => {
+  it('drains a standing division that is cut off', () => {
+    const { w, div } = pocket();
+    const start = div.organization;
+    const seen: number[] = [];
+    for (let d = 0; d < 3; d++) {
+      dailyDivisionLifecycleTick(w);
+      dailyTheaterAndCombatTick(w); // includes the standing recovery
+      seen.push(div.organization);
+    }
+    expect(div.supplyStatus).toBe(ENCIRCLED_SUPPLY);
+    expect(seen[0]).toBeLessThan(start);
+    expect(seen[1]).toBeLessThan(seen[0]);
+    expect(seen[2]).toBeLessThan(seen[1]);
+  });
+
+  it('refreshes the supply of a standing division every day', () => {
+    const w = createWorld(20261224);
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const div = w.divisions[sau][0];
+    div.supplyStatus = 3;
+    dailyDivisionLifecycleTick(w);
+    expect(div.supplyStatus).toBeGreaterThan(30);
   });
 });
