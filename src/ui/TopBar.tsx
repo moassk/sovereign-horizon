@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -72,7 +72,8 @@ export function TopBar() {
   const showToast = useSimStore((s) => s.showToast);
 
   const inspectorTab = useSimStore((s) => s.inspectorTab);
-  const [victoryPopoverOpen, setVictoryPopoverOpen] = useState(false);
+  const victoryPopoverOpen = useSimStore((s) => s.victoryPopoverOpen);
+  const setVictoryPopoverOpen = useSimStore((s) => s.setVictoryPopoverOpen);
   const victoryPopoverRef = useRef<HTMLDivElement | null>(null);
   const saveMenuRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -91,9 +92,10 @@ export function TopBar() {
     causalityOpen,
     settingsOpen,
     setSaveMenuOpen,
+    setVictoryPopoverOpen,
   ]);
 
-  // Close popovers on outside click or Escape
+  // Close popovers on outside click (Escape is handled by the store chain)
   useEffect(() => {
     if (!victoryPopoverOpen && !saveMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -105,19 +107,11 @@ export function TopBar() {
         setSaveMenuOpen(false);
       }
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setVictoryPopoverOpen(false);
-        setSaveMenuOpen(false);
-      }
-    };
     document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [victoryPopoverOpen, saveMenuOpen, setSaveMenuOpen]);
+  }, [victoryPopoverOpen, saveMenuOpen, setSaveMenuOpen, setVictoryPopoverOpen]);
   const playerDef = COUNTRIES[playerCountry];
   void dataVersion;
   const treasury = fields.treasury[playerCountry] ?? 0;
@@ -411,7 +405,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => {
-              setVictoryPopoverOpen((v) => !v);
+              setVictoryPopoverOpen(!victoryPopoverOpen);
               setSaveMenuOpen(false);
             }}
             className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-panel/95 px-1.5 py-1 text-[11px] transition duration-150 hover:border-gold/60 2xl:gap-1.5 2xl:px-2.5 2xl:py-1.5 2xl:text-xs"

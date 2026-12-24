@@ -46,7 +46,7 @@ import {
 import type { SimSpeed } from '../worker/protocol';
 import { SimClient } from '../worker/simClient';
 import { playUiSfx } from './audio';
-import { ESCAPE_PRIORITY, keyboardManager, type KeyboardManager } from './keyboard';
+import { ESCAPE_PRIORITY, isTypingTarget, keyboardManager, type KeyEventLike, type KeyboardManager } from './keyboard';
 
 const MAX_UI_EVENTS = 600;
 const DEFAULT_SEED = 20000101;
@@ -151,6 +151,7 @@ interface SimStore {
   ledgerOpen: boolean;
   tankCustomizerOpen: boolean;
   saveMenuOpen: boolean;
+  victoryPopoverOpen: boolean;
   settingsOpen: boolean;
   confirmDialogOpen: boolean;
   victoryDismissed: boolean;
@@ -238,6 +239,7 @@ interface SimStore {
   setLedgerOpen: (open: boolean) => void;
   setTankCustomizerOpen: (open: boolean) => void;
   setSaveMenuOpen: (open: boolean) => void;
+  setVictoryPopoverOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setConfirmDialogOpen: (open: boolean) => void;
   setSfxEnabled: (enabled: boolean) => void;
@@ -306,6 +308,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   ledgerOpen: false,
   tankCustomizerOpen: false,
   saveMenuOpen: false,
+  victoryPopoverOpen: false,
   settingsOpen: false,
   confirmDialogOpen: false,
   victoryDismissed: false,
@@ -661,6 +664,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       ledgerOpen: false,
       tankCustomizerOpen: false,
       saveMenuOpen: false,
+      victoryPopoverOpen: false,
       settingsOpen: false,
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
@@ -778,6 +782,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   setSaveMenuOpen(open) {
     set({ saveMenuOpen: open });
+  },
+
+  setVictoryPopoverOpen(open) {
+    set({ victoryPopoverOpen: open });
   },
 
   setSettingsOpen(open) {
@@ -899,6 +907,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedRegionId: COUNTRIES[save.player >= 0 ? save.player : DEFAULT_PLAYER]?.regionId ?? null,
       victoryDismissed: false,
       saveMenuOpen: false,
+      victoryPopoverOpen: false,
       confirmDialogOpen: false,
     });
     client.loadSave(save);
@@ -908,7 +917,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 /**
  * Registers the standard Escape chain on a KeyboardManager:
  * 1. Close confirm dialog
- * 2. Close wide modal / drawer
+ * 2. Close the topmost popover / wide modal / drawer
  * 3. Clear active selection (divisions, general, battle, country)
  * 4. Pause & open main/settings menu (when playing)
  */
@@ -928,31 +937,24 @@ export function registerStoreEscapeChain(manager: KeyboardManager = keyboardMana
     'Escape',
     () => {
       const st = useSimStore.getState();
-      if (
-        st.focusTreeOpen ||
-        st.ledgerOpen ||
-        st.influenceMarketOpen ||
-        st.blocsOpen ||
-        st.unscOpen ||
-        st.causalityOpen ||
-        st.tankCustomizerOpen ||
-        st.warsOpen ||
-        st.saveMenuOpen ||
-        st.settingsOpen
-      ) {
-        st.setFocusTreeOpen(false);
-        st.setLedgerOpen(false);
-        st.setInfluenceMarketOpen(false);
-        st.setBlocsOpen(false);
-        st.setUnscOpen(false);
-        st.setCausalityOpen(false);
-        st.setTankCustomizerOpen(false);
-        st.setWarsOpen(false);
-        st.setSaveMenuOpen(false);
-        st.setSettingsOpen(false);
-        return true;
-      }
-      return false;
+      // Topmost first: one press closes one layer.
+      const layers: Array<[boolean, (open: boolean) => void]> = [
+        [st.victoryPopoverOpen, st.setVictoryPopoverOpen],
+        [st.saveMenuOpen, st.setSaveMenuOpen],
+        [st.settingsOpen, st.setSettingsOpen],
+        [st.ledgerOpen, st.setLedgerOpen],
+        [st.unscOpen, st.setUnscOpen],
+        [st.blocsOpen, st.setBlocsOpen],
+        [st.influenceMarketOpen, st.setInfluenceMarketOpen],
+        [st.tankCustomizerOpen, st.setTankCustomizerOpen],
+        [st.focusTreeOpen, st.setFocusTreeOpen],
+        [st.warsOpen, st.setWarsOpen],
+        [st.causalityOpen, st.setCausalityOpen],
+      ];
+      const top = layers.find(([open]) => open);
+      if (!top) return false;
+      top[1](false);
+      return true;
     },
     ESCAPE_PRIORITY.WIDE_MODAL,
   );
@@ -997,5 +999,34 @@ export function registerStoreEscapeChain(manager: KeyboardManager = keyboardMana
   };
 }
 
+type SpaceListenerTarget = Pick<Window, 'addEventListener' | 'removeEventListener'>;
+
+/**
+ * While playing, Space only toggles pause. Both keydown and keyup are consumed
+ * in the capture phase so a focused button is never clicked by it.
+ */
+export function handleSpaceKey(event: KeyEventLike & { type: string }): boolean {
+  if (event.code !== 'Space') return false;
+  if (useSimStore.getState().phase !== 'playing') return false;
+  if (isTypingTarget(event.target)) return false;
+  event.preventDefault?.();
+  event.stopPropagation?.();
+  if (event.type === 'keydown' && !event.repeat) useSimStore.getState().togglePause();
+  return true;
+}
+
+export function attachSpacePause(target: SpaceListenerTarget): () => void {
+  const listener = (e: Event) => {
+    handleSpaceKey(e as KeyboardEvent);
+  };
+  target.addEventListener('keydown', listener, { capture: true });
+  target.addEventListener('keyup', listener, { capture: true });
+  return () => {
+    target.removeEventListener('keydown', listener, { capture: true });
+    target.removeEventListener('keyup', listener, { capture: true });
+  };
+}
+
 registerStoreEscapeChain(keyboardManager);
 keyboardManager.attach();
+if (typeof window !== 'undefined') attachSpacePause(window);

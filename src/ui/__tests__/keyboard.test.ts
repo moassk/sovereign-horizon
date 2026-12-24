@@ -1,11 +1,11 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import {
   ESCAPE_PRIORITY,
   getClickModifiers,
   isTypingTarget,
   KeyboardManager,
 } from '../keyboard';
-import { registerStoreEscapeChain, useSimStore } from '../store';
+import { attachSpacePause, registerStoreEscapeChain, useSimStore } from '../store';
 
 describe('P1.13 Central keyboard manager', () => {
   it('invokes handlers in descending priority order and stops when a handler returns true', () => {
@@ -108,6 +108,7 @@ describe('P1.13 Central keyboard manager', () => {
         tankCustomizerOpen: false,
         warsOpen: false,
         saveMenuOpen: false,
+        victoryPopoverOpen: false,
         settingsOpen: false,
         selectedCountry: null,
         selectedRegionId: null,
@@ -177,5 +178,86 @@ describe('P1.13 Central keyboard manager', () => {
 
       unsub();
     });
+
+    it('closes exactly one layer per press, topmost first', () => {
+      const km = new KeyboardManager();
+      const unsub = registerStoreEscapeChain(km);
+      const keys = [
+        'victoryPopoverOpen',
+        'saveMenuOpen',
+        'settingsOpen',
+        'ledgerOpen',
+        'unscOpen',
+        'blocsOpen',
+        'influenceMarketOpen',
+        'tankCustomizerOpen',
+        'focusTreeOpen',
+        'warsOpen',
+        'causalityOpen',
+      ] as const;
+      useSimStore.setState(Object.fromEntries(keys.map((k) => [k, true])));
+
+      for (let i = 0; i < keys.length; i++) {
+        expect(km.handleKeyDown({ key: 'Escape' })).toBe(true);
+        const st = useSimStore.getState();
+        expect(keys.map((k) => st[k])).toEqual(keys.map((_, j) => j > i));
+      }
+      expect(useSimStore.getState().settingsOpen).toBe(false);
+
+      unsub();
+    });
+  });
+});
+
+describe('KEYS.1 Space toggles pause', () => {
+  const realToggle = useSimStore.getState().togglePause;
+  let toggles = 0;
+  let target: EventTarget;
+  let detach: () => void;
+
+  beforeEach(() => {
+    toggles = 0;
+    useSimStore.setState({ phase: 'playing', togglePause: () => void (toggles += 1) });
+    target = new EventTarget();
+    detach = attachSpacePause(target as unknown as Window);
+  });
+
+  afterEach(() => {
+    detach();
+    useSimStore.setState({ togglePause: realToggle });
+  });
+
+  const press = (type: 'keydown' | 'keyup', tagName: string, extra: object = {}) => {
+    const event = new Event(type, { cancelable: true });
+    for (const [k, value] of Object.entries({ code: 'Space', target: { tagName }, ...extra })) {
+      Object.defineProperty(event, k, { value });
+    }
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('pauses and resumes with a button focused, without clicking it', () => {
+    for (let i = 1; i <= 2; i++) {
+      expect(press('keydown', 'BUTTON')).toBe(true);
+      expect(press('keyup', 'BUTTON')).toBe(true);
+      expect(toggles).toBe(i);
+    }
+  });
+
+  it('toggles once while Space is held', () => {
+    press('keydown', 'BODY');
+    expect(press('keydown', 'BODY', { repeat: true })).toBe(true);
+    expect(toggles).toBe(1);
+  });
+
+  it('leaves form fields, other phases and Enter alone', () => {
+    for (const tag of ['INPUT', 'SELECT', 'TEXTAREA']) {
+      expect(press('keydown', tag)).toBe(false);
+      expect(press('keyup', tag)).toBe(false);
+    }
+    expect(press('keydown', 'BUTTON', { code: 'Enter' })).toBe(false);
+    useSimStore.setState({ phase: 'select' });
+    expect(press('keydown', 'BUTTON')).toBe(false);
+    expect(toggles).toBe(0);
   });
 });

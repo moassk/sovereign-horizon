@@ -31,7 +31,6 @@ export function App() {
   const dismissSimError = useSimStore((s) => s.dismissSimError);
   const toast = useSimStore((s) => s.toast);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
-  const togglePause = useSimStore((s) => s.togglePause);
   const speed = useSimStore((s) => s.speed);
   const setSpeed = useSimStore((s) => s.setSpeed);
   const playerCountry = useSimStore((s) => s.playerCountry);
@@ -61,13 +60,6 @@ export function App() {
         return;
       }
 
-      if (e.code === 'Space') {
-        if (target instanceof HTMLButtonElement) return;
-        e.preventDefault();
-        togglePause();
-        return;
-      }
-
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         const next = Math.min(5, (speed || 1) + 1) as 1 | 2 | 3 | 4 | 5;
@@ -79,36 +71,6 @@ export function App() {
         e.preventDefault();
         const next = Math.max(1, (speed || 1) - 1) as 1 | 2 | 3 | 4 | 5;
         setSpeed(next);
-        return;
-      }
-
-      if (e.key === 'Escape') {
-        const st = useSimStore.getState();
-        if (
-          st.focusTreeOpen ||
-          st.ledgerOpen ||
-          st.influenceMarketOpen ||
-          st.blocsOpen ||
-          st.unscOpen ||
-          st.causalityOpen ||
-          st.tankCustomizerOpen ||
-          st.warsOpen ||
-          st.saveMenuOpen ||
-          st.settingsOpen
-        ) {
-          st.setFocusTreeOpen(false);
-          st.setLedgerOpen(false);
-          st.setInfluenceMarketOpen(false);
-          st.setBlocsOpen(false);
-          st.setUnscOpen(false);
-          st.setCausalityOpen(false);
-          st.setTankCustomizerOpen(false);
-          st.setWarsOpen(false);
-          st.setSaveMenuOpen(false);
-          st.setSettingsOpen(false);
-        } else if (st.selectedCountry !== null) {
-          st.selectCountry(null);
-        }
         return;
       }
 
@@ -148,7 +110,6 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     phase,
-    togglePause,
     speed,
     setSpeed,
     playerCountry,
