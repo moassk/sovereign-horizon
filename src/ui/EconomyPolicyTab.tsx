@@ -38,6 +38,7 @@ import {
   type HoverTooltipInfo,
 } from './ConstructionModal';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 interface EconomyPolicyTabProps {
   countryIndex: number;
@@ -428,7 +429,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           })}
         </div>
       </div>
-      <p className="mt-1 text-[10px] leading-snug text-slate-400">{hint}</p>
+      <p className="mt-1 text-[10px] leading-snug text-slate-400"><Bidi>{hint}</Bidi></p>
     </div>
   );
 
@@ -482,7 +483,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
               }`}
             >
               {t.icon}
-              <span className="truncate">{t.label}</span>
+              <span className="truncate"><Bidi>{t.label}</Bidi></span>
             </button>
           );
         })}
@@ -497,14 +498,14 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           </div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
             <span className="text-sm font-bold text-slate-100">${treasury.toFixed(1)}B</span>
-            <span className={`text-[11px] font-bold ${monthlyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            <span className={`text-[11px] font-bold ${monthlyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}><Bidi>
               ({monthlyNet >= 0 ? '+' : ''}
               {monthlyNet.toFixed(2)}B/ش)
-            </span>
+            </Bidi></span>
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="text-[10px] text-slate-400">الميزانية ({formatPct(budget, true)}) · الدفاع</div>
+          <div className="text-[10px] text-slate-400"><Bidi>الميزانية ({formatPct(budget, true)}) · الدفاع</Bidi></div>
           <div className="mt-0.5 text-sm font-bold text-sky-300">{milBudgetB.toFixed(1)} مليار $</div>
         </div>
       </div>
@@ -520,11 +521,11 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
               </span>
             </div>
             <div className="mt-1 flex flex-wrap gap-2 text-[10px] opacity-90">
-              <span>النمو: {cycleMod.growthDelta >= 0 ? `+${cycleMod.growthDelta}%` : `${cycleMod.growthDelta}%`}</span>
+              <span><Bidi>النمو: {cycleMod.growthDelta >= 0 ? `+${cycleMod.growthDelta}%` : `${cycleMod.growthDelta}%`}</Bidi></span>
               <span>·</span>
-              <span>الضرائب: {Math.round(cycleMod.taxYieldMul * 100)}%</span>
+              <span><Bidi>الضرائب: {Math.round(cycleMod.taxYieldMul * 100)}%</Bidi></span>
               <span>·</span>
-              <span>التضخم: {cycleMod.inflationDelta >= 0 ? `+${cycleMod.inflationDelta}%` : `${cycleMod.inflationDelta}%`}</span>
+              <span><Bidi>التضخم: {cycleMod.inflationDelta >= 0 ? `+${cycleMod.inflationDelta}%` : `${cycleMod.inflationDelta}%`}</Bidi></span>
             </div>
           </div>
 
@@ -544,9 +545,9 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
           />
         </div>
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
-          <span>تسرب ضريبي: <strong className="text-rose-300">-{skimPct}%</strong></span>
-          <span>كلفة البنية: <strong className="text-amber-300">+{infraSurchargePct}%</strong></span>
-          <span>كلفة الصناعة: <strong className="text-amber-300">+{indSurchargePct}%</strong></span>
+          <span>تسرب ضريبي: <strong className="text-rose-300"><Bidi>-{skimPct}%</Bidi></strong></span>
+          <span>كلفة البنية: <strong className="text-amber-300"><Bidi>+{infraSurchargePct}%</Bidi></strong></span>
+          <span>كلفة الصناعة: <strong className="text-amber-300"><Bidi>+{indSurchargePct}%</Bidi></strong></span>
         </div>
       </div>
 
@@ -625,7 +626,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-amber-300">{displayTax.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-amber-300"><Bidi>{displayTax.toFixed(1)}%</Bidi></strong>
             </div>
           </div>
           <input
@@ -638,9 +639,9 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('taxLevel', tax)}
             className="mt-1.5 w-full accent-amber-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400">
+          <p className="mt-1 text-[10px] text-slate-400"><Bidi>
             يحسّن فائض الميزانية ويخفض الدين، لكنه يبطئ النمو ويضغط على الاستقرار فوق 26%.
-          </p>
+          </Bidi></p>
         </div>
 
         {/* 2. Defense Spending */}
@@ -674,7 +675,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-rose-300">{displayMil.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-rose-300"><Bidi>{displayMil.toFixed(1)}%</Bidi></strong>
             </div>
           </div>
           <input
@@ -723,7 +724,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   );
                 })}
               </div>
-              <strong className="w-9 text-left text-emerald-300">{displayInfra.toFixed(1)}%</strong>
+              <strong className="w-9 text-left text-emerald-300"><Bidi>{displayInfra.toFixed(1)}%</Bidi></strong>
             </div>
           </div>
           <input
@@ -736,9 +737,9 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             {...bindSliderHandlers('infraInvestment', infra)}
             className="mt-1.5 w-full accent-emerald-400 disabled:opacity-50"
           />
-          <p className="mt-1 text-[10px] text-slate-400">
+          <p className="mt-1 text-[10px] text-slate-400"><Bidi>
             يعزز النمو والاستقرار الداخلي، لكن الإفراط فوق 3% يرفع التضخم والعجز.
-          </p>
+          </Bidi></p>
         </div>
 
         {/* 4. Debt Repayment */}
@@ -748,7 +749,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
               <Wallet size={13} className="text-indigo-400" />
               برنامج سداد الدين العام
             </span>
-            <strong className="text-indigo-300">{displayRepay.toFixed(1)}%</strong>
+            <strong className="text-indigo-300"><Bidi>{displayRepay.toFixed(1)}%</Bidi></strong>
           </div>
           <input
             type="range"
@@ -835,10 +836,10 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   >
                     <div className="flex items-center justify-between font-bold">
                       <span className={RESOURCE_COLORS[sr.resource]}>{meta.nameAr}</span>
-                      <span className={netTone}>
+                      <span className={netTone}><Bidi>
                         الصافي: {sr.net > 0 ? '+' : ''}
                         {sr.net.toFixed(1)}
-                      </span>
+                      </Bidi></span>
                     </div>
                     <div className="mt-1 grid grid-cols-3 gap-1 text-[9.5px] text-slate-400">
                       <span>إنتاج: <strong className="text-emerald-300">{sr.prod.toFixed(1)}</strong></span>
@@ -929,9 +930,9 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                     key={tr.id}
                     className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px]"
                   >
-                    <span className="text-slate-200">
+                    <span className="text-slate-200"><Bidi>
                       {STRATEGIC_RESOURCE_META[tr.resource].nameAr} +{tr.amount} ({countryNameAr(tr.exporterIndex)})
-                    </span>
+                    </Bidi></span>
                     <div className="flex items-center gap-2">
                       <span className="text-amber-300">-${tr.monthlyCostBillions.toFixed(2)}B/ش</span>
                       {isPlayer && (

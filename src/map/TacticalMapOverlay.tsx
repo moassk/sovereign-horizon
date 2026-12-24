@@ -37,6 +37,7 @@ import {
   WarshipSvg,
 } from './unitSprites';
 import { clusterByDistance, zoomBand } from './MapLabelsCanvas';
+import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
 interface TacticalMapOverlayProps {
   map: MapLibreMap | null;
@@ -669,7 +670,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   selectDivisions(ids, primary.generalId);
                 }
               }}
-              title={`${primary.nameAr} — ${zoneNames} · القوة ${strengthPct}% · ${stack.divs.length === 1 ? 'فرقة واحدة' : `عدد الفرق ${stack.divs.length}`}`}
+              title={isolateNumbers(`${primary.nameAr} — ${zoneNames} · القوة ${strengthPct}% · ${stack.divs.length === 1 ? 'فرقة واحدة' : `عدد الفرق ${stack.divs.length}`}`)}
               style={{ left: pt.x, top: pt.y }}
               className={`group pointer-events-auto absolute flex -translate-x-1/2 flex-col items-center transition duration-150 hover:scale-105 ${
                 nearZoom ? '-translate-y-full' : '-translate-y-1/2'
@@ -724,9 +725,9 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   <div className="ml-auto flex items-center gap-0.5 leading-none">
                     <span
                       className={`font-mono text-[11px] font-extrabold tabular-nums ${strengthTextClass}`}
-                    >
+                    ><Bidi>
                       {strengthPct}%
-                    </span>
+                    </Bidi></span>
                     {stack.divs.length > 1 && (
                       <span className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100">
                         <Layers size={10} aria-hidden="true" />
@@ -842,7 +843,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           <div
             key={`cnv-${route.id}`}
             style={{ left: pt.x + offsetX, top: pt.y + offsetY }}
-            title={`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${route.count} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`}
+            title={isolateNumbers(`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${route.count} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`)}
             className={`pointer-events-auto absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded border bg-[#0f172a]/88 px-1 py-0.5 shadow-md ${statusClass}`}
           >
             <UnitSprite
@@ -1109,7 +1110,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                       ] as const
                     ).map(([label, val, met]) => (
                       <div key={label} className="flex items-center justify-between gap-2">
-                        <span className="text-slate-300">{label}</span>
+                        <span className="text-slate-300"><Bidi>{label}</Bidi></span>
                         <span
                           className={`font-mono text-[11px] font-bold ${
                             met ? 'text-emerald-300' : 'text-rose-300'
@@ -1124,7 +1125,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   {!airdropEvaluation.ok && airdropEvaluation.reasonAr && (
                     <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2 py-1.5 text-[11px] font-bold text-rose-200">
                       <AlertTriangle size={12} className="mt-0.5 shrink-0 text-rose-400" />
-                      <span>{airdropEvaluation.reasonAr}</span>
+                      <span><Bidi>{airdropEvaluation.reasonAr}</Bidi></span>
                     </div>
                   )}
 
@@ -1208,7 +1209,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
             </div>
 
             <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span>التقدم: {Math.round(activeBattle.progress)}%</span>
+              <span><Bidi>التقدم: {Math.round(activeBattle.progress)}%</Bidi></span>
               <span>
                 خسائر: {activeBattle.attackerCasualties} / {activeBattle.defenderCasualties}
               </span>

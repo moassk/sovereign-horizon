@@ -5,6 +5,7 @@ import { formatSimDateAr, NEWS_AR, UI_AR } from '../i18n/ar';
 import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
 import { ESCAPE_PRIORITY, registerKey } from './keyboard';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 const CATEGORY_TONE: Record<NewspaperCategory, string> = {
   dilemma: 'text-amber-300',
@@ -62,14 +63,14 @@ export function NewspaperSheet({ news, children, headerExtra }: SheetProps) {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <article>
-          <h3 className="font-editorial text-2xl font-bold leading-snug text-slate-50">{news.headlineAr}</h3>
-          <p className="mt-1 font-editorial text-base text-amber-200/90">{news.subheadlineAr}</p>
-          <p className="mt-3 border-t border-border pt-3 text-sm leading-loose text-slate-300">{news.bodyAr}</p>
+          <h3 className="font-editorial text-2xl font-bold leading-snug text-slate-50"><Bidi>{news.headlineAr}</Bidi></h3>
+          <p className="mt-1 font-editorial text-base text-amber-200/90"><Bidi>{news.subheadlineAr}</Bidi></p>
+          <p className="mt-3 border-t border-border pt-3 text-sm leading-loose text-slate-300"><Bidi>{news.bodyAr}</Bidi></p>
         </article>
         {notes.length > 0 && (
           <aside className="mt-3 space-y-1 rounded-lg border border-border bg-panel px-3 py-2 text-[11px] leading-relaxed text-slate-300">
             {notes.map((note) => (
-              <p key={note}>{note}</p>
+              <p key={note}><Bidi>{note}</Bidi></p>
             ))}
           </aside>
         )}
@@ -196,7 +197,7 @@ export function NewspaperModal() {
                   className="block w-full rounded-lg border border-border bg-panel p-3 text-right transition duration-150 hover:border-gold/70"
                 >
                   <span className="block text-sm font-bold text-slate-100">{choice.labelAr}</span>
-                  <span className="mt-0.5 block text-[11px] text-slate-400">{choice.descAr}</span>
+                  <span className="mt-0.5 block text-[11px] text-slate-400"><Bidi>{choice.descAr}</Bidi></span>
                   <EffectChips summary={choice.effectsSummaryAr} />
                 </button>
               ))}
@@ -218,9 +219,9 @@ export function NewspaperModal() {
                     type="button"
                     onClick={() => dropNews(current.id)}
                     className="rounded-lg border border-gold/60 bg-gold/15 px-4 py-1.5 text-xs font-bold text-amber-100 transition duration-150 hover:bg-gold/30"
-                  >
+                  ><Bidi>
                     {inbox.length > 1 ? NEWS_AR.next(inbox.length - 1) : NEWS_AR.done}
-                  </button>
+                  </Bidi></button>
                 </div>
               </NewspaperSheet>
             )

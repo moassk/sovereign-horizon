@@ -19,6 +19,7 @@ import {
   type CyberOpType,
 } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 interface ShadowWarPanelProps {
   countryIndex: number;
@@ -175,9 +176,9 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               <Terminal size={13} className="text-rose-400" />
               عمليات حرب الظل ضد {countryNameAr(countryIndex)}
             </span>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-slate-400"><Bidi>
               {playerInd >= 2 ? 'خصم تقني -15%' : 'تمويل سري'}
-            </span>
+            </Bidi></span>
           </div>
 
           {/* False Flag Selector + Attribution Confidence Meter */}
@@ -223,7 +224,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               <div>
                 <div className="flex justify-between text-slate-400">
                   <span>ثقة إسناد الهدف</span>
-                  <strong className="text-cyan-300">{baseFogConfidence}%</strong>
+                  <strong className="text-cyan-300"><Bidi>{baseFogConfidence}%</Bidi></strong>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                   <div className="h-full bg-cyan-400" style={{ width: `${baseFogConfidence}%` }} />
@@ -232,9 +233,9 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               <div>
                 <div className="flex justify-between text-slate-400">
                   <span>خطر الانكشاف</span>
-                  <strong className={estExposure >= 60 ? 'text-rose-400' : 'text-amber-300'}>
+                  <strong className={estExposure >= 60 ? 'text-rose-400' : 'text-amber-300'}><Bidi>
                     {estExposure}%
-                  </strong>
+                  </Bidi></strong>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                   <div
@@ -275,9 +276,9 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                       <Zap size={12} className="text-rose-400" />
                       {def.nameAr}
                     </span>
-                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                    <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300"><Bidi>
                       +{cost}% دين · {def.durationDays}ي
-                    </span>
+                    </Bidi></span>
                   </div>
                   <div className="mt-0.5 text-[10px] leading-snug text-slate-400">{def.shortDescAr}</div>
                 </button>
@@ -330,10 +331,10 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
                     <span>الهدف: {countryNameAr(op.targetIndex)}</span>
                     <span>·</span>
-                    <span className="flex items-center gap-0.5">
+                    <span className="flex items-center gap-0.5"><Bidi>
                       {op.apparentActorIndex >= 0 ? <Eye size={10} /> : <EyeOff size={10} />}
                       الإسناد: {apparentLabel} ({op.attributionConfidence}%)
-                    </span>
+                    </Bidi></span>
                   </div>
                   {isOwnOp && op.falseFlagUsed && (
                     <div

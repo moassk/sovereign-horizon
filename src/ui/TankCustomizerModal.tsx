@@ -18,6 +18,7 @@ import {
   INDUSTRY_LEVEL_LABELS_AR,
 } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 const CAMO_OPTIONS: Array<{ id: TankCamo; labelAr: string; swatch: string }> = [
   { id: 'desert', labelAr: 'صحراوي', swatch: '#c9a976' },
@@ -162,9 +163,9 @@ export function TankCustomizerModal() {
                 className="flex items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30"
               >
                 <Factory size={13} />
-                <span>
+                <span><Bidi>
                   ترقية إلى L{quote.nextLevel} (+{quote.debtCostPct}% دين · {quote.durationDays}ي)
-                </span>
+                </Bidi></span>
               </button>
             )}
           </div>
@@ -173,12 +174,12 @@ export function TankCustomizerModal() {
         {underSanctions && (
           <div className="flex items-center gap-2 border-b border-rose-500/30 bg-rose-500/10 px-5 py-2 text-xs text-rose-200">
             <AlertTriangle size={14} className="shrink-0 text-rose-400" />
-            <span>
+            <span><Bidi>
               <strong>عقوبات دولية نشطة:</strong> التقنيات المستوردة المتقدمة (البرج الشبحي، المدفع الكهرومغناطيسي، الحماية النشطة APS)
               {level < 3
                 ? ' محظورة عند L2 وتُفتح بتصنيع محلي (جيل أول) عند L3 بعقوبة -15% اعتمادية.'
                 : ' متاحة كتصنيع محلي (جيل أول) مع عقوبة -15% اعتمادية و+25% تكلفة.'}
-            </span>
+            </Bidi></span>
           </div>
         )}
 
@@ -247,9 +248,9 @@ export function TankCustomizerModal() {
                   الإحصائيات المحسوبة للدبابة
                 </span>
                 {stats.sanctionPenaltyApplied && (
-                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">
+                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300"><Bidi>
                     -15% اعتمادية (عقوبات)
-                  </span>
+                  </Bidi></span>
                 )}
               </div>
 
@@ -261,8 +262,8 @@ export function TankCustomizerModal() {
                 ].map((row) => (
                   <div key={row.label}>
                     <div className="flex justify-between text-[11px]">
-                      <span className="text-slate-400">{row.label}</span>
-                      <strong className="text-slate-100">{row.text}</strong>
+                      <span className="text-slate-400"><Bidi>{row.label}</Bidi></span>
+                      <strong className="text-slate-100"><Bidi>{row.text}</Bidi></strong>
                     </div>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                       <div

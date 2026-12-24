@@ -3,6 +3,7 @@ import { Flame, Globe2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { formatCausalEventAr, formatSimDateAr } from '../i18n/ar';
 import { WORLD_TENSION_THRESHOLDS } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
 const TENSION_EVENT_KINDS = new Set([
   'war_declared',
@@ -86,7 +87,7 @@ export function WorldTensionGlobe() {
       <button
         type="button"
         onClick={() => setPinned((p) => !p)}
-        aria-label={`التوتر العالمي ${pct}%`}
+        aria-label={isolateNumbers(`التوتر العالمي ${pct}%`)}
         className={`group relative flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 bg-[#0b1120]/92 shadow-2xl backdrop-blur-md transition hover:scale-105 ${palette.ring}`}
       >
         <svg className="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 64 64">
@@ -115,7 +116,7 @@ export function WorldTensionGlobe() {
           size={13}
           className={`${palette.text} ${pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'animate-pulse' : ''}`}
         />
-        <span className={`text-xs font-extrabold leading-none ${palette.text}`}>{pct}%</span>
+        <span className={`text-xs font-extrabold leading-none ${palette.text}`}><Bidi>{pct}%</Bidi></span>
         <span className="mt-0.5 text-[7px] font-bold text-slate-400">التوتر</span>
       </button>
 
@@ -130,11 +131,11 @@ export function WorldTensionGlobe() {
               <Flame size={14} className={palette.text} />
               <div>
                 <div className="text-xs font-extrabold text-slate-100">
-                  التوتر العالمي: <span className={palette.text}>{pct}%</span>
+                  التوتر العالمي: <span className={palette.text}><Bidi>{pct}%</Bidi></span>
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[10px] text-slate-400"><Bidi>
                   {palette.label} · {warsCount} حروب نشطة · {guaranteesCount} ضمانات
-                </div>
+                </Bidi></div>
               </div>
             </div>
             {pinned && (
@@ -162,7 +163,7 @@ export function WorldTensionGlobe() {
                 <ShieldCheck size={11} />
                 الضمانات الدفاعية
               </span>
-              <strong>{pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`}</strong>
+              <strong><Bidi>{pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`}</Bidi></strong>
             </div>
             <div
               className={`flex items-center justify-between rounded-md border px-2 py-1 ${
@@ -175,7 +176,7 @@ export function WorldTensionGlobe() {
                 <ShieldAlert size={11} />
                 ذريعة التحالف الدفاعي
               </span>
-              <strong>{pct >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb}%`}</strong>
+              <strong><Bidi>{pct >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb ? 'مفتوحة' : `≥ ${WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb}%`}</Bidi></strong>
             </div>
             <div
               className={`flex items-center justify-between rounded-md border px-2 py-1 ${
@@ -188,7 +189,7 @@ export function WorldTensionGlobe() {
                 <Flame size={11} />
                 تدخل الائتلاف الدولي
               </span>
-              <strong>{pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'مفعّل' : `≥ ${WORLD_TENSION_THRESHOLDS.coalitionIntervention}%`}</strong>
+              <strong><Bidi>{pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'مفعّل' : `≥ ${WORLD_TENSION_THRESHOLDS.coalitionIntervention}%`}</Bidi></strong>
             </div>
           </div>
 

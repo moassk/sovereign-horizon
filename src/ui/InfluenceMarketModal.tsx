@@ -31,6 +31,7 @@ import {
 } from '../sim-core';
 import { WideModal } from './components/WideModal';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 type HubTab = 'resources' | 'investments' | 'arms';
 
@@ -169,7 +170,7 @@ export function InfluenceMarketModal() {
             }`}
           >
             <Icon size={14} />
-            <span>{label}</span>
+            <span><Bidi>{label}</Bidi></span>
           </button>
         ))}
       </div>
@@ -201,9 +202,9 @@ export function InfluenceMarketModal() {
                   <div className="flex items-center gap-3 text-xs">
                     <span className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-slate-300">
                       العلاقات:{' '}
-                      <strong className={targetRel >= 20 ? 'text-emerald-300' : targetRel < -20 ? 'text-rose-300' : 'text-amber-300'}>
+                      <strong className={targetRel >= 20 ? 'text-emerald-300' : targetRel < -20 ? 'text-rose-300' : 'text-amber-300'}><Bidi>
                         {targetRel > 0 ? `+${targetRel}` : targetRel}
-                      </strong>
+                      </Bidi></strong>
                     </span>
                     <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-emerald-200">
                       نفوذك هناك: <strong>{Math.round(targetInf)}/100</strong>
@@ -232,25 +233,25 @@ export function InfluenceMarketModal() {
                             <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${accent}`}>
                               <Icon size={16} />
                             </span>
-                            <span className="rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                            <span className="rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300"><Bidi>
                               +{def.influenceGain} نفوذ
-                            </span>
+                            </Bidi></span>
                           </div>
                           <h3 className="text-xs font-extrabold text-slate-100">{def.nameAr}</h3>
-                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{def.descAr}</p>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-400"><Bidi>{def.descAr}</Bidi></p>
 
                           <div className="mt-3 space-y-1 border-t border-slate-800 pt-2 text-[11px] text-slate-300">
                             <div className="flex justify-between">
                               <span className="text-slate-400">الكلفة التقريبية:</span>
-                              <strong className="text-amber-300">~{def.baseCostDebtPct}% دين</strong>
+                              <strong className="text-amber-300"><Bidi>~{def.baseCostDebtPct}% دين</Bidi></strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-400">العائد المالي:</span>
-                              <strong className="text-emerald-300">+{def.monthlyReturnPct.toFixed(2)}% ميزانية</strong>
+                              <strong className="text-emerald-300"><Bidi>+{def.monthlyReturnPct.toFixed(2)}% ميزانية</Bidi></strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-400">تقارب دبلوماسي:</span>
-                              <strong className="text-sky-300">+{def.relationBonus} علاقات</strong>
+                              <strong className="text-sky-300"><Bidi>+{def.relationBonus} علاقات</Bidi></strong>
                             </div>
                           </div>
                         </div>
@@ -282,15 +283,15 @@ export function InfluenceMarketModal() {
                   <div className="mt-2 grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
                       <div className="text-[11px] text-slate-400">عائد استثماري تلقائي</div>
-                      <div className="mt-0.5 text-sm font-extrabold text-emerald-300">
+                      <div className="mt-0.5 text-sm font-extrabold text-emerald-300"><Bidi>
                         +{passiveIncomePct.toFixed(2)}%
-                      </div>
+                      </Bidi></div>
                     </div>
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
                       <div className="text-[11px] text-slate-400">مسار زعيم التكتل</div>
-                      <div className="mt-0.5 text-sm font-extrabold text-sky-300">
+                      <div className="mt-0.5 text-sm font-extrabold text-sky-300"><Bidi>
                         {victory.blocPct}% ({victory.highRelKeyNations}/{victory.targetKeyNations})
-                      </div>
+                      </Bidi></div>
                     </div>
                   </div>
                   <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
@@ -309,8 +310,8 @@ export function InfluenceMarketModal() {
                       {topInfluenced.map((item) => (
                         <div key={item.idx} className="space-y-0.5">
                           <div className="flex justify-between text-[11px]">
-                            <span className="font-bold text-slate-200">{item.nameAr}</span>
-                            <span className="font-extrabold text-emerald-300">{Math.round(item.inf)}/100</span>
+                            <span className="font-bold text-slate-200"><Bidi>{item.nameAr}</Bidi></span>
+                            <span className="font-extrabold text-emerald-300"><Bidi>{Math.round(item.inf)}/100</Bidi></span>
                           </div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
                             <div
@@ -343,14 +344,14 @@ export function InfluenceMarketModal() {
                       <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
                     )}
                     <div>
-                      <span className="font-extrabold">
+                      <span className="font-extrabold"><Bidi>
                         توزيع مصادر التسليح (التصنيع المحلي {Math.round(leverage.domesticShare * 100)}%)
-                      </span>
+                      </Bidi></span>
                       {leverage.dominantSupplierId && (
-                        <span className="mr-2 text-[11px] opacity-90">
+                        <span className="mr-2 text-[11px] opacity-90"><Bidi>
                           · أكبر مورّد أجنبي: {leverage.dominantSupplierId} ({Math.round(leverage.dominantShare * 100)}%)
                           {leverage.isVulnerable ? ' — تحذير تبعية (>40%)' : ' — تنويع آمن'}
-                        </span>
+                        </Bidi></span>
                       )}
                     </div>
                   </div>
@@ -359,9 +360,9 @@ export function InfluenceMarketModal() {
                       <span
                         key={s.supplierId}
                         className="rounded border border-slate-700/80 bg-slate-950/75 px-2 py-0.5 text-[11px] font-bold text-slate-200"
-                      >
+                      ><Bidi>
                         {s.supplierId}: {Math.round(s.share * 100)}%
-                      </span>
+                      </Bidi></span>
                     ))}
                   </div>
                 </div>
@@ -416,17 +417,17 @@ export function InfluenceMarketModal() {
                               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">
                                 {sellerName}
                               </span>
-                              <span className="text-[11px] font-bold text-amber-300">~{pkg.costDebtPct}% دين</span>
+                              <span className="text-[11px] font-bold text-amber-300"><Bidi>~{pkg.costDebtPct}% دين</Bidi></span>
                             </div>
                             <h4 className="mt-1.5 text-xs font-extrabold text-slate-100">{pkg.nameAr}</h4>
-                            <p className="mt-0.5 text-[11px] text-slate-400">{pkg.descAr}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-400"><Bidi>{pkg.descAr}</Bidi></p>
                             <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-                              <span className="rounded bg-slate-950 px-1.5 py-0.5 text-emerald-300">
+                              <span className="rounded bg-slate-950 px-1.5 py-0.5 text-emerald-300"><Bidi>
                                 +{pkg.units} وحدات
-                              </span>
-                              <span className="rounded bg-slate-950 px-1.5 py-0.5 text-slate-300">
+                              </Bidi></span>
+                              <span className="rounded bg-slate-950 px-1.5 py-0.5 text-slate-300"><Bidi>
                                 قوة {pkg.firepowerRating} · اعتمادية {pkg.reliabilityRating}%
-                              </span>
+                              </Bidi></span>
                             </div>
                           </div>
 
@@ -474,7 +475,7 @@ export function InfluenceMarketModal() {
                         </div>
                         <div className="rounded bg-slate-950/80 p-1.5">
                           <div className="text-slate-400">الاعتمادية</div>
-                          <div className="font-extrabold text-emerald-300">{customTankStats.reliability}%</div>
+                          <div className="font-extrabold text-emerald-300"><Bidi>{customTankStats.reliability}%</Bidi></div>
                         </div>
                       </div>
                     )}
@@ -651,9 +652,9 @@ export function ResourcesSection() {
 
       <section>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-extrabold text-slate-100">
+          <h3 className="text-xs font-extrabold text-slate-100"><Bidi>
             {TRADE_UI_AR.quickImport(QUICK_IMPORT_AMOUNT, offers.length)}
-          </h3>
+          </Bidi></h3>
           <span className="text-[11px] text-slate-400">
             {TRADE_UI_AR.freeFactories} <strong className="text-emerald-300">{freeFactories}</strong>
           </span>
@@ -693,9 +694,9 @@ export function ResourcesSection() {
                 <span className="font-bold text-slate-200">
                   {countryNameAr(exporter)} · {name}
                 </span>
-                <span className={reason ? 'text-rose-300' : 'text-emerald-300'}>
+                <span className={reason ? 'text-rose-300' : 'text-emerald-300'}><Bidi>
                   {reason ?? TRADE_UI_AR.perMonth(cost.toFixed(2))}
-                </span>
+                </Bidi></span>
               </button>
             );
           })}
@@ -703,7 +704,7 @@ export function ResourcesSection() {
       </section>
 
       <section>
-        <h3 className="mb-2 text-xs font-extrabold text-slate-100">{TRADE_UI_AR.contracts(imports.length)}</h3>
+        <h3 className="mb-2 text-xs font-extrabold text-slate-100"><Bidi>{TRADE_UI_AR.contracts(imports.length)}</Bidi></h3>
         {imports.length === 0 ? (
           <p className="text-[11px] text-slate-400">{TRADE_UI_AR.noContracts}</p>
         ) : (
@@ -718,7 +719,7 @@ export function ResourcesSection() {
                   {countryNameAr(t.exporterIndex)})
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-amber-300">{TRADE_UI_AR.perMonth(t.monthlyCostBillions.toFixed(2))}</span>
+                  <span className="text-amber-300"><Bidi>{TRADE_UI_AR.perMonth(t.monthlyCostBillions.toFixed(2))}</Bidi></span>
                   <button
                     type="button"
                     onClick={() =>

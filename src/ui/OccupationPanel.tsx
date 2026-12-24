@@ -11,6 +11,7 @@ import {
 } from '../sim-core';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 /**
  * Occupation, Resistance, Compliance, Looting & Scorched Earth Controls (Phase 4-B).
@@ -131,9 +132,9 @@ export function OccupationPanel() {
                 </div>
               </div>
               {z.infraDamage > 0 && (
-                <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">
+                <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-300"><Bidi>
                   ضرر {z.infraDamage}%
-                </span>
+                </Bidi></span>
               )}
             </div>
 
@@ -142,7 +143,7 @@ export function OccupationPanel() {
                 <div>
                   <div className="flex justify-between text-[9px]">
                     <span className="text-rose-300">المقاومة</span>
-                    <strong>{z.resistance}%</strong>
+                    <strong><Bidi>{z.resistance}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div
@@ -154,7 +155,7 @@ export function OccupationPanel() {
                 <div>
                   <div className="flex justify-between text-[9px]">
                     <span className="text-emerald-300">الامتثال</span>
-                    <strong>{z.compliance}%</strong>
+                    <strong><Bidi>{z.compliance}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-emerald-400" style={{ width: `${z.compliance}%` }} />

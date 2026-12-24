@@ -24,6 +24,7 @@ import {
   type BlocVoteChoice,
 } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 type BlocsTab = 'opec' | 'defense';
 
@@ -103,9 +104,9 @@ export function BlocsModal() {
               {Object.entries(rec.votes).map(([cid, ch]) => {
                 const pill = votePill(ch);
                 return (
-                  <span key={cid} className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${pill.cls}`}>
+                  <span key={cid} className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${pill.cls}`}><Bidi>
                     {cid}: {pill.label}
-                  </span>
+                  </Bidi></span>
                 );
               })}
             </div>
@@ -176,16 +177,16 @@ export function BlocsModal() {
         {(exercisesLeft > 0 || airLinkLeft > 0) && (
           <div className="mt-2.5 flex flex-wrap gap-2 text-[10px] font-bold">
             {exercisesLeft > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-amber-200">
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-amber-200"><Bidi>
                 <Flame size={11} />
                 مناورات مشتركة (+8% جاهزية · {exercisesLeft} يوماً)
-              </span>
+              </Bidi></span>
             )}
             {airLinkLeft > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-cyan-200">
+              <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-cyan-200"><Bidi>
                 <Radar size={11} />
                 ربط الدفاع الجوي (-10% صيانة · {airLinkLeft} يوماً)
-              </span>
+              </Bidi></span>
             )}
           </div>
         )}
@@ -201,7 +202,7 @@ export function BlocsModal() {
                 className="flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40"
               >
                 <Flame size={12} />
-                <span>مناورات مشتركة (+8%)</span>
+                <span><Bidi>مناورات مشتركة (+8%)</Bidi></span>
               </button>
               <button
                 type="button"
@@ -210,7 +211,7 @@ export function BlocsModal() {
                 className="flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-extrabold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40"
               >
                 <Radar size={12} />
-                <span>ربط الدفاع الجوي (-10%)</span>
+                <span><Bidi>ربط الدفاع الجوي (-10%)</Bidi></span>
               </button>
               {cooldownLeft > 0 && (
                 <span className="text-[10px] text-slate-400">انتظار التصويت التالي: {cooldownLeft} يوماً</span>
@@ -262,7 +263,7 @@ export function BlocsModal() {
               <Gavel size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-100">التكتلات الدولية ومنظمة أوبك+</h2>
+              <h2 className="text-sm font-extrabold text-slate-100"><Bidi>التكتلات الدولية ومنظمة أوبك+</Bidi></h2>
               <p className="text-[11px] text-slate-400">
                 محرك التصويت الموحد لحصص النفط العالمية ومواثيق الدفاع الجماعي
               </p>
@@ -327,9 +328,9 @@ export function BlocsModal() {
                               ? 'bg-emerald-500/20 text-emerald-300'
                               : 'bg-rose-500/20 text-rose-300'
                           }`}
-                        >
+                        ><Bidi>
                           {oilDeltaPct >= 0 ? `+${oilDeltaPct}%` : `${oilDeltaPct}%`} عن أساس $28
-                        </span>
+                        </Bidi></span>
                       </div>
                     </div>
 
@@ -398,7 +399,7 @@ export function BlocsModal() {
                 {/* OPEC Emergency Vote Controls */}
                 <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <h3 className="text-xs font-extrabold text-slate-100">الدعوة لتصويت طارئ في أوبك+</h3>
+                    <h3 className="text-xs font-extrabold text-slate-100"><Bidi>الدعوة لتصويت طارئ في أوبك+</Bidi></h3>
                     {oilCooldownLeft > 0 && (
                       <span className="text-[11px] text-amber-300">متاح بعد {oilCooldownLeft} يوماً</span>
                     )}
@@ -455,7 +456,7 @@ export function BlocsModal() {
 
               {/* Recent OPEC Votes */}
               <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3.5 lg:col-span-5">
-                <h3 className="mb-2.5 text-xs font-extrabold text-slate-200">سجل قرارات أوبك+</h3>
+                <h3 className="mb-2.5 text-xs font-extrabold text-slate-200"><Bidi>سجل قرارات أوبك+</Bidi></h3>
                 {renderVoteHistory(['opec_plus'])}
               </div>
             </div>

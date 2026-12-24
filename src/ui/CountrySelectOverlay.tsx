@@ -5,6 +5,7 @@ import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { listSaveSlots, loadLatestSave } from './saveLoad';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 /**
  * Campaign Start Overlay over the live interactive natural-terrain map.
@@ -88,8 +89,8 @@ export function CountrySelectOverlay() {
                     {cid === 'SAU' && <Sparkles size={12} className="text-amber-300" />}
                   </div>
                   <div className="mt-1 flex w-full items-center justify-between text-[10px] text-slate-400">
-                    <span>{formatGdpAr(c.gdpBillions)}</span>
-                    <span>استقرار {c.stability}%</span>
+                    <span><Bidi>{formatGdpAr(c.gdpBillions)}</Bidi></span>
+                    <span><Bidi>استقرار {c.stability}%</Bidi></span>
                   </div>
                 </button>
               );
@@ -156,11 +157,11 @@ export function CountrySelectOverlay() {
             <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center">
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[9px] text-slate-400">الناتج 2000</div>
-                <div className="text-[11px] font-bold text-sky-300">{formatGdpAr(country.gdpBillions)}</div>
+                <div className="text-[11px] font-bold text-sky-300"><Bidi>{formatGdpAr(country.gdpBillions)}</Bidi></div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[9px] text-slate-400">الدين</div>
-                <div className="text-[11px] font-bold text-amber-300">{country.debtToGdp}%</div>
+                <div className="text-[11px] font-bold text-amber-300"><Bidi>{country.debtToGdp}%</Bidi></div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[9px] text-slate-400">الاستقرار</div>
@@ -168,9 +169,9 @@ export function CountrySelectOverlay() {
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[9px] text-slate-400">الطاقة</div>
-                <div className="text-[11px] font-bold text-cyan-300">
+                <div className="text-[11px] font-bold text-cyan-300"><Bidi>
                   {country.energyBalance > 0 ? `+${country.energyBalance}` : country.energyBalance}
-                </div>
+                </Bidi></div>
               </div>
             </div>
 

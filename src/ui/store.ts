@@ -1,3 +1,4 @@
+import { isolateNumbers } from '../i18n/numberFormat';
 import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
 import { COMMAND_ERROR_AR, type MapLens } from '../i18n/ar';
@@ -918,7 +919,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   showToast(msg) {
     if (toastTimer) clearTimeout(toastTimer);
-    set({ toast: msg });
+    set({ toast: isolateNumbers(msg) });
     toastTimer = setTimeout(() => set({ toast: null }), 3200);
   },
 

@@ -3,6 +3,7 @@ import { TankMapIcon } from '../assets/units/TankSvg';
 import { countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
 import { OccupationPanel } from './OccupationPanel';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export function WarsDrawer() {
   const warsOpen = useSimStore((s) => s.warsOpen);
@@ -77,9 +78,9 @@ export function WarsDrawer() {
                   <span>بدأت: {formatSimDateAr(w.startDay)}</span>
                   <span>
                     الجبهة:{' '}
-                    <strong className={w.front >= 0 ? 'text-rose-300' : 'text-sky-300'}>
+                    <strong className={w.front >= 0 ? 'text-rose-300' : 'text-sky-300'}><Bidi>
                       {w.front > 0 ? `+${w.front.toFixed(0)}` : w.front.toFixed(0)}
-                    </strong>
+                    </Bidi></strong>
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">

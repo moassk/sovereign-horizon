@@ -14,6 +14,7 @@ import { GRAPHICS_AR, HUD_AR } from '../i18n/ar';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
 import { useSimStore, type PortraitRenderMode } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export function SettingsModal() {
   const settingsOpen = useSimStore((s) => s.settingsOpen);
@@ -72,9 +73,9 @@ export function SettingsModal() {
             </div>
             <div>
               <h2 className="font-editorial text-base font-bold text-slate-50">إعدادات غرفة العمليات والصوت</h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400"><Bidi>
                 تعمل 100% محلياً دون إنترنت · تُحفظ التفضيلات تلقائياً على جهازك
-              </p>
+              </Bidi></p>
             </div>
           </div>
           <button
@@ -134,7 +135,7 @@ export function SettingsModal() {
                 onChange={(e) => setSfxVolume(Number(e.target.value))}
                 className="h-1.5 min-w-0 flex-1 cursor-pointer accent-sky-400 disabled:opacity-40"
               />
-              <span className="w-9 shrink-0 text-left text-[11px] font-extrabold text-sky-300">{sfxVolume}%</span>
+              <span className="w-9 shrink-0 text-left text-[11px] font-extrabold text-sky-300"><Bidi>{sfxVolume}%</Bidi></span>
               <button
                 type="button"
                 disabled={!sfxEnabled || sfxVolume === 0}
@@ -218,7 +219,7 @@ export function SettingsModal() {
                         : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
                     }`}
                   >
-                    <div className="text-xs font-bold">{opt.label}</div>
+                    <div className="text-xs font-bold"><Bidi>{opt.label}</Bidi></div>
                     <div className="mt-0.5 text-[10px] text-slate-400">{opt.desc}</div>
                   </button>
                 );

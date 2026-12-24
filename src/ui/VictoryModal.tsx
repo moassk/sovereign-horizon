@@ -3,6 +3,7 @@ import { COUNTRIES } from '../data';
 import { formatGdpAr, formatSimDateAr, UI_AR } from '../i18n/ar';
 import { DEFEAT_REASON_LABELS_AR, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export function VictoryModal() {
   const victory = useSimStore((s) => s.victory);
@@ -56,14 +57,14 @@ export function VictoryModal() {
         <h2 className={`mt-1 text-xl font-extrabold ${isVictory ? 'text-amber-200' : 'text-rose-200'}`}>
           {headline}
         </h2>
-        <p className="mt-1 text-sm font-bold text-slate-100">{subtitle}</p>
+        <p className="mt-1 text-sm font-bold text-slate-100"><Bidi>{subtitle}</Bidi></p>
         <p className="mt-1.5 text-xs text-slate-400">تاريخ الحسم: {formatSimDateAr(day)}</p>
 
         {/* Campaign Stats */}
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-xs">
           <div>
             <div className="text-[10px] text-slate-400">الناتج المحلي</div>
-            <div className="font-bold text-sky-300">{formatGdpAr(fields.gdpBillions[playerCountry])}</div>
+            <div className="font-bold text-sky-300"><Bidi>{formatGdpAr(fields.gdpBillions[playerCountry])}</Bidi></div>
           </div>
           <div>
             <div className="text-[10px] text-slate-400">الترتيب العالمي</div>
@@ -71,7 +72,7 @@ export function VictoryModal() {
           </div>
           <div>
             <div className="text-[10px] text-slate-400">الاستقرار</div>
-            <div className="font-bold text-emerald-300">{Math.round(fields.stability[playerCountry])}%</div>
+            <div className="font-bold text-emerald-300"><Bidi>{Math.round(fields.stability[playerCountry])}%</Bidi></div>
           </div>
           <div>
             <div className="text-[10px] text-slate-400">الصناعة الدفاعية</div>

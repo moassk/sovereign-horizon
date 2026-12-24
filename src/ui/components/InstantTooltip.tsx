@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Crown } from 'lucide-react';
+import { Bidi } from '../../i18n/numberFormat';
 
 export interface InstantTooltipInfo {
   title: string;
@@ -107,7 +108,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div>
           <div className="text-xs font-extrabold text-slate-100">{info.title}</div>
-          <div className="text-[10px] font-bold text-sky-300">{info.subtitle}</div>
+          <div className="text-[10px] font-bold text-sky-300"><Bidi>{info.subtitle}</Bidi></div>
         </div>
         {info.ppCost !== undefined && (
           <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-200">
@@ -120,7 +121,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
       {info.costLabel && (
         <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
           <span className="text-slate-300">الكلفة</span>
-          <strong className="text-amber-300">{info.costLabel}</strong>
+          <strong className="text-amber-300"><Bidi>{info.costLabel}</Bidi></strong>
         </div>
       )}
 
@@ -130,7 +131,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
           {info.pros.map((item, idx) => (
             <div key={idx} className="flex items-start gap-1.5 text-[11px] text-emerald-300">
               <span>•</span>
-              <span>{item}</span>
+              <span><Bidi>{item}</Bidi></span>
             </div>
           ))}
         </div>
@@ -142,7 +143,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
           {info.cons.map((item, idx) => (
             <div key={idx} className="flex items-start gap-1.5 text-[11px] text-rose-300">
               <span>•</span>
-              <span>{item}</span>
+              <span><Bidi>{item}</Bidi></span>
             </div>
           ))}
         </div>

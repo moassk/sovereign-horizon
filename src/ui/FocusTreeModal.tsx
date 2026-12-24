@@ -24,6 +24,7 @@ import {
 } from '../sim-core';
 import { UnitSprite } from '../map/unitSprites';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 type TreeBranchId = 'historical' | 'industrial' | 'military';
 
@@ -430,9 +431,9 @@ export function FocusTreeModal() {
               >
                 <ZoomIn size={14} />
               </button>
-              <span className="border-x border-slate-800 px-2 text-[11px] font-bold text-slate-300">
+              <span className="border-x border-slate-800 px-2 text-[11px] font-bold text-slate-300"><Bidi>
                 {Math.round(zoom * 100)}%
-              </span>
+              </Bidi></span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.45, Math.round((z - 0.12) * 100) / 100))}
@@ -638,9 +639,9 @@ export function FocusTreeModal() {
                     {isDone ? (
                       <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
                     ) : isActive ? (
-                      <span className="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-200">
+                      <span className="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-200"><Bidi>
                         {pct}%
-                      </span>
+                      </Bidi></span>
                     ) : isAvailable ? (
                       <button
                         type="button"
@@ -759,9 +760,9 @@ export function FocusTreeModal() {
                       className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                         ef.positive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
                       }`}
-                    >
+                    ><Bidi>
                       {ef.label}
-                    </span>
+                    </Bidi></span>
                   ))}
                 </div>
               </div>

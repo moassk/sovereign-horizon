@@ -25,6 +25,7 @@ import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { bakeRegionalTerrain } from './terrainBaker';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
+import { Bidi } from '../i18n/numberFormat';
 
 // Preserve working offline fix: load local MapLibre worker bundle (zero network calls).
 setWorkerUrl(maplibreWorkerUrl);
@@ -429,7 +430,7 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-extrabold text-slate-100">{QUICK_BUILD_AR.title(at.placeAr)}</h3>
+        <h3 className="text-xs font-extrabold text-slate-100"><Bidi>{QUICK_BUILD_AR.title(at.placeAr)}</Bidi></h3>
         <button
           type="button"
           onClick={onClose}
@@ -439,8 +440,8 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
           <X size={12} />
         </button>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{QUICK_BUILD_AR.hint}</p>
-      <p className="text-[11px] text-slate-300">{QUICK_BUILD_AR.status(treasury.toFixed(1), queued)}</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-slate-400"><Bidi>{QUICK_BUILD_AR.hint}</Bidi></p>
+      <p className="text-[11px] text-slate-300"><Bidi>{QUICK_BUILD_AR.status(treasury.toFixed(1), queued)}</Bidi></p>
       <div className="mt-2 grid max-h-[340px] grid-cols-2 gap-1 overflow-y-auto">
         {BUILDING_TYPES.map((type) => {
           const def = BUILDING_DEFS[type];
@@ -472,9 +473,9 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
               className="rounded-lg border border-border bg-panel px-2 py-1 text-right transition duration-150 hover:border-gold/70 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="block text-[11px] font-bold text-slate-100">{def.nameAr}</span>
-              <span className={`block text-[11px] ${reason ? 'text-rose-300' : 'text-slate-400'}`}>
+              <span className={`block text-[11px] ${reason ? 'text-rose-300' : 'text-slate-400'}`}><Bidi>
                 {reason ?? QUICK_BUILD_AR.cost(def.treasuryCostB.toFixed(1), count)}
-              </span>
+              </Bidi></span>
             </button>
           );
         })}
@@ -1146,7 +1147,7 @@ export function WorldMap() {
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
             <span>الناتج: {hoverLive.gdp}</span>
-            <span>الاستقرار: {hoverLive.stability}%</span>
+            <span><Bidi>الاستقرار: {hoverLive.stability}%</Bidi></span>
           </div>
           {hover.props.countryIndex !== playerCountry && (
             <div className="mt-1 text-[10px] text-slate-400">
@@ -1159,9 +1160,9 @@ export function WorldMap() {
                       ? 'text-rose-400'
                       : 'text-slate-200'
                 }
-              >
+              ><Bidi>
                 {hoverLive.rel > 0 ? `+${hoverLive.rel}` : hoverLive.rel}
-              </strong>
+              </Bidi></strong>
             </div>
           )}
         </div>

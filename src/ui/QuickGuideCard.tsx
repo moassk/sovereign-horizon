@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, Compass, X } from 'lucide-react';
 import { UI_AR } from '../i18n/ar';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export function QuickGuideCard() {
   const dismissed = useSimStore((s) => s.quickGuideDismissed);
@@ -114,7 +115,7 @@ export function QuickGuideCard() {
               ) : (
                 <Circle size={13} className="shrink-0 text-slate-500" />
               )}
-              <span className="truncate font-semibold">{step.label}</span>
+              <span className="truncate font-semibold"><Bidi>{step.label}</Bidi></span>
             </button>
           ))}
           {doneCount === 4 && (

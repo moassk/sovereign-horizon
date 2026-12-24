@@ -1,3 +1,4 @@
+import { isolateNumbers } from './numberFormat';
 import { COUNTRIES, type GeoRegion } from '../data';
 import { dayToDate, type CausalEvent } from '../sim-core';
 
@@ -31,7 +32,7 @@ export function formatGdpAr(billions: number): string {
 
 export function formatPct(val: number, signed = false): string {
   const prefix = signed && val > 0 ? '+' : '';
-  return `${prefix}${val.toFixed(1)}%`;
+  return isolateNumbers(`${prefix}${val.toFixed(1)}%`);
 }
 
 export const TIER_LABEL_AR: Record<number, string> = {
@@ -61,6 +62,10 @@ export function countryNameAr(index: number): string {
 }
 
 export function formatCausalEventAr(ev: CausalEvent): string {
+  return isolateNumbers(causalEventText(ev));
+}
+
+function causalEventText(ev: CausalEvent): string {
   const actor = countryNameAr(ev.countryIndex);
   const target = ev.targetIndex >= 0 ? countryNameAr(ev.targetIndex) : '';
 

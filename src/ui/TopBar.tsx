@@ -45,6 +45,7 @@ import {
 import type { SimSpeed } from '../worker/protocol';
 import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlot } from './saveLoad';
 import { useSimStore } from './store';
+import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
 const SPEED_OPTIONS: Array<Exclude<SimSpeed, 0>> = [1, 2, 3, 4, 5];
 
@@ -102,14 +103,14 @@ function Stat({
         aria-label={`${label}: ${value}`}
         className={`flex flex-col items-center justify-center rounded-lg px-1 py-0.5 leading-tight transition duration-150 hover:bg-panel ${onClick ? '' : 'cursor-default'}`}
       >
-        <span className="hidden whitespace-nowrap text-[11px] text-slate-400 min-[1600px]:block">{label}</span>
-        <span className={`flex items-center gap-0.5 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${tone}`}>
+        <span className="hidden whitespace-nowrap text-[11px] text-slate-400 min-[1600px]:block"><Bidi>{label}</Bidi></span>
+        <span className={`flex items-center gap-0.5 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${tone}`}><Bidi>
           {icon}
           {value}
-        </span>
+        </Bidi></span>
       </button>
       <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-max min-w-40 max-w-72 rounded-xl border border-border bg-surface/98 p-2.5 text-right text-[11px] text-slate-300 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
-        <div className="mb-1 font-bold text-slate-100">{label}</div>
+        <div className="mb-1 font-bold text-slate-100"><Bidi>{label}</Bidi></div>
         {tip}
       </div>
     </div>
@@ -120,7 +121,7 @@ function Row({ name, value }: { name: string; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span>{name}</span>
-      <strong className="font-mono tabular-nums text-slate-100">{value}</strong>
+      <strong className="font-mono tabular-nums text-slate-100"><Bidi>{value}</Bidi></strong>
     </div>
   );
 }
@@ -397,7 +398,7 @@ export function TopBar() {
               <Row name={HUD_AR.income} value={fmtMoney(cfBreakdown?.income ?? monthlyIncome)} />
               <Row name={HUD_AR.expenses} value={fmtMoney(cfBreakdown?.expenses ?? monthlyExpenses)} />
               <Row name={HUD_AR.net} value={fmtMoney(monthlyNet, true)} />
-              <div className="text-slate-400">{HUD_AR.settlementIn(daysToSettlement)}</div>
+              <div className="text-slate-400"><Bidi>{HUD_AR.settlementIn(daysToSettlement)}</Bidi></div>
             </>
           }
         />
@@ -434,7 +435,7 @@ export function TopBar() {
         >
           <Landmark size={13} className="shrink-0 text-sky-400" />
           <span className="hidden min-[1800px]:inline">{UI_AR.focusTree}</span>
-          {activeFocus && <span className="font-mono text-[11px] tabular-nums text-sky-200">{focusPct}%</span>}
+          {activeFocus && <span className="font-mono text-[11px] tabular-nums text-sky-200"><Bidi>{focusPct}%</Bidi></span>}
         </button>
         <button
           type="button"
@@ -468,7 +469,7 @@ export function TopBar() {
         </button>
         <div
           className={`hidden h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold min-[1800px]:flex ${cycleTone}`}
-          title={`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`}
+          title={isolateNumbers(`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`)}
         >
           <Activity size={12} className="shrink-0" />
           <span>{cycleMod.shortLabelAr}</span>
@@ -485,7 +486,7 @@ export function TopBar() {
             title="تقدم مسارات النصر الثلاثة وسباق المنافسين"
           >
             <Trophy size={13} className={victory.achieved ? 'text-gold' : 'text-emerald-400'} />
-            <span className="font-mono text-[11px] font-extrabold tabular-nums text-emerald-300">{bestVictoryPct}%</span>
+            <span className="font-mono text-[11px] font-extrabold tabular-nums text-emerald-300"><Bidi>{bestVictoryPct}%</Bidi></span>
             {victory.lowStabilityDays > 0 && <AlertTriangle size={12} className="text-contested-red" />}
           </button>
 
@@ -499,19 +500,19 @@ export function TopBar() {
                 <div>
                   <div className="flex justify-between">
                     <span className="text-slate-200">1. القطب الاقتصادي</span>
-                    <strong className="text-emerald-300">{victory.economicPct}%</strong>
+                    <strong className="text-emerald-300"><Bidi>{victory.economicPct}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
+                  <div className="mt-0.5 text-[10px] text-slate-400"><Bidi>
                     حصة الناتج: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
-                  </div>
+                  </Bidi></div>
                 </div>
                 <div>
                   <div className="flex justify-between">
                     <span className="text-slate-200">2. زعيم التكتل والنفوذ</span>
-                    <strong className="text-sky-300">{victory.blocPct}%</strong>
+                    <strong className="text-sky-300"><Bidi>{victory.blocPct}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
@@ -523,7 +524,7 @@ export function TopBar() {
                 <div>
                   <div className="flex justify-between">
                     <span className="text-slate-200">3. السيادة العسكرية والتقنية</span>
-                    <strong className="text-amber-300">{victory.militaryPct}%</strong>
+                    <strong className="text-amber-300"><Bidi>{victory.militaryPct}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
@@ -535,9 +536,9 @@ export function TopBar() {
               </div>
 
               {victory.topAiRival && topRivalName && (
-                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10px] text-rose-200">
+                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10px] text-rose-200"><Bidi>
                   أقرب منافس دولي: <strong>{topRivalName}</strong> — {VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} ({victory.topAiRival.pct}%)
-                </div>
+                </Bidi></div>
               )}
 
               {victory.lowStabilityDays > 0 && (
@@ -801,10 +802,10 @@ export function TopBar() {
             {playerDef?.nameAr}
             {campaignMode === 'sandbox' ? ` · ${HUD_AR.sandbox}` : ''}
           </span>
-          <strong className="flex items-center gap-1 font-mono tabular-nums text-violet-200">
+          <strong className="flex items-center gap-1 font-mono tabular-nums text-violet-200"><Bidi>
             <Crown size={12} />
             {Math.floor(politicalPower)} (+{dailyPpGain.toFixed(1)} {HUD_AR.perDay})
-          </strong>
+          </Bidi></strong>
         </div>
 
         <h3 className="mt-3 text-xs font-extrabold text-slate-100">{HUD_AR.conscription}</h3>
@@ -822,9 +823,9 @@ export function TopBar() {
               >
                 <span className="flex items-center justify-between text-xs font-bold text-slate-100">
                   {law.nameAr}
-                  <span className="text-[11px] text-violet-200">{current ? `✓ ${HUD_AR.current}` : HUD_AR.cost(law.ppCost)}</span>
+                  <span className="text-[11px] text-violet-200"><Bidi>{current ? `✓ ${HUD_AR.current}` : HUD_AR.cost(law.ppCost)}</Bidi></span>
                 </span>
-                <span className="mt-0.5 block text-[11px] text-slate-400">{law.descAr}</span>
+                <span className="mt-0.5 block text-[11px] text-slate-400"><Bidi>{law.descAr}</Bidi></span>
               </button>
             );
           })}
@@ -845,9 +846,9 @@ export function TopBar() {
               type="button"
               onClick={go}
               className="rounded-lg border border-border bg-panel px-2 py-1.5 text-[11px] font-bold text-slate-200 transition duration-150 hover:border-gold/55"
-            >
+            ><Bidi>
               {text}
-            </button>
+            </Bidi></button>
           ))}
         </div>
         <p className="mt-2 text-[11px] text-slate-500">{HUD_AR.partiesLater}</p>

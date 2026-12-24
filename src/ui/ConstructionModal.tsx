@@ -13,6 +13,7 @@ import {
 import { UnitSprite } from '../map/unitSprites';
 import { WideModal } from './components/WideModal';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export interface HoverTooltipInfo {
   title: string;
@@ -76,7 +77,7 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <div>
               <div className="text-xs font-extrabold text-slate-100">{info.title}</div>
-              <div className="text-[11px] font-bold text-sky-300">{info.subtitle}</div>
+              <div className="text-[11px] font-bold text-sky-300"><Bidi>{info.subtitle}</Bidi></div>
             </div>
             {info.ppCost !== undefined && (
               <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
@@ -89,9 +90,9 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
           {(info.costLabel || info.buildTimeLabel) && (
             <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
               <span className="text-slate-300">الكلفة / المدة</span>
-              <strong className="text-amber-300">
+              <strong className="text-amber-300"><Bidi>
                 {[info.costLabel, info.buildTimeLabel].filter(Boolean).join(' · ')}
-              </strong>
+              </Bidi></strong>
             </div>
           )}
 
@@ -106,10 +107,10 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
                       ? 'text-rose-300'
                       : 'text-slate-200'
                 }
-              >
+              ><Bidi>
                 {info.monthlyTreasuryDeltaB > 0 ? '+' : info.monthlyTreasuryDeltaB < 0 ? '-' : ''}$
                 {Math.abs(info.monthlyTreasuryDeltaB).toFixed(2)} مليار/ش
-              </strong>
+              </Bidi></strong>
             </div>
           )}
 
@@ -118,7 +119,7 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.pros.map((item, idx) => (
               <div key={idx} className="flex items-start gap-1.5 text-[11px] text-emerald-300">
                 <span>•</span>
-                <span>{item}</span>
+                <span><Bidi>{item}</Bidi></span>
               </div>
             ))}
           </div>
@@ -128,7 +129,7 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.cons.map((item, idx) => (
               <div key={idx} className="flex items-start gap-1.5 text-[11px] text-rose-300">
                 <span>•</span>
-                <span>{item}</span>
+                <span><Bidi>{item}</Bidi></span>
               </div>
             ))}
           </div>
@@ -211,7 +212,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                 <Zap size={9} className="text-amber-400" />
                 <span>الطاقة</span>
               </div>
-              <div className="font-bold text-amber-300">{Math.round(powerEff * 100)}%</div>
+              <div className="font-bold text-amber-300"><Bidi>{Math.round(powerEff * 100)}%</Bidi></div>
             </div>
           </div>
 
@@ -219,9 +220,9 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
           <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-slate-200">
               <span>طابور البناء النشط ({detail?.buildQueue.length ?? 0}/8)</span>
-              <span className="text-[11px] font-normal text-slate-400">
+              <span className="text-[11px] font-normal text-slate-400"><Bidi>
                 إمداد الحدود: {Math.round(supplyEff * 100)}%
-              </span>
+              </Bidi></span>
             </div>
             {!detail?.buildQueue.length ? (
               <div className="text-[11px] text-slate-500">لا توجد مشاريع قيد الإنشاء حالياً.</div>
@@ -251,7 +252,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                           <div className="flex items-center justify-between">
                             <span className="truncate font-bold text-slate-200">{def.nameAr}</span>
                             <div className="flex items-center gap-2">
-                              <span className="text-sky-300">{pct}% (~{remDays} يوم)</span>
+                              <span className="text-sky-300"><Bidi>{pct}% (~{remDays} يوم)</Bidi></span>
                               {isPlayer && (
                                 <button
                                   type="button"
@@ -422,7 +423,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                       <TrendingUp size={12} className="text-emerald-400" />
                       <span>{def.nameAr}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">{def.descAr}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>{def.descAr}</Bidi></div>
                   </div>
                   <span className="shrink-0 rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-extrabold text-sky-200">
                     Lv {lvl}/3
@@ -430,7 +431,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                 </div>
 
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
-                  <span className="text-[11px] font-bold text-emerald-300">{activeBonusText}</span>
+                  <span className="text-[11px] font-bold text-emerald-300"><Bidi>{activeBonusText}</Bidi></span>
                   <button
                     type="button"
                     disabled={disabled}

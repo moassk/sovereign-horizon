@@ -31,6 +31,7 @@ import {
 } from '../sim-core';
 import { WideModal } from './components/WideModal';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 export interface HoverTooltipInfo {
   title: string;
@@ -167,7 +168,7 @@ export function MilitaryHoverCard({ info }: { info: HoverTooltipInfo | null }) {
           <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <div>
               <div className="text-xs font-extrabold text-slate-100">{info.title}</div>
-              <div className="text-[11px] font-bold text-sky-300">{info.subtitle}</div>
+              <div className="text-[11px] font-bold text-sky-300"><Bidi>{info.subtitle}</Bidi></div>
             </div>
             {info.ppCost !== undefined && (
               <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
@@ -180,7 +181,7 @@ export function MilitaryHoverCard({ info }: { info: HoverTooltipInfo | null }) {
           {info.costLabel && (
             <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]">
               <span className="text-slate-300">الكلفة</span>
-              <strong className="text-amber-300">{info.costLabel}</strong>
+              <strong className="text-amber-300"><Bidi>{info.costLabel}</Bidi></strong>
             </div>
           )}
 
@@ -189,7 +190,7 @@ export function MilitaryHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.pros.map((item, idx) => (
               <div key={idx} className="flex items-start gap-1.5 text-[11px] text-emerald-300">
                 <span>•</span>
-                <span>{item}</span>
+                <span><Bidi>{item}</Bidi></span>
               </div>
             ))}
           </div>
@@ -199,7 +200,7 @@ export function MilitaryHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.cons.map((item, idx) => (
               <div key={idx} className="flex items-start gap-1.5 text-[11px] text-rose-300">
                 <span>•</span>
-                <span>{item}</span>
+                <span><Bidi>{item}</Bidi></span>
               </div>
             ))}
           </div>
@@ -619,7 +620,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                         />
                         <span className="truncate">{SUPPORT_SHORT_AR[sType]}</span>
                       </span>
-                      <span className="shrink-0 text-[11px]">{active ? '✓' : '+'}</span>
+                      <span className="shrink-0 text-[11px]"><Bidi>{active ? '✓' : '+'}</Bidi></span>
                     </button>
                   );
                 })}
@@ -660,7 +661,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                       }
                     />
                     <div className="flex items-center justify-between px-1.5 py-1 text-[11px] font-bold">
-                      <span className="text-slate-200">{label}</span>
+                      <span className="text-slate-200"><Bidi>{label}</Bidi></span>
                       <span className="font-mono text-sky-300">{techEraYear}</span>
                     </div>
                   </div>
@@ -770,9 +771,9 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="truncate font-bold text-slate-200">{order.nameAr}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono text-sky-300">
+                          <span className="font-mono text-sky-300"><Bidi>
                             {order.daysDone}/{order.totalDays}ي ({pct}%)
-                          </span>
+                          </Bidi></span>
                           {isPlayer && (
                             <button
                               type="button"
@@ -817,9 +818,9 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                 >
                   <div className="min-w-0">
                     <div className="truncate font-bold text-slate-200">{div.nameAr}</div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[11px] text-slate-400"><Bidi>
                       هجوم {div.stats.softAttack} · دفاع {div.stats.defense} · إمداد {Math.round(div.supplyStatus)}%
-                    </div>
+                    </Bidi></div>
                   </div>
                   {isPlayer && (
                     <button

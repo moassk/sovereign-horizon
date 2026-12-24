@@ -6,6 +6,7 @@ import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/un
 import { getBorderingCountries } from '../sim-core/theater';
 import { useUnitLens } from './LensBar';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 /** Read-only list of the player's fleets, air wings or division supply (lenses F2–F4). */
 function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
@@ -267,7 +268,7 @@ export function ArmyBar() {
               <span className="max-w-[78px] truncate text-[11px] font-bold text-amber-200">
                 {fieldMarshal.nameAr}
               </span>
-              <span className="text-[11px] text-slate-400">مشير · {PLAIN_LABEL_AR.level(fieldMarshal.level)}</span>
+              <span className="text-[11px] text-slate-400"><Bidi>مشير · {PLAIN_LABEL_AR.level(fieldMarshal.level)}</Bidi></span>
             </div>
           </div>
         )}

@@ -3,6 +3,7 @@ import { GitBranch, X } from 'lucide-react';
 import { formatCausalEventAr, formatSimDateAr, UI_AR } from '../i18n/ar';
 import { causalTrace, type CausalEvent } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 type FilterMode = 'all' | 'selected' | 'war' | 'economy' | 'focus';
 
@@ -162,9 +163,9 @@ export function CausalityPanel() {
                 ? 'bg-cyan-500/20 text-cyan-200'
                 : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200'
             }`}
-          >
+          ><Bidi>
             {label}
-          </button>
+          </Bidi></button>
         ))}
       </div>
 

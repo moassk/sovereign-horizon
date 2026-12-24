@@ -9,6 +9,7 @@ import {
 } from '../sim-core';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 /**
  * Occupant-Priority Peace Conference Modal (Phase 4-B).
@@ -366,9 +367,9 @@ export function PeaceConferenceModal() {
                       <span
                         key={d.id}
                         className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200"
-                      >
+                      ><Bidi>
                         {countryNameAr(d.claimantIndex)}: {label} ({d.effectiveCost})
-                      </span>
+                      </Bidi></span>
                     );
                   })}
                 </div>

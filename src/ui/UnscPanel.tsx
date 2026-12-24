@@ -23,6 +23,7 @@ import {
   type UnscResolutionType,
 } from '../sim-core';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 const RESOLUTION_OPTIONS: Array<{
   type: UnscResolutionType;
@@ -233,9 +234,9 @@ export function UnscPanel() {
                                 ? 'text-rose-400'
                                 : 'text-slate-400'
                           }`}
-                        >
+                        ><Bidi>
                           ({relation > 0 ? `+${relation}` : relation})
-                        </span>
+                        </Bidi></span>
                       </div>
 
                       {isSelf ? (
@@ -271,7 +272,7 @@ export function UnscPanel() {
                   <AlertTriangle size={14} />
                   مؤشر اعتماد السلاح ونفوذ المورّدين ({countryNameAr(playerCountry)})
                 </span>
-                <span className="text-[10px] text-slate-400">عتبة الخطر: 40%</span>
+                <span className="text-[10px] text-slate-400"><Bidi>عتبة الخطر: 40%</Bidi></span>
               </div>
 
               {leverage ? (
@@ -294,9 +295,9 @@ export function UnscPanel() {
                                   ? 'text-rose-400'
                                   : 'text-slate-300'
                             }`}
-                          >
+                          ><Bidi>
                             {pct}%
-                          </span>
+                          </Bidi></span>
                         </div>
                         <div className="relative mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-800">
                           <div
@@ -327,13 +328,13 @@ export function UnscPanel() {
                           ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
                           : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
                     }`}
-                  >
+                  ><Bidi>
                     {leverage.sparePartsCutoffActive
                       ? `تحذير حرج: ${leverage.dominantSupplierId} أوقف قطع الغيار! انخفضت اعتمادية القوات بـ -25% في القتال.`
                       : leverage.isVulnerable
                         ? `نفوذ مرتفع لـ ${leverage.dominantSupplierId} (${Math.round(leverage.dominantShare * 100)}%). أي توتر أو حرب ضده يخفض الاعتمادية -25% ما لم تطور الصناعة إلى L2/L3.`
                         : 'استقلالية تسليحية آمنة: لا يمتلك أي مورّد أجنبي أكثر من 40% من ترسانتك.'}
-                  </div>
+                  </Bidi></div>
                 </div>
               ) : null}
             </section>
@@ -416,7 +417,7 @@ export function UnscPanel() {
                         <Icon size={13} className="text-indigo-300" />
                         <span>{labelAr}</span>
                       </div>
-                      <div className="mt-1 text-[10px] text-slate-400">{descAr}</div>
+                      <div className="mt-1 text-[10px] text-slate-400"><Bidi>{descAr}</Bidi></div>
                     </button>
                   );
                 })}
@@ -426,9 +427,9 @@ export function UnscPanel() {
               <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/75 p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                   <span className="font-bold text-indigo-200">{UNSC_UI_AR.votePreviewTitle}</span>
-                  <span className="font-mono text-slate-400">
+                  <span className="font-mono text-slate-400"><Bidi>
                     {UNSC_UI_AR.costAndCooldown(UNSC_RESOLUTION_PP_COST, UNSC_RESOLUTION_COOLDOWN_DAYS)}
-                  </span>
+                  </Bidi></span>
                 </div>
                 <div className="mt-2 grid grid-cols-5 gap-1">
                   {P5_IDS.map((p5Id) => {
@@ -444,9 +445,9 @@ export function UnscPanel() {
                         <span className="truncate text-[9px] text-slate-400">
                           {p5Idx !== undefined ? countryNameAr(p5Idx) : p5Id}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}><Bidi>
                           {badge.label}
-                        </span>
+                        </Bidi></span>
                       </div>
                     );
                   })}
@@ -459,13 +460,13 @@ export function UnscPanel() {
                         ? 'border-rose-500/45 bg-rose-500/15 text-rose-200'
                         : 'border-amber-500/40 bg-amber-500/12 text-amber-200'
                   }`}
-                >
+                ><Bidi>
                   {votePreview.projectedOutcome === 'passed'
                     ? UNSC_UI_AR.projectedPassed(votePreview.yesCount)
                     : votePreview.projectedOutcome === 'vetoed'
                       ? UNSC_UI_AR.projectedVetoed(votePreview.vetoedById ?? '')
                       : UNSC_UI_AR.projectedFailed(votePreview.yesCount)}
-                </div>
+                </Bidi></div>
               </div>
 
               {proposalDisabledReason && (
@@ -539,9 +540,9 @@ export function UnscPanel() {
                               <span
                                 key={p5Id}
                                 className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}
-                              >
+                              ><Bidi>
                                 {p5Id}: {badge.label}
-                              </span>
+                              </Bidi></span>
                             );
                           })}
                         </div>

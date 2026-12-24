@@ -31,6 +31,7 @@ import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { MilitaryTab } from './MilitaryTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 function TrendBadge({
   delta,
@@ -55,11 +56,11 @@ function TrendBadge({
   return (
     <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${tone}`}>
       {isUp ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-      <span>
+      <span><Bidi>
         {isUp ? '+' : ''}
         {delta.toFixed(1)}
         {suffix}
-      </span>
+      </Bidi></span>
     </span>
   );
 }
@@ -127,12 +128,12 @@ export function InspectorDrawer() {
                 دولتك
               </span>
             )}
-            <span className="rounded-full border border-sky-400/40 bg-sky-500/12 px-2 py-0.5 text-[11px] font-bold text-sky-300">
+            <span className="rounded-full border border-sky-400/40 bg-sky-500/12 px-2 py-0.5 text-[11px] font-bold text-sky-300"><Bidi>
               {PLAIN_LABEL_AR.tierShort(def.aiTier)}
-            </span>
-            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+            </Bidi></span>
+            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-emerald-300"><Bidi>
               {PLAIN_LABEL_AR.industry(detail?.industryLevel ?? profile.initialIndustryLevel)}
-            </span>
+            </Bidi></span>
             {detail?.underSanctions && (
               <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-300">
                 عقوبات
@@ -174,7 +175,7 @@ export function InspectorDrawer() {
             }`}
           >
             <Icon size={12} />
-            <span>{label}</span>
+            <span><Bidi>{label}</Bidi></span>
           </button>
         ))}
       </div>
@@ -236,7 +237,7 @@ export function InspectorDrawer() {
                   </span>
                   <TrendBadge delta={gdpTrend} positiveIsGood suffix="% سنوياً" />
                 </div>
-                <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-slate-100">{formatGdpAr(gdp)}</div>
+                <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-slate-100"><Bidi>{formatGdpAr(gdp)}</Bidi></div>
               </div>
 
               <div className="rounded-lg border border-border bg-panel/85 p-2.5">
@@ -269,9 +270,9 @@ export function InspectorDrawer() {
                     className={`mt-1 text-sm font-bold ${
                       inflation >= 12 ? 'text-rose-400' : inflation >= 6 ? 'text-amber-300' : 'text-slate-100'
                     }`}
-                  >
+                  ><Bidi>
                     {formatPct(inflation)}
-                  </div>
+                  </Bidi></div>
                 </div>
 
                 <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
@@ -282,9 +283,9 @@ export function InspectorDrawer() {
                     </span>
                     <TrendBadge delta={debtTrend} positiveIsGood={false} suffix="%" />
                   </div>
-                  <div className={`mt-1 text-sm font-bold ${debt >= 115 ? 'text-amber-300' : 'text-slate-100'}`}>
+                  <div className={`mt-1 text-sm font-bold ${debt >= 115 ? 'text-amber-300' : 'text-slate-100'}`}><Bidi>
                     {Math.round(debt)}%
-                  </div>
+                  </Bidi></div>
                 </div>
               </div>
 
@@ -301,9 +302,9 @@ export function InspectorDrawer() {
                     className={`text-sm font-bold ${
                       energy > 12 ? 'text-emerald-400' : energy < -12 ? 'text-amber-300' : 'text-slate-100'
                     }`}
-                  >
+                  ><Bidi>
                     {energy > 0 ? `+${Math.round(energy)}` : Math.round(energy)}
-                  </strong>
+                  </Bidi></strong>
                   <span className="text-[11px] text-slate-400">{energyTag}</span>
                 </div>
               </div>
@@ -452,9 +453,9 @@ export function InspectorDrawer() {
                         </span>
                       </div>
                       {ch.chosenLabelAr && (
-                        <div className="mt-0.5 truncate text-[11px] text-emerald-300/90">
+                        <div className="mt-0.5 truncate text-[11px] text-emerald-300/90"><Bidi>
                           القرار: {ch.chosenLabelAr}
-                        </div>
+                        </Bidi></div>
                       )}
                     </div>
                   ))}
@@ -476,20 +477,20 @@ export function InspectorDrawer() {
                   <div>
                     <div className="flex justify-between">
                       <span className="font-semibold text-slate-200">1. القطب الاقتصادي</span>
-                      <strong className="text-emerald-300">{victory.economicPct}%</strong>
+                      <strong className="text-emerald-300"><Bidi>{victory.economicPct}%</Bidi></strong>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
                       الحصة: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
-                    </div>
+                    </Bidi></div>
                   </div>
 
                   <div>
                     <div className="flex justify-between">
                       <span className="font-semibold text-slate-200">2. زعيم التكتل والنفوذ</span>
-                      <strong className="text-sky-300">{victory.blocPct}%</strong>
+                      <strong className="text-sky-300"><Bidi>{victory.blocPct}%</Bidi></strong>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
@@ -502,20 +503,20 @@ export function InspectorDrawer() {
                   <div>
                     <div className="flex justify-between">
                       <span className="font-semibold text-slate-200">3. السيادة العسكرية والتقنية</span>
-                      <strong className="text-amber-300">{victory.militaryPct}%</strong>
+                      <strong className="text-amber-300"><Bidi>{victory.militaryPct}%</Bidi></strong>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
                       {PLAIN_LABEL_AR.industryOf(detail?.industryLevel ?? 0, 3)} · دبابة وطنية: {victory.hasCustomTank ? 'جاهزة' : 'لا'} · عسكرياً: {PLAIN_LABEL_AR.rank(victory.milRank)}
-                    </div>
+                    </Bidi></div>
                   </div>
 
                   {victory.topAiRival && COUNTRIES[victory.topAiRival.countryIndex] && (
-                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200">
+                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200"><Bidi>
                       أقرب منافس: <strong>{COUNTRIES[victory.topAiRival.countryIndex].nameAr}</strong> ({VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} · {victory.topAiRival.pct}%)
-                    </div>
+                    </Bidi></div>
                   )}
 
                   {victory.lowStabilityDays > 0 && (

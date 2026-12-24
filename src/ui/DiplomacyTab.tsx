@@ -14,6 +14,7 @@ import {
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 const CB_ORDER: CasusBelliType[] = [
   'borderDispute',
@@ -222,9 +223,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   <Crosshair size={13} className="text-rose-400" />
                   <span>الخصم الرئيسي المتكيّف</span>
                 </div>
-                <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200"><Bidi>
                   تهديد {nemesis.threatScore}%
-                </span>
+                </Bidi></span>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
                 <button
@@ -238,7 +239,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   مستوى الرد {nemesis.retaliationLevel}/3 · تحركات {nemesis.counterMovesCount}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-300">{nemesis.reasonAr}</div>
+              <div className="mt-1 text-[10px] text-slate-300"><Bidi>{nemesis.reasonAr}</Bidi></div>
               {nemesis.lastActionAr && (
                 <div className="mt-1 rounded border border-rose-500/25 bg-slate-950/60 px-2 py-1 text-[10px] text-amber-200">
                   آخر تحرّك مضاد: {nemesis.lastActionAr}
@@ -257,9 +258,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                 className={
                   rel >= 35 ? 'text-emerald-400' : rel <= -35 ? 'text-rose-400' : 'text-slate-100'
                 }
-              >
+              ><Bidi>
                 {rel > 0 ? `+${rel}` : rel} / 100
-              </strong>
+              </Bidi></strong>
             </div>
             <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
               <div className="absolute top-0 bottom-0 left-1/2 w-px bg-slate-500" />
@@ -327,7 +328,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <HeartHandshake size={15} />
                       تحسين العلاقات
                     </span>
-                    <span className="text-[10px] text-emerald-300">+10 علاقات · {PP_COSTS.improveRelations} ن.س</span>
+                    <span className="text-[10px] text-emerald-300"><Bidi>+10 علاقات · {PP_COSTS.improveRelations} ن.س</Bidi></span>
                   </button>
                   {improveRelationsDisabledReason && (
                     <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
@@ -410,7 +411,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Ban size={15} />
                         رفع العقوبات الاقتصادية
                       </span>
-                      <span className="text-[10px]">+12 علاقات · {PP_COSTS.liftSanctions} ن.س</span>
+                      <span className="text-[10px]"><Bidi>+12 علاقات · {PP_COSTS.liftSanctions} ن.س</Bidi></span>
                     </button>
                     {liftSanctionsDisabledReason && (
                       <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
@@ -492,11 +493,11 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <ShieldCheck size={15} />
                         ضمان دفاعي
                       </span>
-                      <span className="text-[10px] text-sky-300">
+                      <span className="text-[10px] text-sky-300"><Bidi>
                         {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
                           ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
                           : `${GUARANTEE_PP_COST} ن.س`}
-                      </span>
+                      </Bidi></span>
                     </button>
                     {guaranteeDisabledReason && (
                       <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
@@ -660,7 +661,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Swords size={15} />
                         إعلان حرب (بذريعة جاهزة)
                       </span>
-                      <span className="text-[10px] text-emerald-300">+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</span>
+                      <span className="text-[10px] text-emerald-300"><Bidi>+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</Bidi></span>
                     </button>
                     {declareWarDisabledReason && (
                       <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">

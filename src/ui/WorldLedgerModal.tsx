@@ -11,6 +11,7 @@ import {
 import { COUNTRIES } from '../data';
 import { formatGdpAr, GEO_REGION_AR, UI_AR } from '../i18n/ar';
 import { useSimStore } from './store';
+import { Bidi } from '../i18n/numberFormat';
 
 type SortKey = 'gdp' | 'military' | 'stability' | 'industry' | 'debt';
 
@@ -117,7 +118,7 @@ export function WorldLedgerModal() {
           active ? 'text-sky-300' : 'text-slate-400 hover:text-slate-200'
         }`}
       >
-        <span>{label}</span>
+        <span><Bidi>{label}</Bidi></span>
         <ArrowUpDown size={11} className={active ? 'text-sky-400' : 'opacity-50'} />
       </button>
     );
@@ -207,7 +208,7 @@ export function WorldLedgerModal() {
               {renderDelta(playerRow.row.rankDelta)}
             </div>
             <div className="flex items-center gap-3 text-[11px] text-slate-300">
-              <span>الناتج: <strong className="text-sky-300">{formatGdpAr(playerRow.row.gdp)}</strong></span>
+              <span>الناتج: <strong className="text-sky-300"><Bidi>{formatGdpAr(playerRow.row.gdp)}</Bidi></strong></span>
               <span>العسكرية: <strong className="text-rose-300">{playerRow.row.military.toFixed(0)}</strong></span>
               <span>الصناعة: <strong className="text-emerald-300">L{playerRow.row.industry}</strong></span>
             </div>
@@ -262,7 +263,7 @@ export function WorldLedgerModal() {
                         <span className="text-[10px] text-slate-500">T{r.aiTier}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-sky-300">{formatGdpAr(r.gdp)}</td>
+                    <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(r.gdp)}</Bidi></td>
                     <td className="px-3 py-2 font-semibold text-rose-300">{r.military.toFixed(1)}</td>
                     <td className="px-3 py-2">
                       <span
@@ -287,9 +288,9 @@ export function WorldLedgerModal() {
                         className={`font-semibold ${
                           r.debt <= 60 ? 'text-emerald-300' : r.debt >= 115 ? 'text-rose-400' : 'text-slate-200'
                         }`}
-                      >
+                      ><Bidi>
                         {Math.round(r.debt)}%
-                      </span>
+                      </Bidi></span>
                     </td>
                   </tr>
                 );
@@ -307,7 +308,7 @@ export function WorldLedgerModal() {
                   </td>
                   <td className="px-3 py-2">{renderDelta(playerRow.row.rankDelta)}</td>
                   <td className="px-3 py-2 font-bold text-amber-200">{playerRow.row.nameAr} (أنت)</td>
-                  <td className="px-3 py-2 font-semibold text-sky-300">{formatGdpAr(playerRow.row.gdp)}</td>
+                  <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(playerRow.row.gdp)}</Bidi></td>
                   <td className="px-3 py-2 font-semibold text-rose-300">{playerRow.row.military.toFixed(1)}</td>
                   <td className="px-3 py-2 font-bold text-emerald-300">{Math.round(playerRow.row.stability)}/100</td>
                   <td className="px-3 py-2">
@@ -315,7 +316,7 @@ export function WorldLedgerModal() {
                       L{playerRow.row.industry}
                     </span>
                   </td>
-                  <td className="px-3 py-2 font-semibold text-slate-200">{Math.round(playerRow.row.debt)}%</td>
+                  <td className="px-3 py-2 font-semibold text-slate-200"><Bidi>{Math.round(playerRow.row.debt)}%</Bidi></td>
                 </tr>
               )}
             </tbody>
