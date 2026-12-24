@@ -496,12 +496,6 @@
           "result": {
             "multiply": 0.75
           }
-        },
-        {
-          "decision": "rus_importsub",
-          "result": {
-            "multiply": 0.75
-          }
         }
       ]
     },

@@ -58,12 +58,20 @@
       "requires": [],
       "opens": "2008-09-15",
       "closes": "2009-12-31",
-      "gives": "يخفف الأزمة المالية إلى النصف، مصنعان مدنيان",
+      "gives": "نمو +1.5% لسنة (تعافٍ)، مصنعان مدنيان",
       "cost": "الدين +15%، تضخم +2%",
       "effects": {
         "civilianFactories": 2,
         "debt": 15,
-        "inflation": 2
+        "inflation": 2,
+        "timed": [
+          {
+            "effect": {
+              "growth": 1.5
+            },
+            "forDays": 365
+          }
+        ]
       }
     },
     {
@@ -396,15 +404,7 @@
             "forDays": 365
           }
         ]
-      },
-      "changedBy": [
-        {
-          "decision": "chn_stimulus",
-          "result": {
-            "multiply": 0.5
-          }
-        }
-      ]
+      }
     },
     {
       "id": "chn_ev_trade",
