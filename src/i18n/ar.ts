@@ -319,6 +319,10 @@ export const DIPLOMACY_DISABLED_AR = {
 } as const;
 
 export const DIVISION_DESIGNER_AR = {
+  windowTitle: 'مصمم الفرق والتجنيد',
+  openWide: 'فتح نافذة المصمم والتجنيد',
+  armyXpToggle: 'خصم نقاط خبرة الجيش عند تعديل القالب (مطفأ)',
+  armyXpUnavailable: 'غير متاح بعد: لا توجد نقاط خبرة للجيش في المحرك. تعديل القوالب مجاني حالياً.',
   newTemplate: 'قالب جديد',
   newTemplateTitle: 'إنشاء قالب فرقة جديد مستقل',
   templateLimitReached: 'تم بلوغ الحد الأقصى لقوالب الفرق (12 قالباً)',
