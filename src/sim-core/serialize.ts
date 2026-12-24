@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 

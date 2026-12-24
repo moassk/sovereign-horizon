@@ -896,6 +896,10 @@ export interface DivisionUnit {
   supplyStatus: number;
   /** Consecutive days without a supply path (absent means 0). */
   encircledDays?: number;
+  /** Days spent standing still, up to 15 (absent means 0). */
+  entrenchDays?: number;
+  /** Retreat shock: no organization recovery up to and including this day. */
+  noRecoveryUntilDay?: number;
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;

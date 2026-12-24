@@ -6,7 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { applyCasStrikeInBattle } from './air';
+import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
@@ -128,6 +128,7 @@ function computeSideCombatPower(
   isAttacker: boolean,
   isAmphibious: boolean,
   isAirdrop: boolean,
+  entrenchScale = 0,
 ): number {
   let total = 0;
   const bld = getBuildingCombatBonuses(w, countryIndex);
@@ -173,7 +174,9 @@ function computeSideCombatPower(
       ? 1 + (genBonus?.attackBonusPct ?? 0)
       : 1 + (genBonus?.defenseBonusPct ?? 0);
 
-    total += baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul;
+    const entrenchMul = 1 + (div.entrenchDays ?? 0) * ENTRENCH_DEFENSE_PER_DAY * entrenchScale;
+
+    total += baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
 
   return Math.max(0, total);
@@ -181,6 +184,46 @@ function computeSideCombatPower(
 
 /** Attack bonus by the number of directions the attack comes from (index = directions). */
 export const FLANKING_BONUS = [0, 0, 0.15, 0.3, 0.6] as const;
+
+export const ENTRENCH_DEFENSE_PER_DAY = 0.02;
+export const MAX_ENTRENCH_DAYS = 15;
+export const QUICK_DEFEAT_DAYS = 3;
+export const RETREAT_SHOCK_DAYS = 3;
+
+function sideArtillery(w: WorldState, c: number, divIds: number[]): number {
+  let total = 0;
+  for (const id of divIds) {
+    const d = findDivision(w, c, id);
+    if (d) total += (d.stats.equipmentCost.artillery * d.strength) / 100;
+  }
+  return total;
+}
+
+/**
+ * Share of the entrenchment bonus the defender keeps: enemy air superiority halves it, stronger
+ * enemy artillery halves it again, and encirclement removes it.
+ */
+export function entrenchmentScale(w: WorldState, battle: ActiveBattle): number {
+  if (isDivisionEncircled(w, battle.defenderIndex, battle)) return 0;
+  let scale = 1;
+  if (getAirSuperiority(w, battle.attackerIndex, battle.zoneId) > 0.5) scale /= 2;
+  if (
+    sideArtillery(w, battle.attackerIndex, battle.attackerDivisionIds) >
+    sideArtillery(w, battle.defenderIndex, battle.defenderDivisionIds)
+  ) {
+    scale /= 2;
+  }
+  return scale;
+}
+
+/** A side beaten within `QUICK_DEFEAT_DAYS` retreats disorganized and recovers nothing for a while. */
+function applyRetreatShock(w: WorldState, c: number, divIds: number[], battle: ActiveBattle): void {
+  if (w.day - battle.startedDay > QUICK_DEFEAT_DAYS) return;
+  for (const id of divIds) {
+    const d = findDivision(w, c, id);
+    if (d) d.noRecoveryUntilDay = w.day + RETREAT_SHOCK_DAYS;
+  }
+}
 
 /** Men still in the ranks of the given divisions. */
 function sideStrength(w: WorldState, c: number, divIds: number[]): number {
@@ -221,10 +264,17 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     if (!divs || divs.length === 0) continue;
 
     for (const div of divs) {
+      if (div.targetZoneId) {
+        if (div.entrenchDays) div.entrenchDays = 0;
+      } else if ((div.entrenchDays ?? 0) < MAX_ENTRENCH_DAYS) {
+        div.entrenchDays = (div.entrenchDays ?? 0) + 1;
+      }
+
       if (!div.targetZoneId) {
         // Passive organization recovery when stationary (none while defending in a battle)
         const isDefending = w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId);
-        if (!isDefending && div.organization < div.stats.organization) {
+        const shocked = div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay;
+        if (!isDefending && !shocked && div.organization < div.stats.organization) {
           div.organization = r1(Math.min(div.stats.organization, div.organization + 1.5));
         }
         continue;
@@ -377,6 +427,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         false,
         false,
         false,
+        entrenchmentScale(w, battle),
       ) *
       (1 + defCas.damageBonus);
 
@@ -444,12 +495,14 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       if (trapped) {
         for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did);
       } else if (retreatZoneId) {
+        applyRetreatShock(w, battle.defenderIndex, battle.defenderDivisionIds, battle);
         for (const did of battle.defenderDivisionIds) {
           const d = findDivision(w, battle.defenderIndex, did);
           if (d) {
             d.zoneId = retreatZoneId;
             d.targetZoneId = null;
             d.moveProgress = 0;
+            d.entrenchDays = 0;
           }
         }
       }
@@ -469,6 +522,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         openPeaceConference(w, battle.defenderIndex, activeWar, battle.attackerIndex);
       }
     } else if (battle.progress <= 0 || attAliveOrg <= 0.1) {
+      applyRetreatShock(w, battle.attackerIndex, battle.attackerDivisionIds, battle);
       recordWarContribution(w, battle.defenderIndex, battle.attackerIndex, 1, battle.attackerCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
