@@ -14,6 +14,7 @@ import {
   type WorldState,
 } from '../sim-core';
 import type { SimSpeed, WorkerCommand, WorkerMessage } from './protocol';
+import { applySetSpeed } from './speed';
 
 /**
  * Dedicated Vite Web Worker running pure headless sim-core.
@@ -317,19 +318,18 @@ function handleWorkerMessage(ev: MessageEvent<WorkerCommand>): void {
         break;
       }
       case 'SET_SPEED': {
-        speed = cmd.speed;
-        if (speed === 0) {
-          paused = true;
-        } else {
-          lastActiveSpeed = speed;
-          if (pauseLocks.size > 0) {
-            resumeSpeedBeforeLock = speed;
-            resumePausedBeforeLock = false;
-            paused = true;
-          } else {
-            paused = false;
-          }
-        }
+        ({ speed, paused, lastActiveSpeed, resumeSpeedBeforeLock, resumePausedBeforeLock } = applySetSpeed(
+          {
+            speed,
+            paused,
+            lastActiveSpeed,
+            pauseLocked: pauseLocks.size > 0,
+            resumeSpeedBeforeLock,
+            resumePausedBeforeLock,
+          },
+          cmd.speed,
+          cmd.keepPaused,
+        ));
         dayAccumulator = 0;
         lastLoopTs = performance.now();
         postStatus();

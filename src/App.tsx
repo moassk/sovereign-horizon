@@ -65,14 +65,14 @@ export function App() {
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         const next = Math.min(5, (speed || 1) + 1) as 1 | 2 | 3 | 4 | 5;
-        setSpeed(next);
+        setSpeed(next, true);
         return;
       }
 
       if (e.key === '-') {
         e.preventDefault();
         const next = Math.max(1, (speed || 1) - 1) as 1 | 2 | 3 | 4 | 5;
-        setSpeed(next);
+        setSpeed(next, true);
         return;
       }
 

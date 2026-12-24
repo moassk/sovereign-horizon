@@ -48,8 +48,8 @@ export class SimClient {
     return id;
   }
 
-  setSpeed(speed: SimSpeed): void {
-    this.send({ type: 'SET_SPEED', speed });
+  setSpeed(speed: SimSpeed, keepPaused?: boolean): void {
+    this.send({ type: 'SET_SPEED', speed, keepPaused });
   }
 
   pause(): void {

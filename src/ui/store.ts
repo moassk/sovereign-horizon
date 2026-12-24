@@ -227,7 +227,7 @@ interface SimStore {
   startCampaign: (countryIndex?: number) => void;
   startNewCampaign: () => void;
   togglePause: () => void;
-  setSpeed: (speed: SimSpeed) => void;
+  setSpeed: (speed: SimSpeed, keepPaused?: boolean) => void;
   stepDay: () => void;
   setLens: (lens: MapLens) => void;
   selectCountry: (countryIndex: number | null, regionId?: string | null) => void;
@@ -703,8 +703,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
     else client?.pause();
   },
 
-  setSpeed(speed) {
-    client?.setSpeed(speed);
+  setSpeed(speed, keepPaused) {
+    client?.setSpeed(speed, keepPaused);
   },
 
   stepDay() {
