@@ -2,6 +2,106 @@ import { useEffect, useRef } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { CountryLabelAnchor } from './worldGeoJson';
 
+/** Map zoom rule: far = capitals and cities only, middle = small counters, near = unit models. */
+export type ZoomBand = 'far' | 'middle' | 'near';
+export const ZOOM_MIDDLE = 2;
+export const ZOOM_NEAR = 4;
+
+export function zoomBand(zoom: number): ZoomBand {
+  if (zoom < ZOOM_MIDDLE) return 'far';
+  return zoom < ZOOM_NEAR ? 'middle' : 'near';
+}
+
+export interface ScreenItem {
+  x: number;
+  y: number;
+  weight: number;
+  group: number;
+}
+
+/** Greedy merge of same-group screen items closer than `radius`; cluster sits at the weighted centre. */
+export function clusterByDistance<T extends ScreenItem>(
+  items: readonly T[],
+  radius: number,
+): Array<{ x: number; y: number; weight: number; group: number; members: T[] }> {
+  const clusters: Array<{ x: number; y: number; weight: number; group: number; members: T[] }> = [];
+  for (const it of items.slice().sort((a, b) => b.weight - a.weight)) {
+    const hit = clusters.find((c) => c.group === it.group && Math.hypot(c.x - it.x, c.y - it.y) < radius);
+    if (!hit) {
+      clusters.push({ x: it.x, y: it.y, weight: it.weight, group: it.group, members: [it] });
+      continue;
+    }
+    const total = hit.weight + it.weight;
+    hit.x = (hit.x * hit.weight + it.x * it.weight) / total;
+    hit.y = (hit.y * hit.weight + it.y * it.weight) / total;
+    hit.weight = total;
+    hit.members.push(it);
+  }
+  return clusters;
+}
+
+export interface MapCity {
+  nameAr: string;
+  lng: number;
+  lat: number;
+  capital: boolean;
+  big: boolean;
+}
+
+const city = (nameAr: string, lng: number, lat: number, capital = false, big = false): MapCity => ({
+  nameAr,
+  lng,
+  lat,
+  capital,
+  big,
+});
+
+export const MAP_CITIES: readonly MapCity[] = [
+  city('الرياض', 46.72, 24.69, true, true),
+  city('جدة', 39.19, 21.49, false, true),
+  city('مكة', 39.83, 21.39),
+  city('المدينة', 39.61, 24.47),
+  city('الدمام', 50.1, 26.43),
+  city('تبوك', 36.57, 28.38),
+  city('القاهرة', 31.24, 30.04, true, true),
+  city('الإسكندرية', 29.92, 31.2),
+  city('بغداد', 44.37, 33.31, true, true),
+  city('البصرة', 47.78, 30.51),
+  city('الموصل', 43.13, 36.34),
+  city('طهران', 51.39, 35.69, true, true),
+  city('أصفهان', 51.67, 32.65),
+  city('مشهد', 59.57, 36.3),
+  city('أبوظبي', 54.37, 24.47, true),
+  city('دبي', 55.27, 25.2),
+  city('الكويت', 47.98, 29.37, true),
+  city('الدوحة', 51.53, 25.29, true),
+  city('مسقط', 58.41, 23.59, true),
+  city('صنعاء', 44.21, 15.35, true),
+  city('عمّان', 35.93, 31.95, true),
+  city('دمشق', 36.29, 33.51, true),
+  city('بيروت', 35.5, 33.89, true),
+  city('أنقرة', 32.85, 39.93, true),
+  city('إسطنبول', 28.98, 41.01, false, true),
+  city('الخرطوم', 32.56, 15.5, true),
+  city('طرابلس', 13.19, 32.89, true),
+  city('الجزائر', 3.06, 36.75, true),
+  city('الرباط', -6.85, 34.02, true),
+  city('أثينا', 23.73, 37.98, true),
+  city('روما', 12.5, 41.9, true),
+  city('مدريد', -3.7, 40.42, true),
+  city('باريس', 2.35, 48.86, true),
+  city('لندن', -0.13, 51.51, true),
+  city('برلين', 13.4, 52.52, true),
+  city('موسكو', 37.62, 55.76, true),
+  city('بكين', 116.4, 39.9, true),
+  city('طوكيو', 139.69, 35.69, true),
+  city('نيودلهي', 77.21, 28.61, true),
+  city('إسلام آباد', 73.05, 33.68, true),
+  city('كابل', 69.17, 34.53, true),
+  city('أديس أبابا', 38.74, 9.03, true),
+  city('واشنطن', -77.04, 38.9, true),
+];
+
 interface MapLabelsCanvasProps {
   map: MapLibreMap | null;
   anchors: CountryLabelAnchor[];
@@ -65,6 +165,26 @@ export function MapLabelsCanvas({
           b.spanDeg * 0.25;
         return pb - pa;
       });
+
+      // Capitals (ring) and cities (dot), drawn under the country names.
+      for (const c of MAP_CITIES) {
+        const pt = map.project([c.lng, c.lat]);
+        if (pt.x < 0 || pt.x > w || pt.y < 52 || pt.y > h - 52) continue;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, c.capital ? 3 : 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = 'rgba(7, 13, 25, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.fill();
+        ctx.stroke();
+        if (c.capital) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5.2, 0, Math.PI * 2);
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
 
       const placed: Array<[number, number, number, number]> = [];
       ctx.textAlign = 'center';
@@ -134,6 +254,26 @@ export function MapLabelsCanvas({
                 ? '#f8fafc'
                 : 'rgba(226, 232, 240, 0.9)';
         ctx.fillText(a.nameAr, pt.x, pt.y);
+      }
+
+      // City names appear as the player zooms in.
+      const band = zoomBand(zoom);
+      for (const c of MAP_CITIES) {
+        const pt = map.project([c.lng, c.lat]);
+        if (pt.x < 0 || pt.x > w || pt.y < 52 || pt.y > h - 52) continue;
+        if (band === 'far' || (band === 'middle' && !(c.big && zoom >= 3))) continue;
+        const size = c.big ? 12 : 11;
+        ctx.font = `600 ${size}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+        const tw = ctx.measureText(c.nameAr).width;
+        const ty = pt.y + 13;
+        const box: [number, number, number, number] = [pt.x - tw / 2 - 3, ty - 8, pt.x + tw / 2 + 3, ty + 8];
+        if (placed.some(([x0, y0, x1, y1]) => box[0] < x1 && box[2] > x0 && box[1] < y1 && box[3] > y0)) continue;
+        placed.push(box);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(7, 13, 25, 0.88)';
+        ctx.strokeText(c.nameAr, pt.x, ty);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(c.nameAr, pt.x, ty);
       }
 
       ctx.restore();

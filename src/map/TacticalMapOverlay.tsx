@@ -35,6 +35,7 @@ import {
   UnitSprite,
   WarshipSvg,
 } from './unitSprites';
+import { clusterByDistance, zoomBand } from './MapLabelsCanvas';
 
 interface TacticalMapOverlayProps {
   map: MapLibreMap | null;
@@ -444,6 +445,9 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   };
 
   const selectedDivSet = new Set(selectedDivisionIds);
+  const band = zoomBand(map.getZoom());
+  const showUnits = band !== 'far';
+  const nearZoom = band === 'near';
 
   return (
     <div className="pointer-events-none absolute inset-0 z-15 overflow-hidden">
@@ -500,7 +504,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
         })}
 
         {/* Dashed Movement Arrows */}
-        {movementArrows.map((arr) => {
+        {showUnits && movementArrows.map((arr) => {
           const p1 = project(map, arr.from.lng, arr.from.lat);
           const p2 = project(map, arr.to.lng, arr.to.lat);
           if (!p1 || !p2) return null;
@@ -532,7 +536,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       </svg>
 
       {/* Valid Move Destination Rings (when player has divisions selected) */}
-      {moveTargets.map(({ zone, isSea }) => {
+      {showUnits && moveTargets.map(({ zone, isSea }) => {
         const pt = project(map, zone.lng, zone.lat);
         if (!pt) return null;
         return (
@@ -563,9 +567,19 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           else if (w.defender === playerCountry) enemySet.add(w.attacker);
         }
 
-        return divisionStacks.map((stack) => {
-          const pt = project(map, stack.zone.lng, stack.zone.lat);
-          if (!pt) return null;
+        if (!showUnits) return null;
+        const items = divisionStacks.flatMap((s) => {
+          const p = project(map, s.zone.lng, s.zone.lat);
+          return p ? [{ x: p.x, y: p.y, weight: s.divs.length, group: s.ownerIndex, stack: s }] : [];
+        });
+        return clusterByDistance(items, nearZoom ? 44 : 64).map((cluster) => {
+          const stack = {
+            zone: cluster.members[0].stack.zone,
+            ownerIndex: cluster.group,
+            divs: cluster.members.flatMap((m) => m.stack.divs),
+          };
+          const zoneNames = cluster.members.map((m) => m.stack.zone.nameAr).join('، ');
+          const pt = { x: cluster.x, y: cluster.y };
           const primary = stack.divs[0];
           const isPlayer = stack.ownerIndex === playerCountry;
           const isAlly = !isPlayer && allySet.has(stack.ownerIndex);
@@ -638,12 +652,14 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   selectDivisions(ids, primary.generalId);
                 }
               }}
-              title={`${primary.nameAr} — ${stack.zone.nameAr}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
-              style={{ left: pt.x, top: pt.y - 2 }}
-              className={`group pointer-events-auto absolute flex -translate-x-1/2 -translate-y-full flex-col items-center transition duration-150 hover:scale-105 ${
-                anySelected ? 'z-30' : 'z-20'
-              }`}
+              title={`${primary.nameAr} — ${zoneNames}${stack.divs.length > 1 ? ` (+${stack.divs.length - 1})` : ''}`}
+              style={{ left: pt.x, top: pt.y }}
+              className={`group pointer-events-auto absolute flex -translate-x-1/2 flex-col items-center transition duration-150 hover:scale-105 ${
+                nearZoom ? '-translate-y-full' : '-translate-y-1/2'
+              } ${anySelected ? 'z-30' : 'z-20'}`}
             >
+              {nearZoom && (
+                <>
               {/* 2.5D Ground Unit Sprite anchored directly above the HOI4 counter card */}
               <div
                 className="pointer-events-none -mb-1 h-10 w-10 shrink-0 drop-shadow-[0_3px_5px_rgba(0,0,0,0.85)]"
@@ -656,16 +672,20 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   fallback={<DivisionIconSvg kind={iconKind} className="h-6 w-8" />}
                 />
               </div>
+                </>
+              )}
 
               {/* Compact HOI4-Style Rectangular Division Counter Card */}
               <div
-                className={`flex min-w-[66px] flex-col rounded-[4px] border px-1.5 py-1 shadow-[0_3px_10px_rgba(0,0,0,0.65)] ${cardClass}`}
+                className={`flex flex-col rounded-[4px] border shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
+                  nearZoom ? 'min-w-[58px] px-1 py-0.5' : 'min-w-[46px] px-0.5 py-px'
+                } ${cardClass}`}
               >
-                <div className="flex w-full items-center gap-1.5">
+                <div className="flex w-full items-center gap-1">
                   {/* Left side: faction stripe + mini flag + NATO tactical symbol */}
                   <div className="flex items-center gap-1">
                     <span
-                      className="h-4 w-[2.5px] shrink-0 rounded-[1px]"
+                      className="h-3 w-[2px] shrink-0 rounded-[1px]"
                       style={{ backgroundColor: accentBarColor }}
                     />
                     <CountryMiniFlag
@@ -673,14 +693,14 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                       fallbackColor={nationMeta?.mapColor}
                     />
                     <span className={iconToneClass}>
-                      <DivisionIconSvg kind={iconKind} className="h-[14px] w-[20px]" />
+                      <DivisionIconSvg kind={iconKind} className="h-[11px] w-[16px]" />
                     </span>
                   </div>
 
                   {/* Center/Right: numeric strength / count */}
                   <div className="ml-auto flex items-center gap-0.5 leading-none">
                     <span
-                      className={`font-mono text-[10px] font-extrabold tabular-nums ${strengthTextClass}`}
+                      className={`font-mono text-[11px] font-extrabold tabular-nums ${strengthTextClass}`}
                     >
                       {stack.divs.length > 1 ? stack.divs.length : strengthPct}
                     </span>
@@ -695,14 +715,14 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 </div>
 
                 {/* Dual HOI4 Readiness Bars: Organization (amber/yellow) & Strength (bright green) */}
-                <div className="mt-1 flex w-full flex-col gap-[2px]">
-                  <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                <div className="mt-0.5 flex w-full flex-col gap-px">
+                  <div className="h-[2px] w-full overflow-hidden rounded-[1px] bg-black/70">
                     <div
                       className="h-full bg-amber-400"
                       style={{ width: `${orgPct}%` }}
                     />
                   </div>
-                  <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-black/70">
+                  <div className="h-[2px] w-full overflow-hidden rounded-[1px] bg-black/70">
                     <div
                       className="h-full bg-[#22c55e]"
                       style={{ width: `${strBarPct}%` }}
@@ -716,7 +736,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       })()}
 
       {/* 2A. Top-Down Military Fleets (Warships & Transport Ships) */}
-      {fleets.map((fleet) => {
+      {showUnits && fleets.map((fleet) => {
         const pt = project(map, fleet.lng, fleet.lat);
         if (!pt) return null;
         const isPlayer = fleet.countryIndex === playerCountry;
@@ -777,7 +797,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       })}
 
       {/* 2B. Top-Down Commercial Ships (Oil Tankers & Container Ships along Convoy Routes) */}
-      {convoyRoutes.map((route, idx) => {
+      {showUnits && convoyRoutes.map((route, idx) => {
         const pt = project(map, route.lng, route.lat);
         if (!pt) return null;
         const offsetX = 18 + (idx % 2) * 14;
@@ -809,7 +829,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       })}
 
       {/* 3. Air / CAS Presence Indicators */}
-      {airByZone.map((entry) => {
+      {showUnits && airByZone.map((entry) => {
         const pt = project(map, entry.coords.lng, entry.coords.lat);
         if (!pt) return null;
         const hasCas = entry.cas > 0;
