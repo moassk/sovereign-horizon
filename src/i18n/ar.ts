@@ -720,3 +720,19 @@ export const VICTORY_AR = {
   rival: (name: string, path: string, pct: number) => `أسرع المنافسين نموًا: ${name} (${path} ${pct}%) — مؤشر لا يُنهي اللعبة`,
   collapse: (days: number, limit: number) => `خطر الانهيار الداخلي: ${days}/${limit} يومًا واستقرارك دون 10`,
 };
+
+export const INTEL_AR = {
+  title: 'تقدير الاستخبارات',
+  levels: ['معلومات ضعيفة', 'معلومات متوسطة', 'معلومات جيدة', 'معلومات دقيقة'],
+  militaryPower: 'القوة العسكرية',
+  divisions: 'عدد الفرق',
+  strength: 'متوسط القوة %',
+  organization: 'متوسط التنظيم',
+  stock: {
+    infantryGear: 'عتاد المشاة',
+    armor: 'المدرعات',
+    artillery: 'المدفعية',
+    fighters: 'المقاتلات',
+    warships: 'السفن الحربية',
+  },
+};

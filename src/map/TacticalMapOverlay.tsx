@@ -532,6 +532,29 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
     <div className="pointer-events-none absolute inset-0 z-15 overflow-hidden">
       {/* SVG Layer: Frontlines & Dashed Movement Arrows */}
       <svg className="pointer-events-none absolute inset-0 h-full w-full">
+        {/* Fog of war over enemy ground that nothing of ours is watching */}
+        {(playerDetail?.foggedTiles ?? []).map((id) => {
+          const tile = getTile(id);
+          if (!tile) return null;
+          const rings = (tile.polygon ?? []).map((poly) => poly[0]);
+          if (rings.length === 0) {
+            const pt = project(map, tile.center[0], tile.center[1]);
+            return pt ? <circle key={`fog-${id}`} data-fog="tile" cx={pt.x} cy={pt.y} r={16} fill="#0b1120" fillOpacity={0.4} /> : null;
+          }
+          return rings.map((ring, i) => {
+            const points = ring.map(([lng, lat]) => project(map, lng, lat));
+            if (points.some((p) => !p)) return null;
+            return (
+              <polygon
+                key={`fog-${id}-${i}`}
+                data-fog="tile"
+                points={points.map((p) => `${p!.x},${p!.y}`).join(' ')}
+                fill="#0b1120"
+                fillOpacity={0.4}
+              />
+            );
+          });
+        })}
         <defs>
           <marker
             id="sh-arrow-land"

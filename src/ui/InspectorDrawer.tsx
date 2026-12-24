@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { IntelSection } from './IntelSection';
 import { VictoryPanel } from './VictoryPanel';
 import {
   ArrowDownRight,
@@ -484,6 +485,8 @@ export function InspectorDrawer() {
                 </div>
               </section>
             )}
+
+            {!isPlayer && detail?.intel && <IntelSection intel={detail.intel} />}
 
             {/* Victory Progress (3 Paths + rival) */}
             {isPlayer && <VictoryPanel />}

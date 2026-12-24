@@ -3,7 +3,9 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
-import { createViewer, estimate, intelLevel } from './fogOfWar';
+import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
+import { getLandTiles } from '../data/tiles';
+import { getTileOwner } from './theater';
 import { previewCyberOp, type CyberPreview } from './shadowWar';
 import { getAirbaseCapacity } from './air';
 import { getCountryCompanyLevels } from './companies';
@@ -152,6 +154,8 @@ export interface IntelEstimate {
 export interface CountryDetailView {
   /** The player's cyber risk against this country, per operation. Empty for the player's own. */
   cyberPreview?: Partial<Record<CyberOpType, CyberPreview>>;
+  /** Player detail only: enemy tiles under fog. */
+  foggedTiles?: string[];
   /** Present for a foreign country: what is known of it, each as [low, guess, high]. */
   intel?: IntelEstimate;
   countryIndex: number;
@@ -432,6 +436,18 @@ function visibleFleets(w: WorldState): NavalFleet[] {
   return (w.fleets ?? []).filter((f) => viewer?.seesFleet(f) ?? true).map((f) => ({ ...f }));
 }
 
+/** A foreign division with the strength and organization the player believes it has. */
+function estimatedDivision(w: WorldState, d: DivisionUnit): DivisionUnit {
+  const guess = (value: number, max: number) =>
+    Math.round(Math.min(max, estimate(w, w.player, d.countryIndex, value).guess) * 10) / 10;
+  return {
+    ...d,
+    strength: guess(d.strength, 100),
+    organization: guess(d.organization, d.stats.organization),
+    stats: { ...d.stats, equipmentCost: { ...d.stats.equipmentCost }, terrainBonus: { ...d.stats.terrainBonus } },
+  };
+}
+
 /** A country as the player knows it: unseen divisions are left out and figures become estimates. */
 function buildForeignDetail(w: WorldState, c: number | null | undefined): CountryDetailView | null {
   const detail = buildCountryDetail(w, c);
@@ -458,7 +474,7 @@ function buildForeignDetail(w: WorldState, c: number | null | undefined): Countr
     stockpile,
   };
   detail.militaryPower = detail.intel.militaryPower[1];
-  detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d));
+  detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d));
   detail.manpowerPool = range(detail.manpowerPool)[1];
   return detail;
 }
@@ -476,9 +492,14 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   const viewer = createViewer(w, w.player);
   detail.enemyForces = [...enemies].map((c) => ({
     countryIndex: c,
-    divisions: (w.divisions?.[c] ?? []).filter((d) => viewer.seesDivision(d)).map((d) => ({ ...d, stats: { ...d.stats } })),
+    divisions: (w.divisions?.[c] ?? []).filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d)),
     divisionTemplates: (w.divisionTemplates?.[c] ?? []).map((t) => ({ ...t, battalions: t.battalions.slice() })),
   }));
+  // Enemy ground nobody of ours is watching: drawn under fog on the map.
+  const watched = watchedTiles(w, w.player);
+  detail.foggedTiles = enemies.size === 0 ? [] : getLandTiles()
+    .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
+    .map((t) => t.id);
   return detail;
 }
 
