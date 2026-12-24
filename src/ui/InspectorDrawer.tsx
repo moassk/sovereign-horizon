@@ -20,6 +20,7 @@ import { COUNTRIES, getCountryProfile, getFocusNode } from '../data';
 import {
   formatGdpAr,
   formatPct,
+  WINDOWS_AR,
   GEO_REGION_AR,
   PLAIN_LABEL_AR,
   TIER_LABEL_AR,
@@ -68,6 +69,7 @@ function TrendBadge({
 export function InspectorDrawer() {
   const tab = useSimStore((s) => s.inspectorTab);
   const setTab = useSimStore((s) => s.setInspectorTab);
+  const setCommandWindow = useSimStore((s) => s.setCommandWindow);
   const selected = useSimStore((s) => s.selectedCountry);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
@@ -184,6 +186,31 @@ export function InspectorDrawer() {
       <div className="flex-1 overflow-y-auto px-4 py-3">
         {tab === 'overview' && (
           <div className="space-y-3.5">
+            {/* Quick actions: the wide windows hold every spending and military control. */}
+            {isPlayer && (
+              <section className="space-y-1.5">
+                <h3 className="text-[11px] font-bold text-slate-400">{WINDOWS_AR.quickActions}</h3>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      ['economy', WINDOWS_AR.economy, Landmark],
+                      ['forces', WINDOWS_AR.forces, Swords],
+                    ] as const
+                  ).map(([id, label, Icon]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setCommandWindow(id)}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-gold/55 bg-gold/12 py-2 text-[11px] font-bold text-amber-100 transition duration-150 hover:bg-gold/25"
+                    >
+                      <Icon size={13} />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Active Focus Widget (for player) */}
             {isPlayer && (
               <button

@@ -239,6 +239,7 @@ export function TopBar() {
   const startNewCampaign = useSimStore((s) => s.startNewCampaign);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const setInspectorTab = useSimStore((s) => s.setInspectorTab);
+  const setCommandWindow = useSimStore((s) => s.setCommandWindow);
   const worldTension = useSimStore((s) => s.worldTension);
   const events = useSimStore((s) => s.events);
 
@@ -253,7 +254,12 @@ export function TopBar() {
   const alerts = topBarAlerts(playerDetail);
   const causes = events.filter((e) => TENSION_KINDS.has(e.kind)).slice(-4).reverse();
 
-  const openTab = (tab: 'overview' | 'economy' | 'diplomacy') => {
+  const openWindow = (window: 'economy' | 'forces') => {
+    setPoliticsOpen(false);
+    setCommandWindow(window);
+  };
+
+  const openTab = (tab: 'overview' | 'diplomacy') => {
     setPoliticsOpen(false);
     selectCountry(playerCountry);
     setInspectorTab(tab);
@@ -404,8 +410,8 @@ export function TopBar() {
         />
         {(
           [
-            [alerts.idleFactories, HUD_AR.alertIdle, Hammer, () => openTab('economy')],
-            [alerts.missingEquipment, HUD_AR.alertEquipment, PackageX, () => { selectCountry(playerCountry); setInspectorTab('military'); }],
+            [alerts.idleFactories, HUD_AR.alertIdle, Hammer, () => openWindow('economy')],
+            [alerts.missingEquipment, HUD_AR.alertEquipment, PackageX, () => openWindow('forces')],
             [alerts.emptySlot, HUD_AR.alertResearch, Lightbulb, () => setFocusTreeOpen(true)],
           ] as const
         ).map(([on, text, Icon, go]) =>
@@ -835,7 +841,7 @@ export function TopBar() {
         <div className="mt-1 grid grid-cols-2 gap-1">
           {(
             [
-              [HUD_AR.openEconomy, () => openTab('economy')],
+              [HUD_AR.openEconomy, () => openWindow('economy')],
               [HUD_AR.openDiplomacy, () => openTab('diplomacy')],
               [HUD_AR.openTree, () => { setPoliticsOpen(false); setFocusTreeOpen(true); }],
               [HUD_AR.openCountry, () => openTab('overview')],

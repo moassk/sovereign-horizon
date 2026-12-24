@@ -629,3 +629,11 @@ export const GRAPHICS_AR = {
     high: 'تضاريس كاملة الدقة، توهج أقوى، ورسم بدقة الشاشة.',
   },
 } as const;
+
+export const WINDOWS_AR = {
+  quickActions: 'إجراءات سريعة',
+  economy: 'نافذة الاقتصاد',
+  forces: 'نافذة القوات',
+  economyTitle: 'الاقتصاد والإنفاق',
+  forcesTitle: 'القوات المسلحة',
+};

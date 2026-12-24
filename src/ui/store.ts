@@ -58,6 +58,7 @@ const SETTINGS_STORAGE_KEY = 'sh2000_settings_v1';
 
 export type CampaignPhase = 'select' | 'playing';
 export type InspectorTab = 'overview' | 'economy' | 'military' | 'diplomacy';
+export type CommandWindow = 'economy' | 'forces';
 export type PortraitRenderMode = 'auto' | 'svg_only';
 
 interface PersistedSettings {
@@ -141,6 +142,8 @@ interface SimStore {
 
   /** UI panel toggles */
   inspectorTab: InspectorTab;
+  /** The wide economy or forces window that is open, if any. */
+  commandWindow: CommandWindow | null;
   /** Phase 3-D tactical map selection state */
   selectedDivisionIds: number[];
   selectedGeneralId: number | null;
@@ -235,6 +238,7 @@ interface SimStore {
   dropNews: (id: number) => void;
 
   setInspectorTab: (tab: InspectorTab) => void;
+  setCommandWindow: (window: CommandWindow | null) => void;
   selectDivisions: (divisionIds: number[], generalId?: number | null) => void;
   clearDivisionSelection: () => void;
   selectBattle: (battleId: number | null) => void;
@@ -305,6 +309,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedRegionId: COUNTRIES[DEFAULT_PLAYER]?.regionId ?? null,
 
   inspectorTab: 'overview',
+  commandWindow: null,
   selectedDivisionIds: [],
   selectedGeneralId: null,
   selectedBattleId: null,
@@ -657,6 +662,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedCountry: target,
       selectedRegionId: COUNTRIES[target].regionId,
       victoryDismissed: false,
+      commandWindow: null,
       newsInbox: [],
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
@@ -670,6 +676,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       phase: 'select',
       seed: nextSeed,
       victoryDismissed: false,
+      commandWindow: null,
       newsInbox: [],
       inspectorTab: 'overview',
       focusTreeOpen: false,
@@ -750,6 +757,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   setInspectorTab(tab) {
     set({ inspectorTab: tab });
+  },
+
+  setCommandWindow(window) {
+    set({ commandWindow: window });
   },
 
   selectDivisions(divisionIds, generalId = null) {
@@ -952,6 +963,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedCountry: save.player >= 0 ? save.player : DEFAULT_PLAYER,
       selectedRegionId: COUNTRIES[save.player >= 0 ? save.player : DEFAULT_PLAYER]?.regionId ?? null,
       victoryDismissed: false,
+      commandWindow: null,
       newsInbox: [],
       saveMenuOpen: false,
       victoryPopoverOpen: false,

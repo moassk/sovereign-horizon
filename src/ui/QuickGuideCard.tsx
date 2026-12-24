@@ -9,13 +9,11 @@ export function QuickGuideCard() {
   const dismiss = useSimStore((s) => s.dismissQuickGuide);
   const causalityOpen = useSimStore((s) => s.causalityOpen);
   const guide = useSimStore((s) => s.guideProgress);
-  const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const newspaperHistory = useSimStore((s) => s.newspaperHistory);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
-  const selectCountry = useSimStore((s) => s.selectCountry);
-  const setInspectorTab = useSimStore((s) => s.setInspectorTab);
+  const setCommandWindow = useSimStore((s) => s.setCommandWindow);
 
   const [collapsed, setCollapsed] = useState(false);
 
@@ -40,10 +38,7 @@ export function QuickGuideCard() {
       id: 'budget',
       done: adjustedBudget,
       label: 'اضبط الميزانية الثلاثية',
-      onClick: () => {
-        selectCountry(playerCountry);
-        setInspectorTab('economy');
-      },
+      onClick: () => setCommandWindow('economy'),
     },
     {
       id: 'news',

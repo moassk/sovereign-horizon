@@ -13,6 +13,7 @@ import { LensBar } from './ui/LensBar';
 import { NewspaperModal } from './ui/NewspaperModal';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
+import { CommandWindows } from './ui/CommandWindows';
 import { SettingsModal } from './ui/SettingsModal';
 import { useSimStore } from './ui/store';
 import { TankCustomizerModal } from './ui/TankCustomizerModal';
@@ -37,6 +38,7 @@ export function App() {
   const selectedCountry = useSimStore((s) => s.selectedCountry);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setInspectorTab = useSimStore((s) => s.setInspectorTab);
+  const setCommandWindow = useSimStore((s) => s.setCommandWindow);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const ledgerOpen = useSimStore((s) => s.ledgerOpen);
@@ -79,29 +81,31 @@ export function App() {
       switch (e.key) {
         case '1':
           e.preventDefault();
+          setCommandWindow(null);
           setFocusTreeOpen(!focusTreeOpen);
           break;
         case '2':
           e.preventDefault();
-          if (selectedCountry === null) selectCountry(playerCountry);
-          setInspectorTab('economy');
+          setCommandWindow('economy');
           break;
         case '3':
           e.preventDefault();
-          if (selectedCountry === null) selectCountry(playerCountry);
-          setInspectorTab('military');
+          setCommandWindow('forces');
           break;
         case '4':
           e.preventDefault();
+          setCommandWindow(null);
           if (selectedCountry === null) selectCountry(playerCountry);
           setInspectorTab('diplomacy');
           break;
         case '5':
           e.preventDefault();
+          setCommandWindow(null);
           setLedgerOpen(!ledgerOpen);
           break;
         case '6':
           e.preventDefault();
+          setCommandWindow(null);
           setCausalityOpen(!causalityOpen);
           break;
       }
@@ -116,6 +120,7 @@ export function App() {
     selectedCountry,
     selectCountry,
     setInspectorTab,
+    setCommandWindow,
     focusTreeOpen,
     setFocusTreeOpen,
     ledgerOpen,
@@ -156,6 +161,7 @@ export function App() {
       )}
 
       <SettingsModal />
+      <CommandWindows />
 
       {toast && (
         <div className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
