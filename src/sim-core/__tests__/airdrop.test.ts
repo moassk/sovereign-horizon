@@ -35,6 +35,8 @@ describe('P3.3 — Paratrooper airdrop conditions (air superiority, range, organ
 
     const order = queueDivisionTraining(w, sau, 'specops_bn', 'فرقة المظليين الأولى');
     expect(order).not.toBeNull();
+    w.divisions[irq] = []; // a passive opponent: the airdrop is what is under test
+    w.divisions[usa] = [];
     runDays(w, order!.totalDays);
     const paraDiv = w.divisions[sau].find((d) => d.nameAr === 'فرقة المظليين الأولى')!;
     expect(paraDiv).toBeDefined();

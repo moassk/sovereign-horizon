@@ -434,6 +434,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
   for (let bi = w.activeBattles.length - 1; bi >= 0; bi--) {
     const battle = w.activeBattles[bi];
+    if (!battle) continue; // a peace conference can end several battles at once
     const zone = getStrategicZoneById(battle.zoneId);
     if (!zone) {
       w.activeBattles.splice(bi, 1);

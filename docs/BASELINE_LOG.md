@@ -299,3 +299,21 @@
 - **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
 - **Before vs After:** identical in every field except `elapsedMs` (`avgWarsStarted` 8.1, `avgWorldGdpT` 49.94, `avgStability` 74.4, `collapses` unchanged).
 - **Reason:** TUR artillery 1230 → 2950 and ARE armor 265 → 200, per docs/drafts/FORCES_2000_CHECK.md.
+
+## 3E.1 — AI armies fight
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `8.1` → `11`
+  - `avgWarsActive`: `0.1` → `0.05`
+  - `avgAlliancesFormed`: `69.05` → `64.35`
+  - `avgSanctionsImposed`: `22.6` → `22.8`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.94` → `49.35`
+  - `avgStability`: `74.4` → `74.4`
+  - `avgOilPriceUsd`: `33.6` → `37.8`
+  - `avgMaxInflationPct`: `9.4` → `9.9`
+  - `collapses`: `1` {'JPN': 1} → `0` {}
+  - `worldTensionPerYear`: `[12.2, 14.9, 20.2, 38.6, 40.8, 25.8, 24.2, 20, 14.8, 17.3]` → `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]`
+- **Reason:** The AI now trains divisions, covers borders, attacks and takes land (0 -> 336 land battles in the AI-only batch); it releases conquered nations it cannot afford. No nation collapses.
