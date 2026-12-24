@@ -725,6 +725,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
 
               {/* Compact HOI4-Style Rectangular Division Counter Card */}
               <div
+                data-counter-card=""
                 className={`flex flex-col rounded-[4px] border shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
                   nearZoom ? 'min-w-[58px] px-1 py-0.5' : 'min-w-[52px] px-0.5 py-px'
                 } ${cardClass}`}

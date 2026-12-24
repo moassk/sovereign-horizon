@@ -180,7 +180,8 @@ def colour_layers(path, rings):
     # A gentle lift so forests stay readable under the border lines.
     land = 255 * np.clip(land / 255, 0, 1) ** 0.9
     sea = sea + (OCEAN - sea) * OCEAN_MIX
-    lake = np.clip((40 - gray) / 20, 0, 1) * (bm[..., 2] >= bm[..., 1]) * land_known
+    # Lakes are almost black in Blue Marble (far darker than any forest).
+    lake = np.clip((24 - bm.max(axis=2)) / 10, 0, 1) * land_known
     land += (sea - land) * lake[..., None]
     return land.astype(np.float32), sea.astype(np.float32)
 
