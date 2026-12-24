@@ -96,6 +96,11 @@ export function visibleDivisionList(
   return list;
 }
 
+/** Own fleets are solid pills; foreign fleets are sharp, dashed boxes with a diamond mark. */
+export function fleetBadgeShape(isPlayer: boolean): string {
+  return isPlayer ? 'rounded-full border-solid px-2 border-ocean hover:border-gold/70' : 'rounded-none border-dashed px-1.5 border-contested-red';
+}
+
 export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const [, setTick] = useState(0);
   const lastCamSigRef = useRef<string>('');
@@ -771,10 +776,9 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 setActiveFleetPopoverId(activeFleetPopoverId === fleet.id ? null : fleet.id);
               }}
               title={`${fleet.nameAr} · حربيات ${fleet.warships} · نقل ${fleet.transportShips}`}
-              className={`flex items-center gap-1 rounded-md border bg-surface/92 px-1.5 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${
-                isPlayer ? 'border-ocean hover:border-gold/70' : 'border-contested-red/70'
-              }`}
+              className={`flex items-center gap-1 border-2 bg-surface/92 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${fleetBadgeShape(isPlayer)}`}
             >
+              {!isPlayer && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-contested-red" />}
               <div style={{ transform: `rotate(${rot}deg)` }} className="shrink-0">
                 <UnitSprite
                   src={isTransportHeavy ? '/assets/units/transport_ship.webp' : '/assets/units/warship.webp'}
