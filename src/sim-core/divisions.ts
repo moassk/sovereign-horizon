@@ -10,6 +10,7 @@ import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
 import {
   CAUSE_SLOT,
   SPECIAL_FORCES_BATTALIONS,
@@ -23,7 +24,7 @@ import {
   type SupportCompanyType,
   type WorldState,
 } from './types';
-import { clamp } from './util';
+import { clamp, findWar, isAtWar } from './util';
 
 export const MAX_BATTALIONS_PER_DIVISION = 9;
 export const MAX_SUPPORT_COMPANIES = 4;
@@ -33,6 +34,8 @@ export const AIRDROP_MIN_TRANSPORT_PLANES = 8;
 export const AIRDROP_MIN_AIR_SUPERIORITY = 0.5;
 export const AIRDROP_MAX_RANGE_KM = 1500;
 export const AIRDROP_MIN_ORG_RATIO = 0.5;
+/** A division left without a supply path for this many days in a row is destroyed. */
+export const ENCIRCLEMENT_DESTROY_DAYS = 7;
 
 export interface BattalionDef {
   type: BattalionType;
@@ -781,8 +784,82 @@ export function disbandDivision(w: WorldState, c: number, divisionId: number): b
   return true;
 }
 
+/**
+ * True when the division sits in a pocket of friendly zones that borders an enemy and holds
+ * no supply source (own or allied capital, or a friendly port).
+ */
+export function isDivisionEncircled(w: WorldState, c: number, div: Pick<DivisionUnit, 'zoneId'>): boolean {
+  const isFriendly = (owner: number) => owner === c || (owner >= 0 && w.alliances[c * w.n + owner] === 1);
+  const seen = new Set<string>([div.zoneId]);
+  const open = [div.zoneId];
+  let touchesEnemy = false;
+  while (open.length > 0) {
+    const zone = getStrategicZoneById(open.pop()!);
+    if (!zone) continue;
+    const owner = getZoneOwner(w, zone.id);
+    const isCapital = isFriendly(owner) && getCountryStrategicZones(owner)[0]?.id === zone.id;
+    if (isFriendly(owner) && (isCapital || zone.hasPort)) return false;
+    for (const next of zone.landNeighbors) {
+      const nextOwner = getZoneOwner(w, next);
+      if (isFriendly(nextOwner)) {
+        if (!seen.has(next)) {
+          seen.add(next);
+          open.push(next);
+        }
+      } else if (nextOwner >= 0 && findWar(w, c, nextOwner)) {
+        touchesEnemy = true;
+      }
+    }
+  }
+  return touchesEnemy;
+}
+
+/** Removes a destroyed division: nothing returns to the manpower pool or the equipment stockpile. */
+function destroyDivision(w: WorldState, c: number, index: number): void {
+  const [removed] = w.divisions[c].splice(index, 1);
+  const general = w.generals?.[c]?.find((g) => g.id === removed.generalId);
+  if (general) general.assignedDivisionIds = general.assignedDivisionIds.filter((id) => id !== removed.id);
+  if (removed.isMercenary) {
+    const contract = w.mercenaryContracts?.find((mc) => mc.id === removed.mercenaryContractId);
+    if (contract) contract.active = false;
+  } else {
+    w.manpowerUsed[c] = Math.max(0, w.manpowerUsed[c] - removed.stats.manpowerCost);
+  }
+  const id = emitEvent(
+    w,
+    'battle_resolved',
+    c,
+    -1,
+    [getCause(w, c, CAUSE_SLOT.war)],
+    0,
+    `تدمير ${removed.nameAr}`,
+  );
+  setCause(w, c, CAUSE_SLOT.war, id);
+}
+
+/** Daily: counts days spent encircled and removes encircled or zero-strength divisions. */
+export function dailyDivisionLifecycleTick(w: WorldState): void {
+  for (let c = 0; c < w.n; c++) {
+    const list = w.divisions[c];
+    if (!list || list.length === 0) continue;
+    const atWar = isAtWar(w, c);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const div = list[i];
+      if (atWar && isDivisionEncircled(w, c, div)) {
+        div.encircledDays = (div.encircledDays ?? 0) + 1;
+      } else if (div.encircledDays) {
+        div.encircledDays = 0;
+      }
+      if (div.strength <= 0 || (div.encircledDays ?? 0) >= ENCIRCLEMENT_DESTROY_DAYS) {
+        destroyDivision(w, c, i);
+      }
+    }
+  }
+}
+
 /** Daily deterministic training queue tick (O(n) fast-skip for empty queues). */
 export function dailyDivisionTrainingTick(w: WorldState): void {
+  dailyDivisionLifecycleTick(w);
   if (!w.divisionTrainingQueue) return;
 
   for (let c = 0; c < w.n; c++) {

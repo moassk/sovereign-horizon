@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export interface SerializedWorldState {
   version: number;
@@ -475,6 +475,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (
     !data ||
     (data.version !== SAVE_VERSION &&
+      data.version !== 14 &&
       data.version !== 13 &&
       data.version !== 12 &&
       data.version !== 11 &&

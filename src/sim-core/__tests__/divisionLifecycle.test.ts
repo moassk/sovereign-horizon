@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { COUNTRY_INDEX_BY_ID } from '../../data';
+import { dailyDivisionLifecycleTick, ENCIRCLEMENT_DESTROY_DAYS } from '../divisions';
+import {
+  createWorld,
+  exportWorldState,
+  getCountryStrategicZones,
+  hashWorld,
+  importWorldState,
+  startWar,
+} from '../index';
+
+/** SAU at war with IRQ; one SAU division in an inland zone whose neighbours IRQ all holds. */
+function pocket() {
+  const w = createWorld(20261224);
+  const sau = COUNTRY_INDEX_BY_ID['SAU'];
+  const irq = COUNTRY_INDEX_BY_ID['IRQ'];
+  w.player = sau;
+  startWar(w, sau, irq, [], 0.8);
+  const zones = getCountryStrategicZones(sau);
+  const zone = zones.find((z, i) => i > 0 && !z.hasPort && z.landNeighbors.length > 0)!;
+  for (const n of zone.landNeighbors) w.zoneControl[n] = irq;
+  const div = w.divisions[sau][0];
+  w.divisions[sau] = [div];
+  Object.assign(div, { zoneId: zone.id, targetZoneId: null });
+  return { w, sau, irq, zone, div };
+}
+
+describe('P3.7a — encircled and zero-strength divisions', () => {
+  it('destroys an encircled division after N days and returns nothing', () => {
+    const { w, sau, div } = pocket();
+    const pool = w.manpowerPool[sau];
+    const used = w.manpowerUsed[sau];
+    const stock = w.equipmentStockpile.slice();
+    for (let d = 1; d < ENCIRCLEMENT_DESTROY_DAYS; d++) dailyDivisionLifecycleTick(w);
+    expect(w.divisions[sau]).toHaveLength(1);
+    dailyDivisionLifecycleTick(w);
+    expect(w.divisions[sau]).toHaveLength(0);
+    expect(w.manpowerPool[sau]).toBe(pool);
+    expect(w.manpowerUsed[sau]).toBe(Math.max(0, used - div.stats.manpowerCost));
+    expect(w.equipmentStockpile).toEqual(stock);
+  });
+
+  it('resets the counter when a supply path opens again', () => {
+    const { w, sau, zone, div } = pocket();
+    dailyDivisionLifecycleTick(w);
+    expect(div.encircledDays).toBe(1);
+    for (const n of zone.landNeighbors) delete w.zoneControl[n];
+    dailyDivisionLifecycleTick(w);
+    expect(div.encircledDays).toBe(0);
+    expect(w.divisions[sau]).toHaveLength(1);
+  });
+
+  it('destroys a zero-strength division at once', () => {
+    const w = createWorld(20261224);
+    const sau = COUNTRY_INDEX_BY_ID['SAU'];
+    const count = w.divisions[sau].length;
+    w.divisions[sau][0].strength = 0;
+    dailyDivisionLifecycleTick(w);
+    expect(w.divisions[sau]).toHaveLength(count - 1);
+  });
+
+  it('keeps the counter through save and load', () => {
+    const { w, sau } = pocket();
+    dailyDivisionLifecycleTick(w);
+    const loaded = importWorldState(JSON.parse(JSON.stringify(exportWorldState(w))));
+    expect(loaded.divisions[sau][0].encircledDays).toBe(1);
+    expect(hashWorld(loaded)).toBe(hashWorld(w));
+  });
+});

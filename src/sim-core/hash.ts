@@ -198,7 +198,7 @@ export function hashWorld(w: WorldState): string {
     w.nextOfficerId,
     w.divisions.reduce(
       (acc, list) =>
-        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions, 0),
+        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions + (d.encircledDays ?? 0) * 29, 0),
       0,
     ),
     w.divisionTrainingQueue.reduce(

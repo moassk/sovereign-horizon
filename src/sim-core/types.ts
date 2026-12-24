@@ -880,6 +880,8 @@ export interface DivisionUnit {
   moveProgress: number;
   moveSeaZoneId: SeaZoneId | null;
   supplyStatus: number;
+  /** Consecutive days without a supply path (absent means 0). */
+  encircledDays?: number;
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;
