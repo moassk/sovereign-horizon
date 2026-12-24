@@ -1,142 +1,232 @@
-import { AlertTriangle, CheckCircle2, Globe2, Newspaper, PauseCircle, ShieldAlert, TrendingDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Newspaper, PauseCircle, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, UI_AR } from '../i18n/ar';
-import type { NewspaperCategory } from '../sim-core';
+import { formatSimDateAr, NEWS_AR, UI_AR } from '../i18n/ar';
+import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
+import { ESCAPE_PRIORITY, registerKey } from './keyboard';
 import { useSimStore } from './store';
 
-const CATEGORY_META: Record<NewspaperCategory, { badgeAr: string; tone: string }> = {
-  dilemma: { badgeAr: 'قرار استراتيجي عاجل', tone: 'border-amber-400/50 bg-amber-500/15 text-amber-200' },
-  economy: { badgeAr: 'الاقتصاد العالمي', tone: 'border-rose-400/50 bg-rose-500/15 text-rose-200' },
-  war: { badgeAr: 'تطورات عسكرية', tone: 'border-red-500/50 bg-red-500/15 text-red-200' },
-  unsc: { badgeAr: 'مجلس الأمن الدولي', tone: 'border-indigo-400/50 bg-indigo-500/15 text-indigo-200' },
-  industry: { badgeAr: 'اختراق صناعي وتقني', tone: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' },
-  geopolitics: { badgeAr: 'تحوّل موازين القوى', tone: 'border-sky-400/50 bg-sky-500/15 text-sky-200' },
-  deterrence: { badgeAr: 'إنذار الردع الاستراتيجي', tone: 'border-rose-500/60 bg-rose-500/20 text-rose-200' },
-  crisis: { badgeAr: 'فصل أزمة تاريخي', tone: 'border-amber-400/60 bg-amber-500/20 text-amber-200' },
+const CATEGORY_TONE: Record<NewspaperCategory, string> = {
+  dilemma: 'text-amber-300',
+  economy: 'text-rose-300',
+  war: 'text-red-300',
+  unsc: 'text-indigo-300',
+  industry: 'text-emerald-300',
+  geopolitics: 'text-sky-300',
+  deterrence: 'text-rose-300',
+  crisis: 'text-amber-300',
 };
 
-export function NewspaperModal() {
-  const activeNewspaper = useSimStore((s) => s.activeNewspaper);
-  const playerCountry = useSimStore((s) => s.playerCountry);
-  const autoPauseNewspaper = useSimStore((s) => s.autoPauseNewspaper);
-  const setAutoPauseNewspaper = useSimStore((s) => s.setAutoPauseNewspaper);
-  const sendCommand = useSimStore((s) => s.sendCommand);
+/** News that asks the player to choose; only this opens by itself and pauses. */
+export function newsNeedsDecision(news: Pick<NewspaperEvent, 'choices'>): boolean {
+  return news.choices.length > 1;
+}
 
-  if (!activeNewspaper) return null;
+/** Plain-language notes for the terms a choice mentions. */
+export function termNotes(news: Pick<NewspaperEvent, 'choices'>): string[] {
+  const text = news.choices.map((c) => `${c.effectsSummaryAr} ${c.descAr}`).join(' ');
+  return [
+    ...(/دين/.test(text) ? [NEWS_AR.debtNote] : []),
+    ...(/تحفيز/.test(text) ? [NEWS_AR.stimulusNote] : []),
+  ];
+}
 
-  const meta = CATEGORY_META[activeNewspaper.category];
-  const actorName =
-    activeNewspaper.countryIndex >= 0 && activeNewspaper.countryIndex < COUNTRIES.length
-      ? COUNTRIES[activeNewspaper.countryIndex].nameAr
-      : 'النظام العالمي';
+interface SheetProps {
+  news: NewspaperEvent;
+  /** Buttons under the article: the choices, or "next / close". */
+  children: React.ReactNode;
+  headerExtra?: React.ReactNode;
+}
 
-  const handleChoose = (choiceId: string, labelAr: string) => {
-    sendCommand(
-      {
-        type: 'resolveNewspaperChoice',
-        country: playerCountry,
-        eventId: activeNewspaper.id,
-        choiceId,
-      },
-      `تم اعتماد القرار: ${labelAr}`,
-    );
-  };
-
+/** One newspaper page. */
+export function NewspaperSheet({ news, children, headerExtra }: SheetProps) {
+  const actor = COUNTRIES[news.countryIndex]?.nameAr ?? NEWS_AR.worldOrder;
+  const notes = termNotes(news);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label={UI_AR.worldNewspaper}
+      dir="rtl"
+      className="flex max-h-[calc(100vh-32px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-gold/55 bg-surface text-right shadow-2xl"
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-gold/55 bg-surface shadow-2xl">
-        {/* Masthead */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gold/25 bg-gradient-to-l from-gold/15 via-panel to-panel px-5 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-gold/45 bg-gold/15 text-gold">
-              <Newspaper size={19} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-editorial text-lg font-bold tracking-tight text-amber-200">
-                  {UI_AR.worldNewspaper}
-                </h2>
-                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.tone}`}>
-                  {meta.badgeAr}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                العدد <span className="font-mono tabular-nums">#{activeNewspaper.id}</span> · {formatSimDateAr(activeNewspaper.day)} · محور الخبر: {actorName}
-              </div>
-            </div>
-          </div>
-
-          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition duration-150 hover:border-gold/50">
-            <input
-              type="checkbox"
-              checked={autoPauseNewspaper}
-              onChange={(e) => setAutoPauseNewspaper(e.target.checked)}
-              className="accent-[#D4A13E]"
-            />
-            <PauseCircle size={13} className="text-gold" />
-            <span>إيقاف تلقائي</span>
-          </label>
+      <header className="shrink-0 border-b-4 border-double border-gold/45 bg-panel px-6 py-3 text-center">
+        <h2 className="font-editorial text-3xl font-bold text-amber-100">{UI_AR.worldNewspaper}</h2>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 text-[11px] text-slate-400">
+          <span>
+            {NEWS_AR.issue} <span className="font-mono tabular-nums">{news.id}</span>
+          </span>
+          <span>{formatSimDateAr(news.day)}</span>
+          <span>{actor}</span>
+          <span className={`font-bold ${CATEGORY_TONE[news.category]}`}>{NEWS_AR.categories[news.category]}</span>
+          {headerExtra}
         </div>
+      </header>
 
-        {/* Editorial Body */}
-        <div className="px-5 py-4">
-          <div className="rounded-xl border border-border bg-panel/85 p-4">
-            <div className="flex items-start gap-2.5">
-              {activeNewspaper.category === 'war' || activeNewspaper.category === 'deterrence' ? (
-                <ShieldAlert size={20} className="mt-0.5 shrink-0 text-contested-red" />
-              ) : activeNewspaper.category === 'economy' ? (
-                <TrendingDown size={20} className="mt-0.5 shrink-0 text-contested-red" />
-              ) : activeNewspaper.category === 'dilemma' || activeNewspaper.category === 'crisis' ? (
-                <AlertTriangle size={20} className="mt-0.5 shrink-0 text-tension-amber" />
-              ) : (
-                <Globe2 size={20} className="mt-0.5 shrink-0 text-sky-400" />
-              )}
-              <div>
-                <h3 className="font-editorial text-xl font-bold leading-snug text-slate-50">
-                  {activeNewspaper.headlineAr}
-                </h3>
-                <p className="mt-1 text-xs font-semibold text-amber-300/90">
-                  {activeNewspaper.subheadlineAr}
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 border-t border-slate-800 pt-3 text-xs leading-relaxed text-slate-300">
-              {activeNewspaper.bodyAr}
-            </p>
-          </div>
-
-          {/* Strategic Choices */}
-          <div className="mt-4 space-y-2">
-            <div className="text-xs font-bold text-slate-300">
-              {activeNewspaper.choices.length > 1 ? 'اختر استجابتك الاستراتيجية:' : 'الإجراء:'}
-            </div>
-            {activeNewspaper.choices.map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                onClick={() => handleChoose(choice.id, choice.labelAr)}
-                className="group w-full rounded-xl border border-slate-700/80 bg-slate-900/85 p-3 text-right transition hover:border-amber-400/60 hover:bg-slate-800/90"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-extrabold text-slate-100 group-hover:text-amber-200">
-                    <CheckCircle2 size={14} className="shrink-0 text-amber-400" />
-                    {choice.labelAr}
-                  </span>
-                  <span className="rounded-md border border-sky-400/35 bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-200">
-                    {choice.effectsSummaryAr}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">{choice.descAr}</p>
-              </button>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        <article>
+          <h3 className="font-editorial text-2xl font-bold leading-snug text-slate-50">{news.headlineAr}</h3>
+          <p className="mt-1 font-editorial text-base text-amber-200/90">{news.subheadlineAr}</p>
+          <p className="mt-3 border-t border-border pt-3 text-sm leading-loose text-slate-300">{news.bodyAr}</p>
+        </article>
+        {notes.length > 0 && (
+          <aside className="mt-3 space-y-1 rounded-lg border border-border bg-panel px-3 py-2 text-[11px] leading-relaxed text-slate-300">
+            {notes.map((note) => (
+              <p key={note}>{note}</p>
             ))}
-          </div>
-        </div>
+          </aside>
+        )}
+        <div className="mt-4 space-y-2">{children}</div>
       </div>
     </div>
+  );
+}
+
+/** The effects of a choice, one chip per effect. */
+function EffectChips({ summary }: { summary: string }) {
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1">
+      {summary.split('·').map((part) => (
+        <span key={part} className="rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] text-sky-200">
+          <bdi>{part.trim()}</bdi>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function NewspaperModal() {
+  const active = useSimStore((s) => s.activeNewspaper);
+  const inbox = useSimStore((s) => s.newsInbox);
+  const phase = useSimStore((s) => s.phase);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const autoPause = useSimStore((s) => s.autoPauseNewspaper);
+  const setAutoPause = useSimStore((s) => s.setAutoPauseNewspaper);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const fileNews = useSimStore((s) => s.fileNews);
+  const dropNews = useSimStore((s) => s.dropNews);
+  const [reading, setReading] = useState(false);
+
+  const decision = active && newsNeedsDecision(active) ? active : null;
+  const current = reading ? inbox[0] : undefined;
+
+  // Ordinary news goes behind the icon at once, which also frees the game's single news slot.
+  useEffect(() => {
+    if (!active || newsNeedsDecision(active) || phase !== 'playing') return;
+    fileNews(active);
+    const only = active.choices[0];
+    if (only) {
+      sendCommand({ type: 'resolveNewspaperChoice', country: playerCountry, eventId: active.id, choiceId: only.id });
+    }
+  }, [active?.id, phase]);
+
+  useEffect(() => {
+    if (inbox.length === 0) setReading(false);
+  }, [inbox.length]);
+
+  // Escape closes the news being read; a decision keeps the screen until it is answered.
+  const open = Boolean(decision || current);
+  useEffect(() => {
+    if (!open) return;
+    return registerKey(
+      'Escape',
+      () => {
+        setReading(false);
+        return true;
+      },
+      ESCAPE_PRIORITY.WIDE_MODAL + 50,
+    );
+  }, [open]);
+
+  if (phase !== 'playing') return null;
+
+  return (
+    <>
+      {inbox.length > 0 && !open && (
+        <button
+          type="button"
+          onClick={() => setReading(true)}
+          aria-label={NEWS_AR.unread(inbox.length)}
+          title={NEWS_AR.unread(inbox.length)}
+          className="fixed left-24 top-[84px] z-30 flex h-10 items-center gap-1.5 rounded-lg border border-gold/60 bg-surface/95 px-2.5 text-gold shadow-lg transition duration-150 hover:bg-panel"
+        >
+          <Newspaper size={18} />
+          <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold tabular-nums text-surface">
+            {inbox.length}
+          </span>
+        </button>
+      )}
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={UI_AR.worldNewspaper}
+        >
+          {decision ? (
+            <NewspaperSheet
+              news={decision}
+              headerExtra={
+                <label className="flex cursor-pointer items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={autoPause}
+                    onChange={(e) => setAutoPause(e.target.checked)}
+                    className="accent-gold"
+                  />
+                  <PauseCircle size={12} className="text-gold" />
+                  {NEWS_AR.autoPause}
+                </label>
+              }
+            >
+              <div className="text-xs font-bold text-slate-300">{NEWS_AR.choose}</div>
+              {decision.choices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() =>
+                    sendCommand(
+                      {
+                        type: 'resolveNewspaperChoice',
+                        country: playerCountry,
+                        eventId: decision.id,
+                        choiceId: choice.id,
+                      },
+                      NEWS_AR.adopted(choice.labelAr),
+                    )
+                  }
+                  className="block w-full rounded-lg border border-border bg-panel p-3 text-right transition duration-150 hover:border-gold/70"
+                >
+                  <span className="block text-sm font-bold text-slate-100">{choice.labelAr}</span>
+                  <span className="mt-0.5 block text-[11px] text-slate-400">{choice.descAr}</span>
+                  <EffectChips summary={choice.effectsSummaryAr} />
+                </button>
+              ))}
+            </NewspaperSheet>
+          ) : (
+            current && (
+              <NewspaperSheet news={current}>
+                {current.choices[0] && <EffectChips summary={current.choices[0].effectsSummaryAr} />}
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setReading(false)}
+                    className="flex items-center gap-1 rounded-lg border border-border bg-panel px-3 py-1.5 text-xs font-bold text-slate-300 transition duration-150 hover:border-gold/60"
+                  >
+                    <X size={12} />
+                    {NEWS_AR.later}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dropNews(current.id)}
+                    className="rounded-lg border border-gold/60 bg-gold/15 px-4 py-1.5 text-xs font-bold text-amber-100 transition duration-150 hover:bg-gold/30"
+                  >
+                    {inbox.length > 1 ? NEWS_AR.next(inbox.length - 1) : NEWS_AR.done}
+                  </button>
+                </div>
+              </NewspaperSheet>
+            )
+          )}
+        </div>
+      )}
+    </>
   );
 }

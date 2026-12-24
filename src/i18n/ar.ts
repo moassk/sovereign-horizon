@@ -589,3 +589,28 @@ export const QUICK_BUILD_AR = {
   queued: (name: string, max: boolean, top: boolean) =>
     `أُضيف ${name} إلى ${top ? 'أعلى الطابور' : 'الطابور'}${max ? ' بأقصى عدد' : ''}`,
 } as const;
+
+export const NEWS_AR = {
+  issue: 'العدد',
+  worldOrder: 'النظام العالمي',
+  categories: {
+    dilemma: 'قرار عاجل',
+    economy: 'اقتصاد',
+    war: 'شؤون عسكرية',
+    unsc: 'مجلس الأمن',
+    industry: 'صناعة وتقنية',
+    geopolitics: 'موازين القوى',
+    deterrence: 'إنذار ردع',
+    crisis: 'أزمة تاريخية',
+  },
+  debtNote:
+    'الدين العام: ما على الدولة من قروض نسبةً إلى ناتجها. فوق 60% ترتفع الفائدة، وفوق 100% يتآكل الاستقرار، وفوق 115% يتباطأ النمو.',
+  stimulusNote: 'التحفيز: إنفاق إضافي يرفع النمو مؤقتاً. يتناقص كل أسبوع، وتتحمل الخزينة كلفته ما دام قائماً.',
+  choose: 'ما قرارك؟',
+  adopted: (label: string) => `تم اعتماد القرار: ${label}`,
+  autoPause: 'إيقاف تلقائي',
+  unread: (count: number) => `أخبار غير مقروءة: ${count}`,
+  later: 'لاحقاً',
+  next: (left: number) => `الخبر التالي (${left})`,
+  done: 'تم',
+} as const;

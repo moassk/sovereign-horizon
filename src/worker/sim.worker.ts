@@ -122,7 +122,9 @@ function syncWorldPauseLocks(): boolean {
   if (!world) return false;
   let changed = false;
 
-  const activeNewsId = autoPauseNewspaper && world.activeNewspaper ? `news:${world.activeNewspaper.id}` : null;
+  // Only news that asks for a decision holds the lock; ordinary news never pauses.
+  const news = world.activeNewspaper;
+  const activeNewsId = autoPauseNewspaper && news && news.choices.length > 1 ? `news:${news.id}` : null;
   for (const id of [...pauseLocks]) {
     if (id.startsWith('news:') && id !== activeNewsId) {
       if (releasePauseLock(id)) changed = true;

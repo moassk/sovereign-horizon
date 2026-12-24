@@ -226,6 +226,10 @@ interface SimStore {
   setLens: (lens: MapLens) => void;
   selectCountry: (countryIndex: number | null, regionId?: string | null) => void;
   sendCommand: (command: PlayerCommand, successToast?: string) => void;
+  /** Ordinary news waiting behind the newspaper icon, oldest first. Not saved with the game. */
+  newsInbox: NewspaperEvent[];
+  fileNews: (news: NewspaperEvent) => void;
+  dropNews: (id: number) => void;
 
   setInspectorTab: (tab: InspectorTab) => void;
   selectDivisions: (divisionIds: number[], generalId?: number | null) => void;
@@ -315,6 +319,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   confirmDialogOpen: false,
   politicsOpen: false,
   victoryDismissed: false,
+  newsInbox: [],
   selectedEventId: null,
   sfxEnabled: INITIAL_SETTINGS.sfxEnabled,
   sfxVolume: INITIAL_SETTINGS.sfxVolume,
@@ -559,7 +564,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
                   command.welfareBudget !== undefined)
               ) {
                 set((s) => ({ guideProgress: { ...s.guideProgress, adjustedBudget: true } }));
-              } else if (command.type === 'resolveNewspaperChoice') {
+              } else if (
+                command.type === 'resolveNewspaperChoice' &&
+                // Ordinary news is filed by the game itself; that is not the player answering.
+                !st.newsInbox.some((n) => n.id === command.eventId)
+              ) {
                 playUiSfx('confirm', st.sfxEnabled, st.sfxVolume);
                 set((s) => ({ guideProgress: { ...s.guideProgress, answeredNews: true } }));
               } else if (command.type === 'declareWar') {
@@ -645,6 +654,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedCountry: target,
       selectedRegionId: COUNTRIES[target].regionId,
       victoryDismissed: false,
+      newsInbox: [],
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
     });
@@ -657,6 +667,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       phase: 'select',
       seed: nextSeed,
       victoryDismissed: false,
+      newsInbox: [],
       inspectorTab: 'overview',
       focusTreeOpen: false,
       warsOpen: false,
@@ -723,6 +734,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
     }
     const id = client.sendCommand(command);
     pendingCommandMeta.set(id, { command, successToast });
+  },
+
+  fileNews(news) {
+    if (get().newsInbox.some((n) => n.id === news.id)) return;
+    set({ newsInbox: [...get().newsInbox, news].slice(-20) });
+  },
+
+  dropNews(id) {
+    set({ newsInbox: get().newsInbox.filter((n) => n.id !== id) });
   },
 
   setInspectorTab(tab) {
@@ -915,6 +935,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       selectedCountry: save.player >= 0 ? save.player : DEFAULT_PLAYER,
       selectedRegionId: COUNTRIES[save.player >= 0 ? save.player : DEFAULT_PLAYER]?.regionId ?? null,
       victoryDismissed: false,
+      newsInbox: [],
       saveMenuOpen: false,
       victoryPopoverOpen: false,
       confirmDialogOpen: false,
