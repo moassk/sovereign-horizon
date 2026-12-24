@@ -214,6 +214,7 @@ interface SimStore {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -379,6 +380,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   convoyRoutes: [],
   airAssignments: [],
   zoneControl: {},
+  tileControl: {},
   lastCommandError: null,
   nemesis: createInitialNemesisState(),
   crisisChapters: [],
@@ -443,6 +445,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             convoyRoutes: snap.convoyRoutes,
             airAssignments: snap.airAssignments,
             zoneControl: snap.zoneControl,
+            tileControl: snap.tileControl,
             lastCommandError: snap.lastCommandError,
             nemesis: snap.nemesis,
             crisisChapters: snap.crisisChapters,
@@ -542,6 +545,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             convoyRoutes: msg.delta.convoyRoutes,
             airAssignments: msg.delta.airAssignments,
             zoneControl: msg.delta.zoneControl,
+            tileControl: msg.delta.tileControl,
             lastCommandError: msg.delta.lastCommandError,
             nemesis: msg.delta.nemesis,
             crisisChapters: msg.delta.crisisChapters,

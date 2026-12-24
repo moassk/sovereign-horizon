@@ -16,7 +16,7 @@ describe('live occupation recolour', () => {
     // Only the Basra part of Iraq, not the whole country.
     const pts = taken[0].geometry.coordinates.flat(2);
     expect(Math.min(...pts.map((p) => p[0]))).toBeGreaterThan(43); // Iraq reaches 38.8° E
-    expect(Math.max(...pts.map((p) => p[1]))).toBeLessThan(33);
+    expect(Math.max(...pts.map((p) => p[1]))).toBeLessThan(34); // Basra's tiles; Iraq reaches 37° N
 
     // Back to its owner, whether the override is removed or set to the owner.
     expect(buildOccupationAreas({ IRQ_basra: IRQ }).features).toHaveLength(0);

@@ -1,3 +1,5 @@
+import { getTile } from '../data/tiles';
+import { divisionTileId } from '../sim-core/theater';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { AlertTriangle, Crosshair, Layers, Plane, Shield, Ship, X } from 'lucide-react';
@@ -207,21 +209,21 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   const movementArrows = useMemo(() => {
     const arrows: Array<{
       id: number;
-      from: StrategicZoneDef;
-      to: StrategicZoneDef;
+      way: Array<[number, number]>;
       isSea: boolean;
       progress: number;
       isPlayer: boolean;
     }> = [];
     for (const d of visibleDivisions) {
       if (!d.targetZoneId) continue;
-      const from = getStrategicZoneById(d.zoneId);
-      const to = getStrategicZoneById(d.targetZoneId);
-      if (!from || !to) continue;
+      // The way still to walk: the tile it stands on, then every tile of the path.
+      const way = [divisionTileId(d), ...(d.path ?? [d.targetZoneId])]
+        .map((id) => getTile(id)?.center)
+        .filter((c): c is [number, number] => c !== undefined);
+      if (way.length < 2) continue;
       arrows.push({
         id: d.id,
-        from,
-        to,
+        way,
         isSea: d.moveSeaZoneId !== null,
         progress: d.moveProgress,
         isPlayer: d.countryIndex === playerCountry,
@@ -534,32 +536,32 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           );
         })}
 
-        {/* Dashed Movement Arrows */}
+        {/* Dashed Movement Arrows: along the tile path, with a dot at the division's progress */}
         {showUnits && movementArrows.map((arr) => {
-          const p1 = project(map, arr.from.lng, arr.from.lat);
-          const p2 = project(map, arr.to.lng, arr.to.lat);
-          if (!p1 || !p2) return null;
+          const points = arr.way.map(([lng, lat]) => project(map, lng, lat));
+          if (points.some((p) => !p)) return null;
+          const way = points as Array<{ x: number; y: number }>;
+          const line = way.map((p) => `${p.x},${p.y}`).join(' ');
+          const done = Math.min(1, arr.progress / 100);
           const strokeColor = arr.isSea ? '#38bdf8' : arr.isPlayer ? '#fbbf24' : '#94a3b8';
           return (
             <g key={`mv-${arr.id}`}>
-              <line
-                x1={p1.x}
-                y1={p1.y}
-                x2={p2.x}
-                y2={p2.y}
-                stroke="#0f172a"
-                strokeWidth="4.2"
-                strokeOpacity="0.65"
-              />
-              <line
-                x1={p1.x}
-                y1={p1.y}
-                x2={p2.x}
-                y2={p2.y}
+              <polyline points={line} fill="none" stroke="#0f172a" strokeWidth="4.2" strokeOpacity="0.65" />
+              <polyline
+                points={line}
+                fill="none"
                 stroke={strokeColor}
                 strokeWidth="2.4"
                 strokeDasharray="6 4"
                 markerEnd={arr.isSea ? 'url(#sh-arrow-sea)' : 'url(#sh-arrow-land)'}
+              />
+              <circle
+                cx={way[0].x + (way[1].x - way[0].x) * done}
+                cy={way[0].y + (way[1].y - way[0].y) * done}
+                r="4"
+                fill={strokeColor}
+                stroke="#0f172a"
+                strokeWidth="1.5"
               />
             </g>
           );

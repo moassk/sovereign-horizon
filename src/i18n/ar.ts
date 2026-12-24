@@ -483,6 +483,7 @@ export const FRONTLINE_UI_AR = {
 } as const;
 
 export const MAP_UI_AR = {
+  marchOrdered: (place: string) => `تم إصدار أمر تحريك إلى ${place}`,
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
