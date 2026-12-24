@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dailyImportTick, deliveryDays, orderImport } from '../imports';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import {
   CORE_EQUIPMENT_2000,
@@ -21,7 +22,6 @@ import {
   getSpecialForcesStatus,
   hashWorld,
   importWorldState,
-  purchaseEquipmentFromTreasury,
   runDays,
   saveDivisionTemplate,
   selectOfficerTrait,
@@ -80,15 +80,20 @@ describe('Phase 3-A — Manpower, Equipment Stockpile, Divisions, Special Forces
     const warshipsBefore = getEquipmentCount(w, sau, 'warships');
     const fightersBefore = getEquipmentCount(w, sau, 'fighters');
 
-    // Run 14 days (2 weekly production ticks)
+    // Run 14 days (2 weekly production ticks). P5.11: a Gulf state makes no heavy weapons itself.
+    const heavy = ['armor', 'warships', 'fighters'] as const;
+    const usaBefore = heavy.map((t) => getEquipmentCount(w, usa, t));
+    const gearBefore = getEquipmentCount(w, sau, 'infantryGear');
     runDays(w, 14);
-    expect(getEquipmentCount(w, sau, 'armor')).toBeGreaterThan(armorBefore);
-    expect(getEquipmentCount(w, sau, 'warships')).toBeGreaterThan(warshipsBefore);
-    expect(getEquipmentCount(w, sau, 'fighters')).toBeGreaterThan(fightersBefore);
+    heavy.forEach((t, k) => expect(getEquipmentCount(w, usa, t)).toBeGreaterThan(usaBefore[k]));
+    expect(getEquipmentCount(w, sau, 'infantryGear')).toBeGreaterThan(gearBefore);
+    expect([armorBefore, warshipsBefore, fightersBefore]).toEqual(heavy.map((t) => getEquipmentCount(w, sau, t)));
 
-    // Direct Treasury purchase
+    // A cash purchase is an import contract: paid now, delivered later.
     const artBefore = getEquipmentCount(w, sau, 'artillery');
-    expect(purchaseEquipmentFromTreasury(w, sau, 'artillery', 50)).toBe(true);
+    expect(orderImport(w, sau, 'artillery', 50)).toBe(true);
+    expect(getEquipmentCount(w, sau, 'artillery')).toBeCloseTo(artBefore, 1);
+    for (let i = 0; i < deliveryDays('artillery'); i++) dailyImportTick(w);
     expect(getEquipmentCount(w, sau, 'artillery')).toBeCloseTo(artBefore + 50, 1);
 
     // Arms market package adds to equipment stockpile too

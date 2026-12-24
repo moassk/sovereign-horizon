@@ -7,17 +7,14 @@
  * active TankDesign, power grid, and conscription law); Naval Dockyards produce ships.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { canProduceLocally, EFFICIENCY_PER_WEEK, lineShare, NAVAL_ITEMS, UPKEEP_ACTIVE_B, UPKEEP_IDLE_B } from './production';
 import { tankProductionMul } from './industry';
-import { decisionModifiers } from './decisionModifiers';
 import type { CountryMetadata } from '../data/types';
-import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
 import { getBuildingCount, getPowerEfficiency, isCoastalCountry } from './construction';
-import { spendTreasuryOrDebt } from './economy';
 import { getConscriptionModifiers } from './manpower';
 import { getResourceDeficitPenalty } from './strategicResources';
 import {
-  CAUSE_SLOT,
   EQUIPMENT_INDEX,
   EQUIPMENT_TYPES,
   EQUIPMENT_TYPE_COUNT,
@@ -400,9 +397,21 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
       casProd,
       tPlaneProd,
     ];
+    // `prod` is what the established line of each item makes; the nation's lines decide the rest.
+    const made = EQUIPMENT_TYPES.map(() => 0);
+    let upkeep = 0;
+    for (const line of w.factoryLines[c]) {
+      const factories = (NAVAL_ITEMS.has(line.item) ? dock : milFac) * lineShare(line.item);
+      const working = line.active && factories > 0 && canProduceLocally(w, c, line.item);
+      upkeep += factories * (working ? UPKEEP_ACTIVE_B : UPKEEP_IDLE_B);
+      if (!working) continue;
+      made[EQUIPMENT_INDEX[line.item]] += (prod[EQUIPMENT_INDEX[line.item]] * line.efficiency) / 100;
+      line.efficiency = Math.min(100, line.efficiency + EFFICIENCY_PER_WEEK);
+    }
+    if (w.treasury[c] >= upkeep) w.treasury[c] = Math.round((w.treasury[c] - upkeep) * 1000) / 1000;
     for (let i = 0; i < EQUIPMENT_TYPE_COUNT; i++) {
-      w.equipmentWeeklyProd[off + i] = prod[i];
-      w.equipmentStockpile[off + i] = r1(w.equipmentStockpile[off + i] + prod[i]);
+      w.equipmentWeeklyProd[off + i] = r1(made[i]);
+      w.equipmentStockpile[off + i] = r1(w.equipmentStockpile[off + i] + made[i]);
     }
   }
 }
@@ -410,39 +419,4 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
 /** Price of a purchase in billions of dollars. */
 export function getPurchaseCostB(equipmentType: EquipmentType, amount: number, priceMul = 1): number {
   return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * priceMul * 100) / 100;
-}
-
-/** Direct Treasury arms purchase that adds equipment to the nation's stockpile. */
-export function purchaseEquipmentFromTreasury(
-  w: WorldState,
-  c: number,
-  equipmentType: EquipmentType,
-  amount: number,
-): boolean {
-  const def = EQUIPMENT_DEFS[equipmentType];
-  if (!def || c < 0 || c >= w.n) return false;
-  if (def.isNaval && !isCoastalCountry(w.ids[c])) return false;
-
-  const cleanAmount = Math.round(clamp(amount, 1, def.maxOrderBatch));
-  const priceMul = decisionModifiers(w.ids[c], w.completedFocuses[c]).procurementMul;
-  const costB = getPurchaseCostB(equipmentType, cleanAmount, priceMul);
-  if (costB <= 0) return false;
-
-  const fallbackDebtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
-  if (w.treasury[c] < costB && w.debtToGdp[c] + fallbackDebtPct > 285) return false;
-
-  spendTreasuryOrDebt(w, c, costB, fallbackDebtPct);
-  addEquipment(w, c, equipmentType, cleanAmount);
-
-  const id = emitEvent(
-    w,
-    'equipment_purchased',
-    c,
-    -1,
-    [getCause(w, c, CAUSE_SLOT.war)],
-    cleanAmount,
-    `${def.nameAr} (+${cleanAmount})`,
-  );
-  setCause(w, c, CAUSE_SLOT.war, id);
-  return true;
 }

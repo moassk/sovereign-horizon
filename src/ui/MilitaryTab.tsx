@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProductionLines } from './ProductionLines';
+import { PRODUCTION_AR } from '../i18n/ar';
+import { IMPORT_PREMIUM } from '../sim-core/imports';
 import { TerrainReadiness } from './TerrainReadiness';
 import { decisionModifiers } from '../sim-core/decisionModifiers';
 import {
@@ -519,7 +522,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const handleBuyEquipment = (equipmentType: EquipmentType, amount: number) => {
     sendCommand(
       { type: 'purchaseEquipment', country: countryIndex, equipmentType, amount },
-      `تم شراء +${amount} من ${EQUIPMENT_DEFS[equipmentType].nameAr}`,
+      PRODUCTION_AR.ordered(amount, EQUIPMENT_DEFS[equipmentType].nameAr),
     );
   };
 
@@ -739,6 +742,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             </div>
           </section>
 
+          {isPlayer && <ProductionLines />}
           {isPlayer && <TerrainReadiness />}
 
           {/* Categorized Equipment Stockpile */}
@@ -787,7 +791,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             <Bidi>
                               {blockedLandlocked
                                 ? 'غير ساحلية'
-                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch, decisionModifiers(def.countryId, detail?.completedFocuses ?? []).procurementMul))}
+                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch, decisionModifiers(def.countryId, detail?.completedFocuses ?? []).procurementMul * IMPORT_PREMIUM))}
                             </Bidi>
                           </button>
                         )}

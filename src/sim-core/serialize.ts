@@ -46,6 +46,8 @@ import type {
   WarReparationTreaty,
   WorldState,
   ZoneOccupationState,
+  FactoryLine,
+  ImportContract,
   ZoneWork,
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
@@ -53,7 +55,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -162,6 +164,8 @@ export interface SerializedWorldState {
   equipmentStockpile?: number[];
   armyXp?: number[];
   zoneWorks?: ZoneWork[];
+  factoryLines?: FactoryLine[][];
+  importContracts?: ImportContract[];
   terrainKits?: number[];
   equipmentWeeklyProd?: number[];
   divisionTemplates?: DivisionTemplate[][];
@@ -362,6 +366,8 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     equipmentStockpile: Array.from(w.equipmentStockpile),
     armyXp: Array.from(w.armyXp),
     zoneWorks: w.zoneWorks.map((z) => ({ ...z })),
+    factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
+    importContracts: w.importContracts.map((k) => ({ ...k })),
     terrainKits: Array.from(w.terrainKits),
     equipmentWeeklyProd: Array.from(w.equipmentWeeklyProd),
     divisionTemplates: w.divisionTemplates.map((list) =>
@@ -650,6 +656,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     w.equipmentStockpile.set(data.equipmentStockpile);
   }
   if (data.armyXp?.length === w.armyXp.length) w.armyXp.set(data.armyXp);
+  if (data.factoryLines?.length === w.n) w.factoryLines = data.factoryLines.map((list) => list.map((l) => ({ ...l })));
+  if (data.importContracts) w.importContracts = data.importContracts.map((k) => ({ ...k }));
   if (data.zoneWorks) w.zoneWorks = data.zoneWorks.map((z) => ({ ...z }));
   if (data.terrainKits?.length === w.terrainKits.length) w.terrainKits.set(data.terrainKits);
   if (data.equipmentWeeklyProd && data.equipmentWeeklyProd.length === w.equipmentWeeklyProd.length) {

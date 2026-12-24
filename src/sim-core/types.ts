@@ -719,6 +719,21 @@ export interface ResourceTradeContract {
   active: boolean;
 }
 
+export interface FactoryLine {
+  item: EquipmentType;
+  /** 0..100: grows while the line keeps making the same item. */
+  efficiency: number;
+  active: boolean;
+}
+
+export interface ImportContract {
+  buyer: number;
+  supplier: number;
+  item: EquipmentType;
+  amount: number;
+  daysLeft: number;
+}
+
 export type ZoneWorkType = 'bridge' | 'militaryRoad';
 
 export interface ZoneWork {
@@ -1171,6 +1186,8 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'setLineItem'; country: number; line: number; item: EquipmentType }
+  | { type: 'setLineActive'; country: number; line: number; active: boolean }
   | { type: 'buildZoneWork'; country: number; zoneId: string; work: ZoneWorkType }
   | { type: 'trainTerrain'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' }
   | { type: 'assignTerrainKit'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' | null }
@@ -1384,6 +1401,10 @@ export interface WorldState {
   manpowerPool: Float64Array; // length n (available personnel)
   manpowerUsed: Float64Array; // length n (deployed + training personnel)
   equipmentStockpile: Float64Array; // length n * 9
+  /** What each nation's factory lines make, and how well. */
+  factoryLines: FactoryLine[][];
+  /** Arms bought abroad and still on the way. */
+  importContracts: ImportContract[];
   /** Bridges and military roads, finished (daysLeft 0) or under way. */
   zoneWorks: ZoneWork[];
   /** Army experience, spent on terrain training. */

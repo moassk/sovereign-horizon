@@ -38,7 +38,8 @@ import {
   saveDivisionTemplate,
   railRedeploy,
 } from './divisions';
-import { EQUIPMENT_DEFS, purchaseEquipmentFromTreasury } from './equipment';
+import { getImportQuote, orderImport } from './imports';
+import { setLineActive, setLineItem } from './production';
 import {
   assignDivisionToGeneral,
   recruitGeneral,
@@ -425,10 +426,28 @@ export function applyCommands(w: WorldState): void {
       }
         break;
       case 'purchaseEquipment':
-        attempt('PURCHASE_REJECTED', () => purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount), () => 
-          EQUIPMENT_DEFS[cmd.equipmentType]?.isNaval && !isCoastalCountry(w.ids[c])
-            ? 'دولتك غير ساحلية: لا يمكنها شراء معدات بحرية.'
-            : noFunds(w, c));
+        attempt(
+          'PURCHASE_REJECTED',
+          () => orderImport(w, c, cmd.equipmentType, cmd.amount),
+          () => getImportQuote(w, c, cmd.equipmentType, cmd.amount).reasonAr ?? 'الخزينة لا تكفي والدين بلغ حده.',
+        );
+        break;
+      case 'setLineItem':
+      {
+        let why = 'تعذر تغيير خط الإنتاج.';
+        attempt(
+          'LINE_REJECTED',
+          () => {
+            const result = setLineItem(w, c, cmd.line, cmd.item);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'setLineActive':
+        attempt('LINE_REJECTED', () => setLineActive(w, c, cmd.line, cmd.active), () => 'خط إنتاج غير صالح');
         break;
       case 'saveDivisionTemplate':
         attempt('TEMPLATE_SAVE_REJECTED', () => saveDivisionTemplate(w, c, cmd.template), () => 'تعذر حفظ قالب الفرقة.');

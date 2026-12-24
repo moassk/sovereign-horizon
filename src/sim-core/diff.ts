@@ -3,6 +3,8 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { canProduceLocally } from './production';
+import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
@@ -169,6 +171,10 @@ export interface CountryDetailView {
   battleReports?: BattleReport[];
   marchEta?: Record<number, number>;
   armyXp?: number;
+  factoryLines?: (FactoryLine & { allowed: boolean })[];
+  /** What this country can only buy abroad. */
+  importOnly?: EquipmentType[];
+  importContracts?: ImportContract[];
   /** `daysLeft` is absent until the work is ordered and 0 once built. */
   zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
   /** Desert, mountain and amphibious kit sets in stock. */
@@ -537,6 +543,9 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     );
     return { divisionId: d.id, capabilities, penalties: { mountain, river, desert } };
   });
+  detail.factoryLines = w.factoryLines[w.player].map((l) => ({ ...l, allowed: canProduceLocally(w, w.player, l.item) }));
+  detail.importOnly = EQUIPMENT_TYPES.filter((t) => !canProduceLocally(w, w.player, t));
+  detail.importContracts = w.importContracts.filter((k) => k.buyer === w.player).map((k) => ({ ...k }));
   // Zones where a bridge or a military road would help, and the state of each.
   detail.zoneWorks = getCountryStrategicZones(w.player)
     .filter((z) => getZoneOwner(w, z.id) === w.player)

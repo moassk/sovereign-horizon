@@ -820,3 +820,15 @@ export const TERRAIN_PREP_AR = {
   built: 'مكتمل',
   building: (days: number) => `قيد البناء: ${days} يومًا`,
 };
+
+export const PRODUCTION_AR = {
+  title: 'خطوط الإنتاج',
+  hint: 'كفاءة الخط تنمو ما دام ينتج الصنف نفسه، وتبدأ من جديد عند تغييره.',
+  stop: 'إيقاف الخط',
+  start: 'تشغيل الخط',
+  idle: 'متوقف',
+  importOnly: 'استيراد فقط',
+  imports: 'واردات في الطريق',
+  arriving: (amount: number, days: number) => `+${amount} بعد ${days} يومًا`,
+  ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,
+};

@@ -479,3 +479,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.8, 14.7, 13.2]` → `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]`
 - **Reason:** The AI now builds bridges and military roads on zones facing its enemies. No collapses.
+
+## P5.11 — factory-based production
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.5` → `6.85`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `66.65`
+  - `avgSanctionsImposed`: `22.55` → `22.6`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.95` → `49.04`
+  - `avgStability`: `75.4` → `74.8`
+  - `avgOilPriceUsd`: `34.3` → `39.2`
+  - `avgMaxInflationPct`: `9.5` → `9.6`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]` → `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]`
+- **Reason:** Factory lines with efficiency and upkeep; GCC states make no heavy weapons; cash purchases are delayed imports. No collapses.
