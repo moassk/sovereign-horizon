@@ -13,7 +13,7 @@ export function WarsDrawer() {
   if (!warsOpen) return null;
 
   return (
-    <section className="fixed bottom-18 left-3 z-25 flex max-h-[55vh] w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-contested-red/45 bg-surface/95 shadow-2xl backdrop-blur-md">
+    <section className="fixed top-20 right-[396px] z-25 flex max-h-[42vh] w-[260px] flex-col overflow-hidden rounded-xl border border-contested-red/45 bg-surface/95 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
           <Swords size={15} className="text-contested-red" />

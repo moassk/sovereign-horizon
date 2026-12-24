@@ -123,7 +123,7 @@ export function WorldTensionGlobe() {
       {open && (
         <div
           dir="rtl"
-          className="w-72 rounded-xl border border-slate-700/80 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md"
+          className="fixed top-[380px] left-3 max-h-[calc(100vh-490px)] w-[252px] overflow-y-auto rounded-xl border border-slate-700/80 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1.5">
