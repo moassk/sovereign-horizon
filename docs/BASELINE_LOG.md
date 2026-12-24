@@ -292,3 +292,10 @@
   - `collapses`: `0` {} → `1` {'JPN': 1}
   - `worldTensionPerYear`: `[12.2, 14.6, 21.5, 34.7, 32.2, 22.7, 18.7, 15.6, 14, 13.7]` → `[12.2, 14.9, 20.2, 38.6, 40.8, 25.8, 24.2, 20, 14.8, 17.3]`
 - **Reason:** Armor defense change shifts AI war decisions (more wars). The single JPN collapse was accepted by the user; JPN can already collapse on unchanged code in other seeds (2/60).
+
+## P2.11.5 — Sourced force corrections (2026-12-24)
+
+- **Snapshot file:** `scripts/baseline-10y.json` (not rewritten: no difference)
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:** identical in every field except `elapsedMs` (`avgWarsStarted` 8.1, `avgWorldGdpT` 49.94, `avgStability` 74.4, `collapses` unchanged).
+- **Reason:** TUR artillery 1230 → 2950 and ARE armor 265 → 200, per docs/drafts/FORCES_2000_CHECK.md.

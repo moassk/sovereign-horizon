@@ -10,9 +10,9 @@ Values are ready-for-service numbers at game start (total holdings x readiness).
 | RUS | 8700* | 8000* | 60* | 660* | 440* | 190* |
 | CHN | 5300 | 11800 | 110 | 800 | 350 | 100 |
 | SAU | 680 | 370 | 10 | 220 | 76 | 32 |
-| ARE | 265 | keep | 7 | 31 | 26* | keep |
+| ARE | 200 | keep | 7 | 31 | 26* | keep |
 | EGY | 2900 | 920 | 15 | 315* | 90* | keep |
-| TUR | 2900 | 1230* | 36* | 255* | 95* | keep |
+| TUR | 2900 | 2950* | 36* | 255* | 95* | keep |
 | IRN | 965 | 2380 | 13 | 94* | 67* | keep |
 | IRQ | 1100 | 1050 | 0 | 90 | 68 | 6 |
 
