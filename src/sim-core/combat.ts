@@ -11,6 +11,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
 import { recordBattleCasualties } from './manpower';
+import { isDivisionEncircled, surrenderDivision } from './divisions';
 import { ensureZoneOccupation } from './occupation';
 import {
   hasReachedZoneCapitulation,
@@ -178,6 +179,37 @@ function computeSideCombatPower(
   return Math.max(0, total);
 }
 
+/** Attack bonus by the number of directions the attack comes from (index = directions). */
+export const FLANKING_BONUS = [0, 0, 0.15, 0.3, 0.6] as const;
+
+/** Men still in the ranks of the given divisions. */
+function sideStrength(w: WorldState, c: number, divIds: number[]): number {
+  let total = 0;
+  for (const id of divIds) {
+    const d = findDivision(w, c, id);
+    if (d) total += (d.stats.manpowerCost * d.strength) / 100;
+  }
+  return total;
+}
+
+/**
+ * Flanking: +15% from 2 neighbouring zones, +30% from 3, +60% from 4 or more or with the defender
+ * encircled. A defender more than twice as strong as the attackers cancels it.
+ */
+export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): number {
+  const zone = getStrategicZoneById(battle.zoneId);
+  if (!zone) return 0;
+  const origins = new Set<string>();
+  for (const id of battle.attackerDivisionIds) {
+    const d = findDivision(w, battle.attackerIndex, id);
+    if (d && zone.landNeighbors.includes(d.zoneId)) origins.add(d.zoneId);
+  }
+  const attackers = sideStrength(w, battle.attackerIndex, battle.attackerDivisionIds);
+  if (sideStrength(w, battle.defenderIndex, battle.defenderDivisionIds) > attackers * 2) return 0;
+  if (isDivisionEncircled(w, battle.defenderIndex, battle)) return FLANKING_BONUS[4];
+  return FLANKING_BONUS[Math.min(4, origins.size)];
+}
+
 /**
  * Daily deterministic theater movement + ground combat tick.
  * Optimized to skip idle divisions and return immediately when no battles are active.
@@ -333,7 +365,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         battle.isAmphibious,
         battle.isAirdrop,
       ) *
-      (1 + attCas.damageBonus);
+      (1 + attCas.damageBonus) *
+      (1 + computeFlankingBonus(w, battle));
 
     const defPow =
       computeSideCombatPower(
@@ -392,6 +425,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
     // Check battle victory / defeat resolution
     if (battle.progress >= 100 || defAliveOrg <= 0.1) {
+      // Checked before the zone changes hands: an encircled defender has nowhere to retreat to.
+      const trapped = isDivisionEncircled(w, battle.defenderIndex, battle);
       w.zoneControl[battle.zoneId] = battle.attackerIndex;
       ensureZoneOccupation(w, battle.zoneId);
       recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
@@ -406,7 +441,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       }
       // Retreat defeated defenders to a friendly adjacent zone if available
       const retreatZoneId = zone.landNeighbors.find((nid) => getZoneOwner(w, nid) === battle.defenderIndex);
-      if (retreatZoneId) {
+      if (trapped) {
+        for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did);
+      } else if (retreatZoneId) {
         for (const did of battle.defenderDivisionIds) {
           const d = findDivision(w, battle.defenderIndex, did);
           if (d) {

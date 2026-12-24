@@ -846,7 +846,7 @@ export function isDivisionEncircled(w: WorldState, c: number, div: Pick<Division
 }
 
 /** Removes a destroyed division: nothing returns to the manpower pool or the equipment stockpile. */
-function destroyDivision(w: WorldState, c: number, index: number): void {
+function destroyDivision(w: WorldState, c: number, index: number, verb = 'تدمير'): void {
   const [removed] = w.divisions[c].splice(index, 1);
   const general = w.generals?.[c]?.find((g) => g.id === removed.generalId);
   if (general) general.assignedDivisionIds = general.assignedDivisionIds.filter((id) => id !== removed.id);
@@ -863,9 +863,15 @@ function destroyDivision(w: WorldState, c: number, index: number): void {
     -1,
     [getCause(w, c, CAUSE_SLOT.war)],
     0,
-    `تدمير ${removed.nameAr}`,
+    `${verb} ${removed.nameAr}`,
   );
   setCause(w, c, CAUSE_SLOT.war, id);
+}
+
+/** An encircled division that can no longer fight surrenders and is lost. */
+export function surrenderDivision(w: WorldState, c: number, divisionId: number): void {
+  const index = w.divisions[c]?.findIndex((d) => d.id === divisionId) ?? -1;
+  if (index >= 0) destroyDivision(w, c, index, 'استسلام');
 }
 
 const GEAR_TYPES = ['infantryGear', 'armor', 'artillery', 'supportGear'] as const;
@@ -915,7 +921,9 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
       } else if (div.encircledDays) {
         div.encircledDays = 0;
       }
-      if (div.strength <= 0 || (div.encircledDays ?? 0) >= ENCIRCLEMENT_DESTROY_DAYS) {
+      if (encircled && div.organization <= 0) {
+        destroyDivision(w, c, i, 'استسلام');
+      } else if (div.strength <= 0 || (div.encircledDays ?? 0) >= ENCIRCLEMENT_DESTROY_DAYS) {
         destroyDivision(w, c, i);
       } else if (div.strength < 100 && !div.isMercenary && !div.encircledDays && !fighting.has(div.id)) {
         reinforceDivision(w, c, div);
