@@ -619,6 +619,8 @@ export interface ZoneOccupationState {
   infraDamage: number;
   /** First day of the unbroken foreign occupation (absent while the home nation holds the zone). */
   heldSinceDay?: number;
+  /** 0..100 share of the zone's resources reaching the occupier (absent means none yet). */
+  output?: number;
   /** Set when a third power took the zone by force from this occupier and has not decided yet. */
   seizedFromIndex?: number;
 }

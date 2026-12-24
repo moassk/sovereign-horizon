@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { getCountryStrategicZones } from './theater';
 import { getTile } from '../data/tiles';
 import { getEquipmentCount } from './equipment';
 import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
@@ -152,6 +153,18 @@ export function recomputeStrategicResources(w: WorldState): void {
     const delivered = raidedDeliveryShare(w, tr.importerIndex, tr.exporterIndex);
     imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2(tr.amount * delivered);
     exported[tr.exporterIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+  }
+
+  // What guarded occupied land yields to its occupier; the home nation loses the whole zone.
+  for (const occ of Object.values(w.zoneOccupation ?? {})) {
+    const home = occ.originalOwnerIndex;
+    if (occ.occupierIndex === home) continue;
+    const share = 1 / Math.max(1, getCountryStrategicZones(home).length);
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const whole = w.resourceBaseProd[home * STRATEGIC_RESOURCE_COUNT + ri] * share;
+      imported[occ.occupierIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2((whole * (occ.output ?? 0)) / 100);
+      exported[home * STRATEGIC_RESOURCE_COUNT + ri] += whole;
+    }
   }
 
   // Resources paid for with a pledged factory or company.

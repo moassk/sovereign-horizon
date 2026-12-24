@@ -4,6 +4,7 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
 import { pledgedFactories } from './pledges';
 import { spendTreasuryOrDebt } from './economy';
@@ -667,6 +668,10 @@ export function buildZoneWork(
   const fail = (reasonAr: string) => ({ ok: false as const, reasonAr });
   if (!getStrategicZoneById(zoneId) || getZoneOwner(w, zoneId) !== c) return fail('المنطقة ليست تحت سيطرتك');
   if (w.zoneWorks.some((z) => z.zoneId === zoneId && z.type === type)) return fail('هذا المشروع قائم أو قيد البناء');
+  const occupation = w.zoneOccupation[zoneId];
+  if (occupation && occupation.originalOwnerIndex !== c && occupation.resistance >= FREE_BUILD_RESISTANCE) {
+    return fail('المقاومة في هذه المنطقة تمنع البناء الآن');
+  }
   if (!zoneNeedsWork(zoneId, type)) return fail('لا عائق أمام هذه المنطقة يخدمه المشروع');
   const def = ZONE_WORK_DEFS[type];
   const debtPct = clamp((def.costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);

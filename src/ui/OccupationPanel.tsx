@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { OCCUPATION_OUTPUT_AR } from '../i18n/ar';
 import { Flame, ShieldAlert, Skull } from 'lucide-react';
 import { countryNameAr } from '../i18n/ar';
 import {
@@ -42,6 +43,7 @@ export function OccupationPanel() {
       originCountry: number;
       resistance: number;
       compliance: number;
+      output: number;
       looted: boolean;
       scorched: boolean;
       infraDamage: number;
@@ -71,6 +73,7 @@ export function OccupationPanel() {
         originCountry: z.countryIndex,
         resistance: Math.round(occ?.resistance ?? 25),
         compliance: Math.round(occ?.compliance ?? 5),
+        output: Math.round(occ?.output ?? 0),
         looted: Boolean(occ?.looted),
         scorched: Boolean(occ?.scorched),
         infraDamage: Math.round((occ?.infraDamage ?? 0) * 100),
@@ -94,6 +97,7 @@ export function OccupationPanel() {
           originCountry: playerCountry,
           resistance: 0,
           compliance: 100,
+          output: 100,
           looted: false,
           scorched: Boolean(occ?.scorched),
           infraDamage: Math.round((occ?.infraDamage ?? 0) * 100),
@@ -161,6 +165,12 @@ export function OccupationPanel() {
                     <div className="h-full bg-emerald-400" style={{ width: `${z.compliance}%` }} />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {z.isForeignOccupied && (
+              <div className={`mt-1.5 text-[11px] ${z.output > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                <Bidi>{OCCUPATION_OUTPUT_AR.line(z.output)}</Bidi>
               </div>
             )}
 

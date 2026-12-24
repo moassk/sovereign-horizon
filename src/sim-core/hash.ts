@@ -133,7 +133,8 @@ export function hashWorld(w: WorldState): string {
         (o.scorched ? 37 : 0) +
         (o.heldSinceDay ?? -1) * 41 +
         (o.seizedFromIndex ?? -1) * 43 +
-        Math.round(o.infraDamage * 100),
+        Math.round(o.infraDamage * 100) +
+        (o.output ?? 0) * 47,
       0,
     ),
     w.mercenaryContracts.reduce(

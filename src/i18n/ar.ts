@@ -848,3 +848,8 @@ export const PLEDGE_AR = {
   license: (cost: number) => `اشترِ رخصة إنتاج (${cost} مليار $)`,
   transfer: (cost: number) => `نقل تقنية (${cost} مليار $)`,
 };
+
+export const OCCUPATION_OUTPUT_AR = {
+  line: (pct: number) =>
+    pct > 0 ? `موارد المنطقة الواصلة إليك: ${pct}%` : 'لا إنتاج: يلزمها حرس كافٍ ومقاومة أقل من 50%',
+};
