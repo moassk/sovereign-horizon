@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { AlertTriangle, Crosshair, Layers, Plane, Shield, Ship, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { AIRDROP_UI_AR, countryNameAr, PLAIN_LABEL_AR } from '../i18n/ar';
+import {
+  AIRDROP_UI_AR,
+  countryNameAr,
+  divisionCounterTitleAr,
+  formatSoldiersApproxAr,
+  formatSoldiersAr,
+  PLAIN_LABEL_AR,
+} from '../i18n/ar';
 import {
   computeZoneDistanceKm,
   evaluateAirdropConditions,
@@ -95,6 +102,13 @@ export function visibleDivisionList(
     list.push(...(selectedDetail.divisions ?? []));
   }
   return list;
+}
+
+/** Men under arms in a stack: each division's manpower at its current strength. Mercenaries are not counted. */
+export function stackSoldiers(divs: readonly DivisionUnit[]): number {
+  return Math.round(
+    divs.reduce((sum, d) => sum + (d.isMercenary ? 0 : (d.stats.manpowerCost * d.strength) / 100), 0),
+  );
 }
 
 /** Own fleets are solid pills; foreign fleets are sharp, dashed boxes with a diamond mark. */
@@ -620,6 +634,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           const strengthPct = Math.round(Math.max(0, Math.min(100, avgStr * 100)));
           const orgPct = Math.round(Math.max(5, Math.min(100, avgOrg * 100)));
           const strBarPct = Math.round(Math.max(5, Math.min(100, avgStr * 100)));
+          const soldiers = stackSoldiers(stack.divs);
 
           // Distinct visual framing + shape cue for player vs ally vs enemy
           const cardClass = anySelected
@@ -670,7 +685,16 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                   selectDivisions(ids, primary.generalId);
                 }
               }}
-              title={isolateNumbers(`${primary.nameAr} — ${zoneNames} · القوة ${strengthPct}% · ${stack.divs.length === 1 ? 'فرقة واحدة' : `عدد الفرق ${stack.divs.length}`}`)}
+              title={isolateNumbers(
+                divisionCounterTitleAr({
+                  name: primary.nameAr,
+                  zones: zoneNames,
+                  strengthPct,
+                  divisions: stack.divs.length,
+                  soldiers,
+                  own: isPlayer,
+                }),
+              )}
               style={{ left: pt.x, top: pt.y }}
               className={`group pointer-events-auto absolute flex -translate-x-1/2 flex-col items-center transition duration-150 hover:scale-105 ${
                 nearZoom ? '-translate-y-full' : '-translate-y-1/2'
@@ -702,12 +726,12 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
               {/* Compact HOI4-Style Rectangular Division Counter Card */}
               <div
                 className={`flex flex-col rounded-[4px] border shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
-                  nearZoom ? 'min-w-[58px] px-1 py-0.5' : 'min-w-[46px] px-0.5 py-px'
+                  nearZoom ? 'min-w-[58px] px-1 py-0.5' : 'min-w-[52px] px-0.5 py-px'
                 } ${cardClass}`}
               >
-                <div className="flex w-full items-center gap-1">
+                <div className="flex w-full items-center gap-0.5">
                   {/* Left side: faction stripe + mini flag + NATO tactical symbol */}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5">
                     <span
                       className="h-3 w-[2px] shrink-0 rounded-[1px]"
                       style={{ backgroundColor: accentBarColor }}
@@ -717,23 +741,19 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                       fallbackColor={nationMeta?.mapColor}
                     />
                     <span className={iconToneClass}>
-                      <DivisionIconSvg kind={iconKind} className="h-[14px] w-[21px]" />
+                      <DivisionIconSvg kind={iconKind} className="h-[13px] w-[19px]" />
                     </span>
                   </div>
 
-                  {/* Right: strength is a percentage, the division count a boxed stack badge. */}
+                  {/* Right: the number of divisions in the stack. */}
                   <div className="ml-auto flex items-center gap-0.5 leading-none">
                     <span
-                      className={`font-mono text-[11px] font-extrabold tabular-nums ${strengthTextClass}`}
-                    ><Bidi>
-                      {strengthPct}%
-                    </Bidi></span>
-                    {stack.divs.length > 1 && (
-                      <span className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100">
-                        <Layers size={10} aria-hidden="true" />
-                        {stack.divs.length}
-                      </span>
-                    )}
+                      data-counter="divisions"
+                      className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100"
+                    >
+                      <Layers size={10} aria-hidden="true" />
+                      {stack.divs.length}
+                    </span>
                     {lowSupply && (
                       <AlertTriangle
                         size={10}
@@ -743,6 +763,17 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                     )}
                   </div>
                 </div>
+
+                {/* Soldiers; a stack of mercenaries shows its division count alone. */}
+                {soldiers > 0 && (
+                  <span
+                    data-counter="soldiers"
+                    dir="rtl"
+                    className={`block whitespace-nowrap text-center text-[11px] font-extrabold leading-[13px] tabular-nums ${strengthTextClass}`}
+                  >
+                    {isPlayer ? formatSoldiersAr(soldiers) : formatSoldiersApproxAr(soldiers)}
+                  </span>
+                )}
 
                 {/* Dual HOI4 Readiness Bars: Organization (amber/yellow) & Strength (bright green) */}
                 <div className="mt-0.5 flex w-full flex-col gap-px">

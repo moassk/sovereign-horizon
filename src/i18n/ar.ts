@@ -514,6 +514,40 @@ export const LENS_STRIP_AR = {
   supplyOk: 'كافٍ',
 } as const;
 
+/** Soldiers in short form: «850», «5 آلاف», «9.5 ألف», «12 ألف», «1.2 مليون». */
+export function formatSoldiersAr(count: number): string {
+  const short = (v: number) => String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
+  if (count >= 999_500) return `${short(count / 1e6)} مليون`;
+  if (count >= 999.5) {
+    const thousands = short(count / 1e3);
+    // Arabic takes the plural «آلاف» after the whole numbers 3 to 10.
+    return `${thousands} ${/^([3-9]|10)$/.test(thousands) ? 'آلاف' : 'ألف'}`;
+  }
+  return String(Math.round(count));
+}
+
+/** Another army's size: a rounded figure marked «~», never the exact one. */
+export function formatSoldiersApproxAr(count: number): string {
+  const step = count >= 10_000 ? 5_000 : count >= 1_000 ? 1_000 : 100;
+  const [figure, unit] = formatSoldiersAr(Math.max(step, Math.round(count / step) * step)).split(' ');
+  return `\u2066~${figure}\u2069${unit ? ` ${unit}` : ''}`;
+}
+
+/** Tooltip of a division counter on the map. */
+export function divisionCounterTitleAr(t: {
+  name: string;
+  zones: string;
+  strengthPct: number;
+  divisions: number;
+  soldiers: number;
+  own: boolean;
+}): string {
+  const strength = t.own ? `${t.strengthPct}%` : `\u2066~${Math.round(t.strengthPct / 10) * 10}%\u2069`;
+  const men = t.soldiers > 0 ? ` · الجنود ${t.own ? formatSoldiersAr(t.soldiers) : formatSoldiersApproxAr(t.soldiers)}` : '';
+  const count = t.divisions === 1 ? 'فرقة واحدة' : `عدد الفرق ${t.divisions}`;
+  return `${t.name} — ${t.zones} · القوة ${strength}${men} · ${count}`;
+}
+
 /** Arabic wording that replaced raw codes such as T1, L2 and CAS. */
 export const PLAIN_LABEL_AR = {
   tierShort: (tier: number) => (TIER_LABEL_AR[tier] ?? '').split(' · ')[0]!,
