@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -24,6 +24,7 @@ import {
 } from '../sim-core';
 import { UnitSprite } from '../map/unitSprites';
 import { useSimStore } from './store';
+import { bindWheelZoom } from './wheelZoom';
 import { Bidi } from '../i18n/numberFormat';
 
 type TreeBranchId = 'historical' | 'industrial' | 'military';
@@ -227,6 +228,13 @@ export function FocusTreeModal() {
   const [dragging, setDragging] = useState(false);
   const [hoveredNode, setHoveredNode] = useState<UnifiedTreeNode | null>(null);
   const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!canvas) return undefined;
+    return bindWheelZoom(canvas, (delta) =>
+      setZoom((z) => Math.round(Math.max(0.45, Math.min(1.45, z + delta)) * 100) / 100),
+    );
+  }, [canvas]);
 
   void dataVersion;
   const country = COUNTRIES[playerCountry];
@@ -385,12 +393,6 @@ export function FocusTreeModal() {
     dragOriginRef.current = null;
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.1 : -0.1;
-    setZoom((z) => Math.round(Math.max(0.45, Math.min(1.45, z + delta)) * 100) / 100);
-  };
-
   return (
     <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
       <div className="relative flex h-[90vh] w-full max-w-[94vw] flex-col overflow-hidden rounded-2xl border border-border bg-surface/98 shadow-2xl">
@@ -516,7 +518,7 @@ export function FocusTreeModal() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          onWheel={handleWheel}
+          ref={setCanvas}
           className={`relative flex-1 overflow-hidden bg-[radial-gradient(circle_at_center,rgba(30,41,59,0.35)_1px,transparent_1px)] [background-size:24px_24px] select-none ${
             dragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
