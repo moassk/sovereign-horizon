@@ -1,9 +1,10 @@
 /**
  * 100% Offline Procedural Web Audio Synthesizer for War Room UI SFX.
+ * `alert` is the news sound.
  * Zero external audio files, zero network requests, safe no-op in non-browser/muted environments.
  */
 
-export type SfxKind = 'click' | 'confirm' | 'alert' | 'war' | 'victory';
+export type SfxKind = 'click' | 'confirm' | 'alert' | 'war' | 'battle' | 'victory';
 
 interface ToneStep {
   freq: number;
@@ -28,6 +29,10 @@ const PATTERNS: Record<SfxKind, ToneStep[]> = {
   war: [
     { freq: 130, endFreq: 92, duration: 0.18, delay: 0, type: 'sawtooth', gain: 0.2 },
     { freq: 98, endFreq: 74, duration: 0.24, delay: 0.14, type: 'triangle', gain: 0.24 },
+  ],
+  battle: [
+    { freq: 180, endFreq: 60, duration: 0.09, delay: 0, type: 'square', gain: 0.16 },
+    { freq: 150, endFreq: 50, duration: 0.12, delay: 0.11, type: 'square', gain: 0.14 },
   ],
   victory: [
     { freq: 523.25, duration: 0.11, delay: 0, type: 'triangle', gain: 0.2 },
@@ -57,10 +62,17 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+/** Two callers asking for the same sound at once should be heard once. */
+const REPEAT_GAP_SEC = 0.12;
+const lastPlayed: Partial<Record<SfxKind, number>> = {};
+
 export function playUiSfx(kind: SfxKind, enabled: boolean, volumePct: number): void {
   if (!enabled || volumePct <= 0) return;
   const ctx = getAudioContext();
   if (!ctx) return;
+  const last = lastPlayed[kind];
+  if (last !== undefined && ctx.currentTime >= last && ctx.currentTime - last < REPEAT_GAP_SEC) return;
+  lastPlayed[kind] = ctx.currentTime;
 
   const master = Math.max(0, Math.min(1, volumePct / 100));
   const now = ctx.currentTime;
@@ -88,4 +100,53 @@ export function playUiSfx(kind: SfxKind, enabled: boolean, volumePct: number): v
     osc.start(now + step.delay);
     osc.stop(now + step.delay + step.duration + 0.02);
   }
+}
+
+export interface SfxWatchState {
+  phase: string;
+  day: number;
+  seed: number;
+  playerCountry: number;
+  wars: ReadonlyArray<{ id: number }>;
+  activeBattles: ReadonlyArray<{ id: number; attackerIndex: number; defenderIndex: number }>;
+}
+
+/**
+ * Sounds for what just happened in the game: a new war anywhere, a new battle of the player's.
+ * A new campaign or a loaded save jumps in time and stays silent.
+ */
+export function gameSfxFor(prev: SfxWatchState, next: SfxWatchState): SfxKind[] {
+  const step = next.day - prev.day;
+  const sameGame = prev.seed === next.seed && prev.playerCountry === next.playerCountry;
+  if (prev.phase !== 'playing' || next.phase !== 'playing' || !sameGame || step < 0 || step > 40) return [];
+  const out: SfxKind[] = [];
+  const oldWars = new Set(prev.wars.map((w) => w.id));
+  if (next.wars.some((w) => !oldWars.has(w.id))) out.push('war');
+  const oldBattles = new Set(prev.activeBattles.map((b) => b.id));
+  const mine = (b: { attackerIndex: number; defenderIndex: number }) =>
+    b.attackerIndex === next.playerCountry || b.defenderIndex === next.playerCountry;
+  if (next.activeBattles.some((b) => !oldBattles.has(b.id) && mine(b))) out.push('battle');
+  return out;
+}
+
+// Browser only: click and battle/war sounds hook themselves up, so no screen has to call them.
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  // Loaded late because the store imports this file.
+  void import('./store').then(({ useSimStore }) => {
+    const play = (kind: SfxKind) => {
+      const { sfxEnabled, sfxVolume } = useSimStore.getState();
+      playUiSfx(kind, sfxEnabled, sfxVolume);
+    };
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('button:not(:disabled), [role="button"]')) play('click');
+    };
+    document.addEventListener('click', onClick, true);
+    const unsubscribe = useSimStore.subscribe((next, prev) => {
+      for (const kind of gameSfxFor(prev, next)) play(kind);
+    });
+    import.meta.hot?.dispose(() => {
+      document.removeEventListener('click', onClick, true);
+      unsubscribe();
+    });
+  });
 }
