@@ -10,7 +10,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { HUD_AR } from '../i18n/ar';
+import { GRAPHICS_AR, HUD_AR } from '../i18n/ar';
+import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
 import { useSimStore, type PortraitRenderMode } from './store';
 
@@ -32,6 +33,9 @@ export function SettingsModal() {
   const setReducedEffects = useSimStore((s) => s.setReducedEffects);
   const resetSettings = useSimStore((s) => s.resetSettings);
   const setConfirmDialogOpen = useSimStore((s) => s.setConfirmDialogOpen);
+
+  const tier = useGraphicsStore((s) => s.tier);
+  const setTier = useGraphicsStore((s) => s.setTier);
 
   if (!settingsOpen) return null;
 
@@ -177,6 +181,29 @@ export function SettingsModal() {
               <span>الرسوميات وصور القادة</span>
             </div>
 
+            <div className="mb-3 border-b border-slate-800 pb-3">
+              <div className="mb-1.5 text-xs font-bold text-slate-100">{GRAPHICS_AR.title}</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['low', 'medium', 'high'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={tier === id}
+                    onClick={() => setTier(id)}
+                    className={`rounded-lg border px-2 py-1.5 text-xs font-bold transition duration-150 ${
+                      tier === id
+                        ? 'border-gold bg-gold/15 text-amber-100'
+                        : 'border-border bg-panel text-slate-300 hover:border-gold/50'
+                    }`}
+                  >
+                    {tier === id ? '✓ ' : ''}
+                    {GRAPHICS_AR.tiers[id]}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-400">{GRAPHICS_AR.hints[tier]}</p>
+            </div>
+
             <div className="space-y-2">
               {portraitOptions.map((opt) => {
                 const active = portraitMode === opt.id;
@@ -257,7 +284,10 @@ export function SettingsModal() {
         <div className="flex items-center justify-between border-t border-slate-800 bg-slate-900/75 px-5 py-3">
           <button
             type="button"
-            onClick={resetSettings}
+            onClick={() => {
+              resetSettings();
+              setTier('medium');
+            }}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
           >
             <RotateCcw size={13} />

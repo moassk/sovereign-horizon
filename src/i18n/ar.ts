@@ -614,3 +614,13 @@ export const NEWS_AR = {
   next: (left: number) => `الخبر التالي (${left})`,
   done: 'تم',
 } as const;
+
+export const GRAPHICS_AR = {
+  title: 'جودة الرسوم',
+  tiers: { low: 'منخفضة', medium: 'متوسطة', high: 'عالية' },
+  hints: {
+    low: 'تضاريس خشنة، بلا توهج للحدود، دقة رسم أقل، ودون وميض متحرك.',
+    medium: 'تضاريس متوسطة الدقة وتوهج خفيف للحدود.',
+    high: 'تضاريس كاملة الدقة، توهج أقوى، ورسم بدقة الشاشة.',
+  },
+} as const;

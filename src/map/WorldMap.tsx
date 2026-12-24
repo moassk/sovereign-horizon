@@ -34,6 +34,67 @@ export const useCloudsStore = create<{ on: boolean; toggle: () => void }>((set) 
   toggle: () => set((s) => ({ on: !s.on })),
 }));
 
+export type GraphicsTier = 'low' | 'medium' | 'high';
+
+export const GRAPHICS_TIERS: Record<
+  GraphicsTier,
+  { terrainScale: number; glowOpacity: number; glowWidth: number; maxPixelRatio: number; animations: boolean }
+> = {
+  low: { terrainScale: 0.3, glowOpacity: 0, glowWidth: 0, maxPixelRatio: 0.75, animations: false },
+  medium: { terrainScale: 0.6, glowOpacity: 0.4, glowWidth: 8, maxPixelRatio: 1, animations: true },
+  high: { terrainScale: 1, glowOpacity: 0.65, glowWidth: 12, maxPixelRatio: 2, animations: true },
+};
+
+const GRAPHICS_KEY = 'sh2000_graphics';
+
+export function loadGraphicsTier(): GraphicsTier {
+  try {
+    const saved = localStorage.getItem(GRAPHICS_KEY);
+    return saved === 'low' || saved === 'high' ? saved : 'medium';
+  } catch {
+    return 'medium';
+  }
+}
+
+export const useGraphicsStore = create<{ tier: GraphicsTier; setTier: (tier: GraphicsTier) => void }>((set) => ({
+  tier: loadGraphicsTier(),
+  setTier: (tier) => {
+    try {
+      localStorage.setItem(GRAPHICS_KEY, tier);
+    } catch {
+      // Storage is unavailable: the choice lasts until the game is closed.
+    }
+    set({ tier });
+  },
+}));
+
+/** (Re)draws the relief patch at the tier's resolution. */
+function showTerrainPatch(map: MapLibreMap, patch: ReturnType<typeof bakeRegionalTerrain>, tier: GraphicsTier): void {
+  const scale = GRAPHICS_TIERS[tier].terrainScale;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(patch.canvas.width * scale);
+  canvas.height = Math.round(patch.canvas.height * scale);
+  canvas.getContext('2d')?.drawImage(patch.canvas, 0, 0, canvas.width, canvas.height);
+  if (map.getLayer('terrain-region')) map.removeLayer('terrain-region');
+  if (map.getSource('terrain-region')) map.removeSource('terrain-region');
+  map.addSource('terrain-region', { type: 'canvas', canvas, animate: false, coordinates: patch.coordinates });
+  map.addLayer(
+    {
+      id: 'terrain-region',
+      type: 'raster',
+      source: 'terrain-region',
+      paint: {
+        'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 4, 0.92],
+        'raster-brightness-max': 0.78,
+        'raster-contrast': 0.14,
+        'raster-saturation': -0.15,
+        'raster-fade-duration': 0,
+      },
+    },
+    'graticule-lines',
+  );
+}
+
 /** Shifts a longitude by whole turns so it lies within 180° of the camera centre. */
 export function nearestLng(lng: number, centerLng: number): number {
   return lng + 360 * Math.round((centerLng - lng) / 360);
@@ -466,6 +527,24 @@ export function WorldMap() {
   }, [wars]);
   const enemies = useMemo(() => playerEnemies(wars, playerCountry), [wars, playerCountry]);
   const [terrainView, setTerrainView] = useState(false);
+  const tier = useGraphicsStore((s) => s.tier);
+  const patchRef = useRef<ReturnType<typeof bakeRegionalTerrain> | null>(null);
+
+  // Graphics tier: relief resolution, border glow and render sharpness.
+  useEffect(() => {
+    const map = mapInstance;
+    if (!map) return;
+    const apply = () => {
+      const look = GRAPHICS_TIERS[tier];
+      map.setPaintProperty('country-border-base-glow', 'line-opacity', look.glowOpacity);
+      map.setPaintProperty('country-border-base-glow', 'line-width', look.glowWidth);
+      map.setPixelRatio(Math.min(window.devicePixelRatio || 1, look.maxPixelRatio));
+      if (patchRef.current) showTerrainPatch(map, patchRef.current, tier);
+    };
+    if (loadedRef.current) apply();
+    else map.once('load', apply);
+    return () => void map.off('load', apply);
+  }, [tier, mapInstance]);
   const unitLens = useUnitLens((s) => s.lens);
   const [zoomedOut, setZoomedOut] = useState(true);
 
@@ -763,27 +842,8 @@ export function WorldMap() {
       // High-resolution Middle East relief: baked once after the first frame, fades in at near zoom.
       map.once('idle', () => {
         const patch = bakeRegionalTerrain(geo);
-        map.addSource('terrain-region', {
-          type: 'canvas',
-          canvas: patch.canvas,
-          animate: false,
-          coordinates: patch.coordinates,
-        });
-        map.addLayer(
-          {
-            id: 'terrain-region',
-            type: 'raster',
-            source: 'terrain-region',
-            paint: {
-              'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 4, 0.92],
-              'raster-brightness-max': 0.78,
-              'raster-contrast': 0.14,
-              'raster-saturation': -0.15,
-              'raster-fade-duration': 0,
-            },
-          },
-          'graticule-lines',
-        );
+        patchRef.current = patch;
+        showTerrainPatch(map, patch, useGraphicsStore.getState().tier);
         console.info(`terrain patch baked in ${patch.ms} ms`);
       });
       const st = useSimStore.getState();
@@ -1013,8 +1073,12 @@ export function WorldMap() {
   }, [hover, dataVersion, playerRelations, warCountries]);
 
   return (
-    <div className="absolute inset-0 h-full w-full" data-map-far={zoomedOut && unitLens !== 'navy' ? '' : undefined}>
+    <div
+      className="absolute inset-0 h-full w-full"
+      data-gfx={tier}
+      data-map-far={zoomedOut && unitLens !== 'navy' ? '' : undefined}>
       <style>{`[data-map-far] ${FLEET_BADGE_SELECTOR} { display: none; }`}</style>
+      {!GRAPHICS_TIERS[tier].animations && <style>{`[data-gfx] .animate-pulse { animation: none; }`}</style>}
       <div ref={containerRef} className="h-full w-full" />
       <MapLabelsCanvas
         map={mapInstance}
