@@ -10,12 +10,15 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import type { Feature, FeatureCollection, MultiPolygon, Point, Position } from 'geojson';
-import { Cloud, CloudOff, Mountain } from 'lucide-react';
+import { Cloud, CloudOff, Mountain, X } from 'lucide-react';
 import { create } from 'zustand';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { COUNTRIES } from '../data';
 import { getCountryStrategicZones, getStrategicZoneById } from '../sim-core/theater';
-import { formatGdpAr, MAP_UI_AR, TIER_LABEL_AR } from '../i18n/ar';
+import { BUILDING_DEFS } from '../sim-core/construction';
+import { BUILDING_TYPES, type BuildingType, type PlayerCommand } from '../sim-core/types';
+import { formatGdpAr, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
+import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
 import { useUnitLens } from '../ui/LensBar';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
@@ -306,6 +309,119 @@ function conflictHeatColor(rel: number, isAllied: boolean, atWar: boolean, isPla
  * - 3 Map Lenses: Political+Terrain, Economy, Conflict/Relations
  * - Centered RTL Arabic labels via synced 2D canvas (zero external glyph servers)
  */
+interface QuickBuildAt {
+  x: number;
+  y: number;
+  placeAr: string;
+}
+
+/** Name of the city under the click (within its drawn cluster), else the country's. */
+export function placeNameAt(lng: number, lat: number, countryAr: string): string {
+  const city = MAP_CITIES.find((c) => Math.hypot(nearestLng(c.lng, lng) - lng, c.lat - lat) <= (c.big ? 0.5 : 0.2));
+  return city ? city.nameAr : countryAr;
+}
+
+/** The order a click on a quick-build button sends: Shift = maximum, Ctrl = top of the queue. */
+export function quickBuildCommand(
+  country: number,
+  buildingType: BuildingType,
+  event: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean },
+): PlayerCommand {
+  const { shift, ctrl } = getClickModifiers(event);
+  return { type: 'queueBuilding', country, buildingType, max: shift, toTop: ctrl };
+}
+
+export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => void }) {
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const playerDetail = useSimStore((s) => s.playerDetail);
+  const fields = useSimStore((s) => s.fields);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  useSimStore((s) => s.dataVersion);
+
+  useEffect(
+    () =>
+      registerKey(
+        'Escape',
+        () => {
+          onClose();
+          return true;
+        },
+        ESCAPE_PRIORITY.CLEAR_SELECTION + 10,
+      ),
+    [onClose],
+  );
+
+  const detail = playerDetail?.countryIndex === playerCountry ? playerDetail : null;
+  if (!detail) return null;
+  const treasury = fields.treasury[playerCountry];
+  const queued = detail.buildQueue.length;
+
+  return (
+    <div
+      dir="rtl"
+      role="dialog"
+      aria-label={QUICK_BUILD_AR.title(at.placeAr)}
+      className="fixed z-40 w-[330px] rounded-xl border border-gold/60 bg-surface/97 p-2.5 text-right shadow-2xl"
+      style={{
+        left: Math.max(8, Math.min(at.x + 16, window.innerWidth - 346)),
+        top: Math.max(64, Math.min(at.y - 40, window.innerHeight - 470)),
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-extrabold text-slate-100">{QUICK_BUILD_AR.title(at.placeAr)}</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={UI_AR.close}
+          className="rounded border border-border p-1 text-slate-300 transition duration-150 hover:border-gold/60"
+        >
+          <X size={12} />
+        </button>
+      </div>
+      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{QUICK_BUILD_AR.hint}</p>
+      <p className="text-[11px] text-slate-300">{QUICK_BUILD_AR.status(treasury.toFixed(1), queued)}</p>
+      <div className="mt-2 grid max-h-[340px] grid-cols-2 gap-1 overflow-y-auto">
+        {BUILDING_TYPES.map((type) => {
+          const def = BUILDING_DEFS[type];
+          const count = detail.buildings[type] ?? 0;
+          const ordered = detail.buildQueue.filter((q) => q.type === type).length;
+          const reason =
+            def.coastalOnly && !detail.isCoastal
+              ? QUICK_BUILD_AR.coastal
+              : queued >= 8
+                ? QUICK_BUILD_AR.queueFull
+                : def.usesSlot && detail.buildingSlotsUsed >= detail.buildingSlotsMax
+                  ? QUICK_BUILD_AR.noSlot
+                  : count + ordered >= def.maxCount
+                    ? QUICK_BUILD_AR.maxed
+                    : treasury < def.treasuryCostB
+                      ? QUICK_BUILD_AR.noMoney
+                      : null;
+          return (
+            <button
+              key={type}
+              type="button"
+              data-build={type}
+              disabled={reason !== null}
+              title={def.descAr}
+              onClick={(e) => {
+                const command = quickBuildCommand(playerCountry, type, e);
+                sendCommand(command, QUICK_BUILD_AR.queued(def.nameAr, e.shiftKey, e.ctrlKey || e.metaKey));
+              }}
+              className="rounded-lg border border-border bg-panel px-2 py-1 text-right transition duration-150 hover:border-gold/70 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="block text-[11px] font-bold text-slate-100">{def.nameAr}</span>
+              <span className={`block text-[11px] ${reason ? 'text-rose-300' : 'text-slate-400'}`}>
+                {reason ?? QUICK_BUILD_AR.cost(def.treasuryCostB.toFixed(1), count)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function WorldMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -315,6 +431,7 @@ export function WorldMap() {
   const prevSelectedRef = useRef<number | null>(null);
   const prevPlayerRef = useRef<number | null>(null);
   const [hover, setHover] = useState<HoverState | null>(null);
+  const [quickBuild, setQuickBuild] = useState<QuickBuildAt | null>(null);
 
   const { geo, countryToFeatures, labelAnchors } = useMemo(() => getWorldGeoJson(), []);
   const graticule = useMemo(() => buildGraticule(), []);
@@ -367,6 +484,7 @@ export function WorldMap() {
     knownEnemiesRef.current = enemies;
     if (!started) return;
     useSimStore.getState().selectCountry(null);
+    setQuickBuild(null);
     // The guide keeps its fold state to itself; press its own fold button if it is open.
     document.querySelector<HTMLButtonElement>('button[aria-label="طي الدليل"]')?.click();
   }, [enemies]);
@@ -716,6 +834,12 @@ export function WorldMap() {
       if (props.countryIndex >= 0) {
         selectCountry(props.countryIndex, props.regionId);
       }
+      // Own land or city opens quick-build. Division orders go through the zone markers, not this click.
+      const st = useSimStore.getState();
+      const own = props.countryIndex === st.playerCountry && st.phase === 'playing';
+      setQuickBuild(
+        own ? { x: e.point.x, y: e.point.y, placeAr: placeNameAt(e.lngLat.lng, e.lngLat.lat, props.nameAr) } : null,
+      );
     });
 
     mapRef.current = map;
@@ -929,7 +1053,10 @@ export function WorldMap() {
           </button>
         </div>
       )}
-      {hover && hover.props.countryIndex >= 0 && hoverLive && (
+      {quickBuild && phase === 'playing' && selectedCountry === playerCountry && (
+        <QuickBuild at={quickBuild} onClose={() => setQuickBuild(null)} />
+      )}
+      {!quickBuild && hover && hover.props.countryIndex >= 0 && hoverLive && (
         <div
           className="pointer-events-none fixed z-40 min-w-[215px] rounded-lg border border-sky-400/40 bg-[#0b1120]/94 px-3 py-2 shadow-2xl backdrop-blur-md"
           style={{

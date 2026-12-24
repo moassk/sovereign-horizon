@@ -3,7 +3,7 @@ import { evaluateNemesis } from './ai/nemesis';
 import { assignAirMission, recallAirMission } from './air';
 import { proposeBlocMotion } from './blocs';
 import { upgradeCompany } from './companies';
-import { cancelBuilding, queueBuilding } from './construction';
+import { cancelBuilding, getQueueBuildingQuote, orderBuilding } from './construction';
 import {
   deescalateCrisis,
   setDeterrenceDoctrine,
@@ -204,7 +204,14 @@ export function applyCommands(w: WorldState): void {
         cancelResourceTrade(w, c, cmd.contractId);
         break;
       case 'queueBuilding':
-        queueBuilding(w, c, cmd.buildingType);
+        if (orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop }).length === 0) {
+          w.lastCommandError = {
+            code: 'BUILD_REJECTED',
+            messageAr: getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
+            day: w.day,
+            countryIndex: c,
+          };
+        }
         break;
       case 'cancelBuilding':
         cancelBuilding(w, c, cmd.itemId);

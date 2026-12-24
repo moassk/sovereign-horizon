@@ -1103,7 +1103,15 @@ export type PlayerCommand =
   | { type: 'deescalateCrisis'; country: number; target: number }
   | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
-  | { type: 'queueBuilding'; country: number; buildingType: BuildingType }
+  | {
+      type: 'queueBuilding';
+      country: number;
+      buildingType: BuildingType;
+      /** Queue as many as money, slots, the queue and the building cap allow. */
+      max?: boolean;
+      /** Put the new projects ahead of the ones already queued. */
+      toTop?: boolean;
+    }
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }

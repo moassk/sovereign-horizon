@@ -501,6 +501,35 @@ export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingTy
   };
 }
 
+export interface QueueBuildingOptions {
+  max?: boolean;
+  toTop?: boolean;
+}
+
+/**
+ * Player order: one project, or the maximum the quote allows, at the end or the front of the queue.
+ * Returns the queued items; an empty list means the first one was refused.
+ */
+export function orderBuilding(
+  w: WorldState,
+  c: number,
+  type: BuildingType,
+  options: QueueBuildingOptions = {},
+): BuildQueueItem[] {
+  const added: BuildQueueItem[] = [];
+  do {
+    const item = queueBuilding(w, c, type);
+    if (!item) break;
+    added.push(item);
+  } while (options.max);
+  if (options.toTop && added.length > 0) {
+    // The pushed items sit at the back; bring them forward. Older projects keep their progress.
+    const q = w.buildQueue[c];
+    q.unshift(...q.splice(q.length - added.length, added.length));
+  }
+  return added;
+}
+
 export function queueBuilding(w: WorldState, c: number, type: BuildingType): BuildQueueItem | null {
   const quote = getQueueBuildingQuote(w, c, type);
   if (!quote.canQueue) return null;

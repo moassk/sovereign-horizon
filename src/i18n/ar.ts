@@ -575,3 +575,17 @@ export const TRADE_UI_AR = {
   cancel: 'إلغاء',
   prices: 'الأسعار العالمية للموارد',
 } as const;
+
+export const QUICK_BUILD_AR = {
+  title: (place: string) => `بناء سريع · ${place}`,
+  hint: 'انقر للإضافة · Shift-نقرة: أقصى عدد · Ctrl-نقرة: أعلى الطابور. المنشآت على مستوى الدولة.',
+  status: (treasury: string, queued: number) => `الخزينة ${treasury} مليار $ · الطابور ${queued}/8`,
+  cost: (billions: string, count: number) => `${billions} مليار $ · لديك ${count}`,
+  coastal: 'يحتاج منفذاً بحرياً',
+  queueFull: 'الطابور ممتلئ',
+  noSlot: 'لا خانة شاغرة',
+  maxed: 'بلغ الحد الأقصى',
+  noMoney: 'الخزينة لا تكفي',
+  queued: (name: string, max: boolean, top: boolean) =>
+    `أُضيف ${name} إلى ${top ? 'أعلى الطابور' : 'الطابور'}${max ? ' بأقصى عدد' : ''}`,
+} as const;
