@@ -617,6 +617,8 @@ export interface ZoneOccupationState {
   scorchedDay: number | null;
   /** Infrastructure/supply penalty (0..0.75) from looting or scorched earth. */
   infraDamage: number;
+  /** First day of the unbroken foreign occupation (absent while the home nation holds the zone). */
+  heldSinceDay?: number;
 }
 
 export const MERCENARY_CONTRACT_TYPES = [

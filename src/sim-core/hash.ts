@@ -121,6 +121,7 @@ export function hashWorld(w: WorldState): string {
         Math.round(o.compliance) * 11 +
         (o.looted ? 29 : 0) +
         (o.scorched ? 37 : 0) +
+        (o.heldSinceDay ?? -1) * 41 +
         Math.round(o.infraDamage * 100),
       0,
     ),

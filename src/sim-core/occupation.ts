@@ -28,6 +28,10 @@ export const LOOT_WORLD_TENSION_SPIKE = 10;
 export const LOOT_RESISTANCE_SPIKE = 35;
 export const SCORCHED_WORLD_TENSION_SPIKE = 6;
 export const BASE_OCCUPATION_WEEKLY_TENSION_PER_ZONE = 0.06;
+/** An occupied nation keeps a dormant identity; after this long it starts to stir. */
+export const DORMANT_REVIVAL_DAYS = 5 * 365;
+export const REVIVAL_RESISTANCE_PER_WEEK = 0.5;
+export const REBELLION_RESISTANCE = 75;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -142,6 +146,8 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
   const occupier = getZoneOwner(w, zoneId);
   const existing = w.zoneOccupation[zoneId];
   if (existing) {
+    if (occupier === zone.countryIndex) delete existing.heldSinceDay;
+    else existing.heldSinceDay ??= w.day;
     // If occupation changed hands, reset looted flag and adjust occupier
     if (existing.occupierIndex !== occupier) {
       existing.occupierIndex = occupier;
@@ -167,6 +173,7 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
     scorchedDay: null,
     infraDamage: 0,
   };
+  if (occupier !== zone.countryIndex) state.heldSinceDay = w.day;
   w.zoneOccupation[zoneId] = state;
   return state;
 }
@@ -186,6 +193,55 @@ export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean 
     if (getZoneOwner(w, z.id) !== c) lost++;
   }
   return lost / zones.length >= 0.75;
+}
+
+/**
+ * Returns every zone of `nation` held by `occupier` to the nation. The occupier's divisions there
+ * go back to its capital. Returns the number of zones freed.
+ */
+export function liberateNation(w: WorldState, nation: number, occupier: number): number {
+  let freed = 0;
+  const home = getCountryStrategicZones(occupier)[0]?.id;
+  for (const zone of getCountryStrategicZones(nation)) {
+    if (getZoneOwner(w, zone.id) !== occupier) continue;
+    delete w.zoneControl[zone.id];
+    delete w.zoneOccupation[zone.id];
+    freed++;
+    for (const d of w.divisions[occupier] ?? []) {
+      if (d.zoneId === zone.id && home) {
+        d.zoneId = home;
+        d.targetZoneId = null;
+        d.moveProgress = 0;
+        d.moveSeaZoneId = null;
+      }
+    }
+  }
+  return freed;
+}
+
+/** A dormant nation whose capital has been held long enough, with high resistance, rises up. */
+function checkRebellions(w: WorldState): void {
+  for (let nation = 0; nation < w.n; nation++) {
+    const capital = getCountryStrategicZones(nation)[0];
+    if (!capital) continue;
+    const occupier = getZoneOwner(w, capital.id);
+    if (occupier === nation) continue;
+    const state = w.zoneOccupation[capital.id];
+    if (!state || state.heldSinceDay === undefined) continue;
+    if (w.day - state.heldSinceDay < DORMANT_REVIVAL_DAYS || state.resistance < REBELLION_RESISTANCE) continue;
+
+    liberateNation(w, nation, occupier);
+    const id = emitEvent(
+      w,
+      'occupation_sabotage',
+      nation,
+      occupier,
+      [getCause(w, occupier, CAUSE_SLOT.war)],
+      100,
+      `انتفاضة تستعيد استقلال ${capital.nameAr}`,
+    );
+    setCause(w, nation, CAUSE_SLOT.war, id);
+  }
 }
 
 /** Counts friendly divisions of `countryIndex` stationed inside `zoneId`. */
@@ -451,6 +507,7 @@ export function weeklyOccupationTick(w: WorldState): void {
     if (currentOwner === zone.countryIndex) {
       state.resistance = 0;
       state.compliance = 100;
+      delete state.heldSinceDay;
       if (state.infraDamage > 0 && (state.scorchedDay === null || w.day - state.scorchedDay > 60)) {
         state.infraDamage = r2(Math.max(0, state.infraDamage - 0.015));
       }
@@ -494,6 +551,14 @@ export function weeklyOccupationTick(w: WorldState): void {
       const growth = (atWarWithOrigin ? 6.0 : 3.8) * (1 - state.compliance / 200) * Math.min(2.5, overextMul);
       state.resistance = r1(clamp(state.resistance + growth, 0, 100));
       state.compliance = r1(clamp(state.compliance - 0.6 * Math.min(2, overextMul), 0, 100));
+    }
+
+    state.heldSinceDay ??= w.day;
+    // National revival: a long-occupied nation pushes back harder unless well garrisoned.
+    const capitalId = getCountryStrategicZones(zone.countryIndex)[0]?.id;
+    const nationOccupied = capitalId !== undefined && getZoneOwner(w, capitalId) !== zone.countryIndex;
+    if (nationOccupied && w.day - state.heldSinceDay >= DORMANT_REVIVAL_DAYS) {
+      state.resistance = r1(clamp(state.resistance + REVIVAL_RESISTANCE_PER_WEEK, 0, 100));
     }
 
     // High resistance (>= 50) drains garrison manpower & sabotages local railways/factories
@@ -543,6 +608,8 @@ export function weeklyOccupationTick(w: WorldState): void {
       state.infraDamage = r2(Math.max(0, state.infraDamage - 0.02));
     }
   }
+
+  checkRebellions(w);
 
   // Apply convex weekly administration cost and world tension per occupier (deterministic order)
   const occupiers = Array.from(occupiedCountByCountry.keys()).sort((a, b) => a - b);
