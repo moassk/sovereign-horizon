@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -403,9 +403,9 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     })),
     nextBattleId: w.nextBattleId,
     merchantConvoys: Array.from(w.merchantConvoys),
-    convoyRoutes: w.convoyRoutes.map((r) => ({ ...r })),
+    convoyRoutes: w.convoyRoutes.map((r) => ({ ...r, ...(r.path ? { path: r.path.slice() } : {}) })),
     nextConvoyRouteId: w.nextConvoyRouteId,
-    fleets: w.fleets.map((f) => ({ ...f })),
+    fleets: w.fleets.map((f) => ({ ...f, ...(f.path ? { path: f.path.slice() } : {}) })),
     nextFleetId: w.nextFleetId,
     airAssignments: w.airAssignments.map((a) => ({ ...a })),
     nextAirAssignmentId: w.nextAirAssignmentId,
@@ -716,11 +716,11 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     w.merchantConvoys.set(data.merchantConvoys);
   }
   if (Array.isArray(data.convoyRoutes)) {
-    w.convoyRoutes = data.convoyRoutes.map((r) => ({ ...r }));
+    w.convoyRoutes = data.convoyRoutes.map((r) => ({ ...r, ...(r.path ? { path: r.path.slice() } : {}) }));
   }
   if (data.nextConvoyRouteId !== undefined) w.nextConvoyRouteId = data.nextConvoyRouteId;
   if (Array.isArray(data.fleets)) {
-    w.fleets = data.fleets.map((f) => ({ ...f }));
+    w.fleets = data.fleets.map((f) => ({ ...f, ...(f.path ? { path: f.path.slice() } : {}) }));
   }
   if (data.nextFleetId !== undefined) w.nextFleetId = data.nextFleetId;
   if (Array.isArray(data.airAssignments)) {

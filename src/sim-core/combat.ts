@@ -6,7 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { getTile, getZoneTiles } from '../data/tiles';
+import { findSeaPath, getSeaTiles, getTile, getZoneTiles } from '../data/tiles';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
@@ -307,6 +307,16 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
 /** Tiles are a fraction of a zone, so a step between them takes a fraction of the time. */
 export const TILE_STEP_SPEEDUP = 5;
 
+/** Sea tiles a troop transport passes between two shores, both ends counted. */
+export function seaVoyageTiles(fromZoneId: string, toZoneId: string): number {
+  const nearest = (zoneId: string) => {
+    const zone = getStrategicZoneById(zoneId)!;
+    const far = (c: [number, number]) => (c[0] - zone.lng) ** 2 + (c[1] - zone.lat) ** 2;
+    return getSeaTiles().reduce((best, t) => (far(t.center) < far(best.center) ? t : best)).id;
+  };
+  return findSeaPath(nearest(fromZoneId), nearest(toZoneId)).length + 1;
+}
+
 /** Puts a division on the next tile of its way, ending the move when nothing is left. */
 function enterTile(div: DivisionUnit, tileId: string): void {
   div.zoneId = getTile(tileId)!.zoneId;
@@ -379,8 +389,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       const traitSpeed =
         div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
       const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
+      const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(div.zoneId, next.zoneId)) : 1;
       const dailyStep =
-        (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed;
+        (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul;
       // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
       const wasAirdrop =
         div.moveProgress >= 100 &&

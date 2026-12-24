@@ -444,7 +444,7 @@ export function applyCommands(w: WorldState): void {
         attempt('FLEET_REJECTED', () => deployFleet(w, c, cmd.seaZoneId, cmd.warships, cmd.transportShips, cmd.mission, cmd.nameAr), () => 'تعذر تشكيل الأسطول.');
         break;
       case 'setFleetMission':
-        attempt('FLEET_UPDATE_REJECTED', () => setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId), () => 'تعذر تحديث الأسطول.');
+        attempt('FLEET_UPDATE_REJECTED', () => setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId, cmd.seaTileId), () => 'تعذر تحديث الأسطول.');
         break;
       case 'purchaseConvoys':
         attempt('CONVOY_REJECTED', () => purchaseMerchantConvoys(w, c, cmd.amount), () => isCoastalCountry(w.ids[c]) ? noFunds(w, c) : 'دولتك غير ساحلية: لا يمكنها شراء سفن تجارية.');

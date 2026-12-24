@@ -1003,6 +1003,10 @@ export interface NavalFleet {
   warships: number;
   transportShips: number;
   mission: NavalMissionType;
+  /** Sea tile the fleet is on (absent means the zone's main tile). */
+  tileId?: string;
+  /** Sea tiles still to sail. */
+  path?: string[];
 }
 
 export interface ConvoyRoute {
@@ -1017,6 +1021,8 @@ export interface ConvoyRoute {
   count: number;
   status: 'active' | 'raided' | 'disrupted';
   efficiency: number;
+  /** Sea tiles the merchant ships sail, from the partner's waters to the owner's. */
+  path?: string[];
 }
 
 export const AIR_MISSIONS = ['airSuperiority', 'cas'] as const;
@@ -1174,6 +1180,7 @@ export type PlayerCommand =
       fleetId: number;
       seaZoneId?: SeaZoneId;
       mission: NavalMissionType;
+  seaTileId?: string;
     }
   | { type: 'purchaseConvoys'; country: number; amount: number }
   | {

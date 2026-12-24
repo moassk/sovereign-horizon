@@ -211,7 +211,7 @@ export function hashWorld(w: WorldState): string {
       (acc, b) => acc + b.id * 5 + Math.round(b.progress) * 11 + b.attackerDivisionIds.length * 7 + b.defenderDivisionIds.length * 13,
       0,
     ),
-    w.fleets.reduce((acc, f) => acc + f.id * 3 + f.warships * 7 + f.transportShips * 11, 0),
+    w.fleets.reduce((acc, f) => acc + f.id * 3 + f.warships * 7 + f.transportShips * 11 + textSum(f.tileId) * 13 + textSum(f.path?.join()), 0),
     w.convoyRoutes.reduce((acc, r) => acc + r.id * 3 + r.count * 5 + Math.round(r.efficiency * 100), 0),
     w.airAssignments.reduce((acc, a) => acc + a.id * 3 + a.fighters * 7 + a.casBombers * 13, 0),
     w.nextDivisionId,

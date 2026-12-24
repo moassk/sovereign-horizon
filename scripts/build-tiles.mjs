@@ -262,5 +262,87 @@ for (const t of tiles) {
   t.riverNeighbors = t.neighbors.filter((n) => segments.some(([a, b]) => crosses(t.center, byId.get(n).center, a, b)));
 }
 
-writeFileSync('src/data/generated/tiles.json', `${JSON.stringify({ step: STEP, tiles })}\n`);
+/* ---------------- Sea tiles ---------------- */
+
+// [id, lng, lat, neighbours]. An id equal to a sea zone's id is that zone's main tile; the others are
+// `<zoneId>.<n>`. Seas not listed here are one tile each.
+const SEA = [
+  ['arabian_gulf', 51.2, 26.9, ['arabian_gulf.2', 'arabian_gulf.3', 'arabian_gulf.4']],
+  ['arabian_gulf.2', 49.4, 29.0, []],
+  ['arabian_gulf.3', 50.6, 27.9, ['arabian_gulf.2']],
+  ['arabian_gulf.4', 53.2, 25.7, ['arabian_gulf.5']],
+  ['arabian_gulf.5', 54.9, 25.9, ['strait_of_hormuz']],
+  ['strait_of_hormuz', 56.6, 25.8, ['strait_of_hormuz.2']],
+  ['strait_of_hormuz.2', 57.8, 24.8, ['strait_of_hormuz.3']],
+  ['strait_of_hormuz.3', 59.9, 23.4, ['indian_ocean', 'bab_el_mandeb.3']],
+  ['red_sea', 38.2, 21.4, ['red_sea.3', 'red_sea.4']],
+  ['red_sea.2', 34.0, 27.1, ['red_sea.3', 'mediterranean.2']],
+  ['red_sea.3', 36.4, 24.6, []],
+  ['red_sea.4', 40.0, 18.4, ['red_sea.5']],
+  ['red_sea.5', 41.7, 15.6, ['bab_el_mandeb']],
+  ['bab_el_mandeb', 44.2, 12.6, ['bab_el_mandeb.2']],
+  ['bab_el_mandeb.2', 45.8, 12.2, ['bab_el_mandeb.3']],
+  ['bab_el_mandeb.3', 49.5, 13.2, ['indian_ocean']],
+  ['mediterranean', 22.5, 34.8, ['atlantic', 'black_sea', 'mediterranean.3', 'mediterranean.4']],
+  ['mediterranean.2', 31.8, 32.0, ['mediterranean.3', 'mediterranean.5']],
+  ['mediterranean.3', 28.3, 33.4, ['mediterranean.4']],
+  ['mediterranean.4', 29.5, 35.4, ['mediterranean.6']],
+  ['mediterranean.5', 34.0, 33.2, ['mediterranean.6']],
+  ['mediterranean.6', 33.5, 35.9, []],
+];
+
+const land = atlas.flatMap((f) =>
+  f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates,
+);
+const onLand = ([x, y]) =>
+  land.some((rings) => {
+    let inside = false;
+    for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [x1, y1] = ring[j];
+        const [x2, y2] = ring[i];
+        if (y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)) inside = !inside;
+      }
+    }
+    return inside;
+  });
+
+const seaLinks = new Map(SEA.map(([id]) => [id, new Set()]));
+for (const [id, , , next] of SEA) {
+  for (const n of next) {
+    seaLinks.get(id).add(n);
+    seaLinks.get(n)?.add(id);
+  }
+}
+
+// Borders: where two sea tiles of the split area meet, keeping only the stretches over water.
+const BOX = [21, 10, 62, 37]; // west, south, east, north
+const seeds = SEA.map(([id, x, y]) => ({ id, point: [x, y] }));
+const borders = [];
+const GRID = 0.1;
+const label = (p) => seeds[nearest(p, seeds, (s) => s.point)].id;
+for (let x = BOX[0]; x < BOX[2]; x += GRID) {
+  for (let y = BOX[1]; y < BOX[3]; y += GRID) {
+    const here = label([x, y]);
+    for (const [dx, dy] of [[GRID, 0], [0, GRID]]) {
+      const there = label([x + dx, y + dy]);
+      if (here === there || !seaLinks.get(here).has(there)) continue;
+      const mid = [x + dx / 2, y + dy / 2];
+      const reach = Math.min(km(mid, seeds.find((s) => s.id === here).point), 260);
+      if (reach >= 260 || onLand(mid)) continue;
+      borders.push([
+        [r3(mid[0] - dy / 2), r3(mid[1] - dx / 2)],
+        [r3(mid[0] + dy / 2), r3(mid[1] + dx / 2)],
+      ]);
+    }
+  }
+}
+
+const sea = SEA.map(([id, x, y]) => {
+  if (onLand([x, y])) throw new Error(`sea tile ${id} is on land`);
+  return { id, zoneId: id.split('.')[0], center: [x, y], neighbors: [...seaLinks.get(id)].sort() };
+});
+console.log(`sea: ${sea.length} tiles, ${borders.length} border pieces`);
+
+writeFileSync('src/data/generated/tiles.json', `${JSON.stringify({ step: STEP, tiles, sea, seaBorders: borders })}\n`);
 console.log(`total ${tiles.length} tiles`);

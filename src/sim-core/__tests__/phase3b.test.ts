@@ -1,3 +1,4 @@
+import { dailyNavalMoveTick } from '../naval';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import {
@@ -137,6 +138,7 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
 
     // Switching fleet mission works deterministically
     expect(setFleetMission(w, irn, raider!.id, 'supremacy', 'strait_of_hormuz')).toBe(true);
+    for (let day = 0; day < 20 && raider!.path; day++) dailyNavalMoveTick(w);
     expect(raider!.seaZoneId).toBe('strait_of_hormuz');
     expect(raider!.mission).toBe('supremacy');
   });

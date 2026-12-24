@@ -29,7 +29,7 @@ import {
   monthlyMercenaryDiplomacyTick,
   settleMonthlyMercenaryTick,
 } from './mercenaries';
-import { weeklyNavalTick } from './naval';
+import { dailyNavalMoveTick, weeklyNavalTick } from './naval';
 import { weeklyOccupationTick } from './occupation';
 import {
   dailyPeaceConferenceTick,
@@ -76,6 +76,7 @@ export function stepDay(w: WorldState): void {
   dailyCasusBelliTick(w);
   dailyIndustryTick(w);
   dailyConstructionTick(w);
+  dailyNavalMoveTick(w);
   dailyDivisionTrainingTick(w);
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);

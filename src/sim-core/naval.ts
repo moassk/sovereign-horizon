@@ -10,6 +10,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { COUNTRIES } from '../data';
+import { findSeaPath, getSeaTile } from '../data/tiles';
 import type { CountryMetadata } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
@@ -317,13 +318,45 @@ export function deployFleet(
   return fleet;
 }
 
-/** Updates an existing military fleet's mission and/or sea zone position. */
+/** The sea tile a fleet is on. */
+export function fleetTileId(f: Pick<NavalFleet, 'seaZoneId' | 'tileId'>): string {
+  return f.tileId && getSeaTile(f.tileId)?.zoneId === f.seaZoneId ? f.tileId : f.seaZoneId;
+}
+
+/** Daily: every fleet under way sails one tile. */
+export function dailyNavalMoveTick(w: WorldState): void {
+  for (const f of w.fleets) {
+    if (!f.path?.length) continue;
+    const tile = getSeaTile(f.path.shift()!)!;
+    f.tileId = tile.id;
+    f.seaZoneId = tile.zoneId;
+    [f.lng, f.lat] = tile.center;
+    if (f.path.length === 0) delete f.path;
+  }
+}
+
+/** Where a convoy is along its route today: it shuttles from one end to the other. */
+export function convoyTileId(route: Pick<ConvoyRoute, 'path' | 'seaZoneId' | 'id'>, day: number): string {
+  const path = route.path ?? [route.seaZoneId];
+  if (path.length === 1) return path[0];
+  const lap = 2 * (path.length - 1);
+  const step = (day + route.id) % lap;
+  return path[step < path.length ? step : lap - step];
+}
+
+/** Sea tiles from the partner's main tile to the owner's, both ends included. */
+function convoyPath(from: SeaZoneId, to: SeaZoneId): string[] {
+  return [from, ...findSeaPath(from, to)];
+}
+
+/** Updates an existing military fleet's mission and/or sends it to a sea zone or sea tile. */
 export function setFleetMission(
   w: WorldState,
   c: number,
   fleetId: number,
   mission: NavalMissionType,
   seaZoneId?: SeaZoneId,
+  seaTileId?: string,
 ): boolean {
   const fleet = w.fleets.find((f) => f.id === fleetId && f.countryIndex === c);
   if (!fleet) {
@@ -336,10 +369,10 @@ export function setFleetMission(
       setNavalCommandError(w, c, 'FLEET_INVALID_ZONE', 'تعذر نقل الأسطول: المنطقة البحرية غير صالحة.');
       return false;
     }
-    const sz = SEA_ZONE_DEFS[seaZoneId];
-    fleet.seaZoneId = seaZoneId;
-    fleet.lng = sz.lng;
-    fleet.lat = sz.lat;
+    const goal = seaTileId && getSeaTile(seaTileId)?.zoneId === seaZoneId ? seaTileId : seaZoneId;
+    const path = findSeaPath(fleetTileId(fleet), goal);
+    if (path.length > 0) fleet.path = path;
+    else delete fleet.path;
   }
   return true;
 }
@@ -500,7 +533,9 @@ export function weeklyNavalTick(w: WorldState): void {
     usedConvoys[tr.importerIndex] += assigned;
     const eff = needed > 0 ? clamp(assigned / needed, 0.25, 1.0) : 1.0;
 
+    const fromSea = primarySeaZoneForCountry(w.ids[tr.exporterIndex], COUNTRIES[tr.exporterIndex]?.geoRegion ?? 'mena');
     nextRoutes.push({
+      path: convoyPath(fromSea, seaZoneId),
       id: routeSeq++,
       ownerIndex: tr.importerIndex,
       partnerIndex: tr.exporterIndex,
@@ -529,6 +564,7 @@ export function weeklyNavalTick(w: WorldState): void {
     const assigned = Math.min(needed, avail);
     usedConvoys[owner] += assigned;
     nextRoutes.push({
+      path: convoyPath(primarySeaZoneForCountry(w.ids[owner], COUNTRIES[owner]?.geoRegion ?? 'mena'), seaZoneId),
       id: routeSeq++,
       ownerIndex: owner,
       partnerIndex: war.defender,
@@ -550,7 +586,8 @@ export function weeklyNavalTick(w: WorldState): void {
       let raidPower = 0;
       let raiderOwner = -1;
       for (const r of raiders) {
-        if (r.seaZoneId === route.seaZoneId && findWar(w, r.countryIndex, route.ownerIndex)) {
+        // A raider strikes a convoy whose way passes over its tile.
+        if (route.path!.includes(fleetTileId(r)) && findWar(w, r.countryIndex, route.ownerIndex)) {
           raidPower += r.warships;
           raiderOwner = r.countryIndex;
         }
@@ -561,7 +598,7 @@ export function weeklyNavalTick(w: WorldState): void {
       for (const f of w.fleets) {
         if (
           f.countryIndex === route.ownerIndex &&
-          f.seaZoneId === route.seaZoneId &&
+          route.path!.includes(fleetTileId(f)) &&
           (f.mission === 'escortConvoys' || f.mission === 'supremacy')
         ) {
           escortPower += f.warships * (f.mission === 'escortConvoys' ? 1.35 : 0.85);
