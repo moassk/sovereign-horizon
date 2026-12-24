@@ -2,6 +2,7 @@ import { defenseBlocDeterrence } from '../blocs';
 import { nuclearDeterrenceScore } from '../deterrence';
 import { getShadowThreatBias } from '../shadowWar';
 import { influenceDeterrenceAgainstAttack } from '../tradeInfluence';
+import { estimate } from '../fogOfWar';
 import type { WorldState } from '../types';
 import { isAllied, militaryPower, projectionScore, rel } from '../util';
 
@@ -22,8 +23,10 @@ export function myFront(w: WorldState, c: number, enemy: number): number {
   return 0;
 }
 
-export function powerRatio(w: WorldState, a: number, b: number): number {
-  return (militaryPower(w, a) + 1) / (militaryPower(w, b) + 1);
+/** Power of `a` over `b` as `viewer` judges it: the other side's strength is only an estimate. */
+export function powerRatio(w: WorldState, a: number, b: number, viewer = a): number {
+  const seen = (c: number) => (c === viewer ? militaryPower(w, c) : estimate(w, viewer, c, militaryPower(w, c)).guess);
+  return (seen(a) + 1) / (seen(b) + 1);
 }
 
 /** Deterrence score from target's alliances, Defense Blocs (collective defense), and Investor Influence. */
@@ -46,7 +49,7 @@ export function threat(w: WorldState, c: number): number {
   for (const nb of w.adjacency[c]) {
     const r = rel(w, c, nb);
     if (r < -25) {
-      th += ((-r - 25) / 75) * Math.min(1.5, powerRatio(w, nb, c) * 0.5);
+      th += ((-r - 25) / 75) * Math.min(1.5, powerRatio(w, nb, c, c) * 0.5);
     }
     th += getShadowThreatBias(w, c, nb) * 0.65;
   }

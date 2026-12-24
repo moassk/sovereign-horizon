@@ -1,7 +1,10 @@
+import { deployFleet } from '../naval';
+import { EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT } from '../types';
+import { evaluateCountryVictory, VICTORY_MIN_DAY } from '../victory';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COUNTRY_INDEX_BY_ID, getCountryProfile, type TankDesignConfig } from '../../data';
+import { COUNTRY_INDEX_BY_ID, getCountryProfile } from '../../data';
 import {
   computeBudget,
   computeVictoryStatus,
@@ -17,7 +20,6 @@ import {
   INTERNAL_COLLAPSE_DAYS,
   resolveNewspaperChoice,
   runDays,
-  saveCustomTankDesign,
   setPolicies,
   shiftEconomicCycle,
   startFocus,
@@ -57,74 +59,73 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(v0.outcome).toBe('ongoing');
     expect(v0.achieved).toBe(false);
 
-    // Path 1: Economic Hegemon (القطب الاقتصادي)
+    // Path 1: economic — 1.5x the 2000 share of world GDP, debt under 60%, stability 70
     const w1 = createWorld(20000101);
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     w1.player = sau;
-    w1.gdpBillions[sau] = 4500; // > 6% global GDP share
-    w1.debtToGdp[sau] = 48; // <= 60
-    w1.stability[sau] = 82; // >= 70
+    w1.day = VICTORY_MIN_DAY;
+    w1.gdpBillions[sau] = 4500;
+    w1.debtToGdp[sau] = 48;
+    w1.stability[sau] = 82;
     const v1 = computeVictoryStatus(w1);
     expect(v1.outcome).toBe('victory');
     expect(v1.achieved).toBe(true);
     expect(v1.path).toBe('economic');
     expect(v1.economicPct).toBe(100);
+    // The campaign continues after victory
+    w1.victory = v1;
+    const day = w1.day;
+    runDays(w1, 30);
+    expect(w1.day).toBe(day + 30);
+    expect(w1.victory.outcome).toBe('victory');
 
-    // Path 2: Bloc & Influence Leader (زعيم التكتل والنفوذ)
+    // Path 2: regional leadership — lead the strongest defensive alliance of the region, 5+ members
     const w2 = createWorld(20000101);
-    const are = COUNTRY_INDEX_BY_ID['ARE'];
-    const usa = COUNTRY_INDEX_BY_ID['USA'];
-    const gbr = COUNTRY_INDEX_BY_ID['GBR'];
-    const fra = COUNTRY_INDEX_BY_ID['FRA'];
-    const deu = COUNTRY_INDEX_BY_ID['DEU'];
-    const jpn = COUNTRY_INDEX_BY_ID['JPN'];
-    const chn = COUNTRY_INDEX_BY_ID['CHN'];
-    w2.player = are;
-    // Form the strongest alliance network by allying USA, CHN, RUS, GBR, FRA, DEU, JPN
-    for (const ally of [usa, chn, COUNTRY_INDEX_BY_ID['RUS'], gbr, fra, deu, jpn]) {
-      w2.alliances[are * w2.n + ally] = 1;
-      w2.alliances[ally * w2.n + are] = 1;
-      w2.relations[are * w2.n + ally] = 85;
-      w2.relations[ally * w2.n + are] = 85;
+    w2.player = sau;
+    w2.day = VICTORY_MIN_DAY;
+    for (const id of ['ARE', 'KWT', 'QAT', 'OMN', 'BHR', 'JOR', 'LBN']) {
+      const ally = COUNTRY_INDEX_BY_ID[id];
+      if (ally === undefined) continue;
+      w2.alliances[sau * w2.n + ally] = 1;
+      w2.alliances[ally * w2.n + sau] = 1;
     }
-    w2.stability[are] = 85;
+    w2.equipmentStockpile[sau * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX.fighters] = 100_000;
     const v2 = computeVictoryStatus(w2);
+    expect(v2.allianceMembers).toBeGreaterThanOrEqual(5);
     expect(v2.outcome).toBe('victory');
     expect(v2.path).toBe('bloc');
     expect(v2.blocPct).toBe(100);
-    expect(v2.inStrongestAlliance).toBe(true);
-    expect(v2.highRelKeyNations).toBeGreaterThanOrEqual(5);
 
-    // Path 3: Military & Tech Supremacy (السيادة العسكرية والتقنية)
+    // Path 3: security — chokepoints held, a top-3 army, the capital never lost
     const w3 = createWorld(20000101);
     w3.player = sau;
-    w3.industryLevel[sau] = 3;
-    const tank: TankDesignConfig = {
-      nameAr: 'العاصفة-2000',
-      camo: 'desert',
-      hull: 'heavy',
-      turret: 'stealth',
-      cannon: '130mm_rail',
-      armor: 'aps_radar',
-    };
-    expect(saveCustomTankDesign(w3, sau, tank)).toBe(true);
-    w3.warsWon[sau] = 1;
+    w3.day = VICTORY_MIN_DAY;
+    w3.fleets = [];
+    w3.equipmentStockpile[sau * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX.fighters] = 100_000;
+    w3.equipmentStockpile[sau * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX.warships] = 60;
+    expect(computeVictoryStatus(w3).outcome).toBe('ongoing');
+    deployFleet(w3, sau, 'strait_of_hormuz', 30, 0, 'supremacy');
+    deployFleet(w3, sau, 'bab_el_mandeb', 30, 0, 'supremacy');
     const v3 = computeVictoryStatus(w3);
+    expect(v3.chokepointsHeld).toBe(2);
     expect(v3.outcome).toBe('victory');
     expect(v3.path).toBe('military');
-    expect(v3.militaryPct).toBe(100);
+    w3.capitalLost[sau] = 1;
+    expect(computeVictoryStatus(w3).militaryPct).toBeLessThan(100);
 
     // P1.3: Tier-1 AI reaching 100% Economic Hegemon must NEVER end the player's campaign
     const wAi = createWorld(20000101);
     wAi.player = sau;
-    wAi.gdpBillions[chn] = 6000;
+    wAi.day = VICTORY_MIN_DAY;
+    const chn = COUNTRY_INDEX_BY_ID['CHN'];
+    wAi.gdpBillions[chn] = 9000;
     wAi.debtToGdp[chn] = 35;
     wAi.stability[chn] = 82;
     const vAi = computeVictoryStatus(wAi);
     expect(vAi.outcome).toBe('ongoing');
     expect(vAi.defeatReason).toBe('none');
     expect(vAi.winnerCountryIndex).toBe(-1);
-    expect(vAi.topAiRival?.countryIndex).toBe(chn);
+    expect(evaluateCountryVictory(wAi, chn).economicPct).toBe(100);
     expect(vAi.topAiRival?.pct).toBe(100);
   });
 
@@ -231,12 +232,12 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     wEduLow.player = sau;
     setPolicies(wEduHigh, sau, { eduBudget: 2 }, false);
     setPolicies(wEduLow, sau, { eduBudget: 0 }, false);
-    startFocus(wEduHigh, sau, 'sau_hist_opec_discipline');
-    startFocus(wEduLow, sau, 'sau_hist_opec_discipline');
-    runDays(wEduHigh, 52);
-    runDays(wEduLow, 52);
-    expect(wEduHigh.completedFocuses[sau]).toContain('sau_hist_opec_discipline');
-    expect(wEduLow.completedFocuses[sau]).not.toContain('sau_hist_opec_discipline');
+    startFocus(wEduHigh, sau, 'sau_dialogue');
+    startFocus(wEduLow, sau, 'sau_dialogue');
+    runDays(wEduHigh, 60);
+    runDays(wEduLow, 60);
+    expect(wEduHigh.completedFocuses[sau]).toContain('sau_dialogue');
+    expect(wEduLow.completedFocuses[sau]).not.toContain('sau_dialogue');
 
     // 4. Social Welfare pillar increases fiscal cost but cushions stability under high inflation
     const wWelHigh = createWorld(20000444);

@@ -2,6 +2,7 @@
  * TIER 1 AI — Utility AI for the 15 major powers.
  * Monthly evaluation of economy policies, alliances, sanctions, rearmament, focus decisions, and war/peace.
  */
+import { aiChoices, nationTree } from '../systems/treeRules';
 import { getCountryProfile } from '../../data/profiles';
 import * as act from '../actions';
 import { emitEvent, getCause } from '../causality';
@@ -29,10 +30,13 @@ export function tier1Decide(w: WorldState, c: number): void {
   // Automatically pick an eligible focus tree decision if idle
   if (w.activeFocus[c] === null && chance(w.rng, 0.55)) {
     const profile = getCountryProfile(w.ids[c]);
-    const available = profile.focusTree.filter((f) => act.canStartFocus(w, c, f.id));
+    const ids = nationTree(w, c)
+      ? [...aiChoices(w, c), ...profile.focusTree.map((f) => f.id).filter((id) => id.startsWith('sat_'))]
+      : profile.focusTree.map((f) => f.id);
+    const available = ids.filter((id) => act.canStartFocus(w, c, id));
     if (available.length > 0) {
       const idx = Math.floor(Math.abs(nextGaussian(w.rng)) * available.length) % available.length;
-      act.startFocus(w, c, available[idx].id);
+      act.startFocus(w, c, available[idx]);
     }
   }
 

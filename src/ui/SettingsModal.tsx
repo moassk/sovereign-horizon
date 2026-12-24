@@ -10,7 +10,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { GRAPHICS_AR, HUD_AR } from '../i18n/ar';
+import { TREE_AR } from '../i18n/ar';
+import { GRAPHICS_AR, HUD_AR, SHORTCUTS_AR } from '../i18n/ar';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
 import { useSimStore, type PortraitRenderMode } from './store';
@@ -174,6 +175,24 @@ export function SettingsModal() {
               </button>
             </div>
           </section>
+
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="mb-2 text-xs font-extrabold text-slate-100">{SHORTCUTS_AR.title}</div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+              {SHORTCUTS_AR.list.map(([keys, label]) => (
+                <div key={keys} className="flex items-center justify-between gap-2">
+                  <dt className="text-slate-300">{label}</dt>
+                  <dd>
+                    <kbd dir="ltr" className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-amber-200">
+                      {keys}
+                    </kbd>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <p className="text-[11px] text-slate-400">{TREE_AR.editHint}</p>
 
           {/* Graphics & Portrait Fallback Behavior */}
           <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">

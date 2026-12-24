@@ -1,3 +1,4 @@
+import { dailyNavalMoveTick } from '../naval';
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../../data';
 import {
@@ -64,6 +65,7 @@ describe('P3.2 — Naval fleets creation, sea-zone movement & regional convoy ro
       seaZoneId: 'bab_el_mandeb',
     });
     flushCommands(w);
+    for (let day = 0; day < 20 && created.path; day++) dailyNavalMoveTick(w);
 
     expect(created.seaZoneId).toBe('bab_el_mandeb');
     expect(created.mission).toBe('supremacy');

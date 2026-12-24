@@ -1,6 +1,11 @@
 /**
  * DAILY TICK — Focus Tree progression & completion effects + CausalEvent emission.
  */
+import { dayToDate } from '../calendar';
+import { applyTreeEffects, treeModsDailyTick } from './treeEffects';
+import { treeValue } from './treeValues';
+import type { TreeDecision } from '../../data/trees';
+import { dueDefaults, treeDecision } from './treeRules';
 import { COUNTRIES } from '../../data/countries';
 import { getFocusNode, type DefenseIndustryLevel } from '../../data/profiles';
 import type { ForcePackageId } from '../../data/types';
@@ -24,6 +29,9 @@ export function getContentPackDecisionNode(nationId: string, focusId: string): D
 }
 
 export function getDecisionCost(w: WorldState, c: number, focusId: string): DecisionCostInfo | null {
+  // Tree-file decisions cost time only.
+  const fromFile = treeDecision(w, c, focusId);
+  if (fromFile) return { treasuryB: 0, politicalPower: 0, durationDays: fromFile.days };
   const dn = getContentPackDecisionNode(w.ids[c], focusId);
   if (dn) {
     return {
@@ -43,11 +51,29 @@ export function getDecisionCost(w: WorldState, c: number, focusId: string): Deci
   return null;
 }
 
+function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): void {
+  const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, node.name);
+  setCause(w, c, CAUSE_SLOT.focus, id);
+  applyTreeEffects(w, c, node.effects);
+}
+
 export function dailyFocusTick(w: WorldState): void {
+  treeModsDailyTick(w, dayToDate(w.day).day === 1);
+  for (let c = 0; c < w.n; c++) {
+    for (const node of dueDefaults(w, c)) {
+      w.completedFocuses[c].push(node.id);
+      completeTreeDecision(w, c, node);
+    }
+  }
   for (let c = 0; c < w.n; c++) {
     const active = w.activeFocus[c];
     if (!active) continue;
-    active.daysDone += educationResearchSpeedMul(w, c) * getCompanyBonuses(w, c).researchSpeedMul;
+    const branch = treeDecision(w, c, active.focusId)?.branch;
+    const domestic = branch === 'economy' || branch === 'society' ? treeValue(w, c, 'domesticDecisionSpeed') : 0;
+    active.daysDone +=
+      educationResearchSpeedMul(w, c) *
+      getCompanyBonuses(w, c).researchSpeedMul *
+      (1 + (treeValue(w, c, 'researchSpeed') + domestic) / 100);
     if (active.daysDone < active.durationDays) continue;
 
     // Focus completed!
@@ -57,9 +83,16 @@ export function dailyFocusTick(w: WorldState): void {
     }
     w.stats.focusesCompleted++;
 
+    const fromFile = treeDecision(w, c, active.focusId);
+    if (fromFile) {
+      completeTreeDecision(w, c, fromFile);
+      continue;
+    }
+
     const decisionNode = getContentPackDecisionNode(w.ids[c], active.focusId);
     if (decisionNode) {
       const fx = decisionNode.effects;
+      if (fx.nationalCohesion) w.stability[c] = clamp(w.stability[c] + fx.nationalCohesion * 45, 0, 100);
       if (fx.stability) w.stability[c] = clamp(w.stability[c] + fx.stability * 45, 0, 100);
       if (fx.unrestRate) w.stability[c] = clamp(w.stability[c] - fx.unrestRate * 35, 0, 100);
       if (fx.taxRevenue) {
@@ -119,6 +152,7 @@ export function dailyFocusTick(w: WorldState): void {
 
       const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, decisionNode.name);
       setCause(w, c, CAUSE_SLOT.focus, id);
+      if (decisionNode.unlockSatellite) unlockSatellite(w, c, decisionNode.unlockSatellite, [id]);
       if (fx.investmentRate || fx.industrialCapacity || fx.taxRevenue) setCause(w, c, CAUSE_SLOT.gdp, id);
       if (fx.stability || fx.unrestRate) setCause(w, c, CAUSE_SLOT.stability, id);
       if ((fx.techLocalization ?? 0) >= 0.08 && w.industryLevel[c] < 3) {

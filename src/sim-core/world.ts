@@ -1,4 +1,6 @@
 import { ADJACENCY } from '../data/adjacency';
+import { initialFactoryLines } from './production';
+import { ARMY_XP_START } from './terrainPrep';
 import { COUNTRIES } from '../data/countries';
 import { getCountryProfile } from '../data/profiles';
 import { RESOURCES } from '../data/resources';
@@ -243,6 +245,16 @@ export function createWorld(
     manpowerPool,
     manpowerUsed,
     equipmentStockpile,
+    factoryLines: initialFactoryLines(n),
+    importContracts: [],
+    zoneWorks: [],
+    pledges: [],
+    treeState: { flags: [], fired: {}, mods: [] },
+    leases: [],
+    licenses: [],
+    antiShipMissiles: new Uint8Array(n),
+    armyXp: f64(n).fill(ARMY_XP_START),
+    terrainKits: f64(n * 3),
     equipmentWeeklyProd,
     divisionTemplates,
     divisions,
@@ -254,6 +266,7 @@ export function createWorld(
     nextOfficerId,
 
     zoneControl: {},
+    tileControl: {},
     zoneLogisticsDamage: {},
     activeBattles: [],
     nextBattleId: 1,
@@ -274,6 +287,7 @@ export function createWorld(
     customTankDesigned: new Uint8Array(n),
     warsWon: new Uint16Array(n),
     lowStabilityDays: new Uint16Array(n),
+    capitalLost: new Uint8Array(n),
     playerMilitaryDefeat: false,
     freeplayMode: false,
     prevGdpRank: new Int16Array(n),
@@ -351,6 +365,7 @@ export function createWorld(
     economicCycleDaysInPhase: 0,
     economicCycleNextShiftDay: 540,
     activeNewspaper: null,
+    newspaperQueue: [],
     newspaperHistory: [],
     triggeredNewspaperKeys: [],
     nextNewspaperId: 1,

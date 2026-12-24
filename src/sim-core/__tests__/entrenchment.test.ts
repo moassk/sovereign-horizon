@@ -76,6 +76,7 @@ describe('P3C2.2 — entrenchment and retreat shock', () => {
   it('stops recovery for 3 days after a quick defeat', () => {
     const { w, attacker, battle } = setup();
     battle.progress = 0;
+    attacker.strength = 10; // far too weak to push back from 0: beaten on the first day
     w.activeBattles = [battle];
     dailyTheaterAndCombatTick(w);
     expect(w.activeBattles).toHaveLength(0);

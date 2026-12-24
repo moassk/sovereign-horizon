@@ -135,7 +135,7 @@ describe('P2.4 — War weariness, negotiated peace, and 5-year imposed ceasefire
     expect(sauDiv).toBeDefined();
     sauDiv.zoneId = 'IRQ_basra';
     sauDiv.targetZoneId = 'IRQ_baghdad';
-    sauDiv.moveProgress = 55;
+    sauDiv.moveProgress = 5; // still mid-march after one more day (a tile step is short)
 
     // Advance directly to 5 years (1825 days)
     w.day = MAX_WAR_DURATION_DAYS;

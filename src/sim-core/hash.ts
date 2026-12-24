@@ -1,6 +1,12 @@
 import type { WorldState } from './types';
 
 /** Deterministic FNV-1a hash across all numeric SoA arrays, industry, UNSC, wars, focuses & RNG state. */
+const textSum = (text = '') => {
+  let sum = 0;
+  for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) % 1_000_003;
+  return sum;
+};
+
 export function hashWorld(w: WorldState): string {
   let h = 0x811c9dc5;
   const mix = (bytes: Uint8Array) => {
@@ -48,6 +54,9 @@ export function hashWorld(w: WorldState): string {
     w.manpowerPool,
     w.manpowerUsed,
     w.equipmentStockpile,
+    w.armyXp,
+    w.antiShipMissiles,
+    w.terrainKits,
     w.equipmentWeeklyProd,
     w.merchantConvoys,
     w.industryLevel,
@@ -56,6 +65,7 @@ export function hashWorld(w: WorldState): string {
     w.customTankDesigned,
     w.warsWon,
     w.lowStabilityDays,
+    w.capitalLost,
     w.prevGdpRank,
     w.relations,
     w.alliances,
@@ -123,7 +133,8 @@ export function hashWorld(w: WorldState): string {
         (o.scorched ? 37 : 0) +
         (o.heldSinceDay ?? -1) * 41 +
         (o.seizedFromIndex ?? -1) * 43 +
-        Math.round(o.infraDamage * 100),
+        Math.round(o.infraDamage * 100) +
+        (o.output ?? 0) * 47,
       0,
     ),
     w.mercenaryContracts.reduce(
@@ -134,6 +145,7 @@ export function hashWorld(w: WorldState): string {
     w.economicCycleDaysInPhase,
     w.economicCycleNextShiftDay,
     w.activeNewspaper?.id ?? 0,
+    w.newspaperQueue.reduce((acc, n) => acc * 31 + n.id, 0),
     w.newspaperHistory.length,
     w.nextNewspaperId,
     w.playerMilitaryDefeat ? 1 : 0,
@@ -197,20 +209,40 @@ export function hashWorld(w: WorldState): string {
     w.nextFleetId,
     w.nextAirAssignmentId,
     Object.keys(w.zoneControl).length,
+    Object.keys(w.tileControl)
+      .sort()
+      .reduce((acc, id, i) => acc + textSum(id) * (i + 1) + w.tileControl[id] * 43, 0),
     Object.keys(w.zoneLogisticsDamage).length,
     w.activeBattles.reduce(
       (acc, b) => acc + b.id * 5 + Math.round(b.progress) * 11 + b.attackerDivisionIds.length * 7 + b.defenderDivisionIds.length * 13,
       0,
     ),
-    w.fleets.reduce((acc, f) => acc + f.id * 3 + f.warships * 7 + f.transportShips * 11, 0),
+    w.fleets.reduce((acc, f) => acc + f.id * 3 + f.warships * 7 + f.transportShips * 11 + textSum(f.tileId) * 13 + textSum(f.path?.join()), 0),
     w.convoyRoutes.reduce((acc, r) => acc + r.id * 3 + r.count * 5 + Math.round(r.efficiency * 100), 0),
     w.airAssignments.reduce((acc, a) => acc + a.id * 3 + a.fighters * 7 + a.casBombers * 13, 0),
     w.nextDivisionId,
+    textSum(JSON.stringify(w.treeState)),
+    w.leases.reduce((acc, l, i) => acc + (l.tenant * 3 + l.lessor * 5 + textSum(l.asset) * 7 + l.monthsLeft * 11) * (i + 1), 0),
+    w.licenses.reduce((acc, l, i) => acc + (l.country * 3 + textSum(l.item) * 5) * (i + 1), 0),
+    w.pledges.reduce(
+      (acc, p, i) => acc + (p.owner * 3 + p.partner * 5 + textSum(p.resource) * 7 + textSum(p.asset) * 11 + p.monthsLeft * 13) * (i + 1),
+      0,
+    ),
+    w.factoryLines.reduce(
+      (acc, list, c) =>
+        acc + list.reduce((s, l, i) => s + (textSum(l.item) * 3 + l.efficiency * 5 + (l.active ? 7 : 0)) * (i + 1), 0) * (c + 1),
+      0,
+    ),
+    w.importContracts.reduce(
+      (acc, k, i) => acc + (k.buyer * 3 + k.supplier * 5 + textSum(k.item) * 7 + k.amount * 11 + k.daysLeft * 13) * (i + 1),
+      0,
+    ),
+    w.zoneWorks.reduce((acc, z, i) => acc + (textSum(z.zoneId) * 3 + textSum(z.type) * 5 + z.builder * 7 + z.daysLeft * 11) * (i + 1), 0),
     w.nextTrainingOrderId,
     w.nextOfficerId,
     w.divisions.reduce(
       (acc, list) =>
-        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions + (d.encircledDays ?? 0) * 29 + (d.entrenchDays ?? 0) * 31 + (d.noRecoveryUntilDay ?? 0) * 37, 0),
+        acc + list.length * 11 + list.reduce((s, d) => s + d.id * 3 + (d.generalId ?? 0) * 5 + d.stats.totalBattalions + (d.encircledDays ?? 0) * 29 + (d.entrenchDays ?? 0) * 31 + (d.noRecoveryUntilDay ?? 0) * 37 + (d.byRail ? 43 : 0) + textSum(d.terrainTraining) * 47 + textSum(d.trainingTerrain) * 53 + (d.trainingDaysLeft ?? 0) * 59 + textSum(d.terrainKit) * 61 + textSum(d.tileId) * 41 + (d.path ?? []).reduce((a, t, i) => a + textSum(t) * (i + 1), 0), 0),
       0,
     ),
     w.divisionTrainingQueue.reduce(

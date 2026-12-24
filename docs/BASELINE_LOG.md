@@ -299,3 +299,291 @@
 - **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
 - **Before vs After:** identical in every field except `elapsedMs` (`avgWarsStarted` 8.1, `avgWorldGdpT` 49.94, `avgStability` 74.4, `collapses` unchanged).
 - **Reason:** TUR artillery 1230 → 2950 and ARE armor 265 → 200, per docs/drafts/FORCES_2000_CHECK.md.
+
+## 3E.1 — AI armies fight
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `8.1` → `11`
+  - `avgWarsActive`: `0.1` → `0.05`
+  - `avgAlliancesFormed`: `69.05` → `64.35`
+  - `avgSanctionsImposed`: `22.6` → `22.8`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.94` → `49.35`
+  - `avgStability`: `74.4` → `74.4`
+  - `avgOilPriceUsd`: `33.6` → `37.8`
+  - `avgMaxInflationPct`: `9.4` → `9.9`
+  - `collapses`: `1` {'JPN': 1} → `0` {}
+  - `worldTensionPerYear`: `[12.2, 14.9, 20.2, 38.6, 40.8, 25.8, 24.2, 20, 14.8, 17.3]` → `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]`
+- **Reason:** The AI now trains divisions, covers borders, attacks and takes land (0 -> 336 land battles in the AI-only batch); it releases conquered nations it cannot afford. No nation collapses.
+
+## 3E.2 — AI buildings, navy, air, mercenaries
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `11` → `9.05`
+  - `avgWarsActive`: `0.05` → `0`
+  - `avgAlliancesFormed`: `64.35` → `68.8`
+  - `avgSanctionsImposed`: `22.8` → `22.95`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.35` → `49.95`
+  - `avgStability`: `74.4` → `75`
+  - `avgOilPriceUsd`: `37.8` → `31.2`
+  - `avgMaxInflationPct`: `9.9` → `9.3`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]` → `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]`
+- **Reason:** The AI now builds (11342 projects over 20 runs), deploys fleets (2260), flies air missions (446) and hires mercenaries (6) with the player's functions and prices. No nation collapses.
+
+## 3E.3 — AI casus belli
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `9.05` → `7`
+  - `avgWarsActive`: `0` → `0.05`
+  - `avgAlliancesFormed`: `68.8` → `69.7`
+  - `avgSanctionsImposed`: `22.95` → `23`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.95` → `50.29`
+  - `avgStability`: `75` → `74.6`
+  - `avgOilPriceUsd`: `31.2` → `33.6`
+  - `avgMaxInflationPct`: `9.3` → `9.4`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]` → `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]`
+- **Reason:** Regional AI powers no longer start wars without a casus belli; the batch counts 0 such wars (was 9 -> 7 wars per run).
+
+## 3F.2 — successor traits replace the old head's
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7` → `6.1`
+  - `avgWarsActive`: `0.05` → `0.05`
+  - `avgAlliancesFormed`: `69.7` → `68.3`
+  - `avgSanctionsImposed`: `23` → `23.2`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.29` → `48.88`
+  - `avgStability`: `74.6` → `74.2`
+  - `avgOilPriceUsd`: `33.6` → `34.2`
+  - `avgMaxInflationPct`: `9.4` → `9.4`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]` → `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]`
+- **Reason:** Old head-of-state bonuses are dropped once a successor takes over, so late-game bonuses shrink; no nation collapses.
+
+## 3G.1 — satellites and decision modifiers
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.1` → `4.1`
+  - `avgWarsActive`: `0.05` → `0.1`
+  - `avgAlliancesFormed`: `68.3` → `69.25`
+  - `avgSanctionsImposed`: `23.2` → `22.1`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.88` → `50.04`
+  - `avgStability`: `74.2` → `75.5`
+  - `avgOilPriceUsd`: `34.2` → `34.3`
+  - `avgMaxInflationPct`: `9.4` → `9.2`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
+- **Reason:** Satellites added to 9 decision trees; defense cost, procurement cost, cohesion, intelligence and command now apply. AI wars per run 6.1 -> 4.1; no nation collapses.
+
+## 3H — victory paths
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `4.1` → `4.1`
+  - `avgWarsActive`: `0.1` → `0.1`
+  - `avgAlliancesFormed`: `69.25` → `69.25`
+  - `avgSanctionsImposed`: `22.1` → `22.1`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.04` → `50.04`
+  - `avgStability`: `75.5` → `75.5`
+  - `avgOilPriceUsd`: `34.3` → `34.3`
+  - `avgMaxInflationPct`: `9.2` → `9.2`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
+- **Reason:** Victory conditions now follow ROADMAP_RULES (1.5x world GDP share, regional alliance of 5+, chokepoints + top-3 army + capital never lost), counted from year 5. The batch's victory-race metrics change; gameplay does not.
+
+## 4C.2 — AI under fog
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `4.1` → `6.05`
+  - `avgWarsActive`: `0.1` → `0`
+  - `avgAlliancesFormed`: `69.25` → `66.6`
+  - `avgSanctionsImposed`: `22.1` → `22.65`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.04` → `49.07`
+  - `avgStability`: `75.5` → `74.9`
+  - `avgOilPriceUsd`: `34.3` → `39.6`
+  - `avgMaxInflationPct`: `9.2` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 20.5, 39.4, 36.8, 28.7, 19.2, 14.7, 12.7, 12.6]`
+- **Reason:** The AI judges other armies by estimates and visible defenders. Wars per run 4.1 -> 6; no nation collapses.
+
+## 4D.1 — terrain penalties
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.05` → `6.7`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.6` → `66.7`
+  - `avgSanctionsImposed`: `22.65` → `22.5`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.07` → `49.25`
+  - `avgStability`: `74.9` → `75.5`
+  - `avgOilPriceUsd`: `39.6` → `39.9`
+  - `avgMaxInflationPct`: `9.5` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.5, 39.4, 36.8, 28.7, 19.2, 14.7, 12.7, 12.6]` → `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.7, 14.7, 13.1]`
+- **Reason:** ROADMAP_RULES terrain rule replaces the old mountain/desert multipliers and mountaineer bonus. BAL.2 desert expectation reversed (armor without desert capability no longer wins there). Land attacker win rate 72% -> 60% (AI batch), 47% -> 31% (war lab); no collapses.
+
+## CTRL.1 — long marches
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.7` → `6.7`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `66.7`
+  - `avgSanctionsImposed`: `22.5` → `22.5`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.25` → `49.25`
+  - `avgStability`: `75.5` → `75.5`
+  - `avgOilPriceUsd`: `39.9` → `40.8`
+  - `avgMaxInflationPct`: `9.7` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.7, 14.7, 13.1]` → `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.8, 14.7, 13.2]`
+- **Reason:** One order now walks a division to any zone reachable through friendly ground (AI front planning benefits too): war lab battles 447 -> 396, attacker win rate 31% -> 44%; no collapses.
+
+## 4D2.2 — bridges and military roads
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.7` → `6.5`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `66.7`
+  - `avgSanctionsImposed`: `22.5` → `22.55`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.25` → `48.95`
+  - `avgStability`: `75.5` → `75.4`
+  - `avgOilPriceUsd`: `40.8` → `34.3`
+  - `avgMaxInflationPct`: `9.7` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.8, 14.7, 13.2]` → `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]`
+- **Reason:** The AI now builds bridges and military roads on zones facing its enemies. No collapses.
+
+## P5.11 — factory-based production
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.5` → `6.85`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `66.65`
+  - `avgSanctionsImposed`: `22.55` → `22.6`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.95` → `49.04`
+  - `avgStability`: `75.4` → `74.8`
+  - `avgOilPriceUsd`: `34.3` → `39.2`
+  - `avgMaxInflationPct`: `9.5` → `9.6`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]` → `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]`
+- **Reason:** Factory lines with efficiency and upkeep; GCC states make no heavy weapons; cash purchases are delayed imports. No collapses.
+
+## 5E2.1 — weapon classes
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.85` → `6.5`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.65` → `66.7`
+  - `avgSanctionsImposed`: `22.6` → `22.55`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.04` → `48.94`
+  - `avgStability`: `74.8` → `74.2`
+  - `avgOilPriceUsd`: `39.2` → `45.2`
+  - `avgMaxInflationPct`: `9.6` → `9.8`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]` → `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]`
+- **Reason:** Five new weapon classes with their effects; pre-SAVE-29 arsenals are refused with the legacy message. No collapses.
+
+## 5E2.2 — resource sources and needs
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.5` → `6.1`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `68.75`
+  - `avgSanctionsImposed`: `22.55` → `22.5`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.94` → `49.41`
+  - `avgStability`: `74.2` → `74.8`
+  - `avgOilPriceUsd`: `45.2` → `40.9`
+  - `avgMaxInflationPct`: `9.8` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]` → `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]`
+- **Reason:** Prices follow scarcity; needs follow army, population and climate; pledges and sales. No collapses.
+
+## 5F0.1 tree loader
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.1` → `6.35`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `68.75` → `62.45`
+  - `avgSanctionsImposed`: `22.5` → `22.85`
+  - `avgFocusesCompleted`: `197` → `198.3`
+  - `avgWorldGdpT`: `49.41` → `48.05`
+  - `avgStability`: `74.8` → `74.5`
+  - `avgOilPriceUsd`: `40.9` → `33`
+  - `avgMaxInflationPct`: `9.5` → `9.6`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]` → `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]`
+- **Reason:** SAU, IRQ, IRN and USA now follow their tree files (choices, dates, defaults); effects arrive in 5F0.2
+
+## 5F0.2 tree effects
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.35` → `12.75`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `62.45` → `62`
+  - `avgSanctionsImposed`: `22.85` → `22.85`
+  - `avgFocusesCompleted`: `198.3` → `197.7`
+  - `avgWorldGdpT`: `48.05` → `48.02`
+  - `avgStability`: `74.5` → `75.1`
+  - `avgOilPriceUsd`: `33` → `34.2`
+  - `avgMaxInflationPct`: `9.6` → `9.6`
+  - `collapses`: `0` {} → `1` {'JPN': 1}
+  - `worldTensionPerYear`: `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]` → `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]`
+- **Reason:** tree-file effects now act (world tension, relations, defence pacts), so AI wars per run rose from 6.35 to 12.75; one Japan collapse in 20 runs, within the rule
+
+## 5F0.3 tree events
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `12.75` → `14.25`
+  - `avgWarsActive`: `0` → `0.1`
+  - `avgAlliancesFormed`: `62` → `59.5`
+  - `avgSanctionsImposed`: `22.85` → `23.55`
+  - `avgFocusesCompleted`: `197.7` → `198.2`
+  - `avgWorldGdpT`: `48.02` → `47.72`
+  - `avgStability`: `75.1` → `75.1`
+  - `avgOilPriceUsd`: `34.2` → `38`
+  - `avgMaxInflationPct`: `9.6` → `10`
+  - `collapses`: `1` {'JPN': 1} → `0` {}
+  - `worldTensionPerYear`: `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]` → `[12.2, 28.1, 82.4, 57.3, 34.3, 25.4, 19.7, 18.4, 16.4, 19.7]`
+- **Reason:** dated tree-file events now fire, including the 2003 coalition war against Iraq

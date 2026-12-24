@@ -1,3 +1,4 @@
+import { EQUIPMENT_TYPE_COUNT } from '../types';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { assignAirMission, getAirbaseCapacity, getAssignedAirTotals } from '../air';
@@ -93,7 +94,7 @@ describe('P2.11 — airbase capacity', () => {
       expect([id, getAssignedAirTotals(w, c).total]).toEqual([id, expected]);
 
       // Extra aircraft beyond capacity stay on the ground.
-      w.equipmentStockpile[c * 9 + 6] = getAirbaseCapacity(w, c) + 500;
+      w.equipmentStockpile[c * EQUIPMENT_TYPE_COUNT + 6] = getAirbaseCapacity(w, c) + 500;
       assignAirMission(w, c, zone, 'airSuperiority', 1e6, 0);
       expect(getAssignedAirTotals(w, c).total).toBeLessThanOrEqual(getAirbaseCapacity(w, c));
     }

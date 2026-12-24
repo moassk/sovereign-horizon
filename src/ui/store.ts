@@ -1,9 +1,9 @@
 import { importWorldState } from '../sim-core';
-import { saveProblemAr } from './saveLoad';
+import { QUICK_SAVE_SLOT, saveProblemAr, saveToSlot } from './saveLoad';
 import { isolateNumbers } from '../i18n/numberFormat';
 import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import { COMMAND_ERROR_AR, type MapLens } from '../i18n/ar';
+import { COMMAND_ERROR_AR, SHORTCUTS_AR, type MapLens } from '../i18n/ar';
 import {
   BASELINE_OIL_PRICE_2000,
   createEmptyVictoryStatus,
@@ -214,6 +214,7 @@ interface SimStore {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -227,7 +228,7 @@ interface SimStore {
   startCampaign: (countryIndex?: number) => void;
   startNewCampaign: () => void;
   togglePause: () => void;
-  setSpeed: (speed: SimSpeed) => void;
+  setSpeed: (speed: SimSpeed, keepPaused?: boolean) => void;
   stepDay: () => void;
   setLens: (lens: MapLens) => void;
   selectCountry: (countryIndex: number | null, regionId?: string | null) => void;
@@ -269,6 +270,8 @@ interface SimStore {
   showToast: (msg: string) => void;
 
   exportSave: () => Promise<SerializedWorldState>;
+  /** F5: save to the quick-save slot. */
+  quickSave: () => Promise<void>;
   loadSave: (save: SerializedWorldState) => void;
 }
 
@@ -379,6 +382,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   convoyRoutes: [],
   airAssignments: [],
   zoneControl: {},
+  tileControl: {},
   lastCommandError: null,
   nemesis: createInitialNemesisState(),
   crisisChapters: [],
@@ -443,6 +447,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             convoyRoutes: snap.convoyRoutes,
             airAssignments: snap.airAssignments,
             zoneControl: snap.zoneControl,
+            tileControl: snap.tileControl,
             lastCommandError: snap.lastCommandError,
             nemesis: snap.nemesis,
             crisisChapters: snap.crisisChapters,
@@ -542,6 +547,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             convoyRoutes: msg.delta.convoyRoutes,
             airAssignments: msg.delta.airAssignments,
             zoneControl: msg.delta.zoneControl,
+            tileControl: msg.delta.tileControl,
             lastCommandError: msg.delta.lastCommandError,
             nemesis: msg.delta.nemesis,
             crisisChapters: msg.delta.crisisChapters,
@@ -703,8 +709,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
     else client?.pause();
   },
 
-  setSpeed(speed) {
-    client?.setSpeed(speed);
+  setSpeed(speed, keepPaused) {
+    client?.setSpeed(speed, keepPaused);
   },
 
   stepDay() {
@@ -748,7 +754,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   fileNews(news) {
     if (get().newsInbox.some((n) => n.id === news.id)) return;
-    set({ newsInbox: [...get().newsInbox, news].slice(-20) });
+    set({ newsInbox: [...get().newsInbox, news] });
   },
 
   dropNews(id) {
@@ -937,6 +943,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
     toastTimer = setTimeout(() => set({ toast: null }), Math.max(3200, msg.length * 70));
   },
 
+  async quickSave() {
+    try {
+      saveToSlot(QUICK_SAVE_SLOT, await get().exportSave());
+      get().showToast(SHORTCUTS_AR.saved(QUICK_SAVE_SLOT));
+    } catch {
+      get().showToast(SHORTCUTS_AR.saveFailed);
+    }
+  },
+
   async exportSave() {
     if (!client) throw new Error('المحرك غير جاهز بعد.');
     return client.exportSave();
@@ -1088,6 +1103,74 @@ export function attachSpacePause(target: SpaceListenerTarget): () => void {
   };
 }
 
+/** The shortcuts that open windows, save and pick commanders (listed in the settings window). */
+export function registerStoreShortcuts(manager: KeyboardManager = keyboardManager): () => void {
+  const off: (() => void)[] = [];
+  const bind = (key: string, run: (st: ReturnType<typeof useSimStore.getState>) => void, withModifiers = false) => {
+    off.push(
+      manager.register(key, (e) => {
+        const st = useSimStore.getState();
+        if (st.phase !== 'playing') return false;
+        if (!withModifiers && (e.ctrlKey || e.metaKey || e.altKey)) return false;
+        run(st);
+        return true;
+      }),
+    );
+  };
+  /** Windows about the player's own country open on it, whatever was being inspected. */
+  const own = (st: ReturnType<typeof useSimStore.getState>) => {
+    if (st.selectedCountry !== st.playerCountry) st.selectCountry(st.playerCountry);
+  };
+  const faster = (step: number) => (st: ReturnType<typeof useSimStore.getState>) =>
+    st.setSpeed(Math.max(1, Math.min(5, (st.speed || 1) + step)) as 1 | 2 | 3 | 4 | 5, true);
+  bind('+', faster(1), true);
+  bind('=', faster(1), true);
+  bind('-', faster(-1), true);
+  bind('1', (st) => {
+    st.setCommandWindow(null);
+    st.setFocusTreeOpen(!st.focusTreeOpen);
+  });
+  bind('2', (st) => {
+    own(st);
+    st.setCommandWindow('economy');
+  });
+  bind('3', (st) => {
+    own(st);
+    st.setCommandWindow('forces');
+  });
+  bind('4', (st) => {
+    st.setCommandWindow(null);
+    own(st);
+    st.setInspectorTab('diplomacy');
+  });
+  bind('5', (st) => {
+    st.setCommandWindow(null);
+    st.setLedgerOpen(!st.ledgerOpen);
+  });
+  bind('6', (st) => {
+    st.setCommandWindow(null);
+    st.setCausalityOpen(!st.causalityOpen);
+  });
+  bind('i', (st) => st.setInfluenceMarketOpen(!st.influenceMarketOpen));
+  bind('k', (st) => st.setBlocsOpen(!st.blocsOpen));
+  bind('u', (st) => st.setUnscOpen(!st.unscOpen));
+  bind('F5', (st) => void st.quickSave());
+  bind('7', (st) => {
+    const ids = st.playerDetail?.divisions.map((d) => d.id) ?? [];
+    if (ids.length > 0) st.selectDivisions(ids, null);
+  });
+  ['8', '9'].forEach((key, i) =>
+    bind(key, (st) => {
+      const general = st.playerDetail?.generals?.[i];
+      if (general && general.assignedDivisionIds.length > 0) {
+        st.selectDivisions(general.assignedDivisionIds.slice(), general.id);
+      }
+    }),
+  );
+  return () => off.forEach((remove) => remove());
+}
+
 registerStoreEscapeChain(keyboardManager);
+registerStoreShortcuts(keyboardManager);
 keyboardManager.attach();
 if (typeof window !== 'undefined') attachSpacePause(window);

@@ -1,4 +1,7 @@
 import { useMemo } from 'react';
+import { NATION_TREES } from '../data/trees';
+import { IntelSection } from './IntelSection';
+import { VictoryPanel } from './VictoryPanel';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -12,7 +15,6 @@ import {
   ShieldCheck,
   Swords,
   TrendingUp,
-  Trophy,
   X,
   Zap,
 } from 'lucide-react';
@@ -26,7 +28,7 @@ import {
   TIER_LABEL_AR,
   UI_AR,
 } from '../i18n/ar';
-import { dayToDate, getNationContentPack, INTERNAL_COLLAPSE_DAYS, VICTORY_PATH_LABELS_AR } from '../sim-core';
+import { dayToDate, getNationContentPack } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { useSimStore } from './store';
@@ -74,7 +76,6 @@ export function InspectorDrawer() {
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const day = useSimStore((s) => s.day);
   const crisisChapters = useSimStore((s) => s.crisisChapters);
-  const victory = useSimStore((s) => s.victory);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const fields = useSimStore((s) => s.fields);
   const selectCountry = useSimStore((s) => s.selectCountry);
@@ -91,11 +92,13 @@ export function InspectorDrawer() {
   const detail = isPlayer ? playerDetail : selectedDetail;
   const activeFocus = detail?.activeFocus;
   const activeFocusNameAr = activeFocus
-    ? contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
+    ? NATION_TREES[def.countryId]?.decisions.find((d) => d.id === activeFocus.focusId)?.name ??
+      contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
       getFocusNode(def.countryId, activeFocus.focusId)?.nameAr
     : undefined;
-  const totalFocusNodes =
-    contentPack && contentPack.decisionTree.length > 0
+  const totalFocusNodes = NATION_TREES[def.countryId]
+    ? NATION_TREES[def.countryId].decisions.length
+    : contentPack && contentPack.decisionTree.length > 0
       ? contentPack.decisionTree.length
       : profile.focusTree.length;
 
@@ -486,70 +489,10 @@ export function InspectorDrawer() {
               </section>
             )}
 
-            {/* Victory Progress (3 Paths + AI Rival) */}
-            {isPlayer && (
-              <section className="space-y-2 border-t border-slate-800 pt-3">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-300">
-                  <span className="flex items-center gap-1.5">
-                    <Trophy size={14} />
-                    <span>مسارات النصر وسباق السيادة</span>
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
-                </div>
-                <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 text-[11px]">
-                  <div>
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-slate-200">1. القطب الاقتصادي</span>
-                      <strong className="text-emerald-300"><Bidi>{victory.economicPct}%</Bidi></strong>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
-                      الحصة: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
-                    </Bidi></div>
-                  </div>
+            {!isPlayer && detail?.intel && <IntelSection intel={detail.intel} />}
 
-                  <div>
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-slate-200">2. زعيم التكتل والنفوذ</span>
-                      <strong className="text-sky-300"><Bidi>{victory.blocPct}%</Bidi></strong>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
-                      أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations} دول
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-slate-200">3. السيادة العسكرية والتقنية</span>
-                      <strong className="text-amber-300"><Bidi>{victory.militaryPct}%</Bidi></strong>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
-                      {PLAIN_LABEL_AR.industryOf(detail?.industryLevel ?? 0, 3)} · دبابة وطنية: {victory.hasCustomTank ? 'جاهزة' : 'لا'} · عسكرياً: {PLAIN_LABEL_AR.rank(victory.milRank)}
-                    </Bidi></div>
-                  </div>
-
-                  {victory.topAiRival && COUNTRIES[victory.topAiRival.countryIndex] && (
-                    <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200"><Bidi>
-                      أقرب منافس: <strong>{COUNTRIES[victory.topAiRival.countryIndex].nameAr}</strong> ({VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} · {victory.topAiRival.pct}%)
-                    </Bidi></div>
-                  )}
-
-                  {victory.lowStabilityDays > 0 && (
-                    <div className="rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200">
-                      خطر الانهيار الداخلي: {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً تحت 10 استقرار!
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
+            {/* Victory Progress (3 Paths + rival) */}
+            {isPlayer && <VictoryPanel />}
           </div>
         )}
 

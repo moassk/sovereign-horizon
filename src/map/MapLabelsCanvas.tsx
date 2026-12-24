@@ -107,6 +107,33 @@ export function countryLabelSize(spanDeg: number, zoom: number): number {
   return Math.max(11, Math.min(19, 8.5 + Math.sqrt(spanDeg) * 1.15 + zoom * 0.55));
 }
 
+type Box = [number, number, number, number];
+
+/** Screen boxes of the division counters, relative to the element the label sits in. */
+export function counterBoxes(host: Element | null | undefined, frame: { left: number; top: number }): Box[] {
+  return [...(host?.querySelectorAll('[data-counter-card]') ?? [])].map((el): Box => {
+    const r = el.getBoundingClientRect();
+    return [r.left - frame.left, r.top - frame.top, r.right - frame.left, r.bottom - frame.top];
+  });
+}
+
+/**
+ * Where a country name goes so that it does not cover a division counter: its own spot,
+ * else just below or just above the counters in the way. Returns the new centre height.
+ */
+export function labelClearOf(box: Box, counters: readonly Box[]): number {
+  const half = (box[3] - box[1]) / 2;
+  const hits = (y: number) =>
+    counters.filter(([x0, y0, x1, y1]) => box[0] < x1 && box[2] > x0 && y - half < y1 && y + half > y0);
+  const home = (box[1] + box[3]) / 2;
+  const inWay = hits(home);
+  if (inWay.length === 0) return home;
+  const below = Math.max(...inWay.map((c) => c[3])) + half;
+  const above = Math.min(...inWay.map((c) => c[1])) - half;
+  const near = Math.abs(below - home) <= Math.abs(above - home) ? [below, above] : [above, below];
+  return near.find((y) => hits(y).length === 0) ?? home;
+}
+
 interface MapLabelsCanvasProps {
   map: MapLibreMap | null;
   anchors: CountryLabelAnchor[];
@@ -174,10 +201,13 @@ export function MapLabelsCanvas({
         return pb - pa;
       });
 
-      // Capitals (ring) and cities (dot), drawn under the country names.
+      const counters = counterBoxes(canvas.parentElement, canvas.getBoundingClientRect());
+
+      // Capitals (ring) and cities (dot), drawn under the country names and left out behind counters.
       for (const c of MAP_CITIES) {
         const pt = map.project([c.lng, c.lat]);
         if (pt.x < 0 || pt.x > w || pt.y < 52 || pt.y > h - 52) continue;
+        if (counters.some(([x0, y0, x1, y1]) => pt.x > x0 && pt.x < x1 && pt.y > y0 && pt.y < y1)) continue;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, c.capital ? 3 : 2, 0, Math.PI * 2);
         ctx.fillStyle = '#f8fafc';
@@ -194,7 +224,7 @@ export function MapLabelsCanvas({
         }
       }
 
-      const placed: Array<[number, number, number, number]> = [];
+      const placed: Box[] = [];
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.direction = 'rtl';
@@ -223,8 +253,9 @@ export function MapLabelsCanvas({
         const padY = 4;
         const x0 = pt.x - tw * 0.5 - padX;
         const x1 = pt.x + tw * 0.5 + padX;
-        const y0 = pt.y - baseSize * 0.5 - padY;
-        const y1 = pt.y + baseSize * 0.5 + padY;
+        const textY = labelClearOf([x0, pt.y - baseSize * 0.5 - 4, x1, pt.y + baseSize * 0.5 + 4], counters);
+        const y0 = textY - baseSize * 0.5 - padY;
+        const y1 = textY + baseSize * 0.5 + padY;
 
         // Collision check (skip overlap unless selected or player)
         let collides = false;
@@ -244,7 +275,7 @@ export function MapLabelsCanvas({
         ctx.lineJoin = 'round';
         ctx.lineWidth = isSel || isPlr ? 3.8 : 3.0;
         ctx.strokeStyle = 'rgba(7, 13, 25, 0.88)';
-        ctx.strokeText(a.nameAr, pt.x, pt.y);
+        ctx.strokeText(a.nameAr, pt.x, textY);
 
         ctx.fillStyle = isWar
           ? '#fecaca'
@@ -255,10 +286,11 @@ export function MapLabelsCanvas({
               : a.aiTier === 1
                 ? '#f8fafc'
                 : 'rgba(226, 232, 240, 0.9)';
-        ctx.fillText(a.nameAr, pt.x, pt.y);
+        ctx.fillText(a.nameAr, pt.x, textY);
       }
 
-      // City names appear as the player zooms in.
+      // City names appear as the player zooms in, and give way to counters.
+      placed.push(...counters);
       const band = zoomBand(zoom);
       for (const c of MAP_CITIES) {
         const pt = map.project([c.lng, c.lat]);
@@ -320,6 +352,7 @@ export function MapLabelsCanvas({
     map.on('render', onRender);
     map.on('resize', draw);
     map.on('load', draw);
+    map.on('idle', draw); // the counters have settled by now
     const onResize = () => draw();
     window.addEventListener('resize', onResize);
     if (document.fonts && document.fonts.ready) {
@@ -336,6 +369,7 @@ export function MapLabelsCanvas({
       map.off('render', onRender);
       map.off('resize', draw);
       map.off('load', draw);
+      map.off('idle', draw);
       window.removeEventListener('resize', onResize);
     };
   }, [map, anchors, selectedCountry, playerCountry, warCountries, namedCountry]);

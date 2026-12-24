@@ -9,6 +9,8 @@
  *   npm run sim:batch -- [runs] [days]   # custom runs & days
  *   npm run sim:batch -- --10y --runs=50
  */
+import { getTile } from '../src/data/tiles';
+import { divisionTileId } from '../src/sim-core/theater';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -212,6 +214,25 @@ const WAR_LAB: Array<[string, string]> = [
   ['CHN', 'RUS'],
 ];
 
+/** Attacks on mountain tiles and across rivers, each battle counted once. */
+const hardBattles = { mountain: 0, river: 0 };
+const seenBattles = new WeakSet<object>();
+
+function countHardBattles(w: WorldState): void {
+  for (const b of w.activeBattles) {
+    if (seenBattles.has(b)) continue;
+    seenBattles.add(b);
+    const tile = getTile(b.tileId ?? b.zoneId);
+    if (!tile) continue;
+    if (tile.terrain === 'mountain') hardBattles.mountain++;
+    const crossesRiver = b.attackerDivisionIds.some((id) => {
+      const d = w.divisions[b.attackerIndex].find((x) => x.id === id);
+      return d && tile.riverNeighbors.includes(divisionTileId(d));
+    });
+    if (crossesRiver) hardBattles.river++;
+  }
+}
+
 function runWarLab(): LandBattles {
   const total: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
   WAR_LAB.forEach(([attackerId, defenderId], i) => {
@@ -229,6 +250,7 @@ function runWarLab(): LandBattles {
         if (next) moveDivision(w, a, div.id, next, false);
       }
       stepDay(w);
+      countHardBattles(w);
       lastId = countAttackerWins(w, lastId, total);
     }
     total.started += w.stats.battlesStarted;
@@ -237,11 +259,16 @@ function runWarLab(): LandBattles {
   return total;
 }
 
+let freeWars = 0;
+const seenWars = new WeakSet<object>();
+const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
 for (let i = 0; i < finalRuns; i++) {
   const seed = 20000000 + i;
   const w = createWorld(seed);
+  const firstBuildItemId = w.nextBuildItemId;
+  const firstFleetId = w.nextFleetId;
   w.player = -1;
 
   const n = w.n;
@@ -286,6 +313,12 @@ for (let i = 0; i < finalRuns; i++) {
   let lastYearRecorded = -1;
   for (let d = 0; d < finalDays && !isCampaignOver(w); d++) {
     stepDay(w);
+    for (const war of w.wars) {
+      if (seenWars.has(war)) continue;
+      seenWars.add(war);
+      if (!war.casusBelliType) freeWars++;
+    }
+    countHardBattles(w);
     lastEventId = countAttackerWins(w, lastEventId, aiBattles);
 
     for (let c = 0; c < n; c++) {
@@ -341,6 +374,10 @@ for (let i = 0; i < finalRuns; i++) {
   }
 
   aiBattles.started += w.stats.battlesStarted;
+  aiUse.buildings += w.nextBuildItemId - firstBuildItemId;
+  aiUse.airAssignments += w.nextAirAssignmentId - 1;
+  aiUse.fleets += w.nextFleetId - firstFleetId;
+  aiUse.mercenaries += w.stats.mercenariesHired;
   aiBattles.resolved += w.stats.battlesResolved;
   wars += w.stats.warsStarted;
   warsActive += w.wars.length;
@@ -616,6 +653,9 @@ if (compareMode) {
   );
 }
 
+console.log(`Wars without a recorded casus belli: ${freeWars}`);
+console.log(`Battles on mountains / across rivers (AI batch + war lab): ${hardBattles.mountain} / ${hardBattles.river}`);
+console.log(`AI use over all runs: ${JSON.stringify(aiUse)}`);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));
 console.log(describeLandBattles('Scripted war lab', runWarLab()));

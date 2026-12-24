@@ -1,3 +1,4 @@
+import { EQUIPMENT_TYPE_COUNT } from '../types';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { computeDivisionStats } from '../divisions';
@@ -32,7 +33,7 @@ describe('P2.6 — AI army upkeep ceiling', () => {
     w.manpowerPool[usa] = 0;
     expect(canAiRaiseDivision(w, usa, stats)).toBe(false);
     w.manpowerPool[usa] = 1e6;
-    w.equipmentStockpile[usa * 9] = 0;
+    w.equipmentStockpile[usa * EQUIPMENT_TYPE_COUNT] = 0;
     expect(canAiRaiseDivision(w, usa, stats)).toBe(false);
   });
 });

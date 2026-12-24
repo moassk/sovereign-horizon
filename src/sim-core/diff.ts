@@ -3,6 +3,25 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { decisionBlock, nationTree, type TreeBlock } from './systems/treeRules';
+import type { Lease } from './types';
+import { getResourcePrice } from './strategicResources';
+import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
+import { canProduceLocally } from './production';
+import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
+import { zoneNeedsWork } from './construction';
+import { getCountryStrategicZones, getZoneOwner } from './theater';
+import type { ZoneWorkType } from './types';
+import { divisionCapabilities } from './combat';
+import { terrainPenalty, type TerrainCapability, type TerrainObstacle } from './terrainPenalty';
+import { kitStock, TERRAIN_FOCUSES } from './terrainPrep';
+import { marchEtaDays } from './combat';
+import { buildBattleReport, buildWarReport, type BattleReport, type WarReport } from './warReport';
+import { getBuildingCount } from './construction';
+import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
+import { getLandTiles } from '../data/tiles';
+import { getTileOwner } from './theater';
+import { previewCyberOp, type CyberPreview } from './shadowWar';
 import { getAirbaseCapacity } from './air';
 import { getCountryCompanyLevels } from './companies';
 import {
@@ -79,6 +98,7 @@ import type {
   WarReparationTreaty,
   WorldState,
   ZoneOccupationState,
+  CyberOpType,
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower } from './util';
@@ -135,7 +155,51 @@ export interface EnemyForceView {
   divisionTemplates: DivisionTemplate[];
 }
 
+const CYBER_OPS: readonly CyberOpType[] = ['INTEL_LEAK', 'GRID_DISRUPTION', 'LOGISTICS_FREEZE', 'DISINFO_CAMPAIGN'];
+
+export interface IntelEstimate {
+  level: number;
+  militaryPower: [number, number, number];
+  divisions: [number, number, number];
+  strength: [number, number, number];
+  organization: [number, number, number];
+  stockpile: Record<EquipmentType, [number, number, number]>;
+}
+
 export interface CountryDetailView {
+  /** The player's cyber risk against this country, per operation. Empty for the player's own. */
+  cyberPreview?: Partial<Record<CyberOpType, CyberPreview>>;
+  /** Player detail only: enemy tiles under fog. */
+  /** Player detail only: wars and battles, with foreign figures as ranges. */
+  warReports?: WarReport[];
+  battleReports?: BattleReport[];
+  marchEta?: Record<number, number>;
+  armyXp?: number;
+  factoryLines?: (FactoryLine & { allowed: boolean })[];
+  /** What this country can only buy abroad. */
+  importOnly?: EquipmentType[];
+  importContracts?: ImportContract[];
+  resourcePrices?: Record<StrategicResourceId, number>;
+  pledges?: Pledge[];
+  leases?: Lease[];
+  /** Player detail only, for a nation with a tree file: what each decision waits for. */
+  treeBlocks?: Record<string, TreeBlock>;
+  /** `daysLeft` is absent until the work is ordered and 0 once built. */
+  zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
+  /** Desert, mountain and amphibious kit sets in stock. */
+  terrainKits?: number[];
+  terrainReadiness?: {
+    divisionId: number;
+    capabilities: TerrainCapability[];
+    penalties: Record<TerrainObstacle, number>;
+  }[];
+  hostileZones?: string[];
+  foggedTiles?: string[];
+  /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
+  railLinks?: [string, string][];
+  hubTiles?: string[];
+  /** Present for a foreign country: what is known of it, each as [low, guess, high]. */
+  intel?: IntelEstimate;
   countryIndex: number;
   /** Filled for the player's detail only. */
   enemyForces?: EnemyForceView[];
@@ -239,6 +303,7 @@ export interface WorldSnapshot {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -291,6 +356,7 @@ export interface WorldDelta {
   convoyRoutes: ConvoyRoute[];
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
+  tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crisisChapters: CrisisChapterStatus[];
@@ -335,6 +401,10 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
     customTank: ct ? { ...ct } : null,
     customTankStats: cts ? { ...cts, restrictedParts: cts.restrictedParts.slice() } : null,
     underSanctions: isUnderAnySanctions(w, c),
+    cyberPreview:
+      w.player >= 0 && c !== w.player
+        ? Object.fromEntries(CYBER_OPS.map((op) => [op, previewCyberOp(w, w.player, c, op)]))
+        : {},
     armsLeverage: computeArmsLeverage(w, c),
     vetoProtection: shield && shield.expiresDay > w.day ? { ...shield } : null,
     satellites: getUnlockedSatellites(w, c),
@@ -402,6 +472,55 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
   };
 }
 
+/** The fleets the player knows about (all of them in a headless world). */
+function visibleFleets(w: WorldState): NavalFleet[] {
+  const viewer = w.player >= 0 ? createViewer(w, w.player) : undefined;
+  return (w.fleets ?? []).filter((f) => viewer?.seesFleet(f) ?? true).map((f) => ({ ...f }));
+}
+
+/** A foreign division with the strength and organization the player believes it has. */
+function estimatedDivision(w: WorldState, d: DivisionUnit): DivisionUnit {
+  const guess = (value: number, max: number) =>
+    Math.round(Math.min(max, estimate(w, w.player, d.countryIndex, value).guess) * 10) / 10;
+  return {
+    ...d,
+    strength: guess(d.strength, 100),
+    organization: guess(d.organization, d.stats.organization),
+    stats: { ...d.stats, equipmentCost: { ...d.stats.equipmentCost }, terrainBonus: { ...d.stats.terrainBonus } },
+  };
+}
+
+/** A country as the player knows it: unseen divisions are left out and figures become estimates. */
+function buildForeignDetail(w: WorldState, c: number | null | undefined): CountryDetailView | null {
+  const detail = buildCountryDetail(w, c);
+  if (!detail || w.player < 0 || detail.countryIndex === w.player) return detail;
+  const target = detail.countryIndex;
+  const viewer = createViewer(w, w.player);
+  const range = (value: number): [number, number, number] => {
+    const e = estimate(w, w.player, target, value);
+    return [Math.round(e.low), Math.round(e.guess), Math.round(e.high)];
+  };
+  const all = w.divisions[target] ?? [];
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
+  const stockpile = {} as Record<EquipmentType, [number, number, number]>;
+  for (const [type, value] of Object.entries(detail.equipmentStockpile) as [EquipmentType, number][]) {
+    stockpile[type] = range(value);
+    detail.equipmentStockpile[type] = stockpile[type][1];
+  }
+  detail.intel = {
+    level: intelLevel(w, w.player, target),
+    militaryPower: range(detail.militaryPower),
+    divisions: range(all.length),
+    strength: range(mean(all.map((d) => d.strength))),
+    organization: range(mean(all.map((d) => d.organization))),
+    stockpile,
+  };
+  detail.militaryPower = detail.intel.militaryPower[1];
+  detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d));
+  detail.manpowerPool = range(detail.manpowerPool)[1];
+  return detail;
+}
+
 /** Player detail plus the divisions of every nation at war with the player. */
 function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   const detail = buildCountryDetail(w, w.player);
@@ -411,11 +530,69 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     if (war.attacker === w.player) enemies.add(war.defender);
     else if (war.defender === w.player) enemies.add(war.attacker);
   }
+  // Fog of war: only what the player can see leaves the engine.
+  const viewer = createViewer(w, w.player);
   detail.enemyForces = [...enemies].map((c) => ({
     countryIndex: c,
-    divisions: (w.divisions?.[c] ?? []).map((d) => ({ ...d, stats: { ...d.stats } })),
+    divisions: (w.divisions?.[c] ?? []).filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d)),
     divisionTemplates: (w.divisionTemplates?.[c] ?? []).map((t) => ({ ...t, battalions: t.battalions.slice() })),
   }));
+  // Enemy ground nobody of ours is watching: drawn under fog on the map.
+  const watched = watchedTiles(w, w.player);
+  detail.foggedTiles = enemies.size === 0 ? [] : getLandTiles()
+    .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
+    .map((t) => t.id);
+  // Terrain readiness of every division, and the national stock behind it.
+  detail.armyXp = Math.floor(w.armyXp[w.player]);
+  detail.terrainKits = TERRAIN_FOCUSES.map((t) => Math.floor(kitStock(w, w.player, t)));
+  detail.terrainReadiness = (w.divisions[w.player] ?? []).map((d) => {
+    const { heavyShare, capabilities } = divisionCapabilities(w, d);
+    const [mountain, river, desert] = (['mountain', 'river', 'desert'] as const).map(
+      (o) => terrainPenalty(o, heavyShare, capabilities).penaltyPct,
+    );
+    return { divisionId: d.id, capabilities, penalties: { mountain, river, desert } };
+  });
+  detail.factoryLines = w.factoryLines[w.player].map((l) => ({ ...l, allowed: canProduceLocally(w, w.player, l.item) }));
+  detail.importOnly = EQUIPMENT_TYPES.filter((t) => !canProduceLocally(w, w.player, t));
+  detail.importContracts = w.importContracts.filter((k) => k.buyer === w.player).map((k) => ({ ...k }));
+  detail.resourcePrices = Object.fromEntries(
+    STRATEGIC_RESOURCES.map((r) => [r, getResourcePrice(w, r)]),
+  ) as Record<StrategicResourceId, number>;
+  detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
+  const tree = nationTree(w, w.player);
+  if (tree) detail.treeBlocks = Object.fromEntries(tree.decisions.map((d) => [d.id, decisionBlock(w, w.player, d)]));
+  detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
+  // Zones where a bridge or a military road would help, and the state of each.
+  detail.zoneWorks = getCountryStrategicZones(w.player)
+    .filter((z) => getZoneOwner(w, z.id) === w.player)
+    .flatMap((z) =>
+      (['bridge', 'militaryRoad'] as const)
+        .filter((type) => zoneNeedsWork(z.id, type))
+        .map((type) => ({
+          zoneId: z.id,
+          type,
+          daysLeft: w.zoneWorks.find((x) => x.zoneId === z.id && x.type === type)?.daysLeft,
+        })),
+    );
+  // Days left on every march, and the zones where a march is an attack.
+  detail.marchEta = {};
+  for (const d of w.divisions[w.player] ?? []) {
+    const eta = marchEtaDays(w, d);
+    if (eta !== null) detail.marchEta[d.id] = eta;
+  }
+  detail.hostileZones = enemies.size === 0 ? [] : [
+    ...new Set(getLandTiles().filter((t) => t.id === t.zoneId && enemies.has(getTileOwner(w, t.id))).map((t) => t.id)),
+  ];
+  detail.warReports = w.wars.map((war) => buildWarReport(w, war));
+  detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
+  // The player's rail lines and supply hubs, drawn at near zoom.
+  const held = getLandTiles().filter((t) => getTileOwner(w, t.id) === w.player);
+  const heldIds = new Set(held.map((t) => t.id));
+  detail.railLinks = held.flatMap((t) =>
+    t.neighbors.filter((n) => t.id < n && heldIds.has(n)).map((n): [string, string] => [t.id, n]),
+  );
+  const cities = held.filter((t) => t.id === t.zoneId).map((t) => t.id);
+  detail.hubTiles = cities.slice(0, getBuildingCount(w, w.player, 'supplyHub'));
   return detail;
 }
 
@@ -496,7 +673,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
         playerDetail: buildPlayerDetail(w),
-        selectedDetail: buildCountryDetail(w, selectedCountry),
+        selectedDetail: buildForeignDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
@@ -538,10 +715,11 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
           attackerDivisionIds: b.attackerDivisionIds.slice(),
           defenderDivisionIds: b.defenderDivisionIds.slice(),
         })),
-        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        fleets: visibleFleets(w),
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
+        tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),
@@ -593,7 +771,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
         playerDetail: buildPlayerDetail(w),
-        selectedDetail: buildCountryDetail(w, selectedCountry),
+        selectedDetail: buildForeignDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
@@ -635,10 +813,11 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
           attackerDivisionIds: b.attackerDivisionIds.slice(),
           defenderDivisionIds: b.defenderDivisionIds.slice(),
         })),
-        fleets: (w.fleets ?? []).map((f) => ({ ...f })),
+        fleets: visibleFleets(w),
         convoyRoutes: (w.convoyRoutes ?? []).map((r) => ({ ...r })),
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
+        tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crisisChapters: getCrisisChapterStatuses(w),

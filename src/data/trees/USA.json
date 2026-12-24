@@ -1,0 +1,640 @@
+{
+  "nation": "USA",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "iraq_war": "usa_invade",
+    "iran_file": "usa_iran_deal",
+    "ukraine": "usa_ukraine_arm"
+  },
+  "decisions": [
+    {
+      "id": "usa_taxcut",
+      "name": "تخفيضات الضرائب",
+      "branch": "economy",
+      "col": 1,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_03",
+      "requires": [],
+      "gives": "نمو +0.3%، استقرار +2",
+      "cost": "الدين +8%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 2,
+        "debt": 8
+      }
+    },
+    {
+      "id": "usa_shale",
+      "name": "ثورة النفط الصخري",
+      "branch": "economy",
+      "col": 3,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_01",
+      "requires": [],
+      "gives": "نمو +0.3%، مصنع مدني",
+      "cost": "أوروبا -3",
+      "effects": {
+        "growth": 0.3,
+        "civilianFactories": 1,
+        "relations": {
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "usa_chips",
+      "name": "إعادة صناعة الرقائق",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 365,
+      "icon": "focus_08",
+      "requires": [],
+      "requiresAny": [
+        "usa_taxcut",
+        "usa_shale"
+      ],
+      "gives": "مصنعان مدنيان، سرعة البحث +5%",
+      "cost": "الدين +3%، الصين -8",
+      "effects": {
+        "civilianFactories": 2,
+        "researchSpeed": 5,
+        "debt": 3,
+        "relations": {
+          "CHN": -8
+        }
+      }
+    },
+    {
+      "id": "usa_tariffs",
+      "name": "جدار الرسوم الجمركية",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 90,
+      "icon": "dec_boycott",
+      "requires": [
+        "usa_chips"
+      ],
+      "gives": "مصنعان مدنيان",
+      "cost": "تضخم +1%، الصين -15، أوروبا -8، توتر +3",
+      "effects": {
+        "civilianFactories": 2,
+        "inflation": 1,
+        "worldTension": 3,
+        "relations": {
+          "CHN": -15,
+          "europe": -8
+        }
+      }
+    },
+    {
+      "id": "usa_bailout",
+      "name": "خطة الإنقاذ المالي",
+      "branch": "politics",
+      "col": 1,
+      "row": 1,
+      "days": 60,
+      "icon": "focus_29",
+      "requires": [],
+      "opens": "2008-09-15",
+      "closes": "2009-12-31",
+      "gives": "استقرار +3، نمو +1.5% لسنة (تعافٍ)",
+      "cost": "الدين +6%",
+      "effects": {
+        "stability": 3,
+        "debt": 6,
+        "timed": [
+          {
+            "effect": {
+              "growth": 1.5
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "usa_invade",
+      "name": "غزو العراق",
+      "branch": "politics",
+      "col": 2,
+      "row": 2,
+      "days": 30,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "استقرار +3، نفوذك في العراق +25%",
+      "cost": "أوروبا -10، العرب -15، الدين +6%، توتر +8",
+      "effects": {
+        "stability": 3,
+        "debt": 6,
+        "worldTension": 8,
+        "influence": {
+          "country": "IRQ",
+          "by": "USA",
+          "pct": 25
+        },
+        "relations": {
+          "europe": -10,
+          "arab": -15
+        }
+      }
+    },
+    {
+      "id": "usa_contain",
+      "name": "احتواء العراق بلا غزو",
+      "branch": "politics",
+      "col": 3,
+      "row": 2,
+      "days": 30,
+      "icon": "dec_war_oppose",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "ما يصير غزو، أوروبا +8، العرب +8",
+      "cost": "استقرار -3، ردع -3",
+      "effects": {
+        "endCrisis": "iraq",
+        "stability": -3,
+        "deterrence": -3,
+        "relations": {
+          "europe": 8,
+          "arab": 8
+        }
+      }
+    },
+    {
+      "id": "usa_pivot",
+      "name": "التوجه نحو آسيا",
+      "branch": "politics",
+      "col": 4,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "اليابان وكوريا وأستراليا +10، ردع +5",
+      "cost": "الصين -12، الخليج -5",
+      "effects": {
+        "deterrence": 5,
+        "relations": {
+          "JPN": 10,
+          "KOR": 10,
+          "AUS": 10,
+          "CHN": -12,
+          "gcc": -5
+        }
+      }
+    },
+    {
+      "id": "usa_iran_deal",
+      "name": "الاتفاق النووي مع إيران",
+      "branch": "politics",
+      "col": 1,
+      "row": 4,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "iran_file",
+      "opens": "2015-07-14",
+      "closes": "2016-01-16",
+      "gives": "توتر -5، أوروبا +8",
+      "cost": "السعودية -10، إسرائيل -10",
+      "effects": {
+        "worldTension": -5,
+        "relations": {
+          "IRN": 15,
+          "europe": 8,
+          "SAU": -10,
+          "ISR": -10
+        }
+      }
+    },
+    {
+      "id": "usa_iran_press",
+      "name": "الضغط الأقصى على إيران",
+      "branch": "politics",
+      "col": 2,
+      "row": 4,
+      "days": 60,
+      "icon": "focus_31",
+      "requires": [],
+      "choiceGroup": "iran_file",
+      "opens": "2015-07-14",
+      "closes": "2016-01-16",
+      "gives": "السعودية +8، إسرائيل +8، ردع +3",
+      "cost": "أوروبا -5، توتر +5",
+      "effects": {
+        "deterrence": 3,
+        "worldTension": 5,
+        "relations": {
+          "IRN": -20,
+          "SAU": 8,
+          "ISR": 8,
+          "europe": -5
+        }
+      }
+    },
+    {
+      "id": "usa_ukraine_arm",
+      "name": "تسليح أوكرانيا",
+      "branch": "politics",
+      "col": 3,
+      "row": 5,
+      "days": 60,
+      "icon": "focus_30",
+      "requires": [],
+      "choiceGroup": "ukraine",
+      "opens": "2022-02-24",
+      "gives": "أوروبا +15، ردع +5",
+      "cost": "الدين +2%، روسيا -30، توتر +6",
+      "effects": {
+        "deterrence": 5,
+        "debt": 2,
+        "worldTension": 6,
+        "relations": {
+          "europe": 15,
+          "UKR": 30,
+          "RUS": -30
+        }
+      }
+    },
+    {
+      "id": "usa_ukraine_hold",
+      "name": "تسوية سريعة مع موسكو",
+      "branch": "politics",
+      "col": 4,
+      "row": 5,
+      "days": 60,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "ukraine",
+      "opens": "2022-02-24",
+      "gives": "توتر -5، روسيا +15",
+      "cost": "أوروبا -15، ردع -5",
+      "effects": {
+        "worldTension": -5,
+        "deterrence": -5,
+        "relations": {
+          "RUS": 15,
+          "europe": -15,
+          "UKR": -25
+        }
+      }
+    },
+    {
+      "id": "usa_gmd",
+      "name": "الدرع الصاروخي الأرضي",
+      "branch": "army",
+      "col": 1,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_18",
+      "requires": [],
+      "opens": "2004-07-01",
+      "gives": "الدفاع الصاروخي +15%",
+      "cost": "الدين +2%، روسيا -10، الصين -5",
+      "effects": {
+        "missileDefense": 15,
+        "debt": 2,
+        "relations": {
+          "RUS": -10,
+          "CHN": -5
+        }
+      }
+    },
+    {
+      "id": "usa_f22",
+      "name": "مقاتلة F-22",
+      "branch": "army",
+      "col": 2,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_11",
+      "requires": [],
+      "opens": "2005-12-15",
+      "gives": "ردع +5، الدفاع الجوي +5%",
+      "cost": "الدين +1%",
+      "effects": {
+        "deterrence": 5,
+        "airDefense": 5,
+        "debt": 1
+      }
+    },
+    {
+      "id": "usa_f35",
+      "name": "برنامج F-35",
+      "branch": "army",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_11",
+      "requires": [
+        "usa_f22"
+      ],
+      "opens": "2015-07-31",
+      "gives": "ردع +8، كفاءة المصانع العسكرية +5%، أوروبا +5",
+      "cost": "الدين +3%",
+      "effects": {
+        "deterrence": 8,
+        "militaryFactoryEfficiency": 5,
+        "debt": 3,
+        "relations": {
+          "europe": 5
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "usa_ev_911",
+      "name": "هجمات 11 سبتمبر",
+      "date": "2001-09-11",
+      "text": "استقرار -6، توتر +10",
+      "pauses": false,
+      "effects": {
+        "stability": -6,
+        "worldTension": 10
+      }
+    },
+    {
+      "id": "usa_ev_iraq",
+      "name": "الحرب على العراق",
+      "date": "2003-03-20",
+      "text": "الحرب تبدأ والتوتر يرتفع",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "worldTension": 5,
+        "debt": 2
+      },
+      "changedBy": [
+        {
+          "decision": "usa_contain",
+          "result": {
+            "multiply": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_katrina",
+      "name": "إعصار كاترينا",
+      "date": "2005-08-29",
+      "text": "استقرار -3، الدين +1%",
+      "pauses": false,
+      "effects": {
+        "stability": -3,
+        "debt": 1
+      }
+    },
+    {
+      "id": "usa_ev_2008",
+      "name": "الأزمة المالية العالمية",
+      "date": "2008-09-15",
+      "text": "نمو -3% لسنة، استقرار -5، الدين +10%",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "debt": 10,
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "usa_ev_binladen",
+      "name": "مقتل بن لادن",
+      "date": "2011-05-02",
+      "text": "استقرار +3",
+      "pauses": false,
+      "effects": {
+        "stability": 3
+      }
+    },
+    {
+      "id": "usa_ev_jcpoa",
+      "name": "مصير الاتفاق النووي",
+      "date": "2018-05-08",
+      "text": "تنسحب أو تبقى؟",
+      "pauses": true,
+      "showIf": "decision:USA.usa_iran_deal",
+      "options": [
+        {
+          "name": "ننسحب",
+          "effects": {
+            "worldTension": 5,
+            "relations": {
+              "IRN": -30,
+              "europe": -8,
+              "SAU": 8,
+              "ISR": 8
+            }
+          }
+        },
+        {
+          "name": "نبقى",
+          "effects": {
+            "relations": {
+              "europe": 5,
+              "SAU": -5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_covid",
+      "name": "جائحة كورونا",
+      "date": "2020-03-13",
+      "text": "نمو -4% لسنة، استقرار -5، الدين +15%",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "debt": 15,
+        "timed": [
+          {
+            "effect": {
+              "growth": -4
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "usa_ev_capitol",
+      "name": "اقتحام الكونغرس",
+      "date": "2021-01-06",
+      "text": "استقرار -5",
+      "pauses": false,
+      "effects": {
+        "stability": -5
+      }
+    },
+    {
+      "id": "usa_ev_kabul",
+      "name": "الخروج من أفغانستان",
+      "date": "2021-08-15",
+      "text": "تنسحب أو تبقى؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "ننسحب",
+          "effects": {
+            "stability": -3,
+            "deterrence": -4,
+            "relations": {
+              "europe": -4
+            }
+          }
+        },
+        {
+          "name": "نبقى",
+          "effects": {
+            "debt": 2,
+            "stability": -2,
+            "deterrence": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_tariffs",
+      "name": "رسوم \"يوم التحرير\"",
+      "date": "2025-04-02",
+      "text": "تفرضها أو تتفاوض؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نفرضها",
+          "effects": {
+            "inflation": 1.5,
+            "worldTension": 3,
+            "relations": {
+              "CHN": -20,
+              "europe": -10
+            },
+            "timed": [
+              {
+                "effect": {
+                  "growth": -0.5
+                },
+                "forDays": 365
+              }
+            ]
+          }
+        },
+        {
+          "name": "نتفاوض",
+          "effects": {
+            "stability": -1,
+            "relations": {
+              "CHN": 3,
+              "europe": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_venezuela",
+      "name": "عملية فنزويلا",
+      "date": "2026-01-03",
+      "text": "تعتقل مادورو أو تكتفي بالعقوبات؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "ننفذ العملية",
+          "effects": {
+            "stability": 1,
+            "worldTension": 5,
+            "relations": {
+              "VEN": -25,
+              "CUB": -10,
+              "CHN": -5,
+              "RUS": -5
+            }
+          }
+        },
+        {
+          "name": "عقوبات فقط",
+          "effects": {
+            "relations": {
+              "VEN": -8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_newstart",
+      "name": "انتهاء معاهدة نيو ستارت",
+      "date": "2026-02-05",
+      "text": "ما عاد فيه سقف للرؤوس النووية، توتر +5",
+      "pauses": false,
+      "effects": {
+        "worldTension": 5,
+        "relations": {
+          "RUS": -5
+        }
+      }
+    },
+    {
+      "id": "usa_ev_iranwar",
+      "name": "الحرب مع إيران",
+      "date": "2026-02-28",
+      "text": "ضربات على إيران وإغلاق هرمز: توتر +12، تضخم +1.5%",
+      "pauses": false,
+      "effects": {
+        "worldTension": 12,
+        "inflation": 1.5,
+        "stability": -3,
+        "relations": {
+          "IRN": -30
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "usa_iran_deal",
+          "result": {
+            "multiply": 0.75
+          }
+        },
+        {
+          "decision": "usa_iran_press",
+          "result": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "usa_ev_midterms",
+      "name": "الانتخابات النصفية 2026",
+      "date": "2026-11-03",
+      "text": "الديمقراطيون يفوزون بالمجلسين، استقرار -2",
+      "pauses": false,
+      "effects": {
+        "stability": -2
+      }
+    }
+  ]
+}

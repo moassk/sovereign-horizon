@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProductionLines } from './ProductionLines';
+import { PRODUCTION_AR } from '../i18n/ar';
+import { IMPORT_PREMIUM } from '../sim-core/imports';
+import { TerrainReadiness } from './TerrainReadiness';
+import { decisionModifiers } from '../sim-core/decisionModifiers';
 import {
   AlertTriangle,
   Anchor,
@@ -517,7 +522,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const handleBuyEquipment = (equipmentType: EquipmentType, amount: number) => {
     sendCommand(
       { type: 'purchaseEquipment', country: countryIndex, equipmentType, amount },
-      `تم شراء +${amount} من ${EQUIPMENT_DEFS[equipmentType].nameAr}`,
+      PRODUCTION_AR.ordered(amount, EQUIPMENT_DEFS[equipmentType].nameAr),
     );
   };
 
@@ -590,6 +595,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         { type: 'armor', shortAr: 'مدرعات', buyBatch: 50 },
         { type: 'artillery', shortAr: 'مدفعية', buyBatch: 40 },
         { type: 'supportGear', shortAr: 'دعم', buyBatch: 100 },
+        { type: 'antiTank', shortAr: 'مضاد دروع', buyBatch: 60 },
+        { type: 'antiAir', shortAr: 'مضاد طائرات', buyBatch: 30 },
       ],
     },
     {
@@ -610,6 +617,9 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         { type: 'fighters', shortAr: 'مقاتلات', buyBatch: 10 },
         { type: 'casBombers', shortAr: 'قاذفات دعم جوي', buyBatch: 8 },
         { type: 'transportPlanes', shortAr: 'طائرات نقل', buyBatch: 5 },
+        { type: 'multirole', shortAr: 'متعددة المهام', buyBatch: 6 },
+        { type: 'attackHeli', shortAr: 'مروحيات هجومية', buyBatch: 8 },
+        { type: 'transportHeli', shortAr: 'مروحيات نقل', buyBatch: 8 },
       ],
     },
   ];
@@ -737,6 +747,9 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             </div>
           </section>
 
+          {isPlayer && <ProductionLines />}
+          {isPlayer && <TerrainReadiness />}
+
           {/* Categorized Equipment Stockpile */}
           <section className="space-y-2.5 rounded-xl border border-slate-700/80 bg-slate-900/85 p-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
@@ -783,7 +796,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                             <Bidi>
                               {blockedLandlocked
                                 ? 'غير ساحلية'
-                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch))}
+                                : PURCHASE_UI_AR.buy(buyBatch, getPurchaseCostB(type, buyBatch, decisionModifiers(def.countryId, detail?.completedFocuses ?? []).procurementMul * IMPORT_PREMIUM))}
                             </Bidi>
                           </button>
                         )}

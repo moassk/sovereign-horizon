@@ -8,6 +8,7 @@
  *   in a threatened zone to starve advancing enemies of supply (costs Political Power & damages postwar economy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { lossesAreToCoalition } from './systems/iraq';
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { addEquipment } from './equipment';
@@ -47,6 +48,13 @@ export interface ExpansionCostProfile {
   weeklyWorldTensionPerZone: number;
   totalWeeklyWorldTension: number;
 }
+
+export const OUTPUT_GROWTH_PER_WEEK = 3;
+export const OUTPUT_LOSS_PER_WEEK = 8;
+export const STRIKE_RESISTANCE = 50;
+export const REVOLT_RESISTANCE = 70;
+/** Building in an occupied zone waits until resistance is below this. */
+export const FREE_BUILD_RESISTANCE = 30;
 
 /**
  * Convex per-zone overextension multiplier as total occupied territory grows:
@@ -192,6 +200,7 @@ export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean 
   if (c < 0 || c >= w.n) return false;
   const zones = getCountryStrategicZones(c);
   if (!zones || zones.length === 0) return false;
+  if (lossesAreToCoalition(w, c)) return false;
   const capital = zones[0];
   if (getZoneOwner(w, capital.id) !== c) return true;
   let lost = 0;
@@ -573,6 +582,7 @@ export function weeklyOccupationTick(w: WorldState): void {
       state.resistance = 0;
       state.compliance = 100;
       delete state.heldSinceDay;
+      delete state.output;
       if (state.infraDamage > 0 && (state.scorchedDay === null || w.day - state.scorchedDay > 60)) {
         state.infraDamage = r2(Math.max(0, state.infraDamage - 0.015));
       }
@@ -617,6 +627,14 @@ export function weeklyOccupationTick(w: WorldState): void {
       state.resistance = r1(clamp(state.resistance + growth, 0, 100));
       state.compliance = r1(clamp(state.compliance - 0.6 * Math.min(2, overextMul), 0, 100));
     }
+
+    // The fourth of the resource sources: occupied land yields slowly, and only while guarded. Strikes,
+    // sabotage and revolt stop it where the guards are too few or resistance runs high.
+    const guarded = garrisonRatio >= 1 && state.resistance < STRIKE_RESISTANCE;
+    state.output =
+      state.resistance >= REVOLT_RESISTANCE
+        ? 0
+        : clamp((state.output ?? 0) + (guarded ? OUTPUT_GROWTH_PER_WEEK : -OUTPUT_LOSS_PER_WEEK), 0, 100);
 
     state.heldSinceDay ??= w.day;
     // National revival: a long-occupied nation pushes back harder unless well garrisoned.

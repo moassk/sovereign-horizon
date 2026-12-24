@@ -1,0 +1,47 @@
+import type { DecisionNode } from './types';
+
+/** The three satellites, offered in every content-pack nation's decision tree. */
+export const SATELLITE_DECISIONS: readonly DecisionNode[] = [
+  {
+    id: 'sat_sigint',
+    name: 'قمر الاستطلاع والاتصالات',
+    description: 'قمر استطلاع إشاري وتصوير فضائي يوضح صورة الاستخبارات ويمنح تفوقًا في الميدان.',
+    path: 'military',
+    era: 3,
+    costDays: 120,
+    costMoney: 2200,
+    costPoliticalPower: 55,
+    prerequisites: [],
+    effects: {},
+    tradeOff: 'كلفة إطلاق مرتفعة.',
+    unlockSatellite: 'sigint',
+  },
+  {
+    id: 'sat_comms',
+    name: 'قمر القيادة والربط',
+    description: 'ربط قيادي مشفّر عبر المدار يرفع وتيرة العمليات وتنسيق التكتلات.',
+    path: 'industrial',
+    era: 3,
+    costDays: 140,
+    costMoney: 2400,
+    costPoliticalPower: 55,
+    prerequisites: ['sat_sigint'],
+    effects: {},
+    tradeOff: 'كلفة إطلاق مرتفعة.',
+    unlockSatellite: 'comms',
+  },
+  {
+    id: 'sat_early_warning',
+    name: 'قمر الإنذار المبكر',
+    description: 'رصد حراري مداري لإطلاق الصواريخ يرفع جاهزية الدفاع الجوي.',
+    path: 'military',
+    era: 4,
+    costDays: 150,
+    costMoney: 2800,
+    costPoliticalPower: 65,
+    prerequisites: ['sat_sigint'],
+    effects: {},
+    tradeOff: 'كلفة إطلاق مرتفعة.',
+    unlockSatellite: 'early_warning',
+  },
+];

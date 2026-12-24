@@ -1,3 +1,6 @@
+import { getTile, getZoneTiles } from '../data/tiles';
+import { findTileAt, getTileBorders } from './tileGeoJson';
+import { ZOOM_MIDDLE } from './MapLabelsCanvas';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type ExpressionSpecification,
@@ -22,7 +25,7 @@ import { formatGdpAr, type MapLens, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
 import { useUnitLens } from '../ui/LensBar';
-import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
+import { counterBoxes, labelClearOf, MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 import { Bidi } from '../i18n/numberFormat';
@@ -183,13 +186,35 @@ function clipRing(ring: Position[], side: (p: Position) => number): Position[] {
  */
 export function buildOccupationAreas(
   zoneControl: Record<string, number>,
+  tileControl: Record<string, number> = {},
 ): FeatureCollection<MultiPolygon, { zoneId: string; occupier: number; pattern: string }> {
   const { geo, countryToFeatures } = getWorldGeoJson();
   const features: Array<Feature<MultiPolygon, { zoneId: string; occupier: number; pattern: string }>> = [];
-  for (const zoneId of Object.keys(zoneControl).sort()) {
-    const occupier = zoneControl[zoneId];
+  const zoneIds = new Set([...Object.keys(zoneControl), ...Object.keys(tileControl).map((t) => getTile(t)?.zoneId ?? t)]);
+  for (const zoneId of [...zoneIds].sort()) {
     const zone = getStrategicZoneById(zoneId);
-    if (!zone || occupier === zone.countryIndex || occupier < 0) continue;
+    if (!zone) continue;
+    const zoneHolder = zoneControl[zoneId] ?? zone.countryIndex;
+    const tiles = getZoneTiles(zoneId).filter((t) => t.polygon);
+    if (tiles.length > 0) {
+      // A split zone is coloured tile by tile, one area for each foreign holder.
+      const held = new Map<number, Position[][][]>();
+      for (const tile of tiles) {
+        const holder = tileControl[tile.id] ?? zoneHolder;
+        if (holder === zone.countryIndex || holder < 0) continue;
+        held.set(holder, [...(held.get(holder) ?? []), ...tile.polygon!]);
+      }
+      for (const [occupier, coordinates] of held) {
+        features.push({
+          type: 'Feature',
+          properties: { zoneId, occupier, pattern: `occupied-${occupier}` },
+          geometry: { type: 'MultiPolygon', coordinates },
+        });
+      }
+      continue;
+    }
+    const occupier = tileControl[zoneId] ?? zoneHolder;
+    if (occupier === zone.countryIndex || occupier < 0) continue;
     const ids = new Set(countryToFeatures[zone.countryIndex] ?? []);
     let polys: Position[][][] = [];
     for (const f of geo.features) {
@@ -259,12 +284,20 @@ function PlayerNameLabel({ map, lon, lat, nameAr }: { map: MapLibreMap | null; l
       const el = ref.current;
       if (!el) return;
       const pt = map.project([lon, lat]);
-      el.style.transform = `translate(${pt.x}px, ${pt.y}px) translate(-50%, -50%)`;
+      const half = [el.offsetWidth / 2, el.offsetHeight / 2 + 2] as const;
+      const frame = el.parentElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      const y = labelClearOf(
+        [pt.x - half[0], pt.y - half[1], pt.x + half[0], pt.y + half[1]],
+        counterBoxes(el.parentElement, frame),
+      );
+      el.style.transform = `translate(${pt.x}px, ${y}px) translate(-50%, -50%)`;
     };
     place();
     map.on('render', place);
+    map.on('idle', place); // the counters have settled by now
     return () => {
       map.off('render', place);
+      map.off('idle', place);
     };
   }, [map, lon, lat]);
 
@@ -536,6 +569,7 @@ export function WorldMap() {
   const toggleClouds = useCloudsStore((s) => s.toggle);
   const phase = useSimStore((s) => s.phase);
   const zoneControl = useSimStore((s) => s.zoneControl);
+  const tileControl = useSimStore((s) => s.tileControl);
   const occupationSigRef = useRef('');
 
   const playerAnchor = useMemo(
@@ -600,6 +634,7 @@ export function WorldMap() {
     const offlineStyle: StyleSpecification = {
       version: 8,
       sources: {
+        'tile-borders': { type: 'geojson', data: getTileBorders() },
         terrain: {
           type: 'image',
           url: GRAPHICS_TIERS[useGraphicsStore.getState().tier].satellite,
@@ -735,6 +770,23 @@ export function WorldMap() {
             ],
             'line-opacity': 0.75,
           },
+        },
+        {
+          // Thin tile borders and thicker zone borders, from the middle zoom in.
+          id: 'tile-borders',
+          type: 'line',
+          source: 'tile-borders',
+          minzoom: ZOOM_MIDDLE,
+          filter: ['==', ['get', 'kind'], 'tile'],
+          paint: { 'line-color': '#F3ECDA', 'line-width': 0.6, 'line-opacity': 0.24 },
+        },
+        {
+          id: 'zone-borders',
+          type: 'line',
+          source: 'tile-borders',
+          minzoom: ZOOM_MIDDLE,
+          filter: ['==', ['get', 'kind'], 'zone'],
+          paint: { 'line-color': '#F3ECDA', 'line-width': 1, 'line-opacity': 0.36 },
         },
         {
           // Every border is a thin light line over a wider dark one: readable on sand, forest and sea.
@@ -884,6 +936,24 @@ export function WorldMap() {
       const f = e.features?.[0];
       if (!f) return;
       const props = f.properties as unknown as CountryFeatureProps;
+      // With divisions selected, a click on a tile is a march order.
+      const orders = useSimStore.getState();
+      const tile = orders.selectedDivisionIds.length > 0 ? findTileAt(e.lngLat.lng, e.lngLat.lat) : undefined;
+      if (tile && orders.phase === 'playing') {
+        for (const divisionId of orders.selectedDivisionIds) {
+          orders.sendCommand(
+            {
+              type: 'moveDivision',
+              country: orders.playerCountry,
+              divisionId,
+              targetZoneId: tile.zoneId,
+              targetTileId: tile.id,
+            },
+            MAP_UI_AR.marchOrdered(getStrategicZoneById(tile.zoneId)?.nameAr ?? ''),
+          );
+        }
+        return;
+      }
       if (props.countryIndex >= 0) {
         selectCountry(props.countryIndex, props.regionId);
       }
@@ -965,10 +1035,10 @@ export function WorldMap() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loadedRef.current) return;
-    const sig = JSON.stringify(zoneControl);
+    const sig = JSON.stringify([zoneControl, tileControl]);
     if (sig === occupationSigRef.current) return;
     occupationSigRef.current = sig;
-    const areas = buildOccupationAreas(zoneControl);
+    const areas = buildOccupationAreas(zoneControl, tileControl);
     for (const f of areas.features) {
       const { pattern, occupier } = f.properties;
       if (map.hasImage(pattern)) continue;
@@ -976,7 +1046,7 @@ export function WorldMap() {
       if (image) map.addImage(pattern, image);
     }
     (map.getSource('occupation') as GeoJSONSource | undefined)?.setData(areas);
-  }, [zoneControl, dataVersion]);
+  }, [zoneControl, tileControl, dataVersion]);
 
   // Sync live economy/conflict colors & war highlight into MapLibre feature-state
   useEffect(() => {

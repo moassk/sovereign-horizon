@@ -8,6 +8,7 @@ import {
 } from '../sim-core';
 
 const SLOT_PREFIX = 'sh2000_save_slot_';
+export const QUICK_SAVE_SLOT = 3;
 
 export interface SaveSlotMeta {
   slot: number;

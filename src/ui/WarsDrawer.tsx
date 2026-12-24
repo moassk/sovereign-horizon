@@ -1,13 +1,45 @@
 import { Swords, X } from 'lucide-react';
 import { TankMapIcon } from '../assets/units/TankSvg';
-import { countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { BATTLE_AR, countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import type { WarReport, WarSideReport } from '../sim-core/warReport';
+import { formatRange } from './IntelSection';
 import { OccupationPanel } from './OccupationPanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
+/** Belligerents' divisions, nearness to surrender and real battle losses, one column each. */
+function WarSummary({ report }: { report: WarReport | undefined }) {
+  if (!report) return null;
+  const rows: [string, (side: WarSideReport) => string][] = [
+    [BATTLE_AR.divisions, (s) => formatRange(s.divisions)],
+    [BATTLE_AR.capitulation, (s) => `${s.capitulationPct}%`],
+    [BATTLE_AR.casualties, (s) => formatRange(s.men)],
+    [BATTLE_AR.armor, (s) => formatRange(s.armor)],
+    [BATTLE_AR.artillery, (s) => formatRange(s.artillery)],
+    [BATTLE_AR.infantryGear, (s) => formatRange(s.infantryGear)],
+  ];
+  return (
+    <table className="mt-1.5 w-full text-[10px]" dir="rtl">
+      <tbody>
+        {rows.map(([label, value]) => (
+          <tr key={label} className="border-t border-slate-800/70">
+            <td className="py-0.5 text-slate-500">{label}</td>
+            {report.sides.map((side) => (
+              <td key={side.country} className="text-center tabular-nums text-slate-200">
+                <Bidi>{value(side)}</Bidi>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function WarsDrawer() {
   const warsOpen = useSimStore((s) => s.warsOpen);
   const wars = useSimStore((s) => s.wars);
+  const reports = useSimStore((s) => s.playerDetail?.warReports);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
 
@@ -83,10 +115,7 @@ export function WarsDrawer() {
                     </Bidi></strong>
                   </span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
-                  <span>خسائر المهاجم: {w.attackerLosses.toFixed(1)}</span>
-                  <span>خسائر المدافع: {w.defenderLosses.toFixed(1)}</span>
-                </div>
+                <WarSummary report={reports?.find((r) => r.warId === w.id)} />
               </div>
             );
           })

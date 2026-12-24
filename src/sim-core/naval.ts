@@ -9,7 +9,9 @@
  *   requires available `transportShips` AND (>= 50% Naval Supremacy OR >= 50% Air Supremacy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { ANTI_SHIP_POWER } from './weapons';
 import { COUNTRIES } from '../data';
+import { findSeaPath, getSeaTile } from '../data/tiles';
 import type { CountryMetadata } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
@@ -23,6 +25,7 @@ import {
   type NavalMissionType,
   type SeaZoneId,
   type WorldState,
+  EQUIPMENT_TYPE_COUNT,
 } from './types';
 import { clamp, findWar } from './util';
 
@@ -223,7 +226,7 @@ export function initializeNavalForWorld(
     merchantConvoys[c] = baseConvoys;
 
     // Create a standing home-waters military fleet for Tier-1 and key regional coastal powers
-    const off = c * 9; // EQUIPMENT_TYPE_COUNT = 9; transportShips = 4, warships = 5
+    const off = c * EQUIPMENT_TYPE_COUNT; // transportShips = 4, warships = 5
     const availTransport = Math.floor(equipmentStockpile[off + 4] ?? 0);
     const availWarships = Math.floor(equipmentStockpile[off + 5] ?? 0);
     if ((d.aiTier === 1 || d.countryId === 'IRQ') && availWarships >= 4) {
@@ -317,13 +320,45 @@ export function deployFleet(
   return fleet;
 }
 
-/** Updates an existing military fleet's mission and/or sea zone position. */
+/** The sea tile a fleet is on. */
+export function fleetTileId(f: Pick<NavalFleet, 'seaZoneId' | 'tileId'>): string {
+  return f.tileId && getSeaTile(f.tileId)?.zoneId === f.seaZoneId ? f.tileId : f.seaZoneId;
+}
+
+/** Daily: every fleet under way sails one tile. */
+export function dailyNavalMoveTick(w: WorldState): void {
+  for (const f of w.fleets) {
+    if (!f.path?.length) continue;
+    const tile = getSeaTile(f.path.shift()!)!;
+    f.tileId = tile.id;
+    f.seaZoneId = tile.zoneId;
+    [f.lng, f.lat] = tile.center;
+    if (f.path.length === 0) delete f.path;
+  }
+}
+
+/** Where a convoy is along its route today: it shuttles from one end to the other. */
+export function convoyTileId(route: Pick<ConvoyRoute, 'path' | 'seaZoneId' | 'id'>, day: number): string {
+  const path = route.path ?? [route.seaZoneId];
+  if (path.length === 1) return path[0];
+  const lap = 2 * (path.length - 1);
+  const step = (day + route.id) % lap;
+  return path[step < path.length ? step : lap - step];
+}
+
+/** Sea tiles from the partner's main tile to the owner's, both ends included. */
+function convoyPath(from: SeaZoneId, to: SeaZoneId): string[] {
+  return [from, ...findSeaPath(from, to)];
+}
+
+/** Updates an existing military fleet's mission and/or sends it to a sea zone or sea tile. */
 export function setFleetMission(
   w: WorldState,
   c: number,
   fleetId: number,
   mission: NavalMissionType,
   seaZoneId?: SeaZoneId,
+  seaTileId?: string,
 ): boolean {
   const fleet = w.fleets.find((f) => f.id === fleetId && f.countryIndex === c);
   if (!fleet) {
@@ -336,10 +371,10 @@ export function setFleetMission(
       setNavalCommandError(w, c, 'FLEET_INVALID_ZONE', 'تعذر نقل الأسطول: المنطقة البحرية غير صالحة.');
       return false;
     }
-    const sz = SEA_ZONE_DEFS[seaZoneId];
-    fleet.seaZoneId = seaZoneId;
-    fleet.lng = sz.lng;
-    fleet.lat = sz.lat;
+    const goal = seaTileId && getSeaTile(seaTileId)?.zoneId === seaZoneId ? seaTileId : seaZoneId;
+    const path = findSeaPath(fleetTileId(fleet), goal);
+    if (path.length > 0) fleet.path = path;
+    else delete fleet.path;
   }
   return true;
 }
@@ -383,6 +418,17 @@ export function getNavalSupremacy(w: WorldState, c: number, seaZoneId: SeaZoneId
   }
 
   if (friendlyPower <= 0) return 0;
+  // Missile-armed multirole fighters fight beside their nation's fleet.
+  if (w.antiShipMissiles[c]) friendlyPower += getEquipmentCount(w, c, 'multirole') * ANTI_SHIP_POWER;
+  const hostiles = new Set(
+    w.fleets
+      .filter((f) => f.seaZoneId === seaZoneId && f.warships > 0 && f.countryIndex !== c)
+      .map((f) => f.countryIndex)
+      .filter((o) => findWar(w, c, o) || w.relations[c * w.n + o] < -20),
+  );
+  for (const o of hostiles) {
+    if (w.antiShipMissiles[o]) hostilePower += getEquipmentCount(w, o, 'multirole') * ANTI_SHIP_POWER;
+  }
   if (hostilePower <= 0) return 1.0;
   return Math.round((friendlyPower / (friendlyPower + hostilePower)) * 100) / 100;
 }
@@ -500,7 +546,9 @@ export function weeklyNavalTick(w: WorldState): void {
     usedConvoys[tr.importerIndex] += assigned;
     const eff = needed > 0 ? clamp(assigned / needed, 0.25, 1.0) : 1.0;
 
+    const fromSea = primarySeaZoneForCountry(w.ids[tr.exporterIndex], COUNTRIES[tr.exporterIndex]?.geoRegion ?? 'mena');
     nextRoutes.push({
+      path: convoyPath(fromSea, seaZoneId),
       id: routeSeq++,
       ownerIndex: tr.importerIndex,
       partnerIndex: tr.exporterIndex,
@@ -529,6 +577,7 @@ export function weeklyNavalTick(w: WorldState): void {
     const assigned = Math.min(needed, avail);
     usedConvoys[owner] += assigned;
     nextRoutes.push({
+      path: convoyPath(primarySeaZoneForCountry(w.ids[owner], COUNTRIES[owner]?.geoRegion ?? 'mena'), seaZoneId),
       id: routeSeq++,
       ownerIndex: owner,
       partnerIndex: war.defender,
@@ -550,7 +599,8 @@ export function weeklyNavalTick(w: WorldState): void {
       let raidPower = 0;
       let raiderOwner = -1;
       for (const r of raiders) {
-        if (r.seaZoneId === route.seaZoneId && findWar(w, r.countryIndex, route.ownerIndex)) {
+        // A raider strikes a convoy whose way passes over its tile.
+        if (route.path!.includes(fleetTileId(r)) && findWar(w, r.countryIndex, route.ownerIndex)) {
           raidPower += r.warships;
           raiderOwner = r.countryIndex;
         }
@@ -561,7 +611,7 @@ export function weeklyNavalTick(w: WorldState): void {
       for (const f of w.fleets) {
         if (
           f.countryIndex === route.ownerIndex &&
-          f.seaZoneId === route.seaZoneId &&
+          route.path!.includes(fleetTileId(f)) &&
           (f.mission === 'escortConvoys' || f.mission === 'supremacy')
         ) {
           escortPower += f.warships * (f.mission === 'escortConvoys' ? 1.35 : 0.85);
@@ -574,7 +624,8 @@ export function weeklyNavalTick(w: WorldState): void {
         w.merchantConvoys[route.ownerIndex] = Math.max(0, w.merchantConvoys[route.ownerIndex] - sunk);
         route.count = Math.max(0, route.count - sunk);
         route.status = 'raided';
-        route.efficiency = Math.round(clamp(route.efficiency * (1 - netThreat * 0.6), 0.2, 1.0) * 100) / 100;
+        const afloat = route.count / (route.count + sunk);
+        route.efficiency = Math.round(clamp(route.efficiency * Math.min(afloat, 1 - netThreat * 0.6), 0.2, 1.0) * 100) / 100;
         w.stats.convoysRaided += sunk;
 
         const id = emitEvent(

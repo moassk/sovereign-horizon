@@ -483,6 +483,11 @@ export const FRONTLINE_UI_AR = {
 } as const;
 
 export const MAP_UI_AR = {
+  marchOrdered: (place: string) => `تم إصدار أمر تحريك إلى ${place}`,
+  railOrdered: (place: string) => `تم إصدار أمر نقل بالقطار إلى ${place}`,
+  arrivesIn: (days: number) => (days === 1 ? 'يصل غدًا' : days === 2 ? 'يصل بعد يومين' : `يصل بعد ${days} ${days <= 10 ? 'أيام' : 'يومًا'}`),
+  attackOn: (place: string) => `هجوم على ${place}`,
+  moveHint: 'انقر علامة للتحريك، أو انقر بالزر الأيمن أي مكان تصل إليه فرقك',
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
@@ -513,6 +518,40 @@ export const LENS_STRIP_AR = {
   supplyLow: 'ناقص',
   supplyOk: 'كافٍ',
 } as const;
+
+/** Soldiers in short form: «850», «5 آلاف», «9.5 ألف», «12 ألف», «1.2 مليون». */
+export function formatSoldiersAr(count: number): string {
+  const short = (v: number) => String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
+  if (count >= 999_500) return `${short(count / 1e6)} مليون`;
+  if (count >= 999.5) {
+    const thousands = short(count / 1e3);
+    // Arabic takes the plural «آلاف» after the whole numbers 3 to 10.
+    return `${thousands} ${/^([3-9]|10)$/.test(thousands) ? 'آلاف' : 'ألف'}`;
+  }
+  return String(Math.round(count));
+}
+
+/** Another army's size: a rounded figure marked «~», never the exact one. */
+export function formatSoldiersApproxAr(count: number): string {
+  const step = count >= 10_000 ? 5_000 : count >= 1_000 ? 1_000 : 100;
+  const [figure, unit] = formatSoldiersAr(Math.max(step, Math.round(count / step) * step)).split(' ');
+  return `\u2066~${figure}\u2069${unit ? ` ${unit}` : ''}`;
+}
+
+/** Tooltip of a division counter on the map. */
+export function divisionCounterTitleAr(t: {
+  name: string;
+  zones: string;
+  strengthPct: number;
+  divisions: number;
+  soldiers: number;
+  own: boolean;
+}): string {
+  const strength = t.own ? `${t.strengthPct}%` : `\u2066~${Math.round(t.strengthPct / 10) * 10}%\u2069`;
+  const men = t.soldiers > 0 ? ` · الجنود ${t.own ? formatSoldiersAr(t.soldiers) : formatSoldiersApproxAr(t.soldiers)}` : '';
+  const count = t.divisions === 1 ? 'فرقة واحدة' : `عدد الفرق ${t.divisions}`;
+  return `${t.name} — ${t.zones} · القوة ${strength}${men} · ${count}`;
+}
 
 /** Arabic wording that replaced raw codes such as T1, L2 and CAS. */
 export const PLAIN_LABEL_AR = {
@@ -674,3 +713,172 @@ export const COMPANY_UI_AR = {
 export const PURCHASE_UI_AR = {
   buy: (amount: number, costB: number) => `شراء +${amount} · ${costB} مليار $`,
 } as const;
+
+export const VICTORY_AR = {
+  title: 'مسارات النصر (تُحتسب من عام 2005)',
+  economic: (share: number, target: number) => `حصتك من الناتج العالمي ${share}% من ${target}% · دين أقل من 60% · استقرار 70 فأكثر`,
+  regional: (members: number, needed: number, leads: boolean, strongest: boolean) =>
+    `أعضاء تحالفك ${members}/${needed} · تقوده: ${leads ? 'نعم' : 'لا'} · أقوى تحالف في المنطقة: ${strongest ? 'نعم' : 'لا'}`,
+  security: (held: number, total: number, rank: number, capitalKept: boolean) =>
+    `الممرات البحرية ${held}/${total} · ترتيب جيشك ${rank} (المطلوب ضمن أول 3) · العاصمة: ${capitalKept ? 'لم تسقط' : 'سقطت من قبل'}`,
+  rival: (name: string, path: string, pct: number) => `أسرع المنافسين نموًا: ${name} (${path} ${pct}%) — مؤشر لا يُنهي اللعبة`,
+  collapse: (days: number, limit: number) => `خطر الانهيار الداخلي: ${days}/${limit} يومًا واستقرارك دون 10`,
+};
+
+export const INTEL_AR = {
+  title: 'تقدير الاستخبارات',
+  levels: ['معلومات ضعيفة', 'معلومات متوسطة', 'معلومات جيدة', 'معلومات دقيقة'],
+  militaryPower: 'القوة العسكرية',
+  divisions: 'عدد الفرق',
+  strength: 'متوسط القوة %',
+  organization: 'متوسط التنظيم',
+  stock: {
+    infantryGear: 'عتاد المشاة',
+    armor: 'المدرعات',
+    artillery: 'المدفعية',
+    fighters: 'المقاتلات',
+    warships: 'السفن الحربية',
+  },
+};
+
+export const SELECTION_AR = {
+  title: (count: number) => `الفرق المحددة: ${count}`,
+  clear: 'إلغاء التحديد',
+  remove: 'إزالة من التحديد',
+  split: 'قسّم نصفين',
+  rail: 'نقل بالقطار (B)',
+  railHint: 'اختر منطقة من أرضك. النقل سريع لكنه يكلف نفطًا وتنظيمًا.',
+};
+
+export const BATTLE_AR = {
+  divisions: 'الفرق',
+  men: 'الجنود',
+  casualties: 'الخسائر',
+  power: 'الهجوم / الدفاع',
+  air: 'التفوق الجوي',
+  generals: 'القادة',
+  noGeneral: 'بلا قائد',
+  terrain: 'التضاريس',
+  terrainNames: { plains: 'سهول', desert: 'صحراء', mountain: 'جبال', urban: 'مدن', coastal: 'ساحلي' },
+  amphibious: 'إنزال بحري',
+  airdrop: 'إنزال جوي',
+  close: 'إغلاق',
+  capitulation: 'قرب الاستسلام',
+  armor: 'المدرعات المفقودة',
+  artillery: 'المدفعية المفقودة',
+  infantryGear: 'العتاد المفقود',
+};
+
+export const COMMANDER_AR = {
+  divisions: 'فرق',
+  front: 'الجبهة',
+  noFront: 'بلا جبهة',
+  readiness: 'جاهزية',
+  supply: 'إمداد',
+  frontButton: 'جبهة',
+  orders: { none: 'بلا فرق', fighting: 'في معركة', moving: 'تتحرك', attacking: 'تهاجم', guarding: 'ترابط', holding: 'تدافع' },
+};
+
+export const SHORTCUTS_AR = {
+  title: 'اختصارات لوحة المفاتيح',
+  saved: (slot: number) => `تم الحفظ السريع في الخانة ${slot}`,
+  saveFailed: 'تعذر حفظ اللعبة',
+  list: [
+    ['Space', 'إيقاف / استئناف'],
+    ['+ / -', 'تغيير السرعة'],
+    ['Esc', 'إغلاق / إلغاء التحديد'],
+    ['1', 'شجرة القرارات'],
+    ['2', 'نافذة الاقتصاد'],
+    ['3', 'نافذة القوات'],
+    ['4', 'الدبلوماسية'],
+    ['5', 'سجل الدول'],
+    ['6', 'سلسلة الأسباب'],
+    ['I', 'سوق النفوذ'],
+    ['K', 'التكتلات'],
+    ['U', 'مجلس الأمن'],
+    ['F1–F4', 'عدسات الخريطة'],
+    ['F5', 'حفظ سريع'],
+    ['7', 'كل الفرق (المشير)'],
+    ['8 / 9', 'فرق كل لواء'],
+    ['B', 'نقل بالقطار'],
+    ['Shift + سحب', 'تحديد بمربع'],
+  ] as [string, string][],
+};
+
+export const TERRAIN_PREP_AR = {
+  title: 'الاستعداد للتضاريس',
+  armyXp: (xp: number) => `خبرة الجيش: ${xp}`,
+  kits: { desert: 'معدات صحراوية', mountain: 'معدات جبلية', river: 'معدات برمائية' },
+  buyHint: (amount: number) => `اشترِ ${amount} طقم`,
+  none: 'لا قدرات خاصة',
+  train: 'تدريب على التضاريس',
+  trainCost: (xp: number) => `درّب (${xp} خبرة)`,
+  training: (terrain: string, days: number) => `تتدرب على ${terrain}: بقي ${days} يومًا`,
+  kit: 'المعدات',
+  noKit: 'بلا معدات',
+  build: (cost: number) => `ابنِ (${cost} مليار $)`,
+  built: 'مكتمل',
+  building: (days: number) => `قيد البناء: ${days} يومًا`,
+};
+
+export const PRODUCTION_AR = {
+  title: 'خطوط الإنتاج',
+  hint: 'كفاءة الخط تنمو ما دام ينتج الصنف نفسه، وتبدأ من جديد عند تغييره.',
+  stop: 'إيقاف الخط',
+  start: 'تشغيل الخط',
+  idle: 'متوقف',
+  importOnly: 'استيراد فقط',
+  antiShip: (cost: number) => `زوّد المقاتلات متعددة المهام بصواريخ مضادة للسفن (${cost} مليار $)`,
+  imports: 'واردات في الطريق',
+  arriving: (amount: number, days: number) => `+${amount} بعد ${days} يومًا`,
+  ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,
+};
+
+export const PLEDGE_AR = {
+  title: 'البيع ورهن المصانع والشركات',
+  partner: 'الشريك',
+  resource: 'المورد',
+  asset: 'ما يُرهن',
+  assets: { civilianFactory: 'مصنع مدني', militaryFactory: 'مصنع عسكري', company: 'شركة الإنشاءات' },
+  sell: (amount: number, cost: number) => `بِع ${amount} وحدات (${cost.toFixed(2)} مليار $ شهريًا)`,
+  pledge: (amount: number, months: number) => `ارهن مقابل ${amount} وحدات شهريًا لمدة ${months} شهرًا`,
+  running: (asset: string, partner: string, months: number) => `${asset} في عقد مع ${partner}: بقي ${months} شهرًا`,
+  rent: (fee: number) => `استأجر منه (${fee} مليار $ شهريًا)`,
+  rented: (asset: string, partner: string, months: number) => `${asset} مستأجر من ${partner}: بقي ${months} شهرًا`,
+  license: (cost: number) => `اشترِ رخصة إنتاج (${cost} مليار $)`,
+  transfer: (cost: number) => `نقل تقنية (${cost} مليار $)`,
+};
+
+export const OCCUPATION_OUTPUT_AR = {
+  line: (pct: number) =>
+    pct > 0 ? `موارد المنطقة الواصلة إليك: ${pct}%` : 'لا إنتاج: يلزمها حرس كافٍ ومقاومة أقل من 50%',
+};
+
+export const TREE_AR = {
+  title: 'شجرة القرارات',
+  satellites: 'الأقمار',
+  days: (n: number) => `${n} يوم`,
+  progress: (done: number, total: number) => `يوم ${done} من ${total}`,
+  gives: 'تعطيك',
+  cost: 'تكلفك',
+  start: 'ابدأ',
+  cancel: 'إلغاء',
+  close: 'إغلاق',
+  soon: 'قريبًا',
+  soonNote: 'بعض تأثيرات هذا القرار قريبًا ولا تعمل بعد',
+  done: 'منجز',
+  active: 'قيد التنفيذ',
+  busy: 'يوجد قرار آخر قيد التنفيذ',
+  funds: (money: number, pp: number) => `يلزم ${money} مليار $ و${pp} نقطة سياسية`,
+  rival: (name: string) => `اخترت البديل: ${name}`,
+  needs: (names: string[], any: boolean) => `يلزم أولًا: ${names.join(any ? ' أو ' : ' و')}`,
+  early: (date: string) => `يفتح في ${date}`,
+  late: (date: string) => `أُغلق في ${date}`,
+  condition: {
+    iraq_crisis_active: 'يلزم أن تكون أزمة العراق قائمة',
+    'regime:IRQ=old': 'يلزم بقاء النظام القديم في العراق خارج الحرب',
+    'regime:IRQ=new': 'يلزم سقوط النظام القديم في العراق',
+  } as Record<string, string>,
+  conditionOther: 'شرطه غير متحقق الآن',
+  editHint: 'لتعديل الشجرة افتح src/data/trees، والشرح في docs/TREES_GUIDE.md',
+};

@@ -6,6 +6,18 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { weaponCover, weaponMultiplier } from './weapons';
+import { hasZoneWork } from './construction';
+import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
+import { RAIL_SPEEDUP } from './divisions';
+import { isFriendly } from './fogOfWar';
+import {
+  terrainPenalty,
+  type TerrainCapability,
+  type TerrainObstacle,
+  type TerrainPenalty,
+} from './terrainPenalty';
+import { findSeaPath, getSeaTiles, getTile, getZoneTiles, type LandTile } from '../data/tiles';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
@@ -19,10 +31,14 @@ import {
   recordWarContribution,
 } from './peaceConference';
 import {
+  captureTile,
+  cleanTileControl,
   computeDivisionSupplyStatus,
+  divisionTileId,
+  getTileOwner,
   dailyFrontPlanningTick,
+  dailyStrandedDivisionTick,
   getStrategicZoneById,
-  getZoneOwner,
 } from './theater';
 import {
   CAUSE_SLOT,
@@ -41,12 +57,13 @@ const TERRAIN_MOVE_SPEED_MUL: Record<ZoneTerrain, number> = {
   mountain: 0.6,
 };
 
+// Mountains and deserts weigh on the attacker instead (terrainPenalty.ts).
 const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
   plains: 1.0,
-  desert: 1.05,
+  desert: 1.0,
   coastal: 1.08,
   urban: 1.25,
-  mountain: 1.35,
+  mountain: 1.0,
 };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -55,11 +72,9 @@ function findDivision(w: WorldState, countryIndex: number, divisionId: number): 
   return w.divisions[countryIndex]?.find((d) => d.id === divisionId);
 }
 
-/** Finds all defending divisions of `defenderIndex` currently positioned in `zoneId`. */
-function getDefendingDivisionsInZone(w: WorldState, defenderIndex: number, zoneId: string): DivisionUnit[] {
-  const list = w.divisions[defenderIndex];
-  if (!list) return [];
-  return list.filter((d) => d.zoneId === zoneId && d.strength > 0);
+/** Divisions of a nation standing on one tile. */
+export function getDefendingDivisionsOnTile(w: WorldState, countryIndex: number, tileId: string): DivisionUnit[] {
+  return (w.divisions[countryIndex] ?? []).filter((d) => d.strength > 0 && divisionTileId(d) === tileId);
 }
 
 /** Creates or joins an `ActiveBattle` bubble at `zoneId`. */
@@ -70,12 +85,17 @@ export function startOrJoinGroundBattle(
   defenderIndex: number,
   isAmphibious: boolean,
   isAirdrop: boolean,
+  tileId: string = zoneId,
 ): ActiveBattle | null {
   const zone = getStrategicZoneById(zoneId);
-  if (!zone) return null;
+  const tile = getTile(tileId);
+  if (!zone || !tile) return null;
 
   const existing = w.activeBattles.find(
-    (b) => b.zoneId === zoneId && b.attackerIndex === attackerDiv.countryIndex && b.defenderIndex === defenderIndex,
+    (b) =>
+      (b.tileId ?? b.zoneId) === tileId &&
+      b.attackerIndex === attackerDiv.countryIndex &&
+      b.defenderIndex === defenderIndex,
   );
   if (existing) {
     if (!existing.attackerDivisionIds.includes(attackerDiv.id)) {
@@ -86,12 +106,13 @@ export function startOrJoinGroundBattle(
     return existing;
   }
 
-  const defenders = getDefendingDivisionsInZone(w, defenderIndex, zoneId);
+  const defenders = getDefendingDivisionsOnTile(w, defenderIndex, tileId);
   const battle: ActiveBattle = {
     id: w.nextBattleId++,
     zoneId,
-    lng: zone.lng,
-    lat: zone.lat,
+    tileId,
+    lng: tile.center[0],
+    lat: tile.center[1],
     attackerIndex: attackerDiv.countryIndex,
     defenderIndex,
     attackerDivisionIds: [attackerDiv.id],
@@ -120,8 +141,60 @@ export function startOrJoinGroundBattle(
   return battle;
 }
 
+/** Weight of the defense stat: a standard infantry division defends about 1.25x as well as it attacks. */
+export const DEFENSE_STAT_WEIGHT = 0.5;
+export const ATTACK_SOFT_WEIGHT = 0.7;
+export const ATTACK_HARD_WEIGHT = 0.3;
+
+/** What a division brings against terrain, wherever it fights (air cover is judged per battle). */
+export function divisionCapabilities(
+  w: WorldState,
+  div: DivisionUnit,
+): { heavyShare: number; capabilities: TerrainCapability[] } {
+  const tpl = w.divisionTemplates[div.countryIndex]?.find((t) => t.id === div.templateId);
+  const battalions = tpl?.battalions ?? [];
+  const heavyShare = battalions.length
+    ? battalions.filter((b) => b === 'armor' || b === 'artillery').length / battalions.length
+    : getArmorShare(div.stats);
+  const capabilities: TerrainCapability[] = [];
+  if (battalions.includes('mountaineer')) capabilities.push('mountaineers');
+  if (battalions.includes('marine')) capabilities.push('marines');
+  if (battalions.includes('paratrooper')) capabilities.push('paratroopers');
+  if (tpl?.supportCompanies.includes('engineer')) capabilities.push('engineer');
+  if (div.terrainTraining) capabilities.push(`${div.terrainTraining}Training`);
+  if (div.terrainKit) capabilities.push(div.terrainKit === 'river' ? 'amphibiousKit' : `${div.terrainKit}Kit`);
+  return { heavyShare, capabilities };
+}
+
+export const AIRLIFT_POINTS = 10;
+
+/** The terrain and river penalties one attacking division suffers in a battle. */
+export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battle: ActiveBattle): TerrainPenalty[] {
+  const tile = getTile(battle.tileId ?? battle.zoneId);
+  if (!tile) return [];
+  const obstacles: TerrainObstacle[] = [];
+  if (tile.terrain === 'mountain' || tile.terrain === 'desert') obstacles.push(tile.terrain);
+  if (tile.riverNeighbors.includes(divisionTileId(div))) obstacles.push('river');
+  if (obstacles.length === 0) return [];
+
+  const { heavyShare, capabilities } = divisionCapabilities(w, div);
+  if (getAirSuperiority(w, div.countryIndex, battle.zoneId) > 0.5) capabilities.push('airSuperiority');
+  if (weaponCover(w, div.countryIndex, 'attackHeli') >= 0.5) capabilities.push('attackHelicopters');
+  // Bridges and roads of the zone the attack is launched from.
+  const from = getTile(divisionTileId(div))!.zoneId;
+  if (hasZoneWork(w, from, 'bridge')) capabilities.push('bridge');
+  if (hasZoneWork(w, from, 'militaryRoad')) capabilities.push('militaryRoad');
+  // Transport helicopters lift infantry over rivers and mountains.
+  const lifted = heavyShare < 0.5 && weaponCover(w, div.countryIndex, 'transportHeli') >= 0.5;
+  return obstacles.map((o) => {
+    const penalty = terrainPenalty(o, heavyShare, capabilities);
+    if (lifted && o !== 'desert') penalty.penaltyPct = Math.max(0, penalty.penaltyPct - AIRLIFT_POINTS);
+    return penalty;
+  });
+}
+
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
-function computeSideCombatPower(
+export function computeSideCombatPower(
   w: WorldState,
   countryIndex: number,
   divIds: number[],
@@ -131,6 +204,7 @@ function computeSideCombatPower(
   isAirdrop: boolean,
   entrenchScale = 0,
   enemyIndex = -1,
+  battle?: ActiveBattle,
 ): number {
   let total = 0;
   const bld = getBuildingCombatBonuses(w, countryIndex);
@@ -141,19 +215,17 @@ function computeSideCombatPower(
 
     const strFrac = clamp(div.strength / 100, 0.1, 1);
     const orgFrac = clamp(div.organization / Math.max(10, div.stats.organization), 0.15, 1);
-    const supFrac = clamp(div.supplyStatus / 100, 0.35, 1);
-
     const genBonus = div.generalId !== null ? getEffectiveGeneralBonuses(w, countryIndex, div.generalId) : null;
+    // A general who spares supplies makes a short supply go further.
+    const supFrac = clamp((div.supplyStatus / 100) * (1 + (genBonus?.supplyReductionPct ?? 0)), 0.35, 1);
     const baseStat = isAttacker
-      ? div.stats.softAttack * 0.65 + div.stats.hardAttack * 0.35
-      : div.stats.defense * 0.75 + div.stats.softAttack * 0.25;
+      ? div.stats.softAttack * ATTACK_SOFT_WEIGHT +
+        div.stats.hardAttack * ATTACK_HARD_WEIGHT * (1 + (genBonus?.hardAttackBonusPct ?? 0))
+      : div.stats.defense * DEFENSE_STAT_WEIGHT + div.stats.softAttack * 0.25;
 
     let terrainMul = 1.0;
     if (isAttacker) {
-      if (terrain === 'mountain') {
-        // Mountaineer Special Forces excel in mountain terrain
-        terrainMul = clamp(0.75 + div.stats.terrainBonus.mountain * 1.4, 0.6, 1.35);
-      } else if (terrain === 'urban') {
+      if (terrain === 'urban') {
         terrainMul = clamp(0.85 + div.stats.terrainBonus.urban + (genBonus?.fortAttackBonusPct ?? 0), 0.75, 1.3);
       }
       if (isAmphibious) {
@@ -167,9 +239,6 @@ function computeSideCombatPower(
       }
     } else {
       terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
-      if (terrain === 'mountain') {
-        terrainMul *= 1 + Math.max(0, div.stats.terrainBonus.mountain * 0.5);
-      }
     }
 
     const officerMul = isAttacker
@@ -180,6 +249,10 @@ function computeSideCombatPower(
 
     const general = isAttacker && div.generalId !== null ? w.generals[countryIndex]?.find((g) => g.id === div.generalId) : undefined;
     const planMul = general?.planTargetIndex === enemyIndex ? 1 + (general.planBonusPct ?? 0) / 100 : 1;
+
+    if (isAttacker && battle) {
+      for (const t of divisionTerrainPenalties(w, div, battle)) terrainMul *= 1 - t.penaltyPct / 100;
+    }
 
     total += planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
@@ -253,14 +326,14 @@ export const DEFENDER_WIDTH = 4;
 export const ATTACKER_WIDTH = 4;
 export const ATTACKER_WIDTH_PER_EXTRA_DIRECTION = 2;
 
-/** Neighbouring zones the attackers of a battle come from. */
+/** Neighbouring tiles the attackers of a battle come from. */
 function attackDirections(w: WorldState, battle: ActiveBattle): number {
-  const zone = getStrategicZoneById(battle.zoneId);
-  if (!zone) return 0;
+  const tile = getTile(battle.tileId ?? battle.zoneId);
+  if (!tile) return 0;
   const origins = new Set<string>();
   for (const id of battle.attackerDivisionIds) {
     const d = findDivision(w, battle.attackerIndex, id);
-    if (d && zone.landNeighbors.includes(d.zoneId)) origins.add(d.zoneId);
+    if (d && tile.neighbors.includes(divisionTileId(d))) origins.add(divisionTileId(d));
   }
   return origins.size;
 }
@@ -289,13 +362,86 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
   return FLANKING_BONUS[Math.min(4, attackDirections(w, battle))];
 }
 
+/** Tiles are a fraction of a zone, so a step between them takes a fraction of the time. */
+export const TILE_STEP_SPEEDUP = 5;
+
+/** Sea tiles a troop transport passes between two shores, both ends counted. */
+export function seaVoyageTiles(fromZoneId: string, toZoneId: string): number {
+  const nearest = (zoneId: string) => {
+    const zone = getStrategicZoneById(zoneId)!;
+    const far = (c: [number, number]) => (c[0] - zone.lng) ** 2 + (c[1] - zone.lat) ** 2;
+    return getSeaTiles().reduce((best, t) => (far(t.center) < far(best.center) ? t : best)).id;
+  };
+  return findSeaPath(nearest(fromZoneId), nearest(toZoneId)).length + 1;
+}
+
+/** Puts a division on the next tile of its way, ending the move when nothing is left. */
+function enterTile(div: DivisionUnit, tileId: string): void {
+  div.zoneId = getTile(tileId)!.zoneId;
+  div.tileId = tileId;
+  div.moveProgress = 0;
+  div.moveSeaZoneId = null;
+  if (div.path?.[0] === tileId) div.path.shift();
+  if (!div.path?.length) {
+    delete div.path;
+    delete div.byRail;
+    div.targetZoneId = null;
+  }
+}
+
+/** Takes a tile from `loser`; a zone that flips is occupied and may make the loser capitulate. */
+function takeTile(w: WorldState, tileId: string, c: number, loser: number): void {
+  if (!captureTile(w, tileId, c)) return;
+  ensureZoneOccupation(w, getTile(tileId)!.zoneId);
+  const war = findWar(w, c, loser);
+  if (war && hasReachedZoneCapitulation(w, loser)) openPeaceConference(w, loser, war, c);
+}
+
+/** Progress (of 100) a division makes in a day towards the next tile. */
+function marchDailyStep(
+  w: WorldState,
+  c: number,
+  div: DivisionUnit,
+  next: LandTile,
+  fromZoneId: string,
+  supplyStatus: number,
+): number {
+  const speedMul = TERRAIN_MOVE_SPEED_MUL[next.terrain] * clamp(supplyStatus / 100, 0.4, 1);
+  const traitSpeed =
+    div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
+  const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
+  const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(fromZoneId, next.zoneId)) : 1;
+  // The train only helps while the line ahead stays in friendly hands.
+  const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
+  return (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul * rail;
+}
+
+/** Days until a marching division reaches the end of its path, if nothing stops it on the way. */
+export function marchEtaDays(w: WorldState, div: DivisionUnit): number | null {
+  if (!div.targetZoneId) return null;
+  let days = 0;
+  let from = div.zoneId;
+  let progress = div.moveProgress;
+  for (const id of div.path?.length ? div.path : [div.targetZoneId]) {
+    const next = getTile(id);
+    if (!next) return null;
+    const supply = computeDivisionSupplyStatus(w, div.countryIndex, from);
+    days += Math.max(1, Math.ceil((100 - progress) / marchDailyStep(w, div.countryIndex, div, next, from, supply)));
+    from = next.zoneId;
+    progress = 0;
+  }
+  return days;
+}
+
 /**
  * Daily deterministic theater movement + ground combat tick.
  * Optimized to skip idle divisions and return immediately when no battles are active.
  */
 export function dailyTheaterAndCombatTick(w: WorldState): void {
   // Uses the battles carried over from yesterday, so the first day of an attack gets the full plan.
+  cleanTileControl(w);
   dailyFrontPlanningTick(w);
+  dailyStrandedDivisionTick(w);
 
   // 1. Advance active division movement (skips idle divisions in O(1))
   for (let c = 0; c < w.n; c++) {
@@ -311,7 +457,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
       if (!div.targetZoneId) {
         // Passive organization recovery when stationary (none while defending in a battle)
-        const isDefending = w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId);
+        const isDefending = w.activeBattles.some(
+          (b) => b.defenderIndex === c && (b.tileId ?? b.zoneId) === divisionTileId(div),
+        );
         const shocked = div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay;
         if (!isDefending && !shocked && div.organization < div.stats.organization) {
           div.organization = r1(Math.min(div.stats.organization, div.organization + 1.5));
@@ -326,49 +474,45 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         div.moveSeaZoneId = null;
         continue;
       }
+      // An order without a matching path (or a stale one) heads straight for the city.
+      const planned = div.path?.length ? getTile(div.path[div.path.length - 1])?.zoneId : undefined;
+      if (planned !== targetZone.id) div.path = [targetZone.id];
+      const next = getTile(div.path![0])!;
 
       div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
-      const speedMul = TERRAIN_MOVE_SPEED_MUL[targetZone.terrain] * clamp(div.supplyStatus / 100, 0.4, 1);
-      const dailyStep = (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul;
+      const dailyStep = marchDailyStep(w, c, div, next, div.zoneId, div.supplyStatus);
       // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
       const wasAirdrop =
         div.moveProgress >= 100 &&
         !div.moveSeaZoneId &&
         !w.activeBattles.some(
-          (b) => b.zoneId === targetZone.id && b.attackerIndex === c && b.attackerDivisionIds.includes(div.id),
+          (b) => (b.tileId ?? b.zoneId) === next.id && b.attackerIndex === c && b.attackerDivisionIds.includes(div.id),
         );
       div.moveProgress = Math.min(100, r1(div.moveProgress + dailyStep));
 
       if (div.moveProgress >= 100) {
-        const targetOwner = getZoneOwner(w, targetZone.id);
+        const targetOwner = getTileOwner(w, next.id);
         const isHostile = targetOwner !== c && findWar(w, c, targetOwner) !== undefined;
 
         if (isHostile) {
-          const defenders = getDefendingDivisionsInZone(w, targetOwner, targetZone.id);
+          const defenders = getDefendingDivisionsOnTile(w, targetOwner, next.id);
           if (defenders.length > 0) {
             startOrJoinGroundBattle(
               w,
               div,
-              targetZone.id,
+              next.zoneId,
               targetOwner,
               div.moveSeaZoneId !== null,
               wasAirdrop,
+              next.id,
             );
             continue;
           }
-          // Undefended hostile zone -> capture immediately
-          w.zoneControl[targetZone.id] = c;
-          ensureZoneOccupation(w, targetZone.id);
-          const war = findWar(w, c, targetOwner);
-          if (war && hasReachedZoneCapitulation(w, targetOwner)) {
-            openPeaceConference(w, targetOwner, war, c);
-          }
+          // Undefended hostile tile -> taken at once
+          takeTile(w, next.id, c, targetOwner);
         }
 
-        div.zoneId = targetZone.id;
-        div.targetZoneId = null;
-        div.moveProgress = 0;
-        div.moveSeaZoneId = null;
+        enterTile(div, next.id);
         div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
       }
     }
@@ -379,6 +523,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
   for (let bi = w.activeBattles.length - 1; bi >= 0; bi--) {
     const battle = w.activeBattles[bi];
+    if (!battle) continue; // a peace conference can end several battles at once
     const zone = getStrategicZoneById(battle.zoneId);
     if (!zone) {
       w.activeBattles.splice(bi, 1);
@@ -386,7 +531,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     }
 
     // Refresh participating defender IDs (any reinforcements present in zone)
-    const liveDefenders = getDefendingDivisionsInZone(w, battle.defenderIndex, battle.zoneId);
+    const battleTile = getTile(battle.tileId ?? battle.zoneId)!;
+    const liveDefenders = getDefendingDivisionsOnTile(w, battle.defenderIndex, battleTile.id);
     battle.defenderDivisionIds = liveDefenders.map((d) => d.id);
     battle.attackerDivisionIds = battle.attackerDivisionIds.filter((id) => {
       const d = findDivision(w, battle.attackerIndex, id);
@@ -395,17 +541,12 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
     if (battle.defenderDivisionIds.length === 0) {
       // Attacker wins by default
-      w.zoneControl[battle.zoneId] = battle.attackerIndex;
-      ensureZoneOccupation(w, battle.zoneId);
+      const flipped = captureTile(w, battleTile.id, battle.attackerIndex);
+      if (flipped) ensureZoneOccupation(w, battle.zoneId);
       recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
-        if (d) {
-          d.zoneId = battle.zoneId;
-          d.targetZoneId = null;
-          d.moveProgress = 0;
-          d.moveSeaZoneId = null;
-        }
+        if (d) enterTile(d, battleTile.id);
       }
       w.activeBattles.splice(bi, 1);
       w.stats.battlesResolved++;
@@ -452,14 +593,16 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         w,
         battle.attackerIndex,
         attFront,
-        zone.terrain,
+        battleTile.terrain,
         true,
         battle.isAmphibious,
         battle.isAirdrop,
         0,
         battle.defenderIndex,
+        battle,
       ) *
       (1 + attCas.damageBonus) *
+      weaponMultiplier(w, battle.attackerIndex, battle.defenderIndex, attFront, true) *
       (1 + computeFlankingBonus(w, battle));
 
     const defPow =
@@ -467,13 +610,14 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         w,
         battle.defenderIndex,
         defFront,
-        zone.terrain,
+        battleTile.terrain,
         false,
         false,
         false,
         entrenchmentScale(w, battle),
       ) *
-      (1 + defCas.damageBonus);
+      (1 + defCas.damageBonus) *
+      weaponMultiplier(w, battle.defenderIndex, battle.attackerIndex, defFront, false);
 
     const ratio = attPow / Math.max(1, attPow + defPow);
     battle.progress = r1(clamp(battle.progress + (ratio - 0.5) * 26, 0, 100));
@@ -497,7 +641,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     for (const aid of attFront) {
       const d = findDivision(w, battle.attackerIndex, aid);
       if (!d) continue;
-      const terrainShare = battle.isAmphibious || battle.isAirdrop ? 0 : BREAKTHROUGH_TERRAIN[zone.terrain];
+      const terrainShare = battle.isAmphibious || battle.isAirdrop ? 0 : BREAKTHROUGH_TERRAIN[battleTile.terrain];
       const orgLoss = attOrgLoss * (1 - ARMOR_BREAKTHROUGH * getArmorShare(d.stats) * terrainShare);
       d.organization = r1(Math.max(0, d.organization - orgLoss));
       battle.attackerCasualties += takeLosses(battle.attackerIndex, d, attStrLoss);
@@ -521,33 +665,31 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     // Award XP to Generals & Field Marshal on both sides
     awardCombatXp(w, battle.attackerIndex, 3.0);
     awardCombatXp(w, battle.defenderIndex, 3.0);
+    addArmyXp(w, battle.attackerIndex, ARMY_XP_PER_BATTLE_DAY);
+    addArmyXp(w, battle.defenderIndex, ARMY_XP_PER_BATTLE_DAY);
 
     // Check battle victory / defeat resolution
     if (battle.progress >= 100 || defAliveOrg <= 0.1) {
       // Checked before the zone changes hands: an encircled defender has nowhere to retreat to.
       const trapped = isDivisionEncircled(w, battle.defenderIndex, battle);
-      w.zoneControl[battle.zoneId] = battle.attackerIndex;
-      ensureZoneOccupation(w, battle.zoneId);
+      if (captureTile(w, battleTile.id, battle.attackerIndex)) ensureZoneOccupation(w, battle.zoneId);
       recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
-        if (d) {
-          d.zoneId = battle.zoneId;
-          d.targetZoneId = null;
-          d.moveProgress = 0;
-          d.moveSeaZoneId = null;
-        }
+        if (d) enterTile(d, battleTile.id);
       }
-      // Retreat defeated defenders to a friendly adjacent zone if available
-      const retreatZoneId = zone.landNeighbors.find((nid) => getZoneOwner(w, nid) === battle.defenderIndex);
+      // Retreat defeated defenders to a neighbouring tile they still hold.
+      const retreatTileId = battleTile.neighbors.find((n) => getTileOwner(w, n) === battle.defenderIndex);
       if (trapped) {
         for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did);
-      } else if (retreatZoneId) {
+      } else if (retreatTileId) {
         applyRetreatShock(w, battle.defenderIndex, battle.defenderDivisionIds, battle);
         for (const did of battle.defenderDivisionIds) {
           const d = findDivision(w, battle.defenderIndex, did);
           if (d) {
-            d.zoneId = retreatZoneId;
+            d.zoneId = getTile(retreatTileId)!.zoneId;
+            d.tileId = retreatTileId;
+            delete d.path;
             d.targetZoneId = null;
             d.moveProgress = 0;
             d.entrenchDays = 0;

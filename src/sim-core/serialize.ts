@@ -46,13 +46,20 @@ import type {
   WarReparationTreaty,
   WorldState,
   ZoneOccupationState,
+  FactoryLine,
+  ImportContract,
+  Pledge,
+  Lease,
+  TreeState,
+  ProductionLicense,
+  ZoneWork,
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 32;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -90,6 +97,7 @@ export interface SerializedWorldState {
   economicCycleDaysInPhase?: number;
   economicCycleNextShiftDay?: number;
   activeNewspaper?: NewspaperEvent | null;
+  newspaperQueue?: NewspaperEvent[];
   newspaperHistory?: NewspaperHistoryEntry[];
   triggeredNewspaperKeys?: string[];
   nextNewspaperId?: number;
@@ -158,6 +166,16 @@ export interface SerializedWorldState {
   manpowerPool?: number[];
   manpowerUsed?: number[];
   equipmentStockpile?: number[];
+  armyXp?: number[];
+  zoneWorks?: ZoneWork[];
+  pledges?: Pledge[];
+  leases?: Lease[];
+  treeState?: TreeState;
+  licenses?: ProductionLicense[];
+  antiShipMissiles?: number[];
+  factoryLines?: FactoryLine[][];
+  importContracts?: ImportContract[];
+  terrainKits?: number[];
   equipmentWeeklyProd?: number[];
   divisionTemplates?: DivisionTemplate[][];
   divisions?: DivisionUnit[][];
@@ -168,6 +186,7 @@ export interface SerializedWorldState {
   generals?: MilitaryOfficer[][];
   nextOfficerId?: number;
   zoneControl?: Record<string, number>;
+  tileControl?: Record<string, number>;
   zoneLogisticsDamage?: Record<string, number>;
   activeBattles?: ActiveBattle[];
   nextBattleId?: number;
@@ -187,6 +206,7 @@ export interface SerializedWorldState {
   customTankDesigned?: number[];
   warsWon?: number[];
   lowStabilityDays?: number[];
+  capitalLost?: number[];
   prevGdpRank?: number[];
   initialHighRelCount?: number[];
   relations: number[];
@@ -281,6 +301,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     economicCycle: w.economicCycle,
     economicCycleDaysInPhase: w.economicCycleDaysInPhase,
     economicCycleNextShiftDay: w.economicCycleNextShiftDay,
+    newspaperQueue: w.newspaperQueue.map((n) => ({ ...n, choices: n.choices.map((c) => ({ ...c })) })),
     activeNewspaper: w.activeNewspaper
       ? { ...w.activeNewspaper, choices: w.activeNewspaper.choices.map((c) => ({ ...c })) }
       : null,
@@ -352,6 +373,16 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     manpowerPool: Array.from(w.manpowerPool),
     manpowerUsed: Array.from(w.manpowerUsed),
     equipmentStockpile: Array.from(w.equipmentStockpile),
+    armyXp: Array.from(w.armyXp),
+    zoneWorks: w.zoneWorks.map((z) => ({ ...z })),
+    pledges: w.pledges.map((p) => ({ ...p })),
+    leases: w.leases.map((l) => ({ ...l })),
+    treeState: structuredClone(w.treeState),
+    licenses: w.licenses.map((l) => ({ ...l })),
+    antiShipMissiles: Array.from(w.antiShipMissiles),
+    factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
+    importContracts: w.importContracts.map((k) => ({ ...k })),
+    terrainKits: Array.from(w.terrainKits),
     equipmentWeeklyProd: Array.from(w.equipmentWeeklyProd),
     divisionTemplates: w.divisionTemplates.map((list) =>
       list.map((t) => ({
@@ -363,6 +394,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     divisions: w.divisions.map((list) =>
       list.map((d) => ({
         ...d,
+        ...(d.path ? { path: d.path.slice() } : {}),
         stats: {
           ...d.stats,
           equipmentCost: { ...d.stats.equipmentCost },
@@ -392,6 +424,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     ),
     nextOfficerId: w.nextOfficerId,
     zoneControl: { ...w.zoneControl },
+    tileControl: { ...w.tileControl },
     zoneLogisticsDamage: { ...w.zoneLogisticsDamage },
     activeBattles: w.activeBattles.map((b) => ({
       ...b,
@@ -400,9 +433,9 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     })),
     nextBattleId: w.nextBattleId,
     merchantConvoys: Array.from(w.merchantConvoys),
-    convoyRoutes: w.convoyRoutes.map((r) => ({ ...r })),
+    convoyRoutes: w.convoyRoutes.map((r) => ({ ...r, ...(r.path ? { path: r.path.slice() } : {}) })),
     nextConvoyRouteId: w.nextConvoyRouteId,
-    fleets: w.fleets.map((f) => ({ ...f })),
+    fleets: w.fleets.map((f) => ({ ...f, ...(f.path ? { path: f.path.slice() } : {}) })),
     nextFleetId: w.nextFleetId,
     airAssignments: w.airAssignments.map((a) => ({ ...a })),
     nextAirAssignmentId: w.nextAirAssignmentId,
@@ -417,6 +450,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     customTankDesigned: Array.from(w.customTankDesigned),
     warsWon: Array.from(w.warsWon),
     lowStabilityDays: Array.from(w.lowStabilityDays),
+    capitalLost: Array.from(w.capitalLost),
     prevGdpRank: Array.from(w.prevGdpRank),
     initialHighRelCount: Array.from(w.initialHighRelCount),
     relations: Array.from(w.relations),
@@ -485,6 +519,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');
+  // Saves from before the weapon classes hold a shorter arsenal: refused rather than half-loaded.
+  if (data.equipmentStockpile && data.equipmentStockpile.length !== w.equipmentStockpile.length) {
+    throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
+  }
   if (data.gdpBillions.length !== w.n) {
     throw new Error('بيانات الدول في ملف الحفظ غير مطابقة.');
   }
@@ -533,6 +571,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.economicCycle = data.economicCycle ?? 'STABLE';
   w.economicCycleDaysInPhase = data.economicCycleDaysInPhase ?? 0;
   w.economicCycleNextShiftDay = data.economicCycleNextShiftDay ?? w.day + 540;
+  w.newspaperQueue = (data.newspaperQueue ?? []).map((n) => ({ ...n, choices: n.choices.map((c) => ({ ...c })) }));
   w.activeNewspaper = data.activeNewspaper
     ? { ...data.activeNewspaper, choices: data.activeNewspaper.choices.map((c) => ({ ...c })) }
     : null;
@@ -634,6 +673,16 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.equipmentStockpile && data.equipmentStockpile.length === w.equipmentStockpile.length) {
     w.equipmentStockpile.set(data.equipmentStockpile);
   }
+  if (data.armyXp?.length === w.armyXp.length) w.armyXp.set(data.armyXp);
+  if (data.factoryLines?.length === w.n) w.factoryLines = data.factoryLines.map((list) => list.map((l) => ({ ...l })));
+  if (data.importContracts) w.importContracts = data.importContracts.map((k) => ({ ...k }));
+  if (data.antiShipMissiles?.length === w.n) w.antiShipMissiles.set(data.antiShipMissiles);
+  if (data.treeState) w.treeState = structuredClone(data.treeState);
+  if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
+  if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
+  if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));
+  if (data.zoneWorks) w.zoneWorks = data.zoneWorks.map((z) => ({ ...z }));
+  if (data.terrainKits?.length === w.terrainKits.length) w.terrainKits.set(data.terrainKits);
   if (data.equipmentWeeklyProd && data.equipmentWeeklyProd.length === w.equipmentWeeklyProd.length) {
     w.equipmentWeeklyProd.set(data.equipmentWeeklyProd);
   }
@@ -699,6 +748,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   }
   if (data.nextOfficerId !== undefined) w.nextOfficerId = data.nextOfficerId;
   if (data.zoneControl) w.zoneControl = { ...data.zoneControl };
+  if (data.tileControl) w.tileControl = { ...data.tileControl };
   if (data.zoneLogisticsDamage) w.zoneLogisticsDamage = { ...data.zoneLogisticsDamage };
   if (Array.isArray(data.activeBattles)) {
     w.activeBattles = data.activeBattles.map((b) => ({
@@ -712,11 +762,11 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     w.merchantConvoys.set(data.merchantConvoys);
   }
   if (Array.isArray(data.convoyRoutes)) {
-    w.convoyRoutes = data.convoyRoutes.map((r) => ({ ...r }));
+    w.convoyRoutes = data.convoyRoutes.map((r) => ({ ...r, ...(r.path ? { path: r.path.slice() } : {}) }));
   }
   if (data.nextConvoyRouteId !== undefined) w.nextConvoyRouteId = data.nextConvoyRouteId;
   if (Array.isArray(data.fleets)) {
-    w.fleets = data.fleets.map((f) => ({ ...f }));
+    w.fleets = data.fleets.map((f) => ({ ...f, ...(f.path ? { path: f.path.slice() } : {}) }));
   }
   if (data.nextFleetId !== undefined) w.nextFleetId = data.nextFleetId;
   if (Array.isArray(data.airAssignments)) {
@@ -738,6 +788,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.customTankDesigned) w.customTankDesigned.set(data.customTankDesigned);
   if (data.warsWon) w.warsWon.set(data.warsWon);
   if (data.lowStabilityDays) w.lowStabilityDays.set(data.lowStabilityDays);
+  if (data.capitalLost) w.capitalLost.set(data.capitalLost);
   if (data.prevGdpRank) w.prevGdpRank.set(data.prevGdpRank);
   if (data.initialHighRelCount) w.initialHighRelCount.set(data.initialHighRelCount);
   w.relations.set(data.relations);

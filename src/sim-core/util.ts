@@ -1,11 +1,13 @@
 import { getCountryProfile } from '../data/profiles';
+import { treeValue } from './systems/treeValues';
 import { getDefenseBlocReadinessBonus } from './blocs';
 import { getCompanyBonuses } from './companies';
 import { getBuildingCombatBonuses } from './construction';
 import { getDeterrenceCombatModifiers } from './deterrence';
 import { getEquipmentCount } from './equipment';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
-import { getSuccessionTraitDeltas } from './succession';
+import { decisionModifiers } from './decisionModifiers';
+import { getSuccessionTraitDeltas, hasNewHeadOfState } from './succession';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
 
@@ -158,6 +160,8 @@ export interface AggregatedLeaderBonuses {
   armyUpkeepDiscount: number;
   mobilizationBonus: number;
   intelBonus: number;
+  /** Ground attack and defence, from command decisions. */
+  commandBonus: number;
 }
 
 export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses {
@@ -179,8 +183,11 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     armyUpkeepDiscount: 0,
     mobilizationBonus: 0,
     intelBonus: 0,
+    commandBonus: 0,
   };
-  for (const leader of profile.politicalLeaders) {
+  // The first entry is the year-2000 head of state: a successor's traits replace theirs, never add to them.
+  const replaced = w.activeLeaderIds?.length > c && hasNewHeadOfState(w, c);
+  for (const leader of replaced ? profile.politicalLeaders.slice(1) : profile.politicalLeaders) {
     const b = leader.bonuses;
     out.stabilityMonthly += b.stabilityMonthly ?? 0;
     out.gdpGrowthPct += b.gdpGrowthPct ?? 0;
@@ -207,7 +214,12 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     out.defenseEfficiency += succ.defenseEfficiency;
     out.domesticIndustryBonus += succ.domesticIndustryBonus;
     out.intelBonus += succ.intelBonus;
+    out.armyUpkeepDiscount += succ.upkeepDiscount;
   }
+  const decided = decisionModifiers(w.ids[c], w.completedFocuses?.[c] ?? []);
+  out.armyUpkeepDiscount += decided.upkeepDiscount;
+  out.intelBonus += decided.intelBonus;
+  out.commandBonus = decided.commandBonus + (treeValue(w, c, 'divisionOrg') + treeValue(w, c, 'coalitionAttack')) / 100;
   return out;
 }
 
@@ -245,7 +257,8 @@ export function groundAttack(w: WorldState, c: number): number {
   const sat = getSatelliteBonuses(w, c);
   const satMul = 1 + sat.reconAttackBonus + sat.commsTempoBonus;
   const detMul = w.strategicMunitions ? getDeterrenceCombatModifiers(w, c).munitionsCombatMul : 1;
-  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul * comp.equipmentQualityMul;
+  const command = 1 + leaderBonuses(w, c).commandBonus;
+  return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul * comp.equipmentQualityMul * command;
 }
 
 export function groundDefense(w: WorldState, c: number): number {
@@ -284,7 +297,7 @@ export function groundDefense(w: WorldState, c: number): number {
     ? getDeterrenceCombatModifiers(w, c)
     : { munitionsCombatMul: 1, homelandDefenseBonus: 0 };
   const detDefMul = detMod.munitionsCombatMul * (1 + detMod.homelandDefenseBonus + bld.landFortDefenseBonus);
-  return s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul * comp.equipmentQualityMul;
+  return (s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul * comp.equipmentQualityMul) * (1 + leaderBonuses(w, c).commandBonus);
 }
 
 export function interceptPower(w: WorldState, c: number): number {
@@ -299,6 +312,7 @@ export function interceptPower(w: WorldState, c: number): number {
   return (
     s *
     (1 + cmd.airDefense + bld.antiAirInterceptBonus) *
+    (1 + (treeValue(w, c, 'airDefense') + treeValue(w, c, 'missileDefense')) / 100) *
     (1 - leverage.reliabilityPenalty * 0.6) *
     sat.earlyWarningInterceptMul
   );

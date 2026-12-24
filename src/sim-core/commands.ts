@@ -1,4 +1,10 @@
 import * as act from './actions';
+import { buyLicense, buyTechTransfer, rentCapacity } from './leases';
+import { createPledge } from './pledges';
+import { recomputeStrategicResources } from './strategicResources';
+import { upgradeAntiShip } from './weapons';
+import { buildZoneWork } from './construction';
+import { assignTerrainKit, purchaseTerrainKit, startTerrainTraining } from './terrainPrep';
 import { evaluateNemesis } from './ai/nemesis';
 import { assignAirMission, recallAirMission } from './air';
 import {
@@ -34,8 +40,10 @@ import {
   disbandDivision,
   queueDivisionTraining,
   saveDivisionTemplate,
+  railRedeploy,
 } from './divisions';
-import { EQUIPMENT_DEFS, purchaseEquipmentFromTreasury } from './equipment';
+import { getImportQuote, orderImport } from './imports';
+import { setLineActive, setLineItem } from './production';
 import {
   assignDivisionToGeneral,
   recruitGeneral,
@@ -386,11 +394,125 @@ export function applyCommands(w: WorldState): void {
       case 'setConscriptionLaw':
         attempt('CONSCRIPTION_REJECTED', () => setConscriptionLaw(w, c, cmd.law), () => getConscriptionLawQuote(w, c, cmd.law).reasonAr ?? GENERIC);
         break;
+      case 'buildZoneWork':
+      {
+        let why = 'تعذر بدء المشروع.';
+        attempt(
+          'ZONE_WORK_REJECTED',
+          () => {
+            const result = buildZoneWork(w, c, cmd.zoneId, cmd.work);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'trainTerrain':
+      case 'assignTerrainKit':
+      case 'purchaseTerrainKit':
+      {
+        let why = 'تعذر تنفيذ الأمر.';
+        attempt(
+          'TERRAIN_PREP_REJECTED',
+          () => {
+            const result =
+              cmd.type === 'trainTerrain'
+                ? startTerrainTraining(w, c, cmd.divisionId, cmd.terrain)
+                : cmd.type === 'assignTerrainKit'
+                  ? assignTerrainKit(w, c, cmd.divisionId, cmd.terrain)
+                  : purchaseTerrainKit(w, c, cmd.terrain, cmd.amount);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
       case 'purchaseEquipment':
-        attempt('PURCHASE_REJECTED', () => purchaseEquipmentFromTreasury(w, c, cmd.equipmentType, cmd.amount), () => 
-          EQUIPMENT_DEFS[cmd.equipmentType]?.isNaval && !isCoastalCountry(w.ids[c])
-            ? 'دولتك غير ساحلية: لا يمكنها شراء معدات بحرية.'
-            : noFunds(w, c));
+        attempt(
+          'PURCHASE_REJECTED',
+          () => orderImport(w, c, cmd.equipmentType, cmd.amount),
+          () => getImportQuote(w, c, cmd.equipmentType, cmd.amount).reasonAr ?? 'الخزينة لا تكفي والدين بلغ حده.',
+        );
+        break;
+      case 'rentCapacity':
+      case 'buyLicense':
+      case 'buyTechTransfer':
+      {
+        let why = 'تعذر التعاقد.';
+        attempt(
+          'DEAL_REJECTED',
+          () => {
+            const result =
+              cmd.type === 'rentCapacity'
+                ? rentCapacity(w, c, cmd.lessor, cmd.asset)
+                : cmd.type === 'buyLicense'
+                  ? buyLicense(w, c, cmd.seller, cmd.item)
+                  : buyTechTransfer(w, c, cmd.seller);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'sellResource':
+        // A sale is the buyer's contract with us, at the same fair price.
+        attempt(
+          'TRADE_REJECTED',
+          () => valid(w, cmd.importer) && createResourceTrade(w, cmd.importer, c, cmd.resource, cmd.amount),
+          () =>
+            valid(w, cmd.importer)
+              ? (getResourceTradeQuote(w, cmd.importer, c, cmd.resource, cmd.amount).reasonAr ?? GENERIC)
+              : INVALID_TARGET,
+        );
+        break;
+      case 'pledgeForResource':
+      {
+        let why = 'تعذر عقد الرهن.';
+        attempt(
+          'PLEDGE_REJECTED',
+          () => {
+            const result = createPledge(w, c, cmd.partner, cmd.resource, cmd.asset);
+            if (!result.ok) why = result.reasonAr;
+            else recomputeStrategicResources(w);
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'upgradeAntiShip':
+      {
+        let why = 'تعذر تزويد المقاتلات بالصواريخ.';
+        attempt(
+          'UPGRADE_REJECTED',
+          () => {
+            const result = upgradeAntiShip(w, c);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'setLineItem':
+      {
+        let why = 'تعذر تغيير خط الإنتاج.';
+        attempt(
+          'LINE_REJECTED',
+          () => {
+            const result = setLineItem(w, c, cmd.line, cmd.item);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'setLineActive':
+        attempt('LINE_REJECTED', () => setLineActive(w, c, cmd.line, cmd.active), () => 'خط إنتاج غير صالح');
         break;
       case 'saveDivisionTemplate':
         attempt('TEMPLATE_SAVE_REJECTED', () => saveDivisionTemplate(w, c, cmd.template), () => 'تعذر حفظ قالب الفرقة.');
@@ -419,13 +541,27 @@ export function applyCommands(w: WorldState): void {
             ? `بلغت الحد الأقصى للجنرالات (${MAX_GENERALS_PER_NATION}).`
             : (shortPp(w, c, RECRUIT_GENERAL_PP_COST) ?? GENERIC));
         break;
+      case 'railRedeploy':
+      {
+        let why = 'تعذر النقل بالقطار.';
+        attempt(
+          'MOVE_REJECTED',
+          () => {
+            const result = railRedeploy(w, c, cmd.divisionId, cmd.targetZoneId);
+            why = result.reasonAr ?? why;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
       case 'moveDivision':
       {
         let why = 'تعذر تحريك الفرقة.';
         attempt(
           'MOVE_REJECTED',
           () => {
-            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop));
+            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
             why = result.reasonAr ?? why;
             return result.ok;
           },
@@ -444,7 +580,7 @@ export function applyCommands(w: WorldState): void {
         attempt('FLEET_REJECTED', () => deployFleet(w, c, cmd.seaZoneId, cmd.warships, cmd.transportShips, cmd.mission, cmd.nameAr), () => 'تعذر تشكيل الأسطول.');
         break;
       case 'setFleetMission':
-        attempt('FLEET_UPDATE_REJECTED', () => setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId), () => 'تعذر تحديث الأسطول.');
+        attempt('FLEET_UPDATE_REJECTED', () => setFleetMission(w, c, cmd.fleetId, cmd.mission, cmd.seaZoneId, cmd.seaTileId), () => 'تعذر تحديث الأسطول.');
         break;
       case 'purchaseConvoys':
         attempt('CONVOY_REJECTED', () => purchaseMerchantConvoys(w, c, cmd.amount), () => isCoastalCountry(w.ids[c]) ? noFunds(w, c) : 'دولتك غير ساحلية: لا يمكنها شراء سفن تجارية.');

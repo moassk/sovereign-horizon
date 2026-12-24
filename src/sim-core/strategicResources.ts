@@ -5,6 +5,10 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
+import { getCountryStrategicZones } from './theater';
+import { getTile } from '../data/tiles';
+import { getEquipmentCount } from './equipment';
 import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
@@ -57,6 +61,7 @@ export const STRATEGIC_RESOURCE_META: Readonly<
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+export const OIL_EXPORTER_OUTPUT = 55;
 
 /** Computes Year-2000 baseline strategic resource production for all nations. */
 export function initializeStrategicResourceBaselines(defs: readonly CountryMetadata[]): Float64Array {
@@ -108,6 +113,32 @@ export function getResourceStockpileCap(w: WorldState, c: number): number {
   return 100 + silos * 40;
 }
 
+/** Share of a contract that arrives: 1 unless its sea route was raided this week. */
+export function raidedDeliveryShare(w: WorldState, importer: number, exporter: number): number {
+  let share = 1;
+  for (const r of w.convoyRoutes ?? []) {
+    if (r.kind === 'trade' && r.status === 'raided' && r.ownerIndex === importer && r.partnerIndex === exporter) {
+      share = Math.min(share, r.efficiency);
+    }
+  }
+  // Transport planes fly part of what the raiders stopped at sea.
+  if (share < 1) share += (1 - share) * 0.5 * Math.min(1, getEquipmentCount(w, importer, 'transportPlanes') / 100);
+  return share;
+}
+
+/** Fair market price of a unit a month: the base price, dearer when the world consumes more than it produces. */
+export function getResourcePrice(w: WorldState, resource: StrategicResourceId): number {
+  const ri = STRATEGIC_RESOURCE_INDEX[resource];
+  let produced = 0;
+  let consumed = 0;
+  for (let c = 0; c < w.n; c++) {
+    produced += w.resourceProd[c * STRATEGIC_RESOURCE_COUNT + ri];
+    consumed += w.resourceCons[c * STRATEGIC_RESOURCE_COUNT + ri];
+  }
+  const base = STRATEGIC_RESOURCE_META[resource]?.unitPriceB ?? 0.08;
+  return Math.round(base * clamp(consumed / Math.max(1, produced), 0.5, 2.5) * 1000) / 1000;
+}
+
 /** Recomputes effective production, consumption, net balance, and deficits across all nations. */
 export function recomputeStrategicResources(w: WorldState): void {
   if (!w.resourceBaseProd || !w.resourceProd) return;
@@ -119,8 +150,29 @@ export function recomputeStrategicResources(w: WorldState): void {
   for (const tr of w.resourceTrades) {
     if (!tr.active) continue;
     const ri = STRATEGIC_RESOURCE_INDEX[tr.resource];
-    imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+    // What a raided convoy route loses never reaches the importer.
+    const delivered = raidedDeliveryShare(w, tr.importerIndex, tr.exporterIndex);
+    imported[tr.importerIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2(tr.amount * delivered);
     exported[tr.exporterIndex * STRATEGIC_RESOURCE_COUNT + ri] += tr.amount;
+  }
+
+  // What guarded occupied land yields to its occupier; the home nation loses the whole zone.
+  for (const occ of Object.values(w.zoneOccupation ?? {})) {
+    const home = occ.originalOwnerIndex;
+    if (occ.occupierIndex === home) continue;
+    const share = 1 / Math.max(1, getCountryStrategicZones(home).length);
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const whole = w.resourceBaseProd[home * STRATEGIC_RESOURCE_COUNT + ri] * share;
+      imported[occ.occupierIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2((whole * (occ.output ?? 0)) / 100);
+      exported[home * STRATEGIC_RESOURCE_COUNT + ri] += whole;
+    }
+  }
+
+  // Resources paid for with a pledged factory or company.
+  for (const p of w.pledges) {
+    const ri = STRATEGIC_RESOURCE_INDEX[p.resource];
+    imported[p.owner * STRATEGIC_RESOURCE_COUNT + ri] += p.amount;
+    exported[p.partner * STRATEGIC_RESOURCE_COUNT + ri] += p.amount;
   }
 
   for (let c = 0; c < n; c++) {
@@ -142,6 +194,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     if (core?.sanctionedOilCap !== undefined && hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS')) {
       oilProd = Math.min(oilProd, core.sanctionedOilCap);
     }
+    oilProd *= 1 + treeValue(w, c, 'oilProduction') / 100;
     const steelProd = (w.resourceBaseProd[off + 1] + Math.max(0, extractors - 1) * 4) * compMul * pwr * warMul;
     const alumProd = (w.resourceBaseProd[off + 2] + Math.max(0, extractors - 1) * 3) * compMul * pwr * warMul;
     const chromProd = (w.resourceBaseProd[off + 3] + Math.max(0, extractors - 1) * 2.5) * compMul * pwr * warMul;
@@ -155,8 +208,17 @@ export function recomputeStrategicResources(w: WorldState): void {
 
     // Consumption: driven by military/civilian factories, dockyards, industry tier & active war exposure
     const warBurn = 1 + w.warExposure[c] * 0.45;
-    const oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3) * warBurn;
-    const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4) * warBurn;
+    // Needs also follow the army, the population and the climate.
+    const army = w.divisions?.[c]?.length ?? 0;
+    const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
+    const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
+    const climate = latitude > 50 || latitude < 25 ? 1 : 0;
+    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + army * 0.15 + people + climate) * warBurn;
+    const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4 + army * 0.1) * warBurn;
+    // An oil exporter is never short of its own oil in peacetime.
+    if (w.resourceBaseProd[off] >= OIL_EXPORTER_OUTPUT && w.warExposure[c] === 0) {
+      oilCons = Math.min(oilCons, Math.max(0, oilProd + imported[off] - exported[off]));
+    }
     const alumCons = (milFac * 1.4 + dock * 0.9 + ind * 5) * warBurn;
     const chromCons = (milFac * 0.8 + dock * 0.7 + ind * 3.5) * warBurn;
     const rareCons = (milFac * 0.45 + ind * 4.5) * warBurn;
@@ -193,7 +255,7 @@ export function getResourceTradeQuote(
 ): ResourceTradeQuote {
   const cleanAmount = Math.round(clamp(amount, 1, 80));
   const civFactoriesNeeded = Math.max(1, Math.ceil(cleanAmount / 8));
-  const unitPrice = STRATEGIC_RESOURCE_META[resource]?.unitPriceB ?? 0.08;
+  const unitPrice = getResourcePrice(w, resource);
   const monthlyCostBillions = r2(cleanAmount * unitPrice);
 
   if (importer < 0 || exporter < 0 || importer >= w.n || exporter >= w.n || importer === exporter) {

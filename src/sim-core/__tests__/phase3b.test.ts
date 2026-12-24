@@ -1,3 +1,4 @@
+import { dailyNavalMoveTick } from '../naval';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import {
@@ -137,6 +138,7 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
 
     // Switching fleet mission works deterministically
     expect(setFleetMission(w, irn, raider!.id, 'supremacy', 'strait_of_hormuz')).toBe(true);
+    for (let day = 0; day < 20 && raider!.path; day++) dailyNavalMoveTick(w);
     expect(raider!.seaZoneId).toBe('strait_of_hormuz');
     expect(raider!.mission).toBe('supremacy');
   });
@@ -175,6 +177,10 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     expect(w.stats.battlesStarted).toBeGreaterThanOrEqual(1);
     expect(w.generals[sau][0].xp).toBeGreaterThan(genXpBefore);
 
+    // The airdrop is what is under test from here on: no Iraqi counter-attack during training.
+    const garrison = w.divisions[irq][0];
+    w.divisions[irq] = [];
+
     // Paratrooper airdrop: train specops_bn (contains paratrooper), require local air superiority
     const order = queueDivisionTraining(w, sau, 'specops_bn', 'لواء المظليين');
     expect(order).not.toBeNull();
@@ -196,6 +202,8 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     const okDrop = moveDivision(w, sau, paraDiv.id, 'IRQ_baghdad', true);
     expect(okDrop.ok).toBe(true);
     expect(w.stats.airdropsExecuted).toBe(1);
+    Object.assign(garrison, { zoneId: 'IRQ_baghdad', tileId: undefined, path: undefined, targetZoneId: null, strength: 100, organization: garrison.stats.organization });
+    w.divisions[irq] = [garrison];
     runDays(w, 2);
     expect(getZoneOwner(w, 'IRQ_baghdad') === sau || w.activeBattles.some((b) => b.zoneId === 'IRQ_baghdad')).toBe(true);
   });

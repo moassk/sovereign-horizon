@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
+import { COMMANDER_AR, MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
 import { getBorderingCountries } from '../sim-core/theater';
+import { commanderStatus, type CommanderStatus } from './commanderCard';
 import { useUnitLens } from './LensBar';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -80,6 +81,35 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
   );
 }
 
+/** Division count, front, order, readiness and supply. */
+function CommanderLines({ status }: { status: CommanderStatus }) {
+  return (
+    <span data-commander="status" className="flex flex-col text-[11px] leading-tight text-slate-300">
+      <span className="max-w-[120px] truncate" title={status.front}>
+        {status.divisions} {COMMANDER_AR.divisions} · {COMMANDER_AR.front}: {status.front}
+      </span>
+      <span>
+        {status.order} · <Bidi>{COMMANDER_AR.readiness} {status.readiness}%</Bidi> ·{' '}
+        <Bidi>{COMMANDER_AR.supply} {status.supply}%</Bidi>
+      </span>
+    </span>
+  );
+}
+
+function FrontButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-fit items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[11px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
+      title="تعيين خط الجبهة"
+    >
+      <Shield size={9} />
+      <span>{COMMANDER_AR.frontButton}</span>
+    </button>
+  );
+}
+
 /**
  * Compact bottom-center Arabic RTL military theater bar (positioned above LensBar).
  * Shows the Field Marshal + Generals portraits (`/assets/generals/${id}.webp` with military SVG fallback),
@@ -91,6 +121,7 @@ export function ArmyBar() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const wars = useSimStore((s) => s.wars);
+  const activeBattles = useSimStore((s) => s.activeBattles);
   const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
   const selectedGeneralId = useSimStore((s) => s.selectedGeneralId);
   const selectDivisions = useSimStore((s) => s.selectDivisions);
@@ -122,20 +153,31 @@ export function ArmyBar() {
     (nc) => !warTargetSet.has(nc),
   );
 
+  const activeEnemies = new Set(warTargets);
+  const statusOf = (ids: readonly number[] | null, targets: readonly number[]) =>
+    commanderStatus(
+      ids === null ? allDivisions : allDivisions.filter((d) => ids.includes(d.id)),
+      targets,
+      activeBattles,
+      activeEnemies,
+    );
+
   const handleAssignFrontline = (targetCountry: number, generalId?: number) => {
     const name = COUNTRIES[targetCountry]?.nameAr ?? 'الهدف';
     const isWarTarget = warTargetSet.has(targetCountry);
-    sendCommand(
-      {
-        type: 'assignFrontline',
-        country: playerCountry,
-        targetCountry,
-        ...(generalId !== undefined ? { generalId } : {}),
-      },
-      isWarTarget
-        ? FRONTLINE_UI_AR.assignedWarToast(name)
-        : FRONTLINE_UI_AR.assignedPeaceToast(name),
-    );
+    const toast = isWarTarget ? FRONTLINE_UI_AR.assignedWarToast(name) : FRONTLINE_UI_AR.assignedPeaceToast(name);
+    const order = { type: 'assignFrontline' as const, country: playerCountry, targetCountry };
+    if (generalId !== undefined) {
+      sendCommand({ ...order, generalId }, toast);
+    } else {
+      // The marshal's front: each general plans against the target, then the unassigned divisions follow.
+      const commanded = new Set(generals.flatMap((g) => g.assignedDivisionIds));
+      for (const g of generals) {
+        if (g.assignedDivisionIds.length > 0) sendCommand({ ...order, generalId: g.id }, toast);
+      }
+      const rest = allDivisions.filter((d) => !commanded.has(d.id)).map((d) => d.id);
+      if (rest.length > 0) sendCommand({ ...order, divisionIds: rest }, toast);
+    }
     setFrontlinePickerOfficerId(null);
   };
 
@@ -150,7 +192,7 @@ export function ArmyBar() {
           <Crosshair size={12} className="text-gold" />
           <span>محدد: <span className="font-mono tabular-nums">{selectedDivisionIds.length}</span> فرق</span>
           <span className="text-[11px] font-normal text-slate-300">
-            اضغط على منطقة مجاورة للتحريك
+            {MAP_UI_AR.moveHint}
           </span>
           <button
             type="button"
@@ -269,6 +311,15 @@ export function ArmyBar() {
                 {fieldMarshal.nameAr}
               </span>
               <span className="text-[11px] text-slate-400"><Bidi>مشير · {PLAIN_LABEL_AR.level(fieldMarshal.level)}</Bidi></span>
+              <CommanderLines
+                status={statusOf(null, generals.flatMap((g) => (g.planTargetIndex === undefined ? [] : [g.planTargetIndex])))}
+              />
+              <FrontButton
+                onClick={() => {
+                  if (warTargets.length === 1 && peaceNeighborTargets.length === 0) handleAssignFrontline(warTargets[0]);
+                  else setFrontlinePickerOfficerId(frontlinePickerOfficerId === -1 ? null : -1);
+                }}
+              />
             </div>
           </div>
         )}
@@ -321,23 +372,18 @@ export function ArmyBar() {
                     </Bidi>
                   </span>
                 )}
-                <button
-                  type="button"
+                <CommanderLines
+                  status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
+                />
+                <FrontButton
                   onClick={() => {
                     if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
                       handleAssignFrontline(warTargets[0], gen.id);
                     } else {
-                      setFrontlinePickerOfficerId(
-                        frontlinePickerOfficerId === gen.id ? null : gen.id,
-                      );
+                      setFrontlinePickerOfficerId(frontlinePickerOfficerId === gen.id ? null : gen.id);
                     }
                   }}
-                  className="flex items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[11px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
-                  title="تعيين خط الجبهة"
-                >
-                  <Shield size={9} />
-                  <span>جبهة</span>
-                </button>
+                />
               </div>
             </div>
           );

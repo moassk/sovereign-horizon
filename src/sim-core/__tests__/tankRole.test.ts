@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
-import { dailyTheaterAndCombatTick } from '../combat';
+import { dailyTheaterAndCombatTick, ATTACK_HARD_WEIGHT, ATTACK_SOFT_WEIGHT, DEFENSE_STAT_WEIGHT } from '../combat';
 import { computeDivisionStats, createDefaultDivisionTemplates, getArmorShare, isDivisionEncircled } from '../divisions';
 import { createWorld, startWar } from '../index';
-import { getStrategicZoneById, getStrategicZoneGraph } from '../theater';
+import { getStrategicZoneById, getStrategicZoneGraph, getTileOwner } from '../theater';
 import type { BattalionType, DivisionTemplate, ZoneTerrain } from '../types';
 
 const nine = (type: BattalionType): DivisionTemplate => ({
@@ -53,7 +53,7 @@ export function duel(attackerTpl: DivisionTemplate, defenderTpl: DivisionTemplat
     dailyTheaterAndCombatTick(w);
     w.day++;
     if (day > 1 && w.activeBattles.length === 0) {
-      return { attackerWon: w.zoneControl[target.id] === sau, days: day };
+      return { attackerWon: getTileOwner(w, target.id) === sau, days: day };
     }
   }
   return { attackerWon: false, days: 60 };
@@ -74,12 +74,12 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     expect(getArmorShare(computeDivisionStats(armoredBrigade))).toBe(0.5);
   });
 
-  it('lets nine armor battalions beat nine infantry on plains and desert', () => {
-    for (const terrain of ['plains', 'desert'] as const) {
-      const result = duel(nine('armor'), nine('infantry'), terrain);
-      expect([terrain, result.attackerWon]).toEqual([terrain, true]);
-      expect(result.days).toBeGreaterThan(6);
-    }
+  it('lets nine armor battalions beat nine infantry on plains, but not on desert without desert capability', () => {
+    const plains = duel(nine('armor'), nine('infantry'), 'plains');
+    expect(plains.attackerWon).toBe(true);
+    expect(plains.days).toBeGreaterThan(6);
+    // P4.9: deserts take 60% off a heavy attack.
+    expect(duel(nine('armor'), nine('infantry'), 'desert').attackerWon).toBe(false);
   });
 
   it('does not let them win in cities or mountains', () => {
@@ -92,5 +92,19 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     for (const terrain of ['plains', 'desert'] as const) {
       expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
     }
+  });
+});
+
+describe('COMB.3 — defense ratio', () => {
+  it('still does not let one infantry division beat an equal one', () => {
+    for (const terrain of ['plains', 'desert'] as const) {
+      expect([terrain, duel(infantryDivision, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
+    }
+  });
+
+  it('gives a standard infantry division about 1.25x its attack on defense', () => {
+    const s = computeDivisionStats(infantryDivision);
+    const ratio = (s.defense * DEFENSE_STAT_WEIGHT + s.softAttack * 0.25) / (s.softAttack * ATTACK_SOFT_WEIGHT + s.hardAttack * ATTACK_HARD_WEIGHT);
+    expect(ratio).toBeCloseTo(1.25, 1);
   });
 });

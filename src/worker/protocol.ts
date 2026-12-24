@@ -13,7 +13,7 @@ export type WorkerCommand =
   | { type: 'START_CAMPAIGN'; playerCountry: number; campaignMode?: CampaignMode; seed?: number }
   | { type: 'SELECT_COUNTRY'; countryIndex: number | null }
   | { type: 'COMMAND'; id: number; command: PlayerCommand }
-  | { type: 'SET_SPEED'; speed: SimSpeed }
+  | { type: 'SET_SPEED'; speed: SimSpeed; keepPaused?: boolean }
   | { type: 'PAUSE' }
   | { type: 'RESUME' }
   | { type: 'ACQUIRE_PAUSE_LOCK'; lockId: string }

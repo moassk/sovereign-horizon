@@ -4,6 +4,14 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
+import { FREE_BUILD_RESISTANCE } from './occupation';
+import { leasedFactories } from './leases';
+import { pledgedFactories } from './pledges';
+import { spendTreasuryOrDebt } from './economy';
+import { getTile, getZoneTiles } from '../data/tiles';
+import { getStrategicZoneById, getZoneOwner } from './theater';
+import type { ZoneWorkType } from './types';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
@@ -260,7 +268,11 @@ export function isCoastalCountry(countryId: string): boolean {
 
 export function getBuildingCount(w: WorldState, c: number, type: BuildingType): number {
   if (!w.buildings || c < 0 || c >= w.n) return 0;
-  return w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX[type]];
+  const built = w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX[type]];
+  // A pledged factory works for the other country until the contract ends.
+  if (type !== 'civilianFactory' && type !== 'militaryFactory') return built;
+  const fromTree = type === 'civilianFactory' ? treeValue(w, c, 'civilianFactories') : 0;
+  return Math.max(0, built + pledgedFactories(w, c, type) + leasedFactories(w, c, type) + fromTree);
 }
 
 export function getCountryBuildingsRecord(w: WorldState, c: number): Record<BuildingType, number> {
@@ -576,6 +588,7 @@ export function getAvailableCivilianFactories(w: WorldState, c: number): number 
 
 /** Daily deterministic construction tick powered by available Civilian Factories. */
 export function dailyConstructionTick(w: WorldState): void {
+  dailyZoneWorksTick(w);
   if (!w.buildQueue || !w.buildings) return;
   for (let c = 0; c < w.n; c++) {
     const q = w.buildQueue[c];
@@ -624,5 +637,55 @@ export function dailyConstructionTick(w: WorldState): void {
         budgetPts = 0;
       }
     }
+  }
+}
+
+/** Bridges and military roads (P4.9c): built in one zone, helping attacks launched from its tiles. */
+export const ZONE_WORK_DEFS: Record<ZoneWorkType, { costB: number; days: number; nameAr: string }> = {
+  bridge: { costB: 1.5, days: 120, nameAr: 'جسر' },
+  militaryRoad: { costB: 2, days: 150, nameAr: 'طريق عسكري' },
+};
+
+/** Whether an attack from the zone can meet the obstacle the work is for. */
+export function zoneNeedsWork(zoneId: string, type: ZoneWorkType): boolean {
+  return getZoneTiles(zoneId).some((from) =>
+    from.neighbors.some((id) => {
+      const to = getTile(id);
+      if (!to || to.zoneId === zoneId) return false;
+      return type === 'bridge' ? to.riverNeighbors.includes(from.id) : to.terrain === 'mountain';
+    }),
+  );
+}
+
+export function hasZoneWork(w: WorldState, zoneId: string, type: ZoneWorkType): boolean {
+  return w.zoneWorks.some((z) => z.zoneId === zoneId && z.type === type && z.daysLeft === 0);
+}
+
+export function buildZoneWork(
+  w: WorldState,
+  c: number,
+  zoneId: string,
+  type: ZoneWorkType,
+): { ok: true } | { ok: false; reasonAr: string } {
+  const fail = (reasonAr: string) => ({ ok: false as const, reasonAr });
+  if (!getStrategicZoneById(zoneId) || getZoneOwner(w, zoneId) !== c) return fail('المنطقة ليست تحت سيطرتك');
+  if (w.zoneWorks.some((z) => z.zoneId === zoneId && z.type === type)) return fail('هذا المشروع قائم أو قيد البناء');
+  const occupation = w.zoneOccupation[zoneId];
+  if (occupation && occupation.originalOwnerIndex !== c && occupation.resistance >= FREE_BUILD_RESISTANCE) {
+    return fail('المقاومة في هذه المنطقة تمنع البناء الآن');
+  }
+  if (!zoneNeedsWork(zoneId, type)) return fail('لا عائق أمام هذه المنطقة يخدمه المشروع');
+  const def = ZONE_WORK_DEFS[type];
+  const debtPct = clamp((def.costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
+  if (w.treasury[c] < def.costB && w.debtToGdp[c] + debtPct > 285) return fail('الخزينة لا تكفي');
+  spendTreasuryOrDebt(w, c, def.costB, debtPct);
+  w.zoneWorks.push({ zoneId, type, builder: c, daysLeft: def.days });
+  return { ok: true };
+}
+
+/** Work goes on only while the builder holds the zone. */
+export function dailyZoneWorksTick(w: WorldState): void {
+  for (const work of w.zoneWorks) {
+    if (work.daysLeft > 0 && getZoneOwner(w, work.zoneId) === work.builder) work.daysLeft--;
   }
 }

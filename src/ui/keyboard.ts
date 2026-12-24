@@ -104,7 +104,12 @@ export class KeyboardManager {
   handleKeyDown(event: KeyEventLike): boolean {
     if (isTypingTarget(event.target)) return false;
     const normalized = normalizeKey(event.key);
-    const snapshot = this.bindings.filter((b) => b.key === normalized);
+    let snapshot = this.bindings.filter((b) => b.key === normalized);
+    // On a non-Latin layout (Arabic) a letter shortcut is found by the physical key.
+    const physical = /^Key([A-Z])$/.exec(event.code ?? '')?.[1].toLowerCase();
+    if (snapshot.length === 0 && physical && !/^[a-z]$/.test(normalized)) {
+      snapshot = this.bindings.filter((b) => b.key === physical);
+    }
     for (const binding of snapshot) {
       const handled = binding.handler(event);
       if (handled === true) {

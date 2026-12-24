@@ -7,15 +7,15 @@
  * active TankDesign, power grid, and conscription law); Naval Dockyards produce ships.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeValue } from './systems/treeValues';
+import { canProduceLocally, EFFICIENCY_PER_WEEK, lineShare, NAVAL_ITEMS, UPKEEP_ACTIVE_B, UPKEEP_IDLE_B } from './production';
+import { tankProductionMul } from './industry';
 import type { CountryMetadata } from '../data/types';
-import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
 import { getBuildingCount, getPowerEfficiency, isCoastalCountry } from './construction';
-import { spendTreasuryOrDebt } from './economy';
 import { getConscriptionModifiers } from './manpower';
 import { getResourceDeficitPenalty } from './strategicResources';
 import {
-  CAUSE_SLOT,
   EQUIPMENT_INDEX,
   EQUIPMENT_TYPES,
   EQUIPMENT_TYPE_COUNT,
@@ -37,6 +37,11 @@ export interface EquipmentDef {
 }
 
 export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
+  antiTank: { type: 'antiTank', nameAr: 'مدافع ومقذوفات مضادة للدروع', unitTreasuryCostB: 0.003, maxOrderBatch: 500, isNaval: false },
+  antiAir: { type: 'antiAir', nameAr: 'دفاعات مضادة للطائرات', unitTreasuryCostB: 0.005, maxOrderBatch: 300, isNaval: false },
+  multirole: { type: 'multirole', nameAr: 'مقاتلات متعددة المهام', unitTreasuryCostB: 0.06, maxOrderBatch: 100, isNaval: false },
+  attackHeli: { type: 'attackHeli', nameAr: 'مروحيات هجومية', unitTreasuryCostB: 0.035, maxOrderBatch: 80, isNaval: false },
+  transportHeli: { type: 'transportHeli', nameAr: 'مروحيات نقل', unitTreasuryCostB: 0.02, maxOrderBatch: 80, isNaval: false },
   infantryGear: {
     type: 'infantryGear',
     nameAr: 'عتاد مشاة وأسلحة خفيفة',
@@ -106,7 +111,9 @@ export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
  * Ready-for-service Year-2000 stockpiles. The nine nations follow Table A of docs/data/FORCES_2000.md;
  * FRA, GBR, DEU, IND and ISR are scaled by 0.8 to stay on the same scale.
  */
-export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<EquipmentType, number>>> = {
+type ClassicType = 'infantryGear' | 'armor' | 'artillery' | 'supportGear' | 'transportShips' | 'warships' | 'fighters' | 'casBombers' | 'transportPlanes';
+
+export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<ClassicType, number>>> = {
   USA: {
     infantryGear: 24000,
     armor: 6800,
@@ -265,6 +272,16 @@ export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<EquipmentType, 
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
+/** Year-2000 stocks of the split weapon classes, in proportion to what each nation already had. */
+function addNewClasses(stock: Float64Array, off: number): void {
+  const of = (type: ClassicType, share: number) => Math.round(stock[off + EQUIPMENT_INDEX[type]] * share);
+  stock[off + EQUIPMENT_INDEX.antiTank] = of('artillery', 0.5);
+  stock[off + EQUIPMENT_INDEX.antiAir] = of('artillery', 0.25);
+  stock[off + EQUIPMENT_INDEX.multirole] = of('fighters', 0.3);
+  stock[off + EQUIPMENT_INDEX.attackHeli] = of('casBombers', 0.6);
+  stock[off + EQUIPMENT_INDEX.transportHeli] = of('transportPlanes', 0.8);
+}
+
 /** Initializes Year-2000 equipment stockpiles for all nations deterministically. */
 export function initializeEquipmentForWorld(
   defs: readonly CountryMetadata[],
@@ -278,9 +295,10 @@ export function initializeEquipmentForWorld(
     const off = c * EQUIPMENT_TYPE_COUNT;
     const core = CORE_EQUIPMENT_2000[d.countryId];
     if (core) {
-      for (let i = 0; i < EQUIPMENT_TYPE_COUNT; i++) {
-        equipmentStockpile[off + i] = core[EQUIPMENT_TYPES[i]];
+      for (const [type, value] of Object.entries(core) as [ClassicType, number][]) {
+        equipmentStockpile[off + EQUIPMENT_INDEX[type]] = value;
       }
+      addNewClasses(equipmentStockpile, off);
       return;
     }
 
@@ -299,6 +317,7 @@ export function initializeEquipmentForWorld(
     equipmentStockpile[off + EQUIPMENT_INDEX.fighters] = Math.round(clamp(12 + s * 24, 6, 480));
     equipmentStockpile[off + EQUIPMENT_INDEX.casBombers] = Math.round(clamp(6 + s * 9, 2, 160));
     equipmentStockpile[off + EQUIPMENT_INDEX.transportPlanes] = Math.round(clamp(4 + s * 6, 2, 100));
+    addNewClasses(equipmentStockpile, off);
   });
 
   return { equipmentStockpile, equipmentWeeklyProd };
@@ -372,10 +391,11 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const tankDesignBonus = w.customTankStats?.[c]
       ? 1 + clamp((w.customTankStats[c]!.reliability - 65) / 250, -0.05, 0.18)
       : 1.0;
-    const landEff = milFac * techMul * pwr * compMul * conscriptionMul * deficitMul * warMul;
+    const treeMul = 1 + treeValue(w, c, 'militaryFactoryEfficiency') / 100;
+    const landEff = milFac * techMul * pwr * compMul * conscriptionMul * deficitMul * warMul * treeMul;
 
     const infProd = r1(landEff * 18);
-    const armorProd = r1(landEff * 2.4 * steelMul * tankDesignBonus);
+    const armorProd = r1(landEff * 2.4 * steelMul * tankDesignBonus * tankProductionMul(w.customTankStats?.[c]));
     const artProd = r1(landEff * 1.9 * steelMul);
     const supProd = r1(landEff * 3.2);
     const airTechScale = ind >= 2 ? 1.25 : ind === 1 ? 0.85 : 0.45;
@@ -397,49 +417,32 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
       fighterProd,
       casProd,
       tPlaneProd,
+      r1(landEff * 0.9 * steelMul),
+      r1(landEff * 0.6),
+      r1(landEff * 0.16 * airResMul * airTechScale),
+      r1(landEff * 0.14 * airResMul * airTechScale),
+      r1(landEff * 0.14 * airResMul),
     ];
+    // `prod` is what the established line of each item makes; the nation's lines decide the rest.
+    const made = EQUIPMENT_TYPES.map(() => 0);
+    let upkeep = 0;
+    for (const line of w.factoryLines[c]) {
+      const factories = (NAVAL_ITEMS.has(line.item) ? dock : milFac) * lineShare(line.item);
+      const working = line.active && factories > 0 && canProduceLocally(w, c, line.item);
+      upkeep += factories * (working ? UPKEEP_ACTIVE_B : UPKEEP_IDLE_B);
+      if (!working) continue;
+      made[EQUIPMENT_INDEX[line.item]] += (prod[EQUIPMENT_INDEX[line.item]] * line.efficiency) / 100;
+      line.efficiency = Math.min(100, line.efficiency + EFFICIENCY_PER_WEEK);
+    }
+    if (w.treasury[c] >= upkeep) w.treasury[c] = Math.round((w.treasury[c] - upkeep) * 1000) / 1000;
     for (let i = 0; i < EQUIPMENT_TYPE_COUNT; i++) {
-      w.equipmentWeeklyProd[off + i] = prod[i];
-      w.equipmentStockpile[off + i] = r1(w.equipmentStockpile[off + i] + prod[i]);
+      w.equipmentWeeklyProd[off + i] = r1(made[i]);
+      w.equipmentStockpile[off + i] = r1(w.equipmentStockpile[off + i] + made[i]);
     }
   }
 }
 
 /** Price of a purchase in billions of dollars. */
-export function getPurchaseCostB(equipmentType: EquipmentType, amount: number): number {
-  return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * 100) / 100;
-}
-
-/** Direct Treasury arms purchase that adds equipment to the nation's stockpile. */
-export function purchaseEquipmentFromTreasury(
-  w: WorldState,
-  c: number,
-  equipmentType: EquipmentType,
-  amount: number,
-): boolean {
-  const def = EQUIPMENT_DEFS[equipmentType];
-  if (!def || c < 0 || c >= w.n) return false;
-  if (def.isNaval && !isCoastalCountry(w.ids[c])) return false;
-
-  const cleanAmount = Math.round(clamp(amount, 1, def.maxOrderBatch));
-  const costB = getPurchaseCostB(equipmentType, cleanAmount);
-  if (costB <= 0) return false;
-
-  const fallbackDebtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
-  if (w.treasury[c] < costB && w.debtToGdp[c] + fallbackDebtPct > 285) return false;
-
-  spendTreasuryOrDebt(w, c, costB, fallbackDebtPct);
-  addEquipment(w, c, equipmentType, cleanAmount);
-
-  const id = emitEvent(
-    w,
-    'equipment_purchased',
-    c,
-    -1,
-    [getCause(w, c, CAUSE_SLOT.war)],
-    cleanAmount,
-    `${def.nameAr} (+${cleanAmount})`,
-  );
-  setCause(w, c, CAUSE_SLOT.war, id);
-  return true;
+export function getPurchaseCostB(equipmentType: EquipmentType, amount: number, priceMul = 1): number {
+  return Math.round(amount * EQUIPMENT_DEFS[equipmentType].unitTreasuryCostB * priceMul * 100) / 100;
 }

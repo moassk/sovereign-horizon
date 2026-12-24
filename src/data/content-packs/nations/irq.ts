@@ -1,3 +1,4 @@
+import { SATELLITE_DECISIONS } from '../satellites';
 import { NationContentPack } from '../types';
 
 export const iraqContentPack: NationContentPack = {
@@ -657,7 +658,8 @@ export const iraqContentPack: NationContentPack = {
       prerequisites: ['irq_m_07'],
       effects: { groundCombat: 0.14, techLocalization: 0.14, commandEfficiency: 0.10, strategicDeterrence: 0.10 },
       tradeOff: 'إيجابية: جيش احترافي مستقل بقدرة ردع وتصنيع محلي متقدم. سلبية: تحديات سياسية في دمج الهياكل وتكلفة تطوير عالية.'
-    }
+    },
+    ...SATELLITE_DECISIONS,
   ],
   events: [
     {

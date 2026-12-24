@@ -10,6 +10,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { nationTree } from './systems/treeRules';
 import { COUNTRIES } from '../data/countries';
 import { dayToDate } from './calendar';
 import { emitEvent, getCause, setCause } from './causality';
@@ -142,6 +143,7 @@ export interface SuccessionTraitDeltas {
   defenseEfficiency: number;
   domesticIndustryBonus: number;
   intelBonus: number;
+  upkeepDiscount: number;
 }
 
 function accumulateTraitModifiers(acc: SuccessionTraitDeltas, mod: TraitModifiers, weight: number): void {
@@ -151,6 +153,13 @@ function accumulateTraitModifiers(acc: SuccessionTraitDeltas, mod: TraitModifier
   if (mod.strategicDeterrence) acc.defenseEfficiency += mod.strategicDeterrence * 0.35 * weight;
   if (mod.techLocalization) acc.domesticIndustryBonus += mod.techLocalization * 0.4 * weight;
   if (mod.intelligenceEfficiency) acc.intelBonus += mod.intelligenceEfficiency * 0.35 * weight;
+  if (mod.defenseBudgetCost) acc.upkeepDiscount -= mod.defenseBudgetCost * weight;
+}
+
+/** True once someone other than the year-2000 head of state leads the nation. */
+export function hasNewHeadOfState(w: WorldState, c: number): boolean {
+  const current = w.activeLeaderIds[c];
+  return Boolean(current) && current !== resolveLeaderForYear(w.ids[c], 2000)?.id;
 }
 
 export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTraitDeltas {
@@ -161,6 +170,7 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
     defenseEfficiency: 0,
     domesticIndustryBonus: 0,
     intelBonus: 0,
+    upkeepDiscount: 0,
   };
   const year = dayToDate(w.day).year;
   // Year 2000 baseline already uses profile.politicalLeaders; apply incremental content-pack deltas after transitions or from ministers
@@ -193,6 +203,7 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
   out.defenseEfficiency = clamp(out.defenseEfficiency, 0, 0.18);
   out.domesticIndustryBonus = clamp(out.domesticIndustryBonus, 0, 0.16);
   out.intelBonus = clamp(out.intelBonus, 0, 0.15);
+  out.upkeepDiscount = clamp(out.upkeepDiscount, -0.1, 0.1);
   return out;
 }
 
@@ -319,7 +330,8 @@ export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId):
 
   const globalEv = findGlobalEvent(def.sourceEventId);
   const playerPack = getNationContentPack(w.ids[w.player]);
-  const nationEvent = playerPack?.events[def.chapterNumber - 1];
+  // A nation with a tree file has its own dated events there.
+  const nationEvent = nationTree(w, w.player) ? undefined : playerPack?.events[def.chapterNumber - 1];
   const playerName = COUNTRIES[w.player].nameAr;
 
   const headlineAr = globalEv
@@ -355,9 +367,8 @@ export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId):
     def.titleAr,
   );
   setCause(w, w.player, CAUSE_SLOT.diplomacy, evId);
-  if (w.activeNewspaper && w.activeNewspaper.key === def.id) {
-    w.activeNewspaper.triggerEventId = evId;
-  }
+  const shownNews = [w.activeNewspaper, ...w.newspaperQueue].find((n) => n?.key === def.id);
+  if (shownNews) shownNews.triggerEventId = evId;
   return true;
 }
 

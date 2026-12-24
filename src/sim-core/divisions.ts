@@ -6,8 +6,13 @@
  * - Deterministic training queue consuming manpowerPool & equipmentStockpile.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { dailyTerrainPrepTick } from './terrainPrep';
 import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
+import { getTile } from '../data/tiles';
+import { STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX } from './types';
+import { divisionTileId, getTileOwner } from './theater';
+import { isFriendly } from './fogOfWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
 import { drawReplacements } from './manpower';
@@ -945,6 +950,7 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
 /** Daily deterministic training queue tick (O(n) fast-skip for empty queues). */
 export function dailyDivisionTrainingTick(w: WorldState): void {
   dailyDivisionLifecycleTick(w);
+  dailyTerrainPrepTick(w);
   if (!w.divisionTrainingQueue) return;
 
   for (let c = 0; c < w.n; c++) {
@@ -1136,4 +1142,60 @@ export function evaluateAirdropConditions(params: {
     ok: true,
     code: 'OK',
   };
+}
+
+/** A train covers this many times the ground a division marches. */
+export const RAIL_SPEEDUP = 6;
+/** Oil taken from the national stockpile for each division moved by rail. */
+export const RAIL_OIL_COST = 2;
+/** Share of full organization lost in loading and unloading. */
+export const RAIL_ORGANIZATION_COST = 0.3;
+
+/** The rail line between two tiles: unbroken ground held by the nation or its friends. */
+export function findRailPath(w: WorldState, c: number, from: string, to: string): string[] | null {
+  const friendly = (tileId: string) => isFriendly(w, c, getTileOwner(w, tileId));
+  if (from === to || !friendly(to)) return null;
+  const came = new Map<string, string>([[from, from]]);
+  const open = [from];
+  for (let i = 0; i < open.length; i++) {
+    for (const next of getTile(open[i])?.neighbors ?? []) {
+      if (came.has(next) || !friendly(next)) continue;
+      came.set(next, open[i]);
+      if (next === to) {
+        const path = [to];
+        for (let step = open[i]; step !== from; step = came.get(step)!) path.unshift(step);
+        return path;
+      }
+      open.push(next);
+    }
+  }
+  return null;
+}
+
+/** Strategic redeployment: far faster than marching, paid in fuel and organization. */
+export function railRedeploy(
+  w: WorldState,
+  c: number,
+  divisionId: number,
+  targetZoneId: string,
+): { ok: boolean; code: string; reasonAr?: string } {
+  const fail = (code: string, reasonAr: string) => ({ ok: false, code, reasonAr });
+  const div = w.divisions[c]?.find((d) => d.id === divisionId);
+  if (!div) return fail('DIVISION_NOT_FOUND', 'الفرقة غير موجودة');
+  const tileId = divisionTileId(div);
+  if (w.activeBattles.some((b) => b.attackerDivisionIds.includes(divisionId) || (b.defenderIndex === c && (b.tileId ?? b.zoneId) === tileId))) {
+    return fail('IN_BATTLE', 'لا يمكن تحميل فرقة مشتبكة في معركة');
+  }
+  const path = getTile(targetZoneId) ? findRailPath(w, c, tileId, targetZoneId) : null;
+  if (!path) return fail('NO_RAIL_LINE', 'لا يوجد خط حديدي متصل إلى هذه المنطقة');
+  const oil = c * STRATEGIC_RESOURCE_COUNT + STRATEGIC_RESOURCE_INDEX.oil;
+  if (w.resourceStockpile[oil] < RAIL_OIL_COST) return fail('NO_FUEL', 'مخزون النفط لا يكفي للنقل بالقطار');
+  w.resourceStockpile[oil] -= RAIL_OIL_COST;
+  div.organization = Math.max(0, Math.round((div.organization - div.stats.organization * RAIL_ORGANIZATION_COST) * 10) / 10);
+  div.path = path;
+  div.targetZoneId = getTile(targetZoneId)!.zoneId;
+  div.moveProgress = 0;
+  div.moveSeaZoneId = null;
+  div.byRail = true;
+  return { ok: true, code: 'RAIL_MOVE_STARTED' };
 }

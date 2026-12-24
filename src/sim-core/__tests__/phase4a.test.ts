@@ -237,6 +237,7 @@ describe('Phase 4-A — Casus Belli, World Tension, Peace Conference, Occupation
 
     // Occupy IRQ_basra with NO garrison divisions -> resistance rises & drains manpower
     w.zoneControl['IRQ_basra'] = sau;
+    w.divisions[irq] = []; // no counter-attack: the zone must stay occupied
     const occ = ensureZoneOccupation(w, 'IRQ_basra')!;
     expect(occ.resistance).toBeGreaterThanOrEqual(25);
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { attackerWidth, dailyTheaterAndCombatTick, DEFENDER_WIDTH } from '../combat';
+import { getTile } from '../../data/tiles';
 import { createWorld, getCountryStrategicZones, startWar } from '../index';
 import type { ActiveBattle, DivisionUnit } from '../types';
 
@@ -54,7 +55,11 @@ describe('COMB.2 — frontline width', () => {
   it('lets two more attackers in from a second direction', () => {
     const { w, zone, attackers, battle } = setup(10);
     expect(attackerWidth(w, battle)).toBe(4);
-    for (const d of attackers.slice(5)) d.zoneId = zone.landNeighbors[1];
+    const tiles = getTile(zone.id)!.neighbors;
+    attackers.forEach((d, i) => {
+      d.tileId = tiles[i < 5 ? 0 : 1];
+      d.zoneId = getTile(d.tileId)!.zoneId;
+    });
     expect(attackerWidth(w, battle)).toBe(6);
     const att = attackers.map((d) => d.organization);
     dailyTheaterAndCombatTick(w);

@@ -4,6 +4,10 @@
  * - Weekly tick: 5-resource global market, policy-driven economy, defense industry production.
  * - Monthly tick: stability & war weariness, UNSC/Arms Leverage upkeep, 3-Tier AI, Victory tracking.
  */
+import { treeEventsDailyTick } from './systems/treeEvents';
+import { monthlyLeaseTick } from './leases';
+import { monthlyPledgeTick } from './pledges';
+import { dailyAiWarTick } from './ai/warAi';
 import { runMonthlyAiTick } from './ai';
 import { monthlyNemesisTick } from './ai/nemesis';
 import { weeklyAirTick } from './air';
@@ -22,6 +26,7 @@ import {
   weeklyEconomyTick,
 } from './economy';
 import { weeklyEquipmentProductionTick } from './equipment';
+import { dailyImportTick } from './imports';
 import { dailyIndustryTick } from './industry';
 import { weeklyManpowerTick } from './manpower';
 import {
@@ -29,7 +34,7 @@ import {
   monthlyMercenaryDiplomacyTick,
   settleMonthlyMercenaryTick,
 } from './mercenaries';
-import { weeklyNavalTick } from './naval';
+import { dailyNavalMoveTick, weeklyNavalTick } from './naval';
 import { weeklyOccupationTick } from './occupation';
 import {
   dailyPeaceConferenceTick,
@@ -72,11 +77,15 @@ export function stepDay(w: WorldState): void {
   applyCommands(w);
   w.dailyTicks++;
   dailyFocusTick(w);
+  treeEventsDailyTick(w);
   dailyPoliticalPowerTick(w);
   dailyCasusBelliTick(w);
   dailyIndustryTick(w);
   dailyConstructionTick(w);
+  dailyNavalMoveTick(w);
   dailyDivisionTrainingTick(w);
+  dailyImportTick(w);
+  dailyAiWarTick(w);
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
@@ -105,6 +114,8 @@ export function stepDay(w: WorldState): void {
     settleMonthlyMercenaryTick(w);
   }
   if (isMonthBoundary(w.day)) {
+    monthlyPledgeTick(w);
+    monthlyLeaseTick(w);
     monthlyStrategicResourcesTick(w);
     monthlyPoliticsTick(w);
     monthlyDiplomacyWarTick(w);

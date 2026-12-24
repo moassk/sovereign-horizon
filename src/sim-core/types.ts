@@ -619,6 +619,8 @@ export interface ZoneOccupationState {
   infraDamage: number;
   /** First day of the unbroken foreign occupation (absent while the home nation holds the zone). */
   heldSinceDay?: number;
+  /** 0..100 share of the zone's resources reaching the occupier (absent means none yet). */
+  output?: number;
   /** Set when a third power took the zone by force from this occupier and has not decided yet. */
   seizedFromIndex?: number;
 }
@@ -681,6 +683,11 @@ export interface VictoryStatus {
   regionalMilRank: number;
   allianceCount: number;
   inStrongestAlliance: boolean;
+  allianceMembers: number;
+  leadsAlliance: boolean;
+  chokepointsHeld: number;
+  chokepointsTotal: number;
+  capitalKept: boolean;
   highRelKeyNations: number;
   targetKeyNations: number;
   hasCustomTank: boolean;
@@ -712,6 +719,71 @@ export interface ResourceTradeContract {
   monthlyCostBillions: number;
   startedDay: number;
   active: boolean;
+}
+
+export interface FactoryLine {
+  item: EquipmentType;
+  /** 0..100: grows while the line keeps making the same item. */
+  efficiency: number;
+  active: boolean;
+}
+
+export interface ImportContract {
+  buyer: number;
+  supplier: number;
+  item: EquipmentType;
+  amount: number;
+  daysLeft: number;
+}
+
+export interface Pledge {
+  owner: number;
+  partner: number;
+  resource: StrategicResourceId;
+  asset: 'civilianFactory' | 'militaryFactory' | 'company';
+  amount: number;
+  monthsLeft: number;
+}
+
+/** A lasting or timed tree effect on one nation. */
+export interface TreeMod {
+  nation: number;
+  effects: Record<string, unknown>;
+  /** Day it takes hold. */
+  from: number;
+  /** Day it lapses; -1 is never. */
+  until: number;
+  /** Its one-off values have been applied to the world. */
+  started: boolean;
+}
+
+export interface TreeState {
+  /** iraqCrisisEnded, iraqRegimeFallen. */
+  flags: string[];
+  /** Events that have happened, with the option taken (0 when they offer none). */
+  fired: Record<string, number>;
+  mods: TreeMod[];
+}
+
+export interface Lease {
+  tenant: number;
+  lessor: number;
+  asset: 'civilianFactory' | 'militaryFactory' | 'company';
+  monthsLeft: number;
+}
+
+export interface ProductionLicense {
+  country: number;
+  item: EquipmentType;
+}
+
+export type ZoneWorkType = 'bridge' | 'militaryRoad';
+
+export interface ZoneWork {
+  zoneId: string;
+  type: ZoneWorkType;
+  builder: number;
+  daysLeft: number;
 }
 
 export const BUILDING_TYPES = [
@@ -805,9 +877,14 @@ export const EQUIPMENT_TYPES = [
   'fighters',
   'casBombers',
   'transportPlanes',
+  'antiTank',
+  'antiAir',
+  'multirole',
+  'attackHeli',
+  'transportHeli',
 ] as const;
 export type EquipmentType = (typeof EQUIPMENT_TYPES)[number];
-export const EQUIPMENT_TYPE_COUNT = 9;
+export const EQUIPMENT_TYPE_COUNT = 14;
 export const EQUIPMENT_INDEX: Record<EquipmentType, number> = {
   infantryGear: 0,
   armor: 1,
@@ -818,6 +895,11 @@ export const EQUIPMENT_INDEX: Record<EquipmentType, number> = {
   fighters: 6,
   casBombers: 7,
   transportPlanes: 8,
+  antiTank: 9,
+  antiAir: 10,
+  multirole: 11,
+  attackHeli: 12,
+  transportHeli: 13,
 };
 
 export const BATTALION_TYPES = [
@@ -894,12 +976,24 @@ export interface DivisionUnit {
   moveProgress: number;
   moveSeaZoneId: SeaZoneId | null;
   supplyStatus: number;
+  /** Tile the division stands on (absent means the zone's main-city tile). */
+  tileId?: string;
+  /** Tiles still to walk, ending in `targetZoneId`. */
+  path?: string[];
   /** Consecutive days without a supply path (absent means 0). */
   encircledDays?: number;
   /** Days spent standing still, up to 15 (absent means 0). */
   entrenchDays?: number;
   /** Retreat shock: no organization recovery up to and including this day. */
   noRecoveryUntilDay?: number;
+  /** Riding the railway until arrival (strategic redeployment). */
+  byRail?: boolean;
+  /** Terrain the division is trained for, and the training under way. */
+  terrainTraining?: 'desert' | 'mountain' | 'river';
+  trainingTerrain?: 'desert' | 'mountain' | 'river';
+  trainingDaysLeft?: number;
+  /** Terrain kit carried (river: amphibious equipment). */
+  terrainKit?: 'desert' | 'mountain' | 'river';
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;
@@ -964,6 +1058,8 @@ export interface StrategicZoneDef {
 export interface ActiveBattle {
   id: number;
   zoneId: string;
+  /** Tile being fought over (absent means the zone's main-city tile). */
+  tileId?: string;
   lng: number;
   lat: number;
   attackerIndex: number;
@@ -997,6 +1093,10 @@ export interface NavalFleet {
   warships: number;
   transportShips: number;
   mission: NavalMissionType;
+  /** Sea tile the fleet is on (absent means the zone's main tile). */
+  tileId?: string;
+  /** Sea tiles still to sail. */
+  path?: string[];
 }
 
 export interface ConvoyRoute {
@@ -1011,6 +1111,8 @@ export interface ConvoyRoute {
   count: number;
   status: 'active' | 'raided' | 'disrupted';
   efficiency: number;
+  /** Sea tiles the merchant ships sail, from the partner's waters to the owner's. */
+  path?: string[];
 }
 
 export const AIR_MISSIONS = ['airSuperiority', 'cas'] as const;
@@ -1137,6 +1239,18 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'rentCapacity'; country: number; lessor: number; asset: Lease['asset'] }
+  | { type: 'buyLicense'; country: number; seller: number; item: EquipmentType }
+  | { type: 'buyTechTransfer'; country: number; seller: number }
+  | { type: 'sellResource'; country: number; importer: number; resource: StrategicResourceId; amount: number }
+  | { type: 'pledgeForResource'; country: number; partner: number; resource: StrategicResourceId; asset: Pledge['asset'] }
+  | { type: 'upgradeAntiShip'; country: number }
+  | { type: 'setLineItem'; country: number; line: number; item: EquipmentType }
+  | { type: 'setLineActive'; country: number; line: number; active: boolean }
+  | { type: 'buildZoneWork'; country: number; zoneId: string; work: ZoneWorkType }
+  | { type: 'trainTerrain'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' }
+  | { type: 'assignTerrainKit'; country: number; divisionId: number; terrain: 'desert' | 'mountain' | 'river' | null }
+  | { type: 'purchaseTerrainKit'; country: number; terrain: 'desert' | 'mountain' | 'river'; amount: number }
   | { type: 'purchaseEquipment'; country: number; equipmentType: EquipmentType; amount: number }
   | { type: 'saveDivisionTemplate'; country: number; template: DivisionTemplate }
   | { type: 'queueDivisionTraining'; country: number; templateId: string; nameAr?: string }
@@ -1145,7 +1259,8 @@ export type PlayerCommand =
   | { type: 'assignDivisionToGeneral'; country: number; divisionId: number; generalId: number | null }
   | { type: 'selectOfficerTrait'; country: number; officerId: number; trait: GeneralTraitId }
   | { type: 'recruitGeneral'; country: number; nameAr?: string }
-  | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean }
+  | { type: 'railRedeploy'; country: number; divisionId: number; targetZoneId: string }
+  | { type: 'moveDivision'; country: number; divisionId: number; targetZoneId: string; airdrop?: boolean; targetTileId?: string }
   | {
       type: 'assignFrontline';
       country: number;
@@ -1168,6 +1283,7 @@ export type PlayerCommand =
       fleetId: number;
       seaZoneId?: SeaZoneId;
       mission: NavalMissionType;
+  seaTileId?: string;
     }
   | { type: 'purchaseConvoys'; country: number; amount: number }
   | {
@@ -1343,8 +1459,28 @@ export interface WorldState {
   conscriptionLaw: Uint8Array; // length n (0..3)
   manpowerPool: Float64Array; // length n (available personnel)
   manpowerUsed: Float64Array; // length n (deployed + training personnel)
-  equipmentStockpile: Float64Array; // length n * 9
-  equipmentWeeklyProd: Float64Array; // length n * 9 (cached weekly production)
+  equipmentStockpile: Float64Array; // length n * 14
+  /** What each nation's factory lines make, and how well. */
+  factoryLines: FactoryLine[][];
+  /** Arms bought abroad and still on the way. */
+  importContracts: ImportContract[];
+  /** Bridges and military roads, finished (daysLeft 0) or under way. */
+  zoneWorks: ZoneWork[];
+  /** What the decision tree files and their events have changed. */
+  treeState: TreeState;
+  /** Foreign factories and companies rented by the month. */
+  leases: Lease[];
+  /** Weapons a nation may build under licence. */
+  licenses: ProductionLicense[];
+  /** Factories and companies working for a resource supplier. */
+  pledges: Pledge[];
+  /** 1 once a nation's multirole fighters carry anti-ship missiles. */
+  antiShipMissiles: Uint8Array; // length n
+  /** Army experience, spent on terrain training. */
+  armyXp: Float64Array; // length n
+  /** Terrain kit sets in stock: desert, mountain, amphibious. */
+  terrainKits: Float64Array; // length n * 3
+  equipmentWeeklyProd: Float64Array; // length n * 14 (cached weekly production)
   divisionTemplates: DivisionTemplate[][]; // length n
   divisions: DivisionUnit[][]; // length n
   divisionTrainingQueue: DivisionTrainingOrder[][]; // length n
@@ -1356,6 +1492,8 @@ export interface WorldState {
 
   // Strategic Zones, Ground Battles, Naval Fleets/Convoys & Air/CAS (Phase 3-B)
   /** Occupied zone overrides: zoneId -> controlling countryIndex (only stored when != default owner). */
+  /** Tiles held by someone other than the holder of their zone. */
+  tileControl: Record<string, number>;
   zoneControl: Record<string, number>;
   /** CAS-damaged logistics penalty per zoneId (0..0.45). */
   zoneLogisticsDamage: Record<string, number>;
@@ -1391,6 +1529,8 @@ export interface WorldState {
   prevGdpRank: Int16Array;
   /** Baseline count of key nations with relations >= 75 at Day 0 (prevents Day-0 instant bloc victory). */
   initialHighRelCount: Uint8Array;
+  /** 1 once a nation's capital has ever been held by another. */
+  capitalLost: Uint8Array;
 
   // Diplomacy & Conflicts
   relations: Float32Array; // n * n (-100..+100)
@@ -1473,6 +1613,8 @@ export interface WorldState {
   economicCycleDaysInPhase: number;
   economicCycleNextShiftDay: number;
   activeNewspaper: NewspaperEvent | null;
+  /** News waiting for the current one to be answered, oldest first. */
+  newspaperQueue: NewspaperEvent[];
   newspaperHistory: NewspaperHistoryEntry[];
   triggeredNewspaperKeys: string[];
   nextNewspaperId: number;

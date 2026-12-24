@@ -1,3 +1,4 @@
+import { SATELLITE_DECISIONS } from '../satellites';
 import { NationContentPack } from '../types';
 
 export const egyptContentPack: NationContentPack = {
@@ -632,7 +633,8 @@ export const egyptContentPack: NationContentPack = {
       prerequisites: ['egy_m_07'],
       effects: { groundCombat: 0.13, airSuperiority: 0.09, strategicDeterrence: 0.14, techLocalization: 0.12 },
       tradeOff: 'إيجابية: ردع منخفض الكلفة ومستقل تماماً عن قيود التوريد الأجنبي. سلبية: يتطلب بنية حرب إلكترونية متواصلة التحديث.'
-    }
+    },
+    ...SATELLITE_DECISIONS,
   ],
   events: [
     {
