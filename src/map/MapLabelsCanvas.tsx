@@ -109,6 +109,14 @@ export function countryLabelSize(spanDeg: number, zoom: number): number {
 
 type Box = [number, number, number, number];
 
+/** Screen boxes of the division counters, relative to the element the label sits in. */
+export function counterBoxes(host: Element | null | undefined, frame: { left: number; top: number }): Box[] {
+  return [...(host?.querySelectorAll('[data-counter-card]') ?? [])].map((el): Box => {
+    const r = el.getBoundingClientRect();
+    return [r.left - frame.left, r.top - frame.top, r.right - frame.left, r.bottom - frame.top];
+  });
+}
+
 /**
  * Where a country name goes so that it does not cover a division counter: its own spot,
  * else just below or just above the counters in the way. Returns the new centre height.
@@ -193,10 +201,13 @@ export function MapLabelsCanvas({
         return pb - pa;
       });
 
-      // Capitals (ring) and cities (dot), drawn under the country names.
+      const counters = counterBoxes(canvas.parentElement, canvas.getBoundingClientRect());
+
+      // Capitals (ring) and cities (dot), drawn under the country names and left out behind counters.
       for (const c of MAP_CITIES) {
         const pt = map.project([c.lng, c.lat]);
         if (pt.x < 0 || pt.x > w || pt.y < 52 || pt.y > h - 52) continue;
+        if (counters.some(([x0, y0, x1, y1]) => pt.x > x0 && pt.x < x1 && pt.y > y0 && pt.y < y1)) continue;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, c.capital ? 3 : 2, 0, Math.PI * 2);
         ctx.fillStyle = '#f8fafc';
@@ -214,11 +225,6 @@ export function MapLabelsCanvas({
       }
 
       const placed: Box[] = [];
-      const frame = canvas.getBoundingClientRect();
-      const counters = [...(canvas.parentElement?.querySelectorAll('[data-counter-card]') ?? [])].map((el): Box => {
-        const r = el.getBoundingClientRect();
-        return [r.left - frame.left, r.top - frame.top, r.right - frame.left, r.bottom - frame.top];
-      });
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.direction = 'rtl';
@@ -283,7 +289,8 @@ export function MapLabelsCanvas({
         ctx.fillText(a.nameAr, pt.x, textY);
       }
 
-      // City names appear as the player zooms in.
+      // City names appear as the player zooms in, and give way to counters.
+      placed.push(...counters);
       const band = zoomBand(zoom);
       for (const c of MAP_CITIES) {
         const pt = map.project([c.lng, c.lat]);

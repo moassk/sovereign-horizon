@@ -25,7 +25,7 @@ import { formatGdpAr, type MapLens, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
 import { useUnitLens } from '../ui/LensBar';
-import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
+import { counterBoxes, labelClearOf, MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 import { Bidi } from '../i18n/numberFormat';
@@ -284,12 +284,20 @@ function PlayerNameLabel({ map, lon, lat, nameAr }: { map: MapLibreMap | null; l
       const el = ref.current;
       if (!el) return;
       const pt = map.project([lon, lat]);
-      el.style.transform = `translate(${pt.x}px, ${pt.y}px) translate(-50%, -50%)`;
+      const half = [el.offsetWidth / 2, el.offsetHeight / 2 + 2] as const;
+      const frame = el.parentElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      const y = labelClearOf(
+        [pt.x - half[0], pt.y - half[1], pt.x + half[0], pt.y + half[1]],
+        counterBoxes(el.parentElement, frame),
+      );
+      el.style.transform = `translate(${pt.x}px, ${y}px) translate(-50%, -50%)`;
     };
     place();
     map.on('render', place);
+    map.on('idle', place); // the counters have settled by now
     return () => {
       map.off('render', place);
+      map.off('idle', place);
     };
   }, [map, lon, lat]);
 
@@ -770,7 +778,7 @@ export function WorldMap() {
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'tile'],
-          paint: { 'line-color': '#F3ECDA', 'line-width': 0.6, 'line-opacity': 0.35 },
+          paint: { 'line-color': '#F3ECDA', 'line-width': 0.6, 'line-opacity': 0.24 },
         },
         {
           id: 'zone-borders',
@@ -778,7 +786,7 @@ export function WorldMap() {
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'zone'],
-          paint: { 'line-color': '#F3ECDA', 'line-width': 1.4, 'line-opacity': 0.55 },
+          paint: { 'line-color': '#F3ECDA', 'line-width': 1, 'line-opacity': 0.36 },
         },
         {
           // Every border is a thin light line over a wider dark one: readable on sand, forest and sea.
