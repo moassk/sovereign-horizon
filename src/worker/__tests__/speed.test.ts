@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { KeyboardManager } from '../../ui/keyboard';
+import { registerStoreShortcuts, useSimStore } from '../../ui/store';
 import { applySetSpeed, type SpeedState } from '../speed';
 
 const paused: SpeedState = {
@@ -34,7 +35,15 @@ describe('changing speed', () => {
   });
 
   it('is what the keyboard shortcuts ask for', () => {
-    const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8');
-    expect(app.match(/setSpeed\(next, true\)/g)).toHaveLength(2);
+    const manager = new KeyboardManager();
+    registerStoreShortcuts(manager);
+    const setSpeed = vi.fn();
+    useSimStore.setState({ phase: 'playing', speed: 2, setSpeed });
+    for (const key of ['+', '=', '-']) manager.handleKeyDown({ key });
+    expect(setSpeed.mock.calls).toEqual([
+      [3, true],
+      [3, true],
+      [1, true],
+    ]);
   });
 });
