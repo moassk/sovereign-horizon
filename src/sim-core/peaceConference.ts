@@ -747,17 +747,23 @@ export function submitPeaceDemand(
   return created;
 }
 
-/** Marks a victor as done/passed in the conference; auto-finalizes if all victors passed. */
+/**
+ * A victor passes its turn: the AI victors then make their demands. A conference the player takes part
+ * in stays open until the player signs; an AI-only one closes once every victor has passed.
+ */
 export function passPeaceConference(w: WorldState, conferenceId: number, claimantIndex: number): boolean {
   const conf = w.peaceConferences.find((c) => c.id === conferenceId && c.status === 'open');
   if (!conf) return false;
   const participant = conf.victors.find((v) => v.countryIndex === claimantIndex);
   if (!participant) return false;
   participant.passed = true;
-  if (conf.victors.every((v) => v.passed)) {
-    finalizePeaceConference(w, conferenceId);
-  }
+  if (involvesPlayer(w, conf)) runAiPeaceDemands(w, conf);
+  else if (conf.victors.every((v) => v.passed)) finalizePeaceConference(w, conferenceId);
   return true;
+}
+
+function involvesPlayer(w: WorldState, conf: PeaceConference): boolean {
+  return w.player >= 0 && (conf.loserIndex === w.player || conf.victors.some((v) => v.countryIndex === w.player));
 }
 
 /** Deterministic AI auto-selection of demands for non-player victors during finalization. */
@@ -898,10 +904,7 @@ export function dailyPeaceConferenceTick(w: WorldState): void {
   if (!w.peaceConferences || w.peaceConferences.length === 0) return;
   for (const conf of w.peaceConferences) {
     if (conf.status !== 'open') continue;
-    const involvesPlayer =
-      w.player >= 0 &&
-      (conf.loserIndex === w.player || conf.victors.some((v) => v.countryIndex === w.player));
-    if (!involvesPlayer) {
+    if (!involvesPlayer(w, conf)) {
       finalizePeaceConference(w, conf.id);
     }
   }
