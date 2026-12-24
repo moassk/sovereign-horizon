@@ -238,3 +238,21 @@
   - `collapses`: `1` {'JPN': 1} → `1` {'IRQ': 1}
   - `worldTensionPerYear`: `[12.3, 14.6, 24.1, 34.1, 35.2, 24.6, 22.8, 21.4, 17.1, 18.4]` → `[12.3, 14.6, 25.5, 34.8, 36.5, 26.8, 24.3, 22.5, 18, 18.3]`
 - **Reason:** Damaged divisions now regain 1 strength point a day, paid from the manpower pool and equipment stockpile. This repairs the attrition that the abstract war system (systems/war.ts) applies in AI wars and that nothing repaired before; the batch has zero land battles. Baseline update for session 3C was approved by the user.
+
+## P2.11.2 — Year-2000 equipment (2026-12-24)
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `9.2` → `9.35`
+  - `avgWarsActive`: `0.1` → `0`
+  - `avgAlliancesFormed`: `69.4` → `70.6`
+  - `avgSanctionsImposed`: `22.35` → `22.3`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.17` → `50.31`
+  - `avgStability`: `74.8` → `75.1`
+  - `avgOilPriceUsd`: `36.2` → `33`
+  - `avgMaxInflationPct`: `9.4` → `9.1`
+  - `collapses`: `1` {'IRQ': 1} → `0` {}
+  - `worldTensionPerYear`: `[12.3, 14.6, 25.5, 34.8, 36.5, 26.8, 24.3, 22.5, 18, 18.3]` → `[12.3, 14.4, 25.1, 35, 41.7, 31.7, 26.7, 22.4, 16, 14.5]`
+- **Reason:** CORE_EQUIPMENT_2000 now follows Table A of docs/data/FORCES_2000.md; FRA, GBR, DEU, IND and ISR scaled by 0.8; Iraq starts with no fleet. Allowed by session 2D.
