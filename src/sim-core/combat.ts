@@ -21,6 +21,7 @@ import {
 import {
   computeDivisionSupplyStatus,
   dailyFrontPlanningTick,
+  dailyStrandedDivisionTick,
   getStrategicZoneById,
   getZoneOwner,
 } from './theater';
@@ -301,6 +302,7 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
 export function dailyTheaterAndCombatTick(w: WorldState): void {
   // Uses the battles carried over from yesterday, so the first day of an attack gets the full plan.
   dailyFrontPlanningTick(w);
+  dailyStrandedDivisionTick(w);
 
   // 1. Advance active division movement (skips idle divisions in O(1))
   for (let c = 0; c < w.n; c++) {

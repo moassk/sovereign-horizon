@@ -576,6 +576,51 @@ export function dailyFrontPlanningTick(w: WorldState): void {
   }
 }
 
+/** A front division left standing away from its front for this long is sent back. */
+export const MAX_IDLE_OFF_FRONT_DAYS = 7;
+
+/** A zone of `c` that touches ground held by `enemy`. */
+export function isFrontZone(w: WorldState, c: number, enemy: number, zoneId: string): boolean {
+  if (getZoneOwner(w, zoneId) !== c) return false;
+  return getStrategicZoneById(zoneId)?.landNeighbors.some((n) => getZoneOwner(w, n) === enemy) ?? false;
+}
+
+/** First step of the shortest way over `c`'s own ground from `from` to its front against `enemy`. */
+function stepTowardFront(w: WorldState, c: number, enemy: number, from: string): string | null {
+  const seen = new Set([from]);
+  let layer: Array<[string, string | null]> = [[from, null]];
+  while (layer.length > 0) {
+    const next: Array<[string, string | null]> = [];
+    for (const [zoneId, first] of layer) {
+      for (const n of getStrategicZoneById(zoneId)?.landNeighbors ?? []) {
+        if (seen.has(n) || getZoneOwner(w, n) !== c) continue;
+        seen.add(n);
+        if (isFrontZone(w, c, enemy, n)) return first ?? n;
+        next.push([n, first ?? n]);
+      }
+    }
+    layer = next;
+  }
+  return null;
+}
+
+/** Daily: divisions of a general's front that stand idle away from it move back toward it. */
+export function dailyStrandedDivisionTick(w: WorldState): void {
+  for (let c = 0; c < w.n; c++) {
+    for (const g of w.generals[c] ?? []) {
+      const enemy = g.planTargetIndex;
+      if (enemy === undefined) continue;
+      for (const div of w.divisions[c]) {
+        if (!g.assignedDivisionIds.includes(div.id) || div.targetZoneId) continue;
+        if ((div.entrenchDays ?? 0) < MAX_IDLE_OFF_FRONT_DAYS || isFrontZone(w, c, enemy, div.zoneId)) continue;
+        if (w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId)) continue;
+        const step = stepTowardFront(w, c, enemy, div.zoneId);
+        if (step) moveDivision(w, c, div.id, step, false);
+      }
+    }
+  }
+}
+
 /**
  * Automatically distributes assigned divisions (from `generalId` or `divisionIds`)
  * evenly along friendly border zones facing `targetCountry`.
