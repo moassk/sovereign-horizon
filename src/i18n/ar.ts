@@ -453,6 +453,9 @@ export const MAP_UI_AR = {
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
+  terrain: 'عرض التضاريس',
+  terrainOn: 'مفعّل',
+  terrainOff: 'معطّل',
 } as const;
 
 export type UnitLens = 'army' | 'navy' | 'air' | 'supply';

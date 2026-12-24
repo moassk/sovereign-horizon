@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type ExpressionSpecification,
   LngLat,
   Map as MapLibreMap,
   type GeoJSONSource,
@@ -8,7 +9,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import type { Feature, FeatureCollection, MultiPolygon, Point, Position } from 'geojson';
-import { Cloud, CloudOff } from 'lucide-react';
+import { Cloud, CloudOff, Mountain } from 'lucide-react';
 import { create } from 'zustand';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { COUNTRIES } from '../data';
@@ -237,6 +238,38 @@ function econHeatColor(gdp: number, stability: number): string {
   return '#e11d48'; // Crimson — distressed
 }
 
+/** Lighter, less saturated version of a country colour, so the terrain reads through it. */
+export function softenColor(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  if (hex.length !== 7 || Number.isNaN(n)) return hex;
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const gray = 0.3 * rgb[0]! + 0.59 * rgb[1]! + 0.11 * rgb[2]!;
+  return `#${rgb
+    .map((v) => Math.round((v * 0.65 + gray * 0.35) * 0.85 + 255 * 0.15))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** Countries at war with the player; wars between others are not included. */
+export function playerEnemies(
+  wars: readonly { attacker: number; defender: number }[],
+  player: number,
+): Set<number> {
+  const out = new Set<number>();
+  for (const w of wars) {
+    if (w.attacker === player) out.add(w.defender);
+    else if (w.defender === player) out.add(w.attacker);
+  }
+  return out;
+}
+
+const POLITICAL_OPACITY: ExpressionSpecification = [
+  'case',
+  ['boolean', ['feature-state', 'hover'], false],
+  0.36,
+  0.2,
+];
+
 function conflictHeatColor(rel: number, isAllied: boolean, atWar: boolean, isPlayer: boolean): string {
   if (atWar) return '#dc2626'; // Active war crimson
   if (isPlayer) return '#fbbf24'; // Player gold
@@ -296,6 +329,8 @@ export function WorldMap() {
     }
     return s;
   }, [wars]);
+  const enemies = useMemo(() => playerEnemies(wars, playerCountry), [wars, playerCountry]);
+  const [terrainView, setTerrainView] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -318,7 +353,16 @@ export function WorldMap() {
           data: '/data/rivers.geojson',
         },
         graticule: { type: 'geojson', data: graticule },
-        countries: { type: 'geojson', data: geo },
+        countries: {
+          type: 'geojson',
+          data: {
+            ...geo,
+            features: geo.features.map((f) => ({
+              ...f,
+              properties: { ...f.properties, softColor: softenColor(f.properties.mapColor) },
+            })),
+          },
+        },
         cities: { type: 'geojson', data: buildCityClusters() },
         occupation: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         clouds: {
@@ -365,14 +409,21 @@ export function WorldMap() {
           type: 'fill',
           source: 'countries',
           paint: {
-            'fill-color': ['get', 'mapColor'],
-            // Semi-transparent political fill so terrain shaded relief shows through
-            'fill-opacity': [
-              'case',
-              ['boolean', ['feature-state', 'hover'], false],
-              0.48,
-              0.35,
-            ],
+            'fill-color': ['get', 'softColor'],
+            // Light wash only: the border band carries the political colour.
+            'fill-opacity': POLITICAL_OPACITY,
+          },
+        },
+        {
+          id: 'country-band',
+          type: 'line',
+          source: 'countries',
+          paint: {
+            'line-color': ['get', 'mapColor'],
+            // A positive offset on a polygon insets the band into its own country.
+            'line-width': ['interpolate', ['linear'], ['zoom'], 1.2, 2, 3, 5, 6, 10],
+            'line-offset': ['interpolate', ['linear'], ['zoom'], 1.2, 1, 3, 2.5, 6, 5],
+            'line-opacity': 0.72,
           },
         },
         {
@@ -443,7 +494,7 @@ export function WorldMap() {
           paint: {
             'line-color': [
               'case',
-              ['boolean', ['feature-state', 'atWar'], false],
+              ['boolean', ['feature-state', 'playerEnemy'], false],
               '#ef4444',
               ['boolean', ['feature-state', 'isPlayer'], false],
               '#D4A13E',
@@ -470,7 +521,7 @@ export function WorldMap() {
           paint: {
             'line-color': [
               'case',
-              ['boolean', ['feature-state', 'atWar'], false],
+              ['boolean', ['feature-state', 'playerEnemy'], false],
               '#f87171',
               ['boolean', ['feature-state', 'isPlayer'], false],
               '#fde047',
@@ -480,6 +531,18 @@ export function WorldMap() {
             ],
             'line-width': 1.2,
             'line-opacity': 0.85,
+          },
+        },
+        {
+          // Dashes so an enemy border does not rely on red alone.
+          id: 'enemy-border',
+          type: 'line',
+          source: 'countries',
+          paint: {
+            'line-color': '#DC2626',
+            'line-width': 3,
+            'line-dasharray': [2, 1.2],
+            'line-opacity': ['case', ['boolean', ['feature-state', 'playerEnemy'], false], 1, 0],
           },
         },
         {
@@ -663,13 +726,8 @@ export function WorldMap() {
     if (!map.getLayer('country-fill')) return;
 
     if (lens === 'political') {
-      map.setPaintProperty('country-fill', 'fill-color', ['get', 'mapColor']);
-      map.setPaintProperty('country-fill', 'fill-opacity', [
-        'case',
-        ['boolean', ['feature-state', 'hover'], false],
-        0.48,
-        0.35,
-      ]);
+      map.setPaintProperty('country-fill', 'fill-color', ['get', 'softColor']);
+      map.setPaintProperty('country-fill', 'fill-opacity', POLITICAL_OPACITY);
     } else if (lens === 'economy') {
       map.setPaintProperty('country-fill', 'fill-color', [
         'coalesce',
@@ -702,6 +760,21 @@ export function WorldMap() {
       ]);
     }
   }, [lens]);
+
+  // Picking another lens leaves the terrain view.
+  useEffect(() => setTerrainView(false), [lens]);
+
+  // Terrain view: drop the political wash and thin the border band; clicks and hover still work.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current || !map.getLayer('country-band')) return;
+    map.setLayoutProperty('country-fill', 'visibility', 'visible');
+    if (terrainView) map.setPaintProperty('country-fill', 'fill-opacity', 0);
+    else if (useSimStore.getState().lens === 'political') {
+      map.setPaintProperty('country-fill', 'fill-opacity', POLITICAL_OPACITY);
+    }
+    map.setPaintProperty('country-band', 'line-opacity', terrainView ? 0.35 : 0.72);
+  }, [terrainView]);
 
   // Respect Reduced Visual Effects setting on graticule lines
   useEffect(() => {
@@ -756,11 +829,11 @@ export function WorldMap() {
       for (const fid of fids) {
         map.setFeatureState(
           { source: 'countries', id: fid },
-          { atWar, econColor, conflictColor },
+          { atWar, playerEnemy: enemies.has(c), econColor, conflictColor },
         );
       }
     }
-  }, [dataVersion, lens, warCountries, playerRelations, playerDetail, playerCountry, countryToFeatures]);
+  }, [dataVersion, lens, warCountries, playerRelations, playerDetail, playerCountry, countryToFeatures, enemies]);
 
   const hoverLive = useMemo(() => {
     if (!hover || hover.props.countryIndex < 0) return null;
@@ -789,17 +862,30 @@ export function WorldMap() {
         <PlayerNameLabel map={mapInstance} lon={playerAnchor.lon} lat={playerAnchor.lat} nameAr={playerAnchor.nameAr} />
       )}
       {phase === 'playing' && (
-        <button
-          type="button"
-          onClick={toggleClouds}
-          aria-pressed={cloudsOn}
-          className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5 rounded-lg border border-border bg-surface/94 px-2.5 py-1.5 text-xs font-bold text-slate-200 shadow-lg transition duration-150 hover:bg-panel"
-        >
-          {cloudsOn ? <Cloud size={14} className="text-gold" /> : <CloudOff size={14} className="text-slate-400" />}
-          <span>
-            {MAP_UI_AR.clouds}: {cloudsOn ? MAP_UI_AR.cloudsOn : MAP_UI_AR.cloudsOff}
-          </span>
-        </button>
+        <div className="absolute bottom-4 left-4 z-20 flex gap-1.5">
+          <button
+            type="button"
+            onClick={toggleClouds}
+            aria-pressed={cloudsOn}
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-surface/94 px-2.5 py-1.5 text-xs font-bold text-slate-200 shadow-lg transition duration-150 hover:bg-panel"
+          >
+            {cloudsOn ? <Cloud size={14} className="text-gold" /> : <CloudOff size={14} className="text-slate-400" />}
+            <span>
+              {MAP_UI_AR.clouds}: {cloudsOn ? MAP_UI_AR.cloudsOn : MAP_UI_AR.cloudsOff}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTerrainView((v) => !v)}
+            aria-pressed={terrainView}
+            className={`flex items-center gap-1.5 rounded-lg border bg-surface/94 px-2.5 py-1.5 text-xs font-bold text-slate-200 shadow-lg transition duration-150 hover:bg-panel ${terrainView ? 'border-gold' : 'border-border'}`}
+          >
+            <Mountain size={14} className={terrainView ? 'text-gold' : 'text-slate-400'} />
+            <span>
+              {MAP_UI_AR.terrain}: {terrainView ? MAP_UI_AR.terrainOn : MAP_UI_AR.terrainOff}
+            </span>
+          </button>
+        </div>
       )}
       {hover && hover.props.countryIndex >= 0 && hoverLive && (
         <div
