@@ -12,6 +12,7 @@ import {
   SEA_ZONE_DEFS,
   type ActiveBattle,
   type AirMissionType,
+  type CountryDetailView,
   type DivisionUnit,
   type NavalFleet,
   type NavalMissionType,
@@ -72,6 +73,27 @@ function project(map: MapLibreMap | null, lng: number, lat: number): { x: number
   if (!map) return null;
   const pt = map.project([lng, lat]);
   return { x: pt.x, y: pt.y };
+}
+
+/** The player's divisions, those of enemies at war (always), then the inspected country's. */
+export function visibleDivisionList(
+  playerDetail: CountryDetailView | null,
+  selectedDetail: CountryDetailView | null,
+  selectedCountry: number | null,
+  playerCountry: number,
+): DivisionUnit[] {
+  const list: DivisionUnit[] = [...(playerDetail?.divisions ?? [])];
+  const enemies = playerDetail?.enemyForces ?? [];
+  for (const force of enemies) list.push(...force.divisions);
+  if (
+    selectedDetail &&
+    selectedCountry !== null &&
+    selectedCountry !== playerCountry &&
+    !enemies.some((f) => f.countryIndex === selectedCountry)
+  ) {
+    list.push(...(selectedDetail.divisions ?? []));
+  }
+  return list;
 }
 
 export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
@@ -138,22 +160,11 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
     };
   }, [map]);
 
-  // Divisions shown on map: player divisions + inspected foreign country divisions (if different)
-  const visibleDivisions = useMemo(() => {
-    const list: DivisionUnit[] = [];
-    if (playerDetail?.divisions) {
-      for (const d of playerDetail.divisions) list.push(d);
-    }
-    if (
-      selectedDetail &&
-      selectedCountry !== null &&
-      selectedCountry !== playerCountry &&
-      selectedDetail.divisions
-    ) {
-      for (const d of selectedDetail.divisions) list.push(d);
-    }
-    return list;
-  }, [playerDetail, selectedDetail, selectedCountry, playerCountry]);
+  // Divisions shown on map: player, every nation at war with the player, and the inspected country.
+  const visibleDivisions = useMemo(
+    () => visibleDivisionList(playerDetail, selectedDetail, selectedCountry, playerCountry),
+    [playerDetail, selectedDetail, selectedCountry, playerCountry],
+  );
 
   // Group divisions by current zoneId to prevent visual stacking overlap
   const divisionStacks = useMemo(() => {
@@ -591,9 +602,10 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
           const avgStr = stack.divs.reduce((s, d) => s + d.strength / 100, 0) / stack.divs.length;
           const lowSupply = stack.divs.some((d) => d.supplyStatus < 50);
           const nationMeta = COUNTRIES[stack.ownerIndex];
-          const tpl = (isPlayer ? playerDetail : selectedDetail)?.divisionTemplates.find(
-            (t) => t.id === primary.templateId,
-          );
+          const owner = isPlayer
+            ? playerDetail
+            : (playerDetail?.enemyForces?.find((f) => f.countryIndex === stack.ownerIndex) ?? selectedDetail);
+          const tpl = owner?.divisionTemplates.find((t) => t.id === primary.templateId);
           const iconKind = getDivisionIconKind(tpl);
           const spriteSrc = getGroundUnitSpriteSrc(iconKind, nationMeta?.countryId);
           const targetZone = primary.targetZoneId ? getStrategicZoneById(primary.targetZoneId) : undefined;

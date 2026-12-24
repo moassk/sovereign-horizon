@@ -128,8 +128,17 @@ export interface FieldDelta {
   val: Float64Array;
 }
 
+/** Divisions of a nation currently at war with this one, so the map can draw them. */
+export interface EnemyForceView {
+  countryIndex: number;
+  divisions: DivisionUnit[];
+  divisionTemplates: DivisionTemplate[];
+}
+
 export interface CountryDetailView {
   countryIndex: number;
+  /** Filled for the player's detail only. */
+  enemyForces?: EnemyForceView[];
   militaryPower: number;
   activeFocus: ActiveFocusState | null;
   completedFocuses: string[];
@@ -393,6 +402,23 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
   };
 }
 
+/** Player detail plus the divisions of every nation at war with the player. */
+function buildPlayerDetail(w: WorldState): CountryDetailView | null {
+  const detail = buildCountryDetail(w, w.player);
+  if (!detail) return null;
+  const enemies = new Set<number>();
+  for (const war of w.wars) {
+    if (war.attacker === w.player) enemies.add(war.defender);
+    else if (war.defender === w.player) enemies.add(war.attacker);
+  }
+  detail.enemyForces = [...enemies].map((c) => ({
+    countryIndex: c,
+    divisions: (w.divisions?.[c] ?? []).map((d) => ({ ...d, stats: { ...d.stats } })),
+    divisionTemplates: (w.divisionTemplates?.[c] ?? []).map((t) => ({ ...t, battalions: t.battalions.slice() })),
+  }));
+  return detail;
+}
+
 function buildPlayerRelations(w: WorldState): number[] {
   const p = w.player >= 0 ? w.player : 0;
   const row = p * w.n;
@@ -469,7 +495,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         fields,
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
-        playerDetail: buildCountryDetail(w, w.player),
+        playerDetail: buildPlayerDetail(w),
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
@@ -566,7 +592,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         fields,
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),
-        playerDetail: buildCountryDetail(w, w.player),
+        playerDetail: buildPlayerDetail(w),
         selectedDetail: buildCountryDetail(w, selectedCountry),
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
