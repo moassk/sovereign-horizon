@@ -828,6 +828,7 @@ export const PRODUCTION_AR = {
   start: 'تشغيل الخط',
   idle: 'متوقف',
   importOnly: 'استيراد فقط',
+  antiShip: (cost: number) => `زوّد المقاتلات متعددة المهام بصواريخ مضادة للسفن (${cost} مليار $)`,
   imports: 'واردات في الطريق',
   arriving: (amount: number, days: number) => `+${amount} بعد ${days} يومًا`,
   ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,

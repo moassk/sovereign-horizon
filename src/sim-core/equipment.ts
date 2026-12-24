@@ -36,6 +36,11 @@ export interface EquipmentDef {
 }
 
 export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
+  antiTank: { type: 'antiTank', nameAr: 'مدافع ومقذوفات مضادة للدروع', unitTreasuryCostB: 0.003, maxOrderBatch: 500, isNaval: false },
+  antiAir: { type: 'antiAir', nameAr: 'دفاعات مضادة للطائرات', unitTreasuryCostB: 0.005, maxOrderBatch: 300, isNaval: false },
+  multirole: { type: 'multirole', nameAr: 'مقاتلات متعددة المهام', unitTreasuryCostB: 0.06, maxOrderBatch: 100, isNaval: false },
+  attackHeli: { type: 'attackHeli', nameAr: 'مروحيات هجومية', unitTreasuryCostB: 0.035, maxOrderBatch: 80, isNaval: false },
+  transportHeli: { type: 'transportHeli', nameAr: 'مروحيات نقل', unitTreasuryCostB: 0.02, maxOrderBatch: 80, isNaval: false },
   infantryGear: {
     type: 'infantryGear',
     nameAr: 'عتاد مشاة وأسلحة خفيفة',
@@ -105,7 +110,9 @@ export const EQUIPMENT_DEFS: Readonly<Record<EquipmentType, EquipmentDef>> = {
  * Ready-for-service Year-2000 stockpiles. The nine nations follow Table A of docs/data/FORCES_2000.md;
  * FRA, GBR, DEU, IND and ISR are scaled by 0.8 to stay on the same scale.
  */
-export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<EquipmentType, number>>> = {
+type ClassicType = 'infantryGear' | 'armor' | 'artillery' | 'supportGear' | 'transportShips' | 'warships' | 'fighters' | 'casBombers' | 'transportPlanes';
+
+export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<ClassicType, number>>> = {
   USA: {
     infantryGear: 24000,
     armor: 6800,
@@ -264,6 +271,16 @@ export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<EquipmentType, 
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
+/** Year-2000 stocks of the split weapon classes, in proportion to what each nation already had. */
+function addNewClasses(stock: Float64Array, off: number): void {
+  const of = (type: ClassicType, share: number) => Math.round(stock[off + EQUIPMENT_INDEX[type]] * share);
+  stock[off + EQUIPMENT_INDEX.antiTank] = of('artillery', 0.5);
+  stock[off + EQUIPMENT_INDEX.antiAir] = of('artillery', 0.25);
+  stock[off + EQUIPMENT_INDEX.multirole] = of('fighters', 0.3);
+  stock[off + EQUIPMENT_INDEX.attackHeli] = of('casBombers', 0.6);
+  stock[off + EQUIPMENT_INDEX.transportHeli] = of('transportPlanes', 0.8);
+}
+
 /** Initializes Year-2000 equipment stockpiles for all nations deterministically. */
 export function initializeEquipmentForWorld(
   defs: readonly CountryMetadata[],
@@ -277,9 +294,10 @@ export function initializeEquipmentForWorld(
     const off = c * EQUIPMENT_TYPE_COUNT;
     const core = CORE_EQUIPMENT_2000[d.countryId];
     if (core) {
-      for (let i = 0; i < EQUIPMENT_TYPE_COUNT; i++) {
-        equipmentStockpile[off + i] = core[EQUIPMENT_TYPES[i]];
+      for (const [type, value] of Object.entries(core) as [ClassicType, number][]) {
+        equipmentStockpile[off + EQUIPMENT_INDEX[type]] = value;
       }
+      addNewClasses(equipmentStockpile, off);
       return;
     }
 
@@ -298,6 +316,7 @@ export function initializeEquipmentForWorld(
     equipmentStockpile[off + EQUIPMENT_INDEX.fighters] = Math.round(clamp(12 + s * 24, 6, 480));
     equipmentStockpile[off + EQUIPMENT_INDEX.casBombers] = Math.round(clamp(6 + s * 9, 2, 160));
     equipmentStockpile[off + EQUIPMENT_INDEX.transportPlanes] = Math.round(clamp(4 + s * 6, 2, 100));
+    addNewClasses(equipmentStockpile, off);
   });
 
   return { equipmentStockpile, equipmentWeeklyProd };
@@ -396,6 +415,11 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
       fighterProd,
       casProd,
       tPlaneProd,
+      r1(landEff * 0.9 * steelMul),
+      r1(landEff * 0.6),
+      r1(landEff * 0.16 * airResMul * airTechScale),
+      r1(landEff * 0.14 * airResMul * airTechScale),
+      r1(landEff * 0.14 * airResMul),
     ];
     // `prod` is what the established line of each item makes; the nation's lines decide the rest.
     const made = EQUIPMENT_TYPES.map(() => 0);

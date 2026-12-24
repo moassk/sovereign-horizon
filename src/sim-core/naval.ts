@@ -9,6 +9,7 @@
  *   requires available `transportShips` AND (>= 50% Naval Supremacy OR >= 50% Air Supremacy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { ANTI_SHIP_POWER } from './weapons';
 import { COUNTRIES } from '../data';
 import { findSeaPath, getSeaTile } from '../data/tiles';
 import type { CountryMetadata } from '../data/types';
@@ -24,6 +25,7 @@ import {
   type NavalMissionType,
   type SeaZoneId,
   type WorldState,
+  EQUIPMENT_TYPE_COUNT,
 } from './types';
 import { clamp, findWar } from './util';
 
@@ -224,7 +226,7 @@ export function initializeNavalForWorld(
     merchantConvoys[c] = baseConvoys;
 
     // Create a standing home-waters military fleet for Tier-1 and key regional coastal powers
-    const off = c * 9; // EQUIPMENT_TYPE_COUNT = 9; transportShips = 4, warships = 5
+    const off = c * EQUIPMENT_TYPE_COUNT; // transportShips = 4, warships = 5
     const availTransport = Math.floor(equipmentStockpile[off + 4] ?? 0);
     const availWarships = Math.floor(equipmentStockpile[off + 5] ?? 0);
     if ((d.aiTier === 1 || d.countryId === 'IRQ') && availWarships >= 4) {
@@ -416,6 +418,17 @@ export function getNavalSupremacy(w: WorldState, c: number, seaZoneId: SeaZoneId
   }
 
   if (friendlyPower <= 0) return 0;
+  // Missile-armed multirole fighters fight beside their nation's fleet.
+  if (w.antiShipMissiles[c]) friendlyPower += getEquipmentCount(w, c, 'multirole') * ANTI_SHIP_POWER;
+  const hostiles = new Set(
+    w.fleets
+      .filter((f) => f.seaZoneId === seaZoneId && f.warships > 0 && f.countryIndex !== c)
+      .map((f) => f.countryIndex)
+      .filter((o) => findWar(w, c, o) || w.relations[c * w.n + o] < -20),
+  );
+  for (const o of hostiles) {
+    if (w.antiShipMissiles[o]) hostilePower += getEquipmentCount(w, o, 'multirole') * ANTI_SHIP_POWER;
+  }
   if (hostilePower <= 0) return 1.0;
   return Math.round((friendlyPower / (friendlyPower + hostilePower)) * 100) / 100;
 }

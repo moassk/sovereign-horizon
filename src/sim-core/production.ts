@@ -13,6 +13,9 @@ const GCC_IMPORT_ONLY: ReadonlySet<EquipmentType> = new Set([
   'fighters',
   'casBombers',
   'transportPlanes',
+  'multirole',
+  'attackHeli',
+  'transportHeli',
   'transportShips',
   'warships',
 ]);

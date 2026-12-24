@@ -55,7 +55,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -164,6 +164,7 @@ export interface SerializedWorldState {
   equipmentStockpile?: number[];
   armyXp?: number[];
   zoneWorks?: ZoneWork[];
+  antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
   importContracts?: ImportContract[];
   terrainKits?: number[];
@@ -366,6 +367,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     equipmentStockpile: Array.from(w.equipmentStockpile),
     armyXp: Array.from(w.armyXp),
     zoneWorks: w.zoneWorks.map((z) => ({ ...z })),
+    antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
     importContracts: w.importContracts.map((k) => ({ ...k })),
     terrainKits: Array.from(w.terrainKits),
@@ -505,6 +507,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');
+  // Saves from before the weapon classes hold a shorter arsenal: refused rather than half-loaded.
+  if (data.equipmentStockpile && data.equipmentStockpile.length !== w.equipmentStockpile.length) {
+    throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
+  }
   if (data.gdpBillions.length !== w.n) {
     throw new Error('بيانات الدول في ملف الحفظ غير مطابقة.');
   }
@@ -658,6 +664,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.armyXp?.length === w.armyXp.length) w.armyXp.set(data.armyXp);
   if (data.factoryLines?.length === w.n) w.factoryLines = data.factoryLines.map((list) => list.map((l) => ({ ...l })));
   if (data.importContracts) w.importContracts = data.importContracts.map((k) => ({ ...k }));
+  if (data.antiShipMissiles?.length === w.n) w.antiShipMissiles.set(data.antiShipMissiles);
   if (data.zoneWorks) w.zoneWorks = data.zoneWorks.map((z) => ({ ...z }));
   if (data.terrainKits?.length === w.terrainKits.length) w.terrainKits.set(data.terrainKits);
   if (data.equipmentWeeklyProd && data.equipmentWeeklyProd.length === w.equipmentWeeklyProd.length) {

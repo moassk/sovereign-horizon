@@ -497,3 +497,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 20.7, 38.8, 36.4, 29.1, 19.5, 17.7, 14.5, 12.3]` → `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]`
 - **Reason:** Factory lines with efficiency and upkeep; GCC states make no heavy weapons; cash purchases are delayed imports. No collapses.
+
+## 5E2.1 — weapon classes
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.85` → `6.5`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.65` → `66.7`
+  - `avgSanctionsImposed`: `22.6` → `22.55`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.04` → `48.94`
+  - `avgStability`: `74.8` → `74.2`
+  - `avgOilPriceUsd`: `39.2` → `45.2`
+  - `avgMaxInflationPct`: `9.6` → `9.8`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]` → `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]`
+- **Reason:** Five new weapon classes with their effects; pre-SAVE-29 arsenals are refused with the legacy message. No collapses.

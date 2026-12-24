@@ -10,6 +10,7 @@ export type TerrainCapability =
   | 'paratroopers'
   | 'engineer'
   | 'airSuperiority'
+  | 'attackHelicopters'
   | 'desertTraining'
   | 'mountainTraining'
   | 'riverTraining'
@@ -34,7 +35,7 @@ const REDUCTIONS: Record<TerrainObstacle, readonly { group: string; points: numb
     { group: 'equipment', points: 20, any: ['mountainKit'] },
     { group: 'works', points: 20, any: ['militaryRoad'] },
     { group: 'engineer', points: 10, any: ['engineer'] },
-    { group: 'air', points: 10, any: ['airSuperiority'] },
+    { group: 'air', points: 10, any: ['airSuperiority', 'attackHelicopters'] },
   ],
   river: [
     { group: 'specialized', points: 15, any: ['marines', 'paratroopers', 'riverTraining'] },
@@ -55,6 +56,7 @@ export const TERRAIN_CAPABILITY_AR: Record<TerrainCapability, string> = {
   paratroopers: 'مظليون',
   engineer: 'سرية هندسة',
   airSuperiority: 'تفوق جوي',
+  attackHelicopters: 'مروحيات هجومية',
   desertTraining: 'تدريب صحراوي',
   mountainTraining: 'تدريب جبلي',
   riverTraining: 'تدريب عبور الأنهار',

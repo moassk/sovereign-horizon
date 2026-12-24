@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
 import { RAIL_SPEEDUP } from './divisions';
@@ -165,6 +166,8 @@ export function divisionCapabilities(
   return { heavyShare, capabilities };
 }
 
+export const AIRLIFT_POINTS = 10;
+
 /** The terrain and river penalties one attacking division suffers in a battle. */
 export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battle: ActiveBattle): TerrainPenalty[] {
   const tile = getTile(battle.tileId ?? battle.zoneId);
@@ -176,11 +179,18 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
 
   const { heavyShare, capabilities } = divisionCapabilities(w, div);
   if (getAirSuperiority(w, div.countryIndex, battle.zoneId) > 0.5) capabilities.push('airSuperiority');
+  if (weaponCover(w, div.countryIndex, 'attackHeli') >= 0.5) capabilities.push('attackHelicopters');
   // Bridges and roads of the zone the attack is launched from.
   const from = getTile(divisionTileId(div))!.zoneId;
   if (hasZoneWork(w, from, 'bridge')) capabilities.push('bridge');
   if (hasZoneWork(w, from, 'militaryRoad')) capabilities.push('militaryRoad');
-  return obstacles.map((o) => terrainPenalty(o, heavyShare, capabilities));
+  // Transport helicopters lift infantry over rivers and mountains.
+  const lifted = heavyShare < 0.5 && weaponCover(w, div.countryIndex, 'transportHeli') >= 0.5;
+  return obstacles.map((o) => {
+    const penalty = terrainPenalty(o, heavyShare, capabilities);
+    if (lifted && o !== 'desert') penalty.penaltyPct = Math.max(0, penalty.penaltyPct - AIRLIFT_POINTS);
+    return penalty;
+  });
 }
 
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
@@ -592,6 +602,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         battle,
       ) *
       (1 + attCas.damageBonus) *
+      weaponMultiplier(w, battle.attackerIndex, battle.defenderIndex, attFront, true) *
       (1 + computeFlankingBonus(w, battle));
 
     const defPow =
@@ -605,7 +616,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         false,
         entrenchmentScale(w, battle),
       ) *
-      (1 + defCas.damageBonus);
+      (1 + defCas.damageBonus) *
+      weaponMultiplier(w, battle.defenderIndex, battle.attackerIndex, defFront, false);
 
     const ratio = attPow / Math.max(1, attPow + defPow);
     battle.progress = r1(clamp(battle.progress + (ratio - 0.5) * 26, 0, 100));

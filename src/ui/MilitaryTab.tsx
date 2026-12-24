@@ -595,6 +595,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         { type: 'armor', shortAr: 'مدرعات', buyBatch: 50 },
         { type: 'artillery', shortAr: 'مدفعية', buyBatch: 40 },
         { type: 'supportGear', shortAr: 'دعم', buyBatch: 100 },
+        { type: 'antiTank', shortAr: 'مضاد دروع', buyBatch: 60 },
+        { type: 'antiAir', shortAr: 'مضاد طائرات', buyBatch: 30 },
       ],
     },
     {
@@ -615,6 +617,9 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
         { type: 'fighters', shortAr: 'مقاتلات', buyBatch: 10 },
         { type: 'casBombers', shortAr: 'قاذفات دعم جوي', buyBatch: 8 },
         { type: 'transportPlanes', shortAr: 'طائرات نقل', buyBatch: 5 },
+        { type: 'multirole', shortAr: 'متعددة المهام', buyBatch: 6 },
+        { type: 'attackHeli', shortAr: 'مروحيات هجومية', buyBatch: 8 },
+        { type: 'transportHeli', shortAr: 'مروحيات نقل', buyBatch: 8 },
       ],
     },
   ];

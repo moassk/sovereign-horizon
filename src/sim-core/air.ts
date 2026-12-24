@@ -6,6 +6,7 @@
  *   countered by enemy fighters, antiAir, and radar detection.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { weaponCover } from './weapons';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses, getBuildingCount } from './construction';
 import { addEquipment, getEquipmentCount } from './equipment';
@@ -86,7 +87,8 @@ export function assignAirMission(
   const prevFighters = existing?.fighters ?? 0;
   const prevCas = existing?.casBombers ?? 0;
 
-  const stockFighters = Math.floor(getEquipmentCount(w, c, 'fighters'));
+  // Multirole aircraft fly air-superiority missions too.
+  const stockFighters = Math.floor(getEquipmentCount(w, c, 'fighters') + getEquipmentCount(w, c, 'multirole'));
   const stockCas = Math.floor(getEquipmentCount(w, c, 'casBombers'));
 
   const availFighters = Math.max(0, stockFighters - (assigned.fighters - prevFighters));
@@ -203,7 +205,11 @@ export function computeCasBattleEffect(
   const defBld = getBuildingCombatBonuses(w, defender);
   const airSup = getAirSuperiority(w, attacker, zoneId);
   const fighterCounter = clamp(defenderFighters / Math.max(10, casCount * 1.6), 0, 0.72);
-  const aaCounter = clamp(defBld.antiAirInterceptBonus * 0.75 + defBld.radarIntelBonus * 0.006, 0, 0.55);
+  const aaCounter = clamp(
+    defBld.antiAirInterceptBonus * 0.75 + defBld.radarIntelBonus * 0.006 + weaponCover(w, defender, 'antiAir') * 0.2,
+    0,
+    0.7,
+  );
   const survivalFactor = clamp(1 - fighterCounter * 0.65 - aaCounter * 0.55, 0.12, 1.0);
   const airSupMul = 0.65 + airSup * 0.55;
 
@@ -274,7 +280,9 @@ export function weeklyAirTick(w: WorldState): void {
 
   if (!w.airAssignments || w.airAssignments.length === 0) return;
   for (const a of w.airAssignments) {
-    const maxF = Math.floor(getEquipmentCount(w, a.countryIndex, 'fighters'));
+    const maxF = Math.floor(
+      getEquipmentCount(w, a.countryIndex, 'fighters') + getEquipmentCount(w, a.countryIndex, 'multirole'),
+    );
     const maxC = Math.floor(getEquipmentCount(w, a.countryIndex, 'casBombers'));
     if (a.fighters > maxF) a.fighters = maxF;
     if (a.casBombers > maxC) a.casBombers = maxC;

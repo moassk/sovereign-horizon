@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { getEquipmentCount } from './equipment';
 import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
@@ -116,6 +117,8 @@ export function raidedDeliveryShare(w: WorldState, importer: number, exporter: n
       share = Math.min(share, r.efficiency);
     }
   }
+  // Transport planes fly part of what the raiders stopped at sea.
+  if (share < 1) share += (1 - share) * 0.5 * Math.min(1, getEquipmentCount(w, importer, 'transportPlanes') / 100);
   return share;
 }
 

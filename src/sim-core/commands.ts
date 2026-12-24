@@ -1,4 +1,5 @@
 import * as act from './actions';
+import { upgradeAntiShip } from './weapons';
 import { buildZoneWork } from './construction';
 import { assignTerrainKit, purchaseTerrainKit, startTerrainTraining } from './terrainPrep';
 import { evaluateNemesis } from './ai/nemesis';
@@ -431,6 +432,20 @@ export function applyCommands(w: WorldState): void {
           () => orderImport(w, c, cmd.equipmentType, cmd.amount),
           () => getImportQuote(w, c, cmd.equipmentType, cmd.amount).reasonAr ?? 'الخزينة لا تكفي والدين بلغ حده.',
         );
+        break;
+      case 'upgradeAntiShip':
+      {
+        let why = 'تعذر تزويد المقاتلات بالصواريخ.';
+        attempt(
+          'UPGRADE_REJECTED',
+          () => {
+            const result = upgradeAntiShip(w, c);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'setLineItem':
       {

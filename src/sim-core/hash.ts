@@ -55,6 +55,7 @@ export function hashWorld(w: WorldState): string {
     w.manpowerUsed,
     w.equipmentStockpile,
     w.armyXp,
+    w.antiShipMissiles,
     w.terrainKits,
     w.equipmentWeeklyProd,
     w.merchantConvoys,

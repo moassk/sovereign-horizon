@@ -1,4 +1,5 @@
 import { Factory, Pause, Play } from 'lucide-react';
+import { ANTI_SHIP_COST_B } from '../sim-core/weapons';
 import { PRODUCTION_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { EQUIPMENT_DEFS } from '../sim-core/equipment';
@@ -54,6 +55,13 @@ export function ProductionLines() {
           </li>
         ))}
       </ul>
+      <button
+        type="button"
+        onClick={() => sendCommand({ type: 'upgradeAntiShip', country })}
+        className="rounded border border-slate-700 px-2 py-0.5 text-[11px] font-bold text-sky-200 hover:border-sky-400"
+      >
+        <Bidi>{PRODUCTION_AR.antiShip(ANTI_SHIP_COST_B)}</Bidi>
+      </button>
       {(detail.importContracts?.length ?? 0) > 0 && (
         <div className="space-y-0.5 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
           <div className="font-bold text-sky-200">{PRODUCTION_AR.imports}</div>

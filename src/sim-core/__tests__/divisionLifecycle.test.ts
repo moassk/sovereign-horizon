@@ -1,3 +1,4 @@
+import { EQUIPMENT_TYPE_COUNT } from '../types';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { dailyTheaterAndCombatTick } from '../combat';
@@ -37,7 +38,7 @@ describe('P3.7a — encircled and zero-strength divisions', () => {
     const { w, sau, div } = pocket();
     const pool = w.manpowerPool[sau];
     const used = w.manpowerUsed[sau];
-    const sauStock = () => w.equipmentStockpile.slice(sau * 9, sau * 9 + 9);
+    const sauStock = () => w.equipmentStockpile.slice(sau * EQUIPMENT_TYPE_COUNT, (sau + 1) * EQUIPMENT_TYPE_COUNT);
     const stock = sauStock();
     for (let d = 1; d < ENCIRCLEMENT_DESTROY_DAYS; d++) dailyDivisionLifecycleTick(w);
     expect(w.divisions[sau]).toHaveLength(1);

@@ -834,9 +834,14 @@ export const EQUIPMENT_TYPES = [
   'fighters',
   'casBombers',
   'transportPlanes',
+  'antiTank',
+  'antiAir',
+  'multirole',
+  'attackHeli',
+  'transportHeli',
 ] as const;
 export type EquipmentType = (typeof EQUIPMENT_TYPES)[number];
-export const EQUIPMENT_TYPE_COUNT = 9;
+export const EQUIPMENT_TYPE_COUNT = 14;
 export const EQUIPMENT_INDEX: Record<EquipmentType, number> = {
   infantryGear: 0,
   armor: 1,
@@ -847,6 +852,11 @@ export const EQUIPMENT_INDEX: Record<EquipmentType, number> = {
   fighters: 6,
   casBombers: 7,
   transportPlanes: 8,
+  antiTank: 9,
+  antiAir: 10,
+  multirole: 11,
+  attackHeli: 12,
+  transportHeli: 13,
 };
 
 export const BATTALION_TYPES = [
@@ -1186,6 +1196,7 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'upgradeAntiShip'; country: number }
   | { type: 'setLineItem'; country: number; line: number; item: EquipmentType }
   | { type: 'setLineActive'; country: number; line: number; active: boolean }
   | { type: 'buildZoneWork'; country: number; zoneId: string; work: ZoneWorkType }
@@ -1400,18 +1411,20 @@ export interface WorldState {
   conscriptionLaw: Uint8Array; // length n (0..3)
   manpowerPool: Float64Array; // length n (available personnel)
   manpowerUsed: Float64Array; // length n (deployed + training personnel)
-  equipmentStockpile: Float64Array; // length n * 9
+  equipmentStockpile: Float64Array; // length n * 14
   /** What each nation's factory lines make, and how well. */
   factoryLines: FactoryLine[][];
   /** Arms bought abroad and still on the way. */
   importContracts: ImportContract[];
   /** Bridges and military roads, finished (daysLeft 0) or under way. */
   zoneWorks: ZoneWork[];
+  /** 1 once a nation's multirole fighters carry anti-ship missiles. */
+  antiShipMissiles: Uint8Array; // length n
   /** Army experience, spent on terrain training. */
   armyXp: Float64Array; // length n
   /** Terrain kit sets in stock: desert, mountain, amphibious. */
   terrainKits: Float64Array; // length n * 3
-  equipmentWeeklyProd: Float64Array; // length n * 9 (cached weekly production)
+  equipmentWeeklyProd: Float64Array; // length n * 14 (cached weekly production)
   divisionTemplates: DivisionTemplate[][]; // length n
   divisions: DivisionUnit[][]; // length n
   divisionTrainingQueue: DivisionTrainingOrder[][]; // length n
