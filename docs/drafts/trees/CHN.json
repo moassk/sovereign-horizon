@@ -368,6 +368,19 @@
       }
     },
     {
+      "id": "chn_ev_olympics",
+      "name": "أولمبياد بكين",
+      "date": "2008-08-08",
+      "text": "استقرار +3",
+      "pauses": false,
+      "effects": {
+        "stability": 3,
+        "relations": {
+          "majors": 3
+        }
+      }
+    },
+    {
       "id": "chn_ev_2008",
       "name": "الأزمة المالية العالمية",
       "date": "2008-09-15",
@@ -392,19 +405,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "chn_ev_olympics",
-      "name": "أولمبياد بكين",
-      "date": "2008-08-08",
-      "text": "استقرار +3",
-      "pauses": false,
-      "effects": {
-        "stability": 3,
-        "relations": {
-          "majors": 3
-        }
-      }
     },
     {
       "id": "chn_ev_trade",
