@@ -1,3 +1,5 @@
+@AGENTS.md
+
 ## Autonomous & Unattended Execution Rules
 When executing multi-step tasks or long sessions without the user present:
 1. **Never stop to ask the user:** Do not pause waiting for confirmation or choices.
