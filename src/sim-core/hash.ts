@@ -140,6 +140,7 @@ export function hashWorld(w: WorldState): string {
     w.economicCycleDaysInPhase,
     w.economicCycleNextShiftDay,
     w.activeNewspaper?.id ?? 0,
+    w.newspaperQueue.reduce((acc, n) => acc * 31 + n.id, 0),
     w.newspaperHistory.length,
     w.nextNewspaperId,
     w.playerMilitaryDefeat ? 1 : 0,

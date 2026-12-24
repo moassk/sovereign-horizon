@@ -1488,6 +1488,8 @@ export interface WorldState {
   economicCycleDaysInPhase: number;
   economicCycleNextShiftDay: number;
   activeNewspaper: NewspaperEvent | null;
+  /** News waiting for the current one to be answered, oldest first. */
+  newspaperQueue: NewspaperEvent[];
   newspaperHistory: NewspaperHistoryEntry[];
   triggeredNewspaperKeys: string[];
   nextNewspaperId: number;

@@ -353,3 +353,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]` → `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]`
 - **Reason:** Regional AI powers no longer start wars without a casus belli; the batch counts 0 such wars (was 9 -> 7 wars per run).
+
+## 3F.2 — successor traits replace the old head's
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7` → `6.1`
+  - `avgWarsActive`: `0.05` → `0.05`
+  - `avgAlliancesFormed`: `69.7` → `68.3`
+  - `avgSanctionsImposed`: `23` → `23.2`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.29` → `48.88`
+  - `avgStability`: `74.6` → `74.2`
+  - `avgOilPriceUsd`: `33.6` → `34.2`
+  - `avgMaxInflationPct`: `9.4` → `9.4`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]` → `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]`
+- **Reason:** Old head-of-state bonuses are dropped once a successor takes over, so late-game bonuses shrink; no nation collapses.

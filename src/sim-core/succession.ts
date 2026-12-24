@@ -153,6 +153,12 @@ function accumulateTraitModifiers(acc: SuccessionTraitDeltas, mod: TraitModifier
   if (mod.intelligenceEfficiency) acc.intelBonus += mod.intelligenceEfficiency * 0.35 * weight;
 }
 
+/** True once someone other than the year-2000 head of state leads the nation. */
+export function hasNewHeadOfState(w: WorldState, c: number): boolean {
+  const current = w.activeLeaderIds[c];
+  return Boolean(current) && current !== resolveLeaderForYear(w.ids[c], 2000)?.id;
+}
+
 export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTraitDeltas {
   const out: SuccessionTraitDeltas = {
     stabilityMonthly: 0,
@@ -355,9 +361,8 @@ export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId):
     def.titleAr,
   );
   setCause(w, w.player, CAUSE_SLOT.diplomacy, evId);
-  if (w.activeNewspaper && w.activeNewspaper.key === def.id) {
-    w.activeNewspaper.triggerEventId = evId;
-  }
+  const shownNews = [w.activeNewspaper, ...w.newspaperQueue].find((n) => n?.key === def.id);
+  if (shownNews) shownNews.triggerEventId = evId;
   return true;
 }
 

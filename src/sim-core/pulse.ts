@@ -102,8 +102,6 @@ function enqueueNewspaper(
 ): boolean {
   if (w.player < 0 || w.player >= w.n) return false;
   if (!payload.allowRepeat && w.triggeredNewspaperKeys.includes(payload.key)) return false;
-  if (w.activeNewspaper !== null) return false;
-
   if (!w.triggeredNewspaperKeys.includes(payload.key)) {
     w.triggeredNewspaperKeys.push(payload.key);
   }
@@ -122,7 +120,8 @@ function enqueueNewspaper(
       : {}),
     choices: payload.choices,
   };
-  w.activeNewspaper = ev;
+  if (w.activeNewspaper === null) w.activeNewspaper = ev;
+  else w.newspaperQueue.push(ev);
   return true;
 }
 
@@ -799,7 +798,7 @@ export function resolveNewspaperChoice(
   if (w.newspaperHistory.length > 30) {
     w.newspaperHistory.splice(0, w.newspaperHistory.length - 30);
   }
-  w.activeNewspaper = null;
+  w.activeNewspaper = w.newspaperQueue.shift() ?? null;
 
   const fallbackCause =
     ev.category === 'economy'

@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -90,6 +90,7 @@ export interface SerializedWorldState {
   economicCycleDaysInPhase?: number;
   economicCycleNextShiftDay?: number;
   activeNewspaper?: NewspaperEvent | null;
+  newspaperQueue?: NewspaperEvent[];
   newspaperHistory?: NewspaperHistoryEntry[];
   triggeredNewspaperKeys?: string[];
   nextNewspaperId?: number;
@@ -282,6 +283,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     economicCycle: w.economicCycle,
     economicCycleDaysInPhase: w.economicCycleDaysInPhase,
     economicCycleNextShiftDay: w.economicCycleNextShiftDay,
+    newspaperQueue: w.newspaperQueue.map((n) => ({ ...n, choices: n.choices.map((c) => ({ ...c })) })),
     activeNewspaper: w.activeNewspaper
       ? { ...w.activeNewspaper, choices: w.activeNewspaper.choices.map((c) => ({ ...c })) }
       : null,
@@ -536,6 +538,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   w.economicCycle = data.economicCycle ?? 'STABLE';
   w.economicCycleDaysInPhase = data.economicCycleDaysInPhase ?? 0;
   w.economicCycleNextShiftDay = data.economicCycleNextShiftDay ?? w.day + 540;
+  w.newspaperQueue = (data.newspaperQueue ?? []).map((n) => ({ ...n, choices: n.choices.map((c) => ({ ...c })) }));
   w.activeNewspaper = data.activeNewspaper
     ? { ...data.activeNewspaper, choices: data.activeNewspaper.choices.map((c) => ({ ...c })) }
     : null;

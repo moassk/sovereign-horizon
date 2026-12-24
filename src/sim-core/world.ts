@@ -352,6 +352,7 @@ export function createWorld(
     economicCycleDaysInPhase: 0,
     economicCycleNextShiftDay: 540,
     activeNewspaper: null,
+    newspaperQueue: [],
     newspaperHistory: [],
     triggeredNewspaperKeys: [],
     nextNewspaperId: 1,

@@ -752,7 +752,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   fileNews(news) {
     if (get().newsInbox.some((n) => n.id === news.id)) return;
-    set({ newsInbox: [...get().newsInbox, news].slice(-20) });
+    set({ newsInbox: [...get().newsInbox, news] });
   },
 
   dropNews(id) {

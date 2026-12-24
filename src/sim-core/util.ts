@@ -5,7 +5,7 @@ import { getBuildingCombatBonuses } from './construction';
 import { getDeterrenceCombatModifiers } from './deterrence';
 import { getEquipmentCount } from './equipment';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
-import { getSuccessionTraitDeltas } from './succession';
+import { getSuccessionTraitDeltas, hasNewHeadOfState } from './succession';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
 
@@ -180,7 +180,9 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     mobilizationBonus: 0,
     intelBonus: 0,
   };
-  for (const leader of profile.politicalLeaders) {
+  // The first entry is the year-2000 head of state: a successor's traits replace theirs, never add to them.
+  const replaced = w.activeLeaderIds?.length > c && hasNewHeadOfState(w, c);
+  for (const leader of replaced ? profile.politicalLeaders.slice(1) : profile.politicalLeaders) {
     const b = leader.bonuses;
     out.stabilityMonthly += b.stabilityMonthly ?? 0;
     out.gdpGrowthPct += b.gdpGrowthPct ?? 0;

@@ -153,8 +153,8 @@ describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succes
     expect(w.events.some((e) => e.kind === 'leader_succession' && e.countryIndex === sau)).toBe(true);
 
     // Clear any pending newspaper so we can deterministically exercise all 3 Crisis Chapters
-    if (w.activeNewspaper) {
-      resolveNewspaperChoice(w, sau, w.activeNewspaper.id, w.activeNewspaper.choices[0].id);
+    for (let news = w.activeNewspaper; news; news = w.activeNewspaper) {
+      resolveNewspaperChoice(w, sau, news.id, news.choices[0].id);
     }
 
     for (const ch of CRISIS_CHAPTER_DEFS) {
