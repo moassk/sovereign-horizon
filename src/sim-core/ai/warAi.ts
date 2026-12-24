@@ -5,6 +5,7 @@
  */
 import { getTile, getZoneTiles } from '../../data/tiles';
 import { cancelDivisionTraining, computeDivisionStats, disbandDivision, queueDivisionTraining } from '../divisions';
+import { createViewer } from '../fogOfWar';
 import { liberateNation } from '../occupation';
 import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision } from '../systems/military';
 import { divisionTileId, getBorderTiles, getCountryStrategicZones, getStrategicZoneById, getTileOwner, moveDivision } from '../theater';
@@ -136,10 +137,12 @@ export function aiWarOrders(w: WorldState, c: number): void {
       else targets.set(next, [d]);
     }
   }
+  // Defenders are judged only by what this nation can see.
+  const viewer = createViewer(w, c);
   const plans = [...targets].map(([tile, attackers]) => {
     const owner = getTileOwner(w, tile);
     const defence = w.divisions[owner]
-      .filter((d) => divisionTileId(d) === tile)
+      .filter((d) => divisionTileId(d) === tile && viewer.seesDivision(d))
       .reduce((sum, d) => sum + power(d), 0);
     const sides = new Set(attackers.map(divisionTileId)).size;
     const attack = attackers.reduce((sum, d) => sum + power(d), 0);

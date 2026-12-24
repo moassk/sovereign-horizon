@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
+import { aiWarOrders } from '../ai/warAi';
+import { powerRatio } from '../ai/assess';
 import { createViewer, estimate, intelLevel } from '../fogOfWar';
 import { createDiffTracker, createWorld, startWar } from '../index';
 import { SAT_BIT } from '../types';
@@ -37,5 +39,27 @@ describe('4C.1 — fog of war', () => {
     const sharp = estimate(w, sau, irn, 1000);
     expect(sharp.high - sharp.low).toBeLessThan(vague.high - vague.low);
     expect(estimate(w, sau, sau, 1000)).toEqual({ guess: 1000, low: 1000, high: 1000 });
+  });
+});
+
+describe('4C.2 — the AI decides under fog', () => {
+  it('gives the same orders whether or not a unit it cannot see exists', () => {
+    const orders = (removeHidden: boolean) => {
+      const { w, sau, irn } = setup();
+      w.player = -1;
+      if (removeHidden) w.divisions[sau] = w.divisions[sau].filter((d) => createViewer(w, irn).seesDivision(d));
+      aiWarOrders(w, irn);
+      return w.divisions[irn].map((d) => [d.id, d.targetZoneId, d.path?.at(-1) ?? null]);
+    };
+    const { w, sau, irn } = setup();
+    expect(w.divisions[sau].some((d) => !createViewer(w, irn).seesDivision(d))).toBe(true);
+    expect(orders(true)).toEqual(orders(false));
+  });
+
+  it('judges a foreign army by an estimate, not the true figure', () => {
+    const { w, sau, irn } = setup();
+    const own = powerRatio(w, irn, sau);
+    w.satellites[irn] |= SAT_BIT.sigint;
+    expect(powerRatio(w, irn, sau)).not.toBe(own);
   });
 });

@@ -10,6 +10,7 @@ import {
   getHireMercenaryQuote,
   hireMercenaryContract,
 } from '../mercenaries';
+import { estimate } from '../fogOfWar';
 import { deployFleet, getDeployedFleetShips, primarySeaZoneForCountry, setFleetMission } from '../naval';
 import { getEquipmentCount } from '../equipment';
 import { getCountryStrategicZones, getZoneOwner } from '../theater';
@@ -90,7 +91,8 @@ function aiMercenaries(w: WorldState, c: number, enemies: number[]): void {
     for (const contract of active) dismissMercenaryContract(w, c, contract.id);
     return;
   }
-  const enemyDivisions = enemies.reduce((sum, e) => sum + w.divisions[e].length, 0);
+  // The size of the enemy army is an intelligence estimate, not the true count.
+  const enemyDivisions = enemies.reduce((sum, e) => sum + estimate(w, c, e, w.divisions[e].length).guess, 0);
   if (enemyDivisions * 3 < w.divisions[c].length || w.debtToGdp[c] > MAX_DEBT_PCT) return;
   for (const type of MERCENARY_CONTRACT_TYPES) {
     const quote = getHireMercenaryQuote(w, c, type);

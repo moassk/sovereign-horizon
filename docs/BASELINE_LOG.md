@@ -407,3 +407,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
 - **Reason:** Victory conditions now follow ROADMAP_RULES (1.5x world GDP share, regional alliance of 5+, chokepoints + top-3 army + capital never lost), counted from year 5. The batch's victory-race metrics change; gameplay does not.
+
+## 4C.2 — AI under fog
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `4.1` → `6.05`
+  - `avgWarsActive`: `0.1` → `0`
+  - `avgAlliancesFormed`: `69.25` → `66.6`
+  - `avgSanctionsImposed`: `22.1` → `22.65`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.04` → `49.07`
+  - `avgStability`: `75.5` → `74.9`
+  - `avgOilPriceUsd`: `34.3` → `39.6`
+  - `avgMaxInflationPct`: `9.2` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 20.5, 39.4, 36.8, 28.7, 19.2, 14.7, 12.7, 12.6]`
+- **Reason:** The AI judges other armies by estimates and visible defenders. Wars per run 4.1 -> 6; no nation collapses.
