@@ -11,6 +11,7 @@ import {
   getAiJustifyMinWorldTension,
   pickBestCasusBelliTypeForAi,
 } from '../diplomacyWar';
+import { decideSeizedNations } from '../occupation';
 import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
@@ -23,6 +24,8 @@ interface Option {
 }
 
 export function tier1Decide(w: WorldState, c: number): void {
+  decideSeizedNations(w, c);
+
   // Automatically pick an eligible focus tree decision if idle
   if (w.activeFocus[c] === null && chance(w.rng, 0.55)) {
     const profile = getCountryProfile(w.ids[c]);

@@ -150,6 +150,12 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
     else existing.heldSinceDay ??= w.day;
     // If occupation changed hands, reset looted flag and adjust occupier
     if (existing.occupierIndex !== occupier) {
+      const previous = existing.occupierIndex;
+      delete existing.seizedFromIndex;
+      // Taken by force from another foreign occupier (a treaty transfer happens at peace).
+      if (occupier !== zone.countryIndex && previous !== zone.countryIndex && findWar(w, occupier, previous)) {
+        existing.seizedFromIndex = previous;
+      }
       existing.occupierIndex = occupier;
       existing.looted = false;
       existing.lootedDay = null;
@@ -217,6 +223,65 @@ export function liberateNation(w: WorldState, nation: number, occupier: number):
     }
   }
   return freed;
+}
+
+export type SeizedNationOutcome = 'puppet' | 'return' | 'share';
+
+/**
+ * A third power decides the fate of an occupied nation whose zones it took from another occupier.
+ * Relations pick the path: it frees a nation it is not hostile to as a puppet. A hostile one it
+ * negotiates over with the previous occupier, and interests decide: a neighbour of the nation shares
+ * (keeps what it took), a distant power hands the zones back.
+ */
+export function decideSeizedNations(w: WorldState, c: number): { nation: number; outcome: SeizedNationOutcome }[] {
+  const seized = new Map<number, { previous: number; zoneIds: string[] }>();
+  for (const zoneId of Object.keys(w.zoneOccupation).sort()) {
+    const state = w.zoneOccupation[zoneId];
+    if (state.seizedFromIndex === undefined || getZoneOwner(w, zoneId) !== c) continue;
+    const entry = seized.get(state.originalOwnerIndex) ?? { previous: state.seizedFromIndex, zoneIds: [] };
+    entry.zoneIds.push(zoneId);
+    seized.set(state.originalOwnerIndex, entry);
+  }
+
+  const decisions: { nation: number; outcome: SeizedNationOutcome }[] = [];
+  for (const [nation, { previous, zoneIds }] of seized) {
+    const likesNation = w.relations[c * w.n + nation] >= 0;
+    const outcome: SeizedNationOutcome = likesNation ? 'puppet' : w.adjacency[c].includes(nation) ? 'share' : 'return';
+
+    for (const zoneId of zoneIds) delete w.zoneOccupation[zoneId].seizedFromIndex;
+    if (outcome === 'puppet') {
+      liberateNation(w, nation, c);
+      for (const p of w.puppets) if (p.puppetIndex === nation) p.active = false;
+      w.puppets.push({ id: w.nextTreatyId++, overlordIndex: c, puppetIndex: nation, startedDay: w.day, active: true });
+      w.alliances[c * w.n + nation] = 1;
+      w.alliances[nation * w.n + c] = 1;
+      addRelation(w, c, nation, 40);
+    } else {
+      if (outcome === 'return') {
+        for (const zoneId of zoneIds) {
+          w.zoneControl[zoneId] = previous;
+          w.zoneOccupation[zoneId].occupierIndex = previous;
+          const home = getCountryStrategicZones(c)[0]?.id;
+          for (const d of w.divisions[c] ?? []) if (d.zoneId === zoneId && home) d.zoneId = home;
+        }
+      }
+      addRelation(w, c, previous, 15);
+    }
+
+    const label = outcome === 'puppet' ? 'تحرير وإقامة حكومة موالية' : outcome === 'return' ? 'إعادة الأراضي بالتفاوض' : 'اقتسام بالتفاوض';
+    const id = emitEvent(
+      w,
+      'occupation_sabotage',
+      c,
+      nation,
+      [getCause(w, c, CAUSE_SLOT.war)],
+      zoneIds.length,
+      `${label}: ${getCountryStrategicZones(nation)[0]?.nameAr ?? ''}`,
+    );
+    setCause(w, c, CAUSE_SLOT.war, id);
+    decisions.push({ nation, outcome });
+  }
+  return decisions;
 }
 
 /** A dormant nation whose capital has been held long enough, with high resistance, rises up. */
