@@ -2,33 +2,43 @@ import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Anchor,
-  Briefcase,
   CheckCircle2,
   Factory,
   Handshake,
   Lock,
+  Package,
   Plane,
   Shield,
   ShieldAlert,
+  Trash2,
   TrendingUp,
   Wrench,
-  X,
   Zap,
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
-import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile } from '../data';
-import { countryNameAr, formatSimDateAr } from '../i18n/ar';
+import { COUNTRIES, COUNTRY_INDEX_BY_ID, RESOURCES, getCountryProfile } from '../data';
+import { TRADE_UI_AR, countryNameAr, formatSimDateAr } from '../i18n/ar';
 import {
   ARMS_CATEGORY_LABELS_AR,
   ARMS_MARKET_CATALOG,
   INVESTMENT_PROJECTS,
   MAJOR_ARMS_EXPORTERS,
+  QUICK_IMPORT_AMOUNT,
+  STRATEGIC_RESOURCE_META,
+  listQuickImportOffers,
   type ArmsCategory,
   type InvestmentProjectType,
 } from '../sim-core';
+import { WideModal } from './components/WideModal';
 import { useSimStore } from './store';
 
-type HubTab = 'investments' | 'arms';
+type HubTab = 'resources' | 'investments' | 'arms';
+
+const TABS: Array<{ id: HubTab; label: string; Icon: typeof Zap }> = [
+  { id: 'resources', label: TRADE_UI_AR.resources, Icon: Package },
+  { id: 'investments', label: TRADE_UI_AR.investments, Icon: Handshake },
+  { id: 'arms', label: TRADE_UI_AR.arms, Icon: Shield },
+];
 
 const PROJECT_ORDER: Array<{
   type: InvestmentProjectType;
@@ -57,7 +67,7 @@ export function InfluenceMarketModal() {
   const setTankCustomizerOpen = useSimStore((s) => s.setTankCustomizerOpen);
   const sendCommand = useSimStore((s) => s.sendCommand);
 
-  const [tab, setTab] = useState<HubTab>('investments');
+  const [tab, setTab] = useState<HubTab>('resources');
   const [armsCategory, setArmsCategory] = useState<ArmsCategory | 'all'>('all');
   const [armsSellerFilter, setArmsSellerFilter] = useState<string>('all');
   const [exportPrice, setExportPrice] = useState<number>(4.8);
@@ -144,69 +154,28 @@ export function InfluenceMarketModal() {
   const canListL3 = industryLevel >= 3 && customTank !== null && !(playerDetail?.underSanctions && false);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="مركز النفوذ الخارجي وسوق السلاح العالمي"
-      className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-    >
-      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b1120]/96 shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/70 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-300">
-              <Briefcase size={18} />
-            </div>
-            <div>
-              <h2 className="text-sm font-extrabold text-slate-100">مركز النفوذ الخارجي وسوق السلاح العالمي</h2>
-              <p className="text-[11px] text-slate-400">
-                الاستثمار الاستراتيجي العابر للحدود · تنويع التسلح وكسر التبعية · تصدير الدبابة الوطنية L3
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-lg border border-slate-700 bg-slate-950/80 p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setTab('investments')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
-                  tab === 'investments'
-                    ? 'bg-emerald-500/20 text-emerald-200'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Handshake size={14} />
-                <span>الاستثمار الخارجي</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('arms')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
-                  tab === 'arms'
-                    ? 'bg-amber-500/20 text-amber-200'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Shield size={14} />
-                <span>سوق السلاح والتصدير</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white"
-              aria-label="إغلاق"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {tab === 'investments' ? (
+    <WideModal open title={TRADE_UI_AR.title} onClose={() => setOpen(false)}>
+      <div className="mb-4 flex flex-wrap gap-1 rounded-lg border border-border bg-panel p-1 text-xs font-bold">
+        {TABS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 transition duration-150 ${
+              tab === id
+                ? 'border-gold/70 bg-gold/15 text-amber-100'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Icon size={14} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+          {tab === 'resources' ? (
+            <ResourcesSection />
+          ) : tab === 'investments' ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Right column: Target selector + 3 project cards */}
               <div className="space-y-3 lg:col-span-8">
@@ -312,19 +281,19 @@ export function InfluenceMarketModal() {
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                      <div className="text-[10px] text-slate-400">عائد استثماري تلقائي</div>
+                      <div className="text-[11px] text-slate-400">عائد استثماري تلقائي</div>
                       <div className="mt-0.5 text-sm font-extrabold text-emerald-300">
                         +{passiveIncomePct.toFixed(2)}%
                       </div>
                     </div>
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                      <div className="text-[10px] text-slate-400">مسار زعيم التكتل</div>
+                      <div className="text-[11px] text-slate-400">مسار زعيم التكتل</div>
                       <div className="mt-0.5 text-sm font-extrabold text-sky-300">
                         {victory.blocPct}% ({victory.highRelKeyNations}/{victory.targetKeyNations})
                       </div>
                     </div>
                   </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
                     النفوذ العالي يدرّ عوائد شهرية، يعزّز وزنك في تصويت مجلس الأمن والتكتلات، ويردع الدول عن مهاجمتك.
                   </p>
                 </div>
@@ -389,7 +358,7 @@ export function InfluenceMarketModal() {
                     {leverage.shares.slice(0, 4).map((s) => (
                       <span
                         key={s.supplierId}
-                        className="rounded border border-slate-700/80 bg-slate-950/75 px-2 py-0.5 text-[10px] font-bold text-slate-200"
+                        className="rounded border border-slate-700/80 bg-slate-950/75 px-2 py-0.5 text-[11px] font-bold text-slate-200"
                       >
                         {s.supplierId}: {Math.round(s.share * 100)}%
                       </span>
@@ -444,14 +413,14 @@ export function InfluenceMarketModal() {
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">
                                 {sellerName}
                               </span>
-                              <span className="text-[10px] font-bold text-amber-300">~{pkg.costDebtPct}% دين</span>
+                              <span className="text-[11px] font-bold text-amber-300">~{pkg.costDebtPct}% دين</span>
                             </div>
                             <h4 className="mt-1.5 text-xs font-extrabold text-slate-100">{pkg.nameAr}</h4>
-                            <p className="mt-0.5 text-[10px] text-slate-400">{pkg.descAr}</p>
-                            <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
+                            <p className="mt-0.5 text-[11px] text-slate-400">{pkg.descAr}</p>
+                            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
                               <span className="rounded bg-slate-950 px-1.5 py-0.5 text-emerald-300">
                                 +{pkg.units} وحدات
                               </span>
@@ -480,7 +449,7 @@ export function InfluenceMarketModal() {
                   <div className="rounded-xl border border-amber-500/35 bg-slate-900/85 p-3.5">
                     <div className="mb-2 flex items-center justify-between">
                       <h3 className="text-xs font-extrabold text-amber-200">تصدير دبابتك الوطنية (L3)</h3>
-                      <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                         صناعة L{industryLevel}
                       </span>
                     </div>
@@ -494,7 +463,7 @@ export function InfluenceMarketModal() {
                     </div>
 
                     {customTankStats && (
-                      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                      <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px]">
                         <div className="rounded bg-slate-950/80 p-1.5">
                           <div className="text-slate-400">القوة النارية</div>
                           <div className="font-extrabold text-amber-300">{customTankStats.firepower}</div>
@@ -551,7 +520,7 @@ export function InfluenceMarketModal() {
                           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] text-emerald-200">
                             الدفعات المباعة: <strong>{playerListing.batchesSold}</strong> · إجمالي العوائد:{' '}
                             <strong>${playerListing.totalRevenueB.toFixed(1)} مليار</strong>
-                            <div className="mt-0.5 text-[10px] text-slate-300">
+                            <div className="mt-0.5 text-[11px] text-slate-300">
                               كل صفقة تمنحك عوائد فورية ونفوذ تسليح دبلوماسي (Arms Leverage) على الدولة المشترية.
                             </div>
                           </div>
@@ -563,7 +532,7 @@ export function InfluenceMarketModal() {
                           <Lock size={13} />
                           <span>مقفل حتى الصناعة الدفاعية L3 + تصميم دبابة وطنية</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[11px] text-slate-400">
                           طوّر صناعتك الدفاعية إلى المستوى L3 وصمّم دبابتك الخاصة لطرحها للتصدير وكسب النفوذ والعوائد.
                         </p>
                         <button
@@ -598,12 +567,12 @@ export function InfluenceMarketModal() {
                             >
                               <div className="min-w-0">
                                 <div className="truncate font-bold text-slate-200">{d.packageNameAr}</div>
-                                <div className="text-[10px] text-slate-400">
+                                <div className="text-[11px] text-slate-400">
                                   {countryNameAr(d.buyerIndex)} ← {countryNameAr(d.sellerIndex)} · {formatSimDateAr(d.day)}
                                 </div>
                               </div>
                               {d.isCustomL3Tank && (
-                                <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                                <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-bold text-amber-200">
                                   L3 تصدير
                                 </span>
                               )}
@@ -616,8 +585,170 @@ export function InfluenceMarketModal() {
               </div>
             </div>
           )}
+    </WideModal>
+  );
+}
+
+/** Stockpiles, every quick-import offer, active contracts and world prices. */
+export function ResourcesSection() {
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const playerDetail = useSimStore((s) => s.playerDetail);
+  const fields = useSimStore((s) => s.fields);
+  const wars = useSimStore((s) => s.wars);
+  const resourceTrades = useSimStore((s) => s.resourceTrades);
+  const marketPrices = useSimStore((s) => s.marketPrices);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+
+  const detail = playerDetail?.countryIndex === playerCountry ? playerDetail : null;
+  const treasury = fields.treasury[playerCountry];
+  const imports = resourceTrades.filter((t) => t.active && t.importerIndex === playerCountry);
+  const freeFactories = Math.max(
+    1,
+    (detail?.buildings.civilianFactory ?? 0) - imports.reduce((sum, t) => sum + t.civFactoriesAllocated, 0),
+  );
+  const offers = listQuickImportOffers(COUNTRIES[playerCountry].countryId);
+
+  const isBlocked = (exporter: number) =>
+    detail?.underSanctions ||
+    detail?.sanctionsImposedOn.includes(exporter) ||
+    detail?.sanctionedBy.includes(exporter) ||
+    wars.some(
+      (w) =>
+        (w.attacker === playerCountry && w.defender === exporter) ||
+        (w.defender === playerCountry && w.attacker === exporter),
+    );
+
+  return (
+    <div className="space-y-4">
+      {detail?.underSanctions && (
+        <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>{TRADE_UI_AR.sanctioned}</span>
         </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        {(detail?.strategicResources ?? []).map((r) => (
+          <div key={r.resource} className="rounded-xl border border-border bg-panel p-2.5 text-[11px]">
+            <div className="text-xs font-extrabold text-slate-100">{STRATEGIC_RESOURCE_META[r.resource].nameAr}</div>
+            <div className={r.net < 0 ? 'text-rose-300' : 'text-emerald-300'}>
+              {TRADE_UI_AR.net}{' '}
+              <bdi dir="ltr">
+                {r.net > 0 ? '+' : ''}
+                {r.net.toFixed(1)}
+              </bdi>
+              {r.net < 0 ? ` · ${TRADE_UI_AR.deficit}` : ''}
+            </div>
+            <div className="text-slate-400">
+              {TRADE_UI_AR.production} {r.prod.toFixed(1)} · {TRADE_UI_AR.consumption} {r.cons.toFixed(1)}
+            </div>
+            <div className="text-slate-400">
+              {TRADE_UI_AR.stockpile} {r.stockpile.toFixed(0)}/{r.stockpileCap}
+            </div>
+          </div>
+        ))}
       </div>
+
+      <section>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-extrabold text-slate-100">
+            {TRADE_UI_AR.quickImport(QUICK_IMPORT_AMOUNT, offers.length)}
+          </h3>
+          <span className="text-[11px] text-slate-400">
+            {TRADE_UI_AR.freeFactories} <strong className="text-emerald-300">{freeFactories}</strong>
+          </span>
+        </div>
+        <div className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pl-1 sm:grid-cols-2 lg:grid-cols-3">
+          {offers.map((offer) => {
+            const exporter = COUNTRY_INDEX_BY_ID[offer.exporterId];
+            if (exporter === undefined) return null;
+            const name = STRATEGIC_RESOURCE_META[offer.resource].nameAr;
+            const cost = Math.round(QUICK_IMPORT_AMOUNT * STRATEGIC_RESOURCE_META[offer.resource].unitPriceB * 100) / 100;
+            const blocked = isBlocked(exporter);
+            const reason = blocked
+              ? TRADE_UI_AR.blocked
+              : treasury < cost
+                ? TRADE_UI_AR.noMoney
+                : null;
+            return (
+              <button
+                key={`${offer.exporterId}-${offer.resource}`}
+                type="button"
+                data-offer
+                disabled={reason !== null}
+                onClick={() =>
+                  sendCommand(
+                    {
+                      type: 'createResourceTrade',
+                      country: playerCountry,
+                      exporter,
+                      resource: offer.resource,
+                      amount: QUICK_IMPORT_AMOUNT,
+                    },
+                    TRADE_UI_AR.requested(QUICK_IMPORT_AMOUNT, name, countryNameAr(exporter)),
+                  )
+                }
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-panel px-2.5 py-2 text-[11px] transition duration-150 hover:border-gold/60 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span className="font-bold text-slate-200">
+                  {countryNameAr(exporter)} · {name}
+                </span>
+                <span className={reason ? 'text-rose-300' : 'text-emerald-300'}>
+                  {reason ?? TRADE_UI_AR.perMonth(cost.toFixed(2))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-xs font-extrabold text-slate-100">{TRADE_UI_AR.contracts(imports.length)}</h3>
+        {imports.length === 0 ? (
+          <p className="text-[11px] text-slate-400">{TRADE_UI_AR.noContracts}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {imports.map((t) => (
+              <div
+                key={t.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-panel px-2.5 py-1.5 text-[11px]"
+              >
+                <span className="text-slate-200">
+                  {STRATEGIC_RESOURCE_META[t.resource].nameAr} <bdi dir="ltr">+{t.amount}</bdi> (
+                  {countryNameAr(t.exporterIndex)})
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="text-amber-300">{TRADE_UI_AR.perMonth(t.monthlyCostBillions.toFixed(2))}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      sendCommand({ type: 'cancelResourceTrade', country: playerCountry, contractId: t.id })
+                    }
+                    className="flex items-center gap-1 rounded border border-rose-500/40 px-1.5 py-0.5 text-rose-300 transition duration-150 hover:bg-rose-500/10"
+                  >
+                    <Trash2 size={11} />
+                    <span>{TRADE_UI_AR.cancel}</span>
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-xs font-extrabold text-slate-100">{TRADE_UI_AR.prices}</h3>
+        <div className="grid grid-cols-2 gap-1.5 text-[11px] md:grid-cols-3">
+          {RESOURCES.map((r, i) => (
+            <div key={r.id} className="flex justify-between rounded-lg border border-border bg-panel px-2.5 py-1.5">
+              <span className="text-slate-400">{r.nameAr}</span>
+              <strong className="text-slate-100">
+                {(marketPrices[i] ?? r.basePrice).toFixed(1)} {r.unitAr}
+              </strong>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

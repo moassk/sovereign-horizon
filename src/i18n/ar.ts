@@ -548,3 +548,26 @@ export const CONSTRUCTION_UI_AR = {
   companies: 'الشركات',
   openWide: 'فتح نافذة البناء والشركات',
 } as const;
+
+export const TRADE_UI_AR = {
+  title: 'التجارة والموارد والنفوذ',
+  resources: 'الموارد والتجارة',
+  investments: 'الاستثمار الخارجي',
+  arms: 'سوق السلاح والتصدير',
+  sanctioned: 'الدولة تحت العقوبات، ولا يمكن توقيع عقود استيراد جديدة.',
+  net: 'الصافي:',
+  deficit: 'عجز',
+  production: 'إنتاج',
+  consumption: 'استهلاك',
+  stockpile: 'مخزون',
+  quickImport: (amount: number, offers: number) => `استيراد سريع (${amount} وحدات شهرياً) · ${offers} عرضاً`,
+  freeFactories: 'مصانع مدنية متاحة:',
+  blocked: 'محظور',
+  noMoney: 'الخزينة لا تكفي',
+  perMonth: (billions: string) => `${billions} مليار $ شهرياً`,
+  requested: (amount: number, resource: string, country: string) => `طلب استيراد ${amount} ${resource} من ${country}`,
+  contracts: (count: number) => `عقود الاستيراد النشطة (${count})`,
+  noContracts: 'لا توجد عقود استيراد نشطة.',
+  cancel: 'إلغاء',
+  prices: 'الأسعار العالمية للموارد',
+} as const;

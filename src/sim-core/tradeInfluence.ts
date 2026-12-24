@@ -8,6 +8,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { spendTreasuryOrDebt } from './economy';
 import { addEquipment } from './equipment';
 import { chance, nextFloat } from './rng';
+import { CORE_RESOURCE_BASELINES_2000 } from './strategicResources';
 import {
   CAUSE_SLOT,
   type ArmsCategory,
@@ -16,10 +17,40 @@ import {
   type CustomTankExportListing,
   type ForeignInvestment,
   type InvestmentProjectType,
+  type StrategicResourceId,
   type WorldState,
 } from './types';
 import { hasActiveUnscMeasure, isUnderAnySanctions } from './unsc';
 import { addRelation, clamp, findWar, hasSanctions, leaderBonuses, rel } from './util';
+
+/** Units per month of one quick-import contract. */
+export const QUICK_IMPORT_AMOUNT = 8;
+
+/** Year-2000 output from which a country counts as a surplus exporter of each resource. */
+const SURPLUS_THRESHOLDS: ReadonlyArray<readonly [StrategicResourceId, number]> = [
+  ['oil', 55],
+  ['steel', 55],
+  ['aluminum', 48],
+  ['chromium', 22],
+  ['rareEarths', 20],
+];
+
+export interface QuickImportOffer {
+  exporterId: string;
+  resource: StrategicResourceId;
+}
+
+/** Every surplus exporter a country can ask for a quick import, without any cut-off. */
+export function listQuickImportOffers(importerId: string): QuickImportOffer[] {
+  return Object.entries(CORE_RESOURCE_BASELINES_2000).flatMap(([exporterId, base]) =>
+    exporterId === importerId
+      ? []
+      : SURPLUS_THRESHOLDS.filter(([resource, min]) => base[resource] >= min).map(([resource]) => ({
+          exporterId,
+          resource,
+        })),
+  );
+}
 
 export interface InvestmentProjectDef {
   type: InvestmentProjectType;
