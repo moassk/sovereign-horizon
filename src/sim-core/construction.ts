@@ -4,6 +4,7 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { pledgedFactories } from './pledges';
 import { spendTreasuryOrDebt } from './economy';
 import { getTile, getZoneTiles } from '../data/tiles';
 import { getStrategicZoneById, getZoneOwner } from './theater';
@@ -264,7 +265,10 @@ export function isCoastalCountry(countryId: string): boolean {
 
 export function getBuildingCount(w: WorldState, c: number, type: BuildingType): number {
   if (!w.buildings || c < 0 || c >= w.n) return 0;
-  return w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX[type]];
+  const built = w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX[type]];
+  // A pledged factory works for the other country until the contract ends.
+  if (type !== 'civilianFactory' && type !== 'militaryFactory') return built;
+  return Math.max(0, built + pledgedFactories(w, c, type));
 }
 
 export function getCountryBuildingsRecord(w: WorldState, c: number): Record<BuildingType, number> {

@@ -515,3 +515,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 20, 38.1, 34, 27.3, 20.5, 19, 18.6, 14.9]` → `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]`
 - **Reason:** Five new weapon classes with their effects; pre-SAVE-29 arsenals are refused with the legacy message. No collapses.
+
+## 5E2.2 — resource sources and needs
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.5` → `6.1`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.7` → `68.75`
+  - `avgSanctionsImposed`: `22.55` → `22.5`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `48.94` → `49.41`
+  - `avgStability`: `74.2` → `74.8`
+  - `avgOilPriceUsd`: `45.2` → `40.9`
+  - `avgMaxInflationPct`: `9.8` → `9.5`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]` → `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]`
+- **Reason:** Prices follow scarcity; needs follow army, population and climate; pledges and sales. No collapses.

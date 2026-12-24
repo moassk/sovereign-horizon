@@ -3,6 +3,8 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { getResourcePrice } from './strategicResources';
+import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
 import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
@@ -175,6 +177,8 @@ export interface CountryDetailView {
   /** What this country can only buy abroad. */
   importOnly?: EquipmentType[];
   importContracts?: ImportContract[];
+  resourcePrices?: Record<StrategicResourceId, number>;
+  pledges?: Pledge[];
   /** `daysLeft` is absent until the work is ordered and 0 once built. */
   zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
   /** Desert, mountain and amphibious kit sets in stock. */
@@ -546,6 +550,10 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.factoryLines = w.factoryLines[w.player].map((l) => ({ ...l, allowed: canProduceLocally(w, w.player, l.item) }));
   detail.importOnly = EQUIPMENT_TYPES.filter((t) => !canProduceLocally(w, w.player, t));
   detail.importContracts = w.importContracts.filter((k) => k.buyer === w.player).map((k) => ({ ...k }));
+  detail.resourcePrices = Object.fromEntries(
+    STRATEGIC_RESOURCES.map((r) => [r, getResourcePrice(w, r)]),
+  ) as Record<StrategicResourceId, number>;
+  detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
   // Zones where a bridge or a military road would help, and the state of each.
   detail.zoneWorks = getCountryStrategicZones(w.player)
     .filter((z) => getZoneOwner(w, z.id) === w.player)

@@ -3,6 +3,7 @@
  * 4 sectors, upgradeable Lv 1–3 using Treasury & Political Power.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { pledgedCompanyLevels } from './pledges';
 import { emitEvent, getCause, setCause } from './causality';
 import {
   CAUSE_SLOT,
@@ -92,7 +93,7 @@ export function createInitialCompanies(n: number): Uint8Array {
 export function getCompanyLevel(w: WorldState, c: number, sector: CompanySectorId): CompanyLevel {
   if (!w.companies || c < 0 || c >= w.n) return 1;
   const raw = w.companies[c * COMPANY_SECTOR_COUNT + COMPANY_SECTOR_INDEX[sector]];
-  return clamp(raw || 1, 1, 3) as CompanyLevel;
+  return clamp((raw || 1) + pledgedCompanyLevels(w, c, sector), 1, 3) as CompanyLevel;
 }
 
 export function getCountryCompanyLevels(w: WorldState, c: number): Record<CompanySectorId, CompanyLevel> {

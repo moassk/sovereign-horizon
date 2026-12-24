@@ -734,6 +734,15 @@ export interface ImportContract {
   daysLeft: number;
 }
 
+export interface Pledge {
+  owner: number;
+  partner: number;
+  resource: StrategicResourceId;
+  asset: 'civilianFactory' | 'militaryFactory' | 'company';
+  amount: number;
+  monthsLeft: number;
+}
+
 export type ZoneWorkType = 'bridge' | 'militaryRoad';
 
 export interface ZoneWork {
@@ -1196,6 +1205,8 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'sellResource'; country: number; importer: number; resource: StrategicResourceId; amount: number }
+  | { type: 'pledgeForResource'; country: number; partner: number; resource: StrategicResourceId; asset: Pledge['asset'] }
   | { type: 'upgradeAntiShip'; country: number }
   | { type: 'setLineItem'; country: number; line: number; item: EquipmentType }
   | { type: 'setLineActive'; country: number; line: number; active: boolean }
@@ -1418,6 +1429,8 @@ export interface WorldState {
   importContracts: ImportContract[];
   /** Bridges and military roads, finished (daysLeft 0) or under way. */
   zoneWorks: ZoneWork[];
+  /** Factories and companies working for a resource supplier. */
+  pledges: Pledge[];
   /** 1 once a nation's multirole fighters carry anti-ship missiles. */
   antiShipMissiles: Uint8Array; // length n
   /** Army experience, spent on terrain training. */

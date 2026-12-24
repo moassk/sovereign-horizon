@@ -248,6 +248,7 @@ export function createWorld(
     factoryLines: initialFactoryLines(n),
     importContracts: [],
     zoneWorks: [],
+    pledges: [],
     antiShipMissiles: new Uint8Array(n),
     armyXp: f64(n).fill(ARMY_XP_START),
     terrainKits: f64(n * 3),

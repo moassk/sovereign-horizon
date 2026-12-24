@@ -833,3 +833,14 @@ export const PRODUCTION_AR = {
   arriving: (amount: number, days: number) => `+${amount} بعد ${days} يومًا`,
   ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,
 };
+
+export const PLEDGE_AR = {
+  title: 'البيع ورهن المصانع والشركات',
+  partner: 'الشريك',
+  resource: 'المورد',
+  asset: 'ما يُرهن',
+  assets: { civilianFactory: 'مصنع مدني', militaryFactory: 'مصنع عسكري', company: 'شركة الإنشاءات' },
+  sell: (amount: number, cost: number) => `بِع ${amount} وحدات (${cost.toFixed(2)} مليار $ شهريًا)`,
+  pledge: (amount: number, months: number) => `ارهن مقابل ${amount} وحدات شهريًا لمدة ${months} شهرًا`,
+  running: (asset: string, partner: string, months: number) => `${asset} في عقد مع ${partner}: بقي ${months} شهرًا`,
+};

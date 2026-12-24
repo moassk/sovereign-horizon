@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SellAndPledge } from './SellAndPledge';
 import { sanctionedExportReasonAr } from '../sim-core/tradeInfluence';
 import {
   AlertTriangle,
@@ -602,6 +603,7 @@ export function InfluenceMarketModal() {
 export function ResourcesSection() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const prices = playerDetail?.resourcePrices;
   const fields = useSimStore((s) => s.fields);
   const wars = useSimStore((s) => s.wars);
   const resourceTrades = useSimStore((s) => s.resourceTrades);
@@ -672,7 +674,7 @@ export function ResourcesSection() {
             const exporter = COUNTRY_INDEX_BY_ID[offer.exporterId];
             if (exporter === undefined) return null;
             const name = STRATEGIC_RESOURCE_META[offer.resource].nameAr;
-            const cost = Math.round(QUICK_IMPORT_AMOUNT * STRATEGIC_RESOURCE_META[offer.resource].unitPriceB * 100) / 100;
+            const cost = Math.round(QUICK_IMPORT_AMOUNT * (prices?.[offer.resource] ?? 0) * 100) / 100;
             const blocked = isBlocked(exporter);
             const reason = blocked
               ? TRADE_UI_AR.blocked
@@ -710,6 +712,8 @@ export function ResourcesSection() {
           })}
         </div>
       </section>
+
+      <SellAndPledge />
 
       <section>
         <h3 className="mb-2 text-xs font-extrabold text-slate-100"><Bidi>{TRADE_UI_AR.contracts(imports.length)}</Bidi></h3>

@@ -1,4 +1,6 @@
 import * as act from './actions';
+import { createPledge } from './pledges';
+import { recomputeStrategicResources } from './strategicResources';
 import { upgradeAntiShip } from './weapons';
 import { buildZoneWork } from './construction';
 import { assignTerrainKit, purchaseTerrainKit, startTerrainTraining } from './terrainPrep';
@@ -432,6 +434,32 @@ export function applyCommands(w: WorldState): void {
           () => orderImport(w, c, cmd.equipmentType, cmd.amount),
           () => getImportQuote(w, c, cmd.equipmentType, cmd.amount).reasonAr ?? 'الخزينة لا تكفي والدين بلغ حده.',
         );
+        break;
+      case 'sellResource':
+        // A sale is the buyer's contract with us, at the same fair price.
+        attempt(
+          'TRADE_REJECTED',
+          () => valid(w, cmd.importer) && createResourceTrade(w, cmd.importer, c, cmd.resource, cmd.amount),
+          () =>
+            valid(w, cmd.importer)
+              ? (getResourceTradeQuote(w, cmd.importer, c, cmd.resource, cmd.amount).reasonAr ?? GENERIC)
+              : INVALID_TARGET,
+        );
+        break;
+      case 'pledgeForResource':
+      {
+        let why = 'تعذر عقد الرهن.';
+        attempt(
+          'PLEDGE_REJECTED',
+          () => {
+            const result = createPledge(w, c, cmd.partner, cmd.resource, cmd.asset);
+            if (!result.ok) why = result.reasonAr;
+            else recomputeStrategicResources(w);
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'upgradeAntiShip':
       {
