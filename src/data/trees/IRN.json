@@ -1,0 +1,538 @@
+{
+  "nation": "IRN",
+  "version": 1,
+  "branches": {
+    "nuclear": "البرنامج النووي",
+    "region": "النفوذ والعلاقات",
+    "economy": "الاقتصاد",
+    "army": "الجيش والصواريخ"
+  },
+  "defaults": {
+    "enrichment": "irn_suspend",
+    "nuclear_deal": "irn_deal"
+  },
+  "decisions": [
+    {
+      "id": "irn_natanz",
+      "name": "منشأة نطنز",
+      "branch": "nuclear",
+      "col": 2,
+      "row": 1,
+      "days": 240,
+      "icon": "dec_petrochemicals",
+      "requires": [],
+      "gives": "ردع +5",
+      "cost": "تنكشف في 2002 والغرب يضغط",
+      "effects": {
+        "deterrence": 5
+      }
+    },
+    {
+      "id": "irn_suspend",
+      "name": "تعليق التخصيب",
+      "branch": "nuclear",
+      "col": 1,
+      "row": 2,
+      "days": 60,
+      "icon": "focus_22",
+      "requires": [],
+      "choiceGroup": "enrichment",
+      "opens": "2002-08-14",
+      "closes": "2003-10-31",
+      "gives": "أوروبا +12، وعقوبات 2006 نصفها",
+      "cost": "استقرار -2",
+      "effects": {
+        "stability": -2,
+        "relations": {
+          "europe": 12
+        }
+      }
+    },
+    {
+      "id": "irn_continue",
+      "name": "مواصلة التخصيب",
+      "branch": "nuclear",
+      "col": 3,
+      "row": 2,
+      "days": 60,
+      "icon": "focus_17",
+      "requires": [],
+      "choiceGroup": "enrichment",
+      "opens": "2002-08-14",
+      "closes": "2003-10-31",
+      "gives": "ردع +8، استقرار +2",
+      "cost": "الغرب -12، توتر +3، وعقوبات 2006 أقوى",
+      "effects": {
+        "deterrence": 8,
+        "stability": 2,
+        "worldTension": 3,
+        "relations": {
+          "west": -12
+        }
+      }
+    },
+    {
+      "id": "irn_deal",
+      "name": "الاتفاق النووي",
+      "branch": "nuclear",
+      "col": 1,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "nuclear_deal",
+      "opens": "2015-07-14",
+      "closes": "2016-01-16",
+      "gives": "نصف العقوبات يرتفع، نمو +0.5%، الغرب +12",
+      "cost": "ردع -5",
+      "effects": {
+        "sanctionsRelief": 50,
+        "growth": 0.5,
+        "deterrence": -5,
+        "relations": {
+          "west": 12
+        }
+      }
+    },
+    {
+      "id": "irn_escalate",
+      "name": "التصعيد النووي",
+      "branch": "nuclear",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_17",
+      "requires": [],
+      "choiceGroup": "nuclear_deal",
+      "opens": "2015-07-14",
+      "closes": "2016-01-16",
+      "gives": "ردع +15",
+      "cost": "نمو -0.4%، الغرب -20، السعودية -10، توتر +5",
+      "effects": {
+        "deterrence": 15,
+        "growth": -0.4,
+        "worldTension": 5,
+        "relations": {
+          "west": -20,
+          "SAU": -10
+        }
+      }
+    },
+    {
+      "id": "irn_security",
+      "name": "الاتفاق الأمني مع الرياض",
+      "branch": "region",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "السعودية +10، الخليج +5",
+      "cost": "لا شيء",
+      "effects": {
+        "relations": {
+          "SAU": 10,
+          "gcc": 5
+        }
+      }
+    },
+    {
+      "id": "irn_axis",
+      "name": "شبكة الحلفاء",
+      "branch": "region",
+      "col": 4,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_20",
+      "requires": [],
+      "gives": "نفوذك في العراق +15%، ردع +5",
+      "cost": "السعودية -8، أمريكا -8",
+      "effects": {
+        "influence": {
+          "country": "IRQ",
+          "by": "IRN",
+          "pct": 15
+        },
+        "deterrence": 5,
+        "relations": {
+          "SAU": -8,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "irn_detente",
+      "name": "الرد بالتقارب",
+      "branch": "region",
+      "col": 1,
+      "row": 2,
+      "days": 90,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "saudi_2006",
+      "opens": "2006-01-01",
+      "showIf": "not_decision:SAU.sau_contain",
+      "gives": "السعودية +10، نمو +0.1%",
+      "cost": "نفوذك في اليمن -10%",
+      "effects": {
+        "growth": 0.1,
+        "influence": {
+          "country": "YEM",
+          "by": "IRN",
+          "pct": -10
+        },
+        "relations": {
+          "SAU": 10
+        }
+      }
+    },
+    {
+      "id": "irn_compete",
+      "name": "المنافسة الإقليمية",
+      "branch": "region",
+      "col": 3,
+      "row": 2,
+      "days": 90,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "saudi_2006",
+      "opens": "2006-01-01",
+      "showIf": "not_decision:SAU.sau_approach",
+      "gives": "نفوذك في اليمن +15%",
+      "cost": "السعودية -15، الخليج -8",
+      "effects": {
+        "influence": {
+          "country": "YEM",
+          "by": "IRN",
+          "pct": 15
+        },
+        "relations": {
+          "SAU": -15,
+          "gcc": -8
+        }
+      }
+    },
+    {
+      "id": "irn_beijing",
+      "name": "توقيع اتفاق بكين",
+      "branch": "region",
+      "col": 1,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "saudi_2023",
+      "opens": "2023-03-10",
+      "showIf": "not_decision:SAU.sau_deter",
+      "gives": "السعودية +10، الصين +10، استقرار +3",
+      "cost": "نفوذك في اليمن -10%",
+      "effects": {
+        "stability": 3,
+        "influence": {
+          "country": "YEM",
+          "by": "IRN",
+          "pct": -10
+        },
+        "relations": {
+          "SAU": 10,
+          "CHN": 10
+        }
+      }
+    },
+    {
+      "id": "irn_hold",
+      "name": "رفض الاتفاق",
+      "branch": "region",
+      "col": 3,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_31",
+      "requires": [],
+      "choiceGroup": "saudi_2023",
+      "opens": "2023-03-10",
+      "gives": "نفوذك في اليمن +10%",
+      "cost": "السعودية -30، الصين -5",
+      "effects": {
+        "influence": {
+          "country": "YEM",
+          "by": "IRN",
+          "pct": 10
+        },
+        "relations": {
+          "SAU": -30,
+          "CHN": -5
+        }
+      }
+    },
+    {
+      "id": "irn_resist",
+      "name": "اقتصاد المقاومة",
+      "branch": "economy",
+      "col": 1,
+      "row": 1,
+      "days": 240,
+      "icon": "dec_economic_council",
+      "requires": [],
+      "gives": "نمو +0.15%، والعقوبات الجديدة نصفها",
+      "cost": "الغرب -3",
+      "effects": {
+        "growth": 0.15,
+        "relations": {
+          "west": -3
+        }
+      }
+    },
+    {
+      "id": "irn_subsidy",
+      "name": "إصلاح الدعم",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_03",
+      "requires": [
+        "irn_resist"
+      ],
+      "gives": "الدين -5%، نمو +0.2%",
+      "cost": "استقرار -4 لسنة",
+      "effects": {
+        "debt": -5,
+        "growth": 0.2,
+        "timed": [
+          {
+            "effect": {
+              "stability": -4
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "irn_shahab",
+      "name": "صاروخ شهاب-3",
+      "branch": "army",
+      "col": 1,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_18",
+      "requires": [],
+      "opens": "2003-07-20",
+      "gives": "ردع +10",
+      "cost": "السعودية -5، إسرائيل -10",
+      "effects": {
+        "deterrence": 10,
+        "relations": {
+          "SAU": -5,
+          "ISR": -10
+        }
+      }
+    },
+    {
+      "id": "irn_shahed",
+      "name": "مسيّرات شاهد",
+      "branch": "army",
+      "col": 1,
+      "row": 2,
+      "days": 150,
+      "icon": "focus_11",
+      "requires": [
+        "irn_shahab"
+      ],
+      "opens": "2021-12-01",
+      "gives": "كفاءة المصانع العسكرية +10%، روسيا +10",
+      "cost": "الغرب -10",
+      "effects": {
+        "militaryFactoryEfficiency": 10,
+        "relations": {
+          "RUS": 10,
+          "west": -10
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "irn_ev_natanz",
+      "name": "انكشاف نطنز",
+      "date": "2002-08-14",
+      "text": "أمريكا -10، أوروبا -5، ويفتح اختيار التخصيب",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "USA": -10,
+          "europe": -5
+        }
+      }
+    },
+    {
+      "id": "irn_ev_1737",
+      "name": "عقوبات مجلس الأمن 1737",
+      "date": "2006-12-23",
+      "text": "نمو -0.4% لثلاث سنوات",
+      "pauses": false,
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.4
+            },
+            "forDays": 1095
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "irn_suspend",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "irn_continue",
+          "result": {
+            "multiply": 1.25
+          }
+        },
+        {
+          "decision": "irn_resist",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "irn_ev_2009",
+      "name": "احتجاجات الانتخابات",
+      "date": "2009-06-13",
+      "text": "استقرار -8",
+      "pauses": false,
+      "effects": {
+        "stability": -8
+      }
+    },
+    {
+      "id": "irn_ev_2018",
+      "name": "أمريكا تنسحب من الاتفاق",
+      "date": "2018-05-08",
+      "text": "أمريكا -15، نمو -1% لثلاث سنوات",
+      "pauses": false,
+      "showIf": "decision:IRN.irn_deal",
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": -1
+            },
+            "forDays": 1095
+          }
+        ],
+        "relations": {
+          "USA": -15
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "irn_resist",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "irn_ev_soleimani",
+      "name": "مقتل قاسم سليماني",
+      "date": "2020-01-03",
+      "text": "ترد أو تضبط النفس؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نرد",
+          "effects": {
+            "stability": 3,
+            "worldTension": 5,
+            "relations": {
+              "USA": -20
+            }
+          }
+        },
+        {
+          "name": "نضبط النفس",
+          "effects": {
+            "stability": -3,
+            "relations": {
+              "USA": -5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "irn_ev_2022",
+      "name": "احتجاجات 2022",
+      "date": "2022-09-16",
+      "text": "استقرار -8",
+      "pauses": false,
+      "effects": {
+        "stability": -8
+      },
+      "changedBy": [
+        {
+          "decision": "irn_subsidy",
+          "result": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "irn_ev_israel",
+      "name": "حرب الـ12 يومًا مع إسرائيل",
+      "date": "2025-06-13",
+      "text": "ضربات على المواقع النووية",
+      "pauses": false,
+      "effects": {
+        "deterrence": -10,
+        "stability": -4,
+        "worldTension": 8,
+        "borderClash": "ISR"
+      },
+      "changedBy": [
+        {
+          "decision": "irn_escalate",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "irn_ev_snapback",
+      "name": "عودة عقوبات الأمم المتحدة",
+      "date": "2025-09-28",
+      "text": "نمو -0.8% لسنتين",
+      "pauses": false,
+      "showIf": "decision:IRN.irn_deal",
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.8
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "irn_resist",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

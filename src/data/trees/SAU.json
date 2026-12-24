@@ -1,0 +1,1444 @@
+{
+  "nation": "SAU",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "society": "المجتمع",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "iraq_war": "sau_iraq_mid"
+  },
+  "decisions": [
+    {
+      "id": "sau_council",
+      "name": "المجلس الاقتصادي الأعلى",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "dec_economic_council",
+      "requires": [],
+      "gives": "استقرار +2، نمو +0.1%",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 2,
+        "growth": 0.1
+      }
+    },
+    {
+      "id": "sau_sagia",
+      "name": "هيئة الاستثمار",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [
+        "sau_council"
+      ],
+      "gives": "نمو +0.15%، علاقات الغرب +3",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.15,
+        "relations": {
+          "west": 3
+        }
+      }
+    },
+    {
+      "id": "sau_sabic",
+      "name": "توسعة سابك",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "icon": "dec_petrochemicals",
+      "requires": [
+        "sau_council"
+      ],
+      "gives": "نمو +0.25%",
+      "cost": "استهلاك طاقة أعلى",
+      "effects": {
+        "growth": 0.25,
+        "powerDemand": 2
+      }
+    },
+    {
+      "id": "sau_cma",
+      "name": "هيئة السوق المالية",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_11",
+      "requires": [
+        "sau_sagia"
+      ],
+      "gives": "نمو +0.15%",
+      "cost": "انهيار الأسهم في 2006 يصير أقوى",
+      "effects": {
+        "growth": 0.15
+      }
+    },
+    {
+      "id": "sau_debt",
+      "name": "سداد الدين",
+      "branch": "economy",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_29",
+      "requires": [
+        "sau_council"
+      ],
+      "choiceGroup": "oil_surplus",
+      "gives": "الدين -16% من الناتج",
+      "cost": "نمو -0.1% لسنتين",
+      "effects": {
+        "debt": -16,
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.1
+            },
+            "forDays": 730
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_spend",
+      "name": "إنفاق تنموي",
+      "branch": "economy",
+      "col": 3,
+      "row": 4,
+      "days": 180,
+      "icon": "focus_12",
+      "requires": [
+        "sau_council"
+      ],
+      "choiceGroup": "oil_surplus",
+      "gives": "نمو +0.3%، استقرار +3",
+      "cost": "الدين +6%، تضخم +1%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 3,
+        "debt": 6,
+        "inflation": 1
+      }
+    },
+    {
+      "id": "sau_wto",
+      "name": "منظمة التجارة العالمية",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 365,
+      "icon": "focus_32",
+      "requires": [
+        "sau_sabic"
+      ],
+      "gives": "نمو +0.3%، القوى الكبرى +5",
+      "cost": "استقرار -1",
+      "effects": {
+        "growth": 0.3,
+        "stability": -1,
+        "relations": {
+          "majors": 5
+        }
+      }
+    },
+    {
+      "id": "sau_cities",
+      "name": "المدن الاقتصادية",
+      "branch": "economy",
+      "col": 1,
+      "row": 4,
+      "days": 240,
+      "icon": "focus_08",
+      "requires": [
+        "sau_cma"
+      ],
+      "gives": "مصنعان مدنيان",
+      "cost": "الدين +2%",
+      "effects": {
+        "civilianFactories": 2,
+        "debt": 2
+      }
+    },
+    {
+      "id": "sau_dialogue",
+      "name": "الحوار الوطني",
+      "branch": "society",
+      "col": 5,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_30",
+      "requires": [],
+      "gives": "استقرار +3",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 3
+      }
+    },
+    {
+      "id": "sau_councils",
+      "name": "المجالس البلدية",
+      "branch": "society",
+      "col": 5,
+      "row": 4,
+      "days": 90,
+      "icon": "focus_15",
+      "requires": [
+        "sau_dialogue"
+      ],
+      "gives": "استقرار +2، علاقات الغرب +3",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 2,
+        "relations": {
+          "west": 3
+        }
+      }
+    },
+    {
+      "id": "sau_scholar",
+      "name": "الابتعاث الخارجي",
+      "branch": "society",
+      "col": 4,
+      "row": 4,
+      "days": 180,
+      "icon": "dec_scholarships",
+      "requires": [],
+      "gives": "سرعة البحث +7%",
+      "cost": "تأثيره يبدأ بعد 3 سنوات",
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "researchSpeed": 7
+            },
+            "afterDays": 1095
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_kaust",
+      "name": "جامعة كاوست",
+      "branch": "society",
+      "col": 4,
+      "row": 5,
+      "days": 240,
+      "icon": "focus_10",
+      "requires": [
+        "sau_scholar"
+      ],
+      "gives": "سرعة البحث +5%",
+      "cost": "الدين +1%",
+      "effects": {
+        "researchSpeed": 5,
+        "debt": 1
+      }
+    },
+    {
+      "id": "sau_pif",
+      "name": "صندوق الاستثمارات",
+      "branch": "economy",
+      "col": 1,
+      "row": 6,
+      "days": 180,
+      "icon": "focus_29",
+      "requires": [
+        "sau_cities"
+      ],
+      "gives": "نمو +0.2%، وتقدر تستأجر مصانع أكثر",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.2,
+        "rentSlots": 2
+      }
+    },
+    {
+      "id": "sau_vision",
+      "name": "رؤية 2030",
+      "branch": "economy",
+      "col": 2,
+      "row": 6,
+      "days": 240,
+      "icon": "dec_vision",
+      "requires": [
+        "sau_wto"
+      ],
+      "gives": "نمو +0.4%، اعتماد أقل على النفط",
+      "cost": "استقرار -3 لأول سنة",
+      "effects": {
+        "growth": 0.4,
+        "oilDependence": -10,
+        "timed": [
+          {
+            "effect": {
+              "stability": -3
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_neom",
+      "name": "نيوم",
+      "branch": "economy",
+      "col": 1,
+      "row": 7,
+      "days": 365,
+      "icon": "dec_vision",
+      "requires": [
+        "sau_pif"
+      ],
+      "gives": "3 مصانع مدنية، طاقة أكثر",
+      "cost": "الدين +4%",
+      "effects": {
+        "civilianFactories": 3,
+        "power": 5,
+        "debt": 4
+      }
+    },
+    {
+      "id": "sau_women",
+      "name": "تمكين المرأة",
+      "branch": "society",
+      "col": 4,
+      "row": 7,
+      "days": 120,
+      "icon": "focus_16",
+      "requires": [
+        "sau_vision",
+        "sau_kaust"
+      ],
+      "gives": "قوى عاملة +8%",
+      "cost": "استقرار -2 لستة أشهر",
+      "effects": {
+        "workforce": 8,
+        "timed": [
+          {
+            "effect": {
+              "stability": -2
+            },
+            "forDays": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_aramco",
+      "name": "طرح أرامكو",
+      "branch": "economy",
+      "col": 2,
+      "row": 8,
+      "days": 180,
+      "icon": "focus_02",
+      "requires": [
+        "sau_vision"
+      ],
+      "gives": "دفعة مال كبيرة مرة وحدة",
+      "cost": "دخل النفط السنوي -2%",
+      "effects": {
+        "treasuryPctGdp": 3,
+        "oilIncome": -2
+      }
+    },
+    {
+      "id": "sau_tourism",
+      "name": "السياحة والترفيه",
+      "branch": "society",
+      "col": 4,
+      "row": 8,
+      "days": 120,
+      "icon": "focus_11",
+      "requires": [
+        "sau_women"
+      ],
+      "gives": "نمو +0.2%، استقرار +2",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.2,
+        "stability": 2
+      }
+    },
+    {
+      "id": "sau_yemen",
+      "name": "حدود اليمن",
+      "branch": "politics",
+      "col": 1,
+      "row": 1,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "gives": "اليمن +20، وحماية أسهل للجنوب",
+      "cost": "لا شيء",
+      "effects": {
+        "borderDefense": {
+          "YEM": 10
+        },
+        "relations": {
+          "YEM": 20
+        }
+      }
+    },
+    {
+      "id": "sau_gulf",
+      "name": "الدفاع الخليجي",
+      "branch": "politics",
+      "col": 5,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_18",
+      "requires": [],
+      "gives": "حلف دفاعي مع دول الخليج",
+      "cost": "تدخل الحرب إذا انهجموا",
+      "effects": {
+        "defensePact": [
+          "ARE",
+          "KWT",
+          "QAT",
+          "BHR",
+          "OMN"
+        ]
+      }
+    },
+    {
+      "id": "sau_west",
+      "name": "شراكة واشنطن",
+      "branch": "politics",
+      "col": 2,
+      "row": 2,
+      "days": 60,
+      "icon": "focus_13",
+      "requires": [],
+      "choiceGroup": "after_911",
+      "opens": "2001-10-01",
+      "gives": "أمريكا +15، السلاح الأمريكي أرخص 10%",
+      "cost": "استقرار -3",
+      "effects": {
+        "stability": -3,
+        "importPrice": [
+          {
+            "from": "USA",
+            "item": "all",
+            "pct": -10
+          }
+        ],
+        "relations": {
+          "USA": 15
+        }
+      }
+    },
+    {
+      "id": "sau_east",
+      "name": "تنويع الحلفاء",
+      "branch": "politics",
+      "col": 3,
+      "row": 2,
+      "days": 60,
+      "icon": "focus_32",
+      "requires": [],
+      "choiceGroup": "after_911",
+      "opens": "2001-10-01",
+      "gives": "الصين وروسيا +15، وسلاحهم يفتح لك",
+      "cost": "أمريكا -10",
+      "effects": {
+        "unlockSupplier": [
+          "CHN",
+          "RUS"
+        ],
+        "relations": {
+          "CHN": 15,
+          "RUS": 15,
+          "USA": -10
+        }
+      }
+    },
+    {
+      "id": "sau_peace",
+      "name": "مبادرة السلام العربية",
+      "branch": "politics",
+      "col": 2,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "israel",
+      "opens": "2002-01-01",
+      "gives": "الدول العربية +10، أوروبا +8، أمريكا +5",
+      "cost": "إيران -5",
+      "effects": {
+        "relations": {
+          "arab": 10,
+          "europe": 8,
+          "USA": 5,
+          "IRN": -5
+        }
+      }
+    },
+    {
+      "id": "sau_boycott",
+      "name": "المقاطعة الشاملة",
+      "branch": "politics",
+      "col": 3,
+      "row": 3,
+      "days": 60,
+      "icon": "dec_boycott",
+      "requires": [],
+      "choiceGroup": "israel",
+      "opens": "2002-01-01",
+      "gives": "استقرار +4، الدول العربية +8",
+      "cost": "أمريكا -10، إسرائيل -20",
+      "effects": {
+        "stability": 4,
+        "relations": {
+          "arab": 8,
+          "USA": -10,
+          "ISR": -20
+        }
+      }
+    },
+    {
+      "id": "sau_iraq_yes",
+      "name": "دعم حرب العراق",
+      "branch": "politics",
+      "col": 2,
+      "row": 4,
+      "days": 14,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "أمريكا +20، ويحق لك تدخل الحرب",
+      "cost": "استقرار -8، العراق -60، الدول العربية -10",
+      "effects": {
+        "stability": -8,
+        "canJoinWar": "IRQ",
+        "relations": {
+          "USA": 20,
+          "IRQ": -60,
+          "arab": -10
+        }
+      }
+    },
+    {
+      "id": "sau_iraq_mid",
+      "name": "الحياد",
+      "branch": "politics",
+      "col": 3,
+      "row": 4,
+      "days": 14,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "استقرار +1، وما يجرّك أحد للحرب",
+      "cost": "أمريكا -5",
+      "effects": {
+        "stability": 1,
+        "neutralIn": "IRQ",
+        "relations": {
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "sau_iraq_no",
+      "name": "معارضة الحرب",
+      "branch": "politics",
+      "col": 4,
+      "row": 4,
+      "days": 14,
+      "icon": "dec_war_oppose",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "استقرار +6، الدول العربية وإيران +10",
+      "cost": "أمريكا -25، وقواتها تنسحب من عندك",
+      "effects": {
+        "stability": 6,
+        "foreignTroopsLeave": "USA",
+        "relations": {
+          "arab": 10,
+          "IRN": 10,
+          "USA": -25
+        }
+      }
+    },
+    {
+      "id": "sau_contain",
+      "name": "احتواء إيران",
+      "branch": "politics",
+      "col": 2,
+      "row": 5,
+      "days": 90,
+      "icon": "focus_31",
+      "requires": [],
+      "choiceGroup": "iran",
+      "opens": "2006-01-01",
+      "gives": "دول الخليج +10، دفاع الشرقية +10%",
+      "cost": "إيران -20",
+      "effects": {
+        "borderDefense": {
+          "east": 10
+        },
+        "relations": {
+          "gcc": 10,
+          "IRN": -20
+        }
+      }
+    },
+    {
+      "id": "sau_approach",
+      "name": "التقارب مع إيران",
+      "branch": "politics",
+      "col": 3,
+      "row": 5,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [],
+      "choiceGroup": "iran",
+      "opens": "2006-01-01",
+      "gives": "إيران +20، التوتر العالمي أقل",
+      "cost": "أمريكا -8",
+      "effects": {
+        "worldTension": -3,
+        "relations": {
+          "IRN": 20,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "sau_social",
+      "name": "الحزمة الاجتماعية",
+      "branch": "politics",
+      "col": 3,
+      "row": 6,
+      "days": 60,
+      "icon": "focus_30",
+      "requires": [],
+      "opens": "2011-02-23",
+      "gives": "استقرار +8، وتأثير الربيع العربي أضعف",
+      "cost": "الدين +5%",
+      "effects": {
+        "stability": 8,
+        "debt": 5
+      }
+    },
+    {
+      "id": "sau_shield",
+      "name": "درع الجزيرة",
+      "branch": "politics",
+      "col": 5,
+      "row": 6,
+      "days": 30,
+      "icon": "focus_18",
+      "requires": [
+        "sau_gulf"
+      ],
+      "opens": "2011-03-01",
+      "gives": "البحرين تبقى حليفة، الخليج +8",
+      "cost": "إيران -15",
+      "effects": {
+        "keepAlly": "BHR",
+        "relations": {
+          "gcc": 8,
+          "IRN": -15
+        }
+      }
+    },
+    {
+      "id": "sau_hazm",
+      "name": "عاصفة الحزم",
+      "branch": "politics",
+      "col": 2,
+      "row": 7,
+      "days": 14,
+      "icon": "focus_20",
+      "requires": [
+        "sau_yemen",
+        "sau_shield"
+      ],
+      "choiceGroup": "yemen_war",
+      "opens": "2015-03-01",
+      "gives": "حرب في اليمن ومعك تحالف عربي",
+      "cost": "استقرار ينزل كل ما طالت الحرب",
+      "effects": {
+        "startWar": "YEM_houthi",
+        "allies": "arab",
+        "stabilityPerWarYear": -3
+      }
+    },
+    {
+      "id": "sau_border",
+      "name": "حماية الحدود",
+      "branch": "politics",
+      "col": 3,
+      "row": 7,
+      "days": 30,
+      "icon": "focus_31",
+      "requires": [
+        "sau_yemen",
+        "sau_shield"
+      ],
+      "choiceGroup": "yemen_war",
+      "opens": "2015-03-01",
+      "gives": "دفاع الجنوب +20%",
+      "cost": "نفوذ إيران في اليمن يزيد",
+      "effects": {
+        "borderDefense": {
+          "south": 20
+        },
+        "influence": {
+          "country": "YEM",
+          "by": "IRN",
+          "pct": 15
+        }
+      }
+    },
+    {
+      "id": "sau_beijing",
+      "name": "اتفاق بكين",
+      "branch": "politics",
+      "col": 2,
+      "row": 8,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "iran_2023",
+      "opens": "2023-03-10",
+      "gives": "إيران +30، الصين +10، استقرار +3",
+      "cost": "أمريكا -5",
+      "effects": {
+        "stability": 3,
+        "relations": {
+          "IRN": 30,
+          "CHN": 10,
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "sau_deter",
+      "name": "ردع مستمر",
+      "branch": "politics",
+      "col": 3,
+      "row": 8,
+      "days": 60,
+      "icon": "focus_05",
+      "requires": [],
+      "choiceGroup": "iran_2023",
+      "opens": "2023-03-10",
+      "gives": "الدفاع الجوي +10%، أمريكا +8",
+      "cost": "إيران -10، توتر أعلى",
+      "effects": {
+        "airDefense": 10,
+        "worldTension": 3,
+        "relations": {
+          "USA": 8,
+          "IRN": -10
+        }
+      }
+    },
+    {
+      "id": "sau_land",
+      "name": "تحديث القوات البرية",
+      "branch": "army",
+      "col": 3,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_24",
+      "requires": [],
+      "gives": "تنظيم الفرق +5%، الدبابات المستوردة أرخص 10%",
+      "cost": "لا شيء",
+      "effects": {
+        "divisionOrg": 5,
+        "importPrice": [
+          {
+            "from": "any",
+            "item": "armor",
+            "pct": -10
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_sami",
+      "name": "تأسيس SAMI",
+      "branch": "army",
+      "col": 1,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_08",
+      "requires": [
+        "sau_land",
+        "sau_sabic"
+      ],
+      "gives": "يفتح التصنيع العسكري المحلي",
+      "cost": "الإنتاج بطيء أول سنتين",
+      "effects": {
+        "unlockLocalArms": true,
+        "timed": [
+          {
+            "effect": {
+              "militaryFactoryEfficiency": -40
+            },
+            "forDays": 730
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_typhoon",
+      "name": "صفقة التايفون",
+      "branch": "army",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_04",
+      "requires": [
+        "sau_land"
+      ],
+      "opens": "2005-12-21",
+      "gives": "المقاتلات البريطانية أرخص 15%",
+      "cost": "أمريكا -3",
+      "effects": {
+        "importPrice": [
+          {
+            "from": "GBR",
+            "item": "fighters",
+            "pct": -15
+          }
+        ],
+        "relations": {
+          "USA": -3
+        }
+      }
+    },
+    {
+      "id": "sau_missile_shield",
+      "name": "الدرع الصاروخي",
+      "branch": "army",
+      "col": 3,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_18",
+      "requires": [
+        "sau_land"
+      ],
+      "gives": "الدفاع الجوي +10%",
+      "cost": "إيران -5",
+      "effects": {
+        "airDefense": 10,
+        "relations": {
+          "IRN": -5
+        }
+      }
+    },
+    {
+      "id": "sau_frigates",
+      "name": "فرقاطات الرياض",
+      "branch": "army",
+      "col": 4,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_03",
+      "requires": [
+        "sau_land"
+      ],
+      "gives": "السفن الفرنسية أرخص 15%",
+      "cost": "لا شيء",
+      "effects": {
+        "importPrice": [
+          {
+            "from": "FRA",
+            "item": "warships",
+            "pct": -15
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_terror",
+      "name": "مكافحة الإرهاب",
+      "branch": "army",
+      "col": 5,
+      "row": 2,
+      "days": 150,
+      "icon": "focus_20",
+      "requires": [
+        "sau_land"
+      ],
+      "gives": "استقرار +4، وهجمات أقل",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 4,
+        "terrorRisk": -50
+      }
+    },
+    {
+      "id": "sau_localize",
+      "name": "توطين 50%",
+      "branch": "army",
+      "col": 1,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_08",
+      "requires": [
+        "sau_sami"
+      ],
+      "gives": "كفاءة المصانع العسكرية +15%",
+      "cost": "الدول البائعة للسلاح -3",
+      "effects": {
+        "militaryFactoryEfficiency": 15,
+        "relations": {
+          "armsSellers": -3
+        }
+      }
+    },
+    {
+      "id": "sau_f15sa",
+      "name": "صفقة F-15SA",
+      "branch": "army",
+      "col": 2,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_04",
+      "requires": [
+        "sau_typhoon"
+      ],
+      "opens": "2011-12-29",
+      "showIf": "relation:USA>=0",
+      "gives": "المقاتلات الأمريكية أرخص 15%",
+      "cost": "تُقفل إذا علاقتك مع أمريكا تحت الصفر",
+      "effects": {
+        "importPrice": [
+          {
+            "from": "USA",
+            "item": "fighters",
+            "pct": -15
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_missiles",
+      "name": "قوة الصواريخ",
+      "branch": "army",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_05",
+      "requires": [
+        "sau_missile_shield"
+      ],
+      "gives": "ردع أعلى ضد كل خصومك",
+      "cost": "أمريكا -5، إيران -10",
+      "effects": {
+        "deterrence": 10,
+        "relations": {
+          "USA": -5,
+          "IRN": -10
+        }
+      }
+    },
+    {
+      "id": "sau_sarawat",
+      "name": "مشروع السروات",
+      "branch": "army",
+      "col": 4,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_03",
+      "requires": [
+        "sau_frigates"
+      ],
+      "opens": "2018-07-01",
+      "gives": "السفن الإسبانية أرخص 15%",
+      "cost": "لا شيء",
+      "effects": {
+        "importPrice": [
+          {
+            "from": "ESP",
+            "item": "warships",
+            "pct": -15
+          }
+        ]
+      }
+    },
+    {
+      "id": "sau_thaad",
+      "name": "منظومة ثاد",
+      "branch": "army",
+      "col": 3,
+      "row": 4,
+      "days": 180,
+      "icon": "focus_18",
+      "requires": [
+        "sau_missiles"
+      ],
+      "opens": "2018-11-01",
+      "gives": "حماية أقوى من الصواريخ الباليستية",
+      "cost": "إيران -5",
+      "effects": {
+        "missileDefense": 20,
+        "relations": {
+          "IRN": -5
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "sau_ev_911",
+      "name": "هجمات 11 سبتمبر",
+      "date": "2001-09-11",
+      "text": "أمريكا -15، ويفتح اختيار التوجه",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "USA": -15
+        }
+      }
+    },
+    {
+      "id": "sau_ev_iraq",
+      "name": "غزو العراق",
+      "date": "2003-03-20",
+      "text": "سعر النفط والتوتر يرتفعان",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "oilPrice": 15,
+        "worldTension": 8
+      }
+    },
+    {
+      "id": "sau_ev_riyadh",
+      "name": "تفجيرات الرياض",
+      "date": "2003-05-12",
+      "text": "استقرار -6",
+      "pauses": false,
+      "effects": {
+        "stability": -6,
+        "followUp": {
+          "afterDays": 180,
+          "effects": {
+            "stability": -4
+          }
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "sau_terror",
+          "result": {
+            "cancelFollowUp": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_fahd",
+      "name": "وفاة الملك فهد",
+      "date": "2005-08-01",
+      "text": "الملك عبدالله يتولى الحكم",
+      "pauses": false,
+      "effects": {
+        "leader": "abdullah"
+      }
+    },
+    {
+      "id": "sau_ev_stocks",
+      "name": "انهيار سوق الأسهم",
+      "date": "2006-02-26",
+      "text": "نمو أقل، استقرار -4",
+      "pauses": false,
+      "effects": {
+        "stability": -4,
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.4
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "sau_cma",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_baya",
+      "name": "نظام هيئة البيعة",
+      "date": "2006-10-19",
+      "text": "استقرار +2، وانتقال الحكم أسهل",
+      "pauses": false,
+      "effects": {
+        "stability": 2
+      }
+    },
+    {
+      "id": "sau_ev_2008",
+      "name": "الأزمة المالية العالمية",
+      "date": "2008-10-15",
+      "text": "النفط يهبط والميزانية تنضغط",
+      "pauses": false,
+      "effects": {
+        "oilPrice": -50,
+        "stability": -3,
+        "timed": [
+          {
+            "effect": {
+              "growth": -1.5
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "sau_debt",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_houthi",
+      "name": "اشتباكات الحوثيين",
+      "date": "2009-11-03",
+      "text": "قتال على حدود الجنوب",
+      "pauses": false,
+      "effects": {
+        "borderClash": "YEM",
+        "stability": -2
+      },
+      "changedBy": [
+        {
+          "decision": "sau_yemen",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_spring",
+      "name": "الربيع العربي",
+      "date": "2011-02-15",
+      "text": "استقرار -8",
+      "pauses": false,
+      "effects": {
+        "stability": -8
+      },
+      "changedBy": [
+        {
+          "decision": "sau_dialogue",
+          "result": {
+            "multiply": 0.75
+          }
+        },
+        {
+          "decision": "sau_spend",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_oil14",
+      "name": "هبوط النفط",
+      "date": "2014-11-27",
+      "text": "عجز في الميزانية",
+      "pauses": false,
+      "effects": {
+        "oilPrice": -40
+      },
+      "changedBy": [
+        {
+          "decision": "sau_debt",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_abdullah",
+      "name": "وفاة الملك عبدالله",
+      "date": "2015-01-23",
+      "text": "الملك سلمان يتولى الحكم",
+      "pauses": false,
+      "effects": {
+        "leader": "salman"
+      }
+    },
+    {
+      "id": "sau_ev_coalition",
+      "name": "التحالف الإسلامي ضد الإرهاب",
+      "date": "2015-12-15",
+      "text": "الدول الإسلامية +5",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "islamic": 5
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "sau_terror",
+          "result": {
+            "multiply": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_iran16",
+      "name": "قطع العلاقات مع إيران",
+      "date": "2016-01-03",
+      "text": "إيران -30",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "IRN": -30
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "sau_approach",
+          "result": {
+            "multiply": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_qatar",
+      "name": "مقاطعة قطر",
+      "date": "2017-06-05",
+      "text": "تقاطع أو تتوسط؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نقاطع",
+          "effects": {
+            "relations": {
+              "QAT": -50,
+              "ARE": 8,
+              "EGY": 8,
+              "TUR": -10
+            }
+          }
+        },
+        {
+          "name": "نتوسط",
+          "effects": {
+            "relations": {
+              "QAT": 10,
+              "ARE": -5,
+              "KWT": 5
+            }
+          }
+        }
+      ],
+      "changedBy": [
+        {
+          "decision": "sau_gulf",
+          "result": {
+            "text": "الحلف الخليجي ينقسم إذا قاطعت"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_crown",
+      "name": "ولي عهد جديد",
+      "date": "2017-06-21",
+      "text": "القرارات الداخلية أسرع 10%",
+      "pauses": false,
+      "effects": {
+        "domesticDecisionSpeed": 10
+      }
+    },
+    {
+      "id": "sau_ev_vat",
+      "name": "ضريبة القيمة المضافة",
+      "date": "2018-01-01",
+      "text": "تطبقها أو تؤجلها؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نطبقها",
+          "effects": {
+            "taxIncome": 8,
+            "stability": -3
+          }
+        },
+        {
+          "name": "نؤجلها",
+          "effects": {}
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_abqaiq",
+      "name": "هجوم بقيق وخريص",
+      "date": "2019-09-14",
+      "text": "نصف إنتاج النفط يتوقف مؤقتًا",
+      "pauses": false,
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "oilProduction": -50
+            },
+            "forDays": 14
+          }
+        ],
+        "worldTension": 5
+      },
+      "changedBy": [
+        {
+          "decision": "sau_missile_shield",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "sau_approach",
+          "result": {
+            "multiply": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_covid",
+      "name": "كورونا وحرب أسعار النفط",
+      "date": "2020-03-08",
+      "text": "نمو ونفط ينهاران",
+      "pauses": false,
+      "effects": {
+        "oilPrice": -50,
+        "timed": [
+          {
+            "effect": {
+              "growth": -4
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "sau_pif",
+          "result": {
+            "multiply": 0.75
+          }
+        },
+        {
+          "decision": "sau_tourism",
+          "result": {
+            "multiply": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_ula",
+      "name": "قمة العلا",
+      "date": "2021-01-05",
+      "text": "قطر +25",
+      "pauses": false,
+      "showIf": "event_option:sau_ev_qatar=0",
+      "effects": {
+        "relations": {
+          "QAT": 25
+        }
+      }
+    },
+    {
+      "id": "sau_ev_truce",
+      "name": "هدنة اليمن",
+      "date": "2022-04-02",
+      "text": "توقف الحرب أو تكملها؟",
+      "pauses": true,
+      "showIf": "at_war:YEM_houthi",
+      "options": [
+        {
+          "name": "نوقف الحرب",
+          "effects": {
+            "endWar": "YEM_houthi",
+            "stability": 3
+          }
+        },
+        {
+          "name": "نكمل",
+          "effects": {
+            "stability": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "sau_ev_iran23",
+      "name": "اتفاق السعودية وإيران",
+      "date": "2023-03-10",
+      "text": "يفتح الاختيار الأخير مع إيران",
+      "pauses": false,
+      "effects": {}
+    },
+    {
+      "id": "sau_ev_pakistan",
+      "name": "اتفاقية الدفاع مع باكستان",
+      "date": "2025-09-17",
+      "text": "توقّع أو ترفض؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نوقّع",
+          "effects": {
+            "defensePact": [
+              "PAK"
+            ],
+            "relations": {
+              "PAK": 20,
+              "IND": -5
+            }
+          }
+        },
+        {
+          "name": "نرفض",
+          "effects": {
+            "relations": {
+              "PAK": -5
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

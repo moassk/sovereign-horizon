@@ -1,0 +1,553 @@
+{
+  "nation": "IRQ",
+  "version": 1,
+  "branches": {
+    "crisis": "قبل 2003",
+    "survive": "إذا صمد النظام",
+    "newstate": "إذا سقط النظام",
+    "economy": "الاقتصاد"
+  },
+  "defaults": {
+    "inspectors": "irq_coop_half"
+  },
+  "decisions": [
+    {
+      "id": "irq_guard",
+      "name": "تحصين بغداد",
+      "branch": "crisis",
+      "col": 1,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_09",
+      "requires": [],
+      "gives": "دفاع بغداد +15%",
+      "cost": "نمو -0.1% لسنة",
+      "effects": {
+        "borderDefense": {
+          "baghdad": 15
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.1
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "irq_neighbors",
+      "name": "مصالحة الجيران",
+      "branch": "crisis",
+      "col": 3,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "الدول العربية +8",
+      "cost": "استقرار -1",
+      "effects": {
+        "stability": -1,
+        "relations": {
+          "arab": 8
+        }
+      }
+    },
+    {
+      "id": "irq_coop_full",
+      "name": "تعاون كامل مع المفتشين",
+      "branch": "crisis",
+      "col": 1,
+      "row": 2,
+      "days": 14,
+      "icon": "focus_21",
+      "requires": [],
+      "choiceGroup": "inspectors",
+      "opens": "2002-11-08",
+      "closes": "2003-03-01",
+      "showIf": "iraq_crisis_active",
+      "gives": "ما يصير غزو، أوروبا +10",
+      "cost": "استقرار -10، تنظيم الفرق -10%",
+      "effects": {
+        "endCrisis": "iraq",
+        "stability": -10,
+        "divisionOrg": -10,
+        "relations": {
+          "europe": 10
+        }
+      }
+    },
+    {
+      "id": "irq_coop_half",
+      "name": "تعاون جزئي",
+      "branch": "crisis",
+      "col": 2,
+      "row": 2,
+      "days": 14,
+      "icon": "dec_neutral",
+      "requires": [],
+      "choiceGroup": "inspectors",
+      "opens": "2002-11-08",
+      "closes": "2003-03-01",
+      "showIf": "iraq_crisis_active",
+      "gives": "أوروبا +5، والجيش يبقى كامل",
+      "cost": "الغزو يصير",
+      "effects": {
+        "relations": {
+          "europe": 5
+        }
+      }
+    },
+    {
+      "id": "irq_refuse",
+      "name": "رفض المفتشين",
+      "branch": "crisis",
+      "col": 3,
+      "row": 2,
+      "days": 14,
+      "icon": "focus_22",
+      "requires": [],
+      "choiceGroup": "inspectors",
+      "opens": "2002-11-08",
+      "closes": "2003-03-01",
+      "showIf": "iraq_crisis_active",
+      "gives": "استقرار +5، تنظيم الفرق +5%",
+      "cost": "أمريكا -20، أوروبا -10، والغزو أقوى 25%",
+      "effects": {
+        "stability": 5,
+        "divisionOrg": 5,
+        "relations": {
+          "USA": -20,
+          "europe": -10
+        }
+      }
+    },
+    {
+      "id": "irq_sv_break",
+      "name": "كسر العقوبات",
+      "branch": "survive",
+      "col": 2,
+      "row": 1,
+      "days": 180,
+      "icon": "dec_boycott",
+      "requires": [],
+      "opens": "2003-05-01",
+      "showIf": "regime:IRQ=old",
+      "gives": "نصف العقوبات يرتفع، نمو +0.3%",
+      "cost": "أمريكا -5",
+      "effects": {
+        "sanctionsRelief": 50,
+        "growth": 0.3,
+        "relations": {
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "irq_sv_open",
+      "name": "انفتاح على الغرب",
+      "branch": "survive",
+      "col": 1,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_32",
+      "requires": [
+        "irq_sv_break"
+      ],
+      "choiceGroup": "irq_after",
+      "showIf": "regime:IRQ=old",
+      "gives": "أمريكا +15، أوروبا +10، باقي العقوبات يرتفع",
+      "cost": "استقرار -5",
+      "effects": {
+        "sanctionsRelief": 50,
+        "stability": -5,
+        "relations": {
+          "USA": 15,
+          "europe": 10
+        }
+      }
+    },
+    {
+      "id": "irq_sv_arms",
+      "name": "إعادة التسلح",
+      "branch": "survive",
+      "col": 3,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_24",
+      "requires": [
+        "irq_sv_break"
+      ],
+      "choiceGroup": "irq_after",
+      "showIf": "regime:IRQ=old",
+      "gives": "كفاءة المصانع العسكرية +15%، وسلاح روسيا والصين يفتح",
+      "cost": "أمريكا -15، الخليج -10، توتر +4",
+      "effects": {
+        "militaryFactoryEfficiency": 15,
+        "unlockSupplier": [
+          "RUS",
+          "CHN"
+        ],
+        "worldTension": 4,
+        "relations": {
+          "USA": -15,
+          "gcc": -10
+        }
+      }
+    },
+    {
+      "id": "irq_nw_keep",
+      "name": "الإبقاء على الجيش",
+      "branch": "newstate",
+      "col": 1,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_15",
+      "requires": [],
+      "choiceGroup": "irq_army",
+      "showIf": "regime:IRQ=new",
+      "gives": "تنظيم الفرق +10%، خطر الإرهاب أقل 30%",
+      "cost": "استقرار -3، أمريكا -5",
+      "effects": {
+        "divisionOrg": 10,
+        "terrorRisk": -30,
+        "stability": -3,
+        "relations": {
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "irq_nw_dissolve",
+      "name": "حل الجيش القديم",
+      "branch": "newstate",
+      "col": 3,
+      "row": 1,
+      "days": 30,
+      "icon": "focus_14",
+      "requires": [],
+      "choiceGroup": "irq_army",
+      "showIf": "regime:IRQ=new",
+      "gives": "أمريكا +10",
+      "cost": "تنظيم الفرق -20%، خطر الإرهاب أعلى 30%",
+      "effects": {
+        "divisionOrg": -20,
+        "terrorRisk": 30,
+        "relations": {
+          "USA": 10
+        }
+      }
+    },
+    {
+      "id": "irq_nw_usa",
+      "name": "شراكة مع واشنطن",
+      "branch": "newstate",
+      "col": 1,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_23",
+      "requires": [],
+      "requiresAny": [
+        "irq_nw_keep",
+        "irq_nw_dissolve"
+      ],
+      "choiceGroup": "irq_partner",
+      "showIf": "regime:IRQ=new",
+      "gives": "أمريكا +15، المقاتلات الأمريكية أرخص 10%",
+      "cost": "إيران -10",
+      "effects": {
+        "importPrice": [
+          {
+            "from": "USA",
+            "item": "fighters",
+            "pct": -10
+          }
+        ],
+        "relations": {
+          "USA": 15,
+          "IRN": -10
+        }
+      }
+    },
+    {
+      "id": "irq_nw_iran",
+      "name": "التقرب من طهران",
+      "branch": "newstate",
+      "col": 3,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_21",
+      "requires": [],
+      "requiresAny": [
+        "irq_nw_keep",
+        "irq_nw_dissolve"
+      ],
+      "choiceGroup": "irq_partner",
+      "showIf": "regime:IRQ=new",
+      "gives": "إيران +20، خطر الإرهاب أقل 15%",
+      "cost": "أمريكا -10، السعودية -8، ونفوذ إيران عندك +10%",
+      "effects": {
+        "terrorRisk": -15,
+        "influence": {
+          "country": "IRQ",
+          "by": "IRN",
+          "pct": 10
+        },
+        "relations": {
+          "IRN": 20,
+          "USA": -10,
+          "SAU": -8
+        }
+      }
+    },
+    {
+      "id": "irq_oilfood",
+      "name": "النفط مقابل الغذاء",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_01",
+      "requires": [],
+      "gives": "استقرار +3، نمو +0.1%",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 3,
+        "growth": 0.1
+      }
+    },
+    {
+      "id": "irq_fields",
+      "name": "تطوير حقول الجنوب",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 240,
+      "icon": "dec_petrochemicals",
+      "requires": [
+        "irq_oilfood"
+      ],
+      "requiresAny": [
+        "irq_sv_break",
+        "irq_nw_keep",
+        "irq_nw_dissolve"
+      ],
+      "gives": "دخل النفط +10%، نمو +0.3%",
+      "cost": "الدين +4%",
+      "effects": {
+        "oilIncome": 10,
+        "growth": 0.3,
+        "debt": 4
+      }
+    },
+    {
+      "id": "irq_road",
+      "name": "الفاو وطريق التنمية",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_28",
+      "requires": [
+        "irq_fields"
+      ],
+      "gives": "نمو +0.4%، تركيا والخليج +5، مصنعان مدنيان",
+      "cost": "الدين +6%",
+      "effects": {
+        "growth": 0.4,
+        "civilianFactories": 2,
+        "debt": 6,
+        "relations": {
+          "TUR": 5,
+          "gcc": 5
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "irq_ev_1441",
+      "name": "قرار مجلس الأمن 1441",
+      "date": "2002-11-08",
+      "text": "آخر فرصة: تتعاون أو ترفض",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {}
+    },
+    {
+      "id": "irq_ev_invasion",
+      "name": "الغزو الأمريكي",
+      "date": "2003-03-20",
+      "text": "حرب مع أمريكا. إذا سقطت بغداد يتغير النظام",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "startWar": "IRQ_coalition"
+      },
+      "changedBy": [
+        {
+          "decision": "irq_coop_full",
+          "result": {
+            "multiply": 0
+          }
+        },
+        {
+          "decision": "irq_refuse",
+          "result": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "irq_ev_sanctions",
+      "name": "رفع العقوبات",
+      "date": "2003-05-22",
+      "text": "العقوبات الاقتصادية ترتفع، ويبقى حظر السلاح",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "sanctionsRelief": 100
+      }
+    },
+    {
+      "id": "irq_ev_const",
+      "name": "الاستفتاء على الدستور",
+      "date": "2005-10-15",
+      "text": "استقرار +4",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "stability": 4
+      }
+    },
+    {
+      "id": "irq_ev_samarra",
+      "name": "تفجير سامراء",
+      "date": "2006-02-22",
+      "text": "استقرار -8",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "stability": -8
+      },
+      "changedBy": [
+        {
+          "decision": "irq_nw_keep",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "irq_nw_dissolve",
+          "result": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "irq_ev_2011",
+      "name": "احتجاجات الربيع العربي",
+      "date": "2011-02-25",
+      "text": "استقرار -8",
+      "pauses": false,
+      "showIf": "regime:IRQ=old",
+      "effects": {
+        "stability": -8
+      },
+      "changedBy": [
+        {
+          "decision": "irq_sv_open",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "irq_ev_usleave",
+      "name": "خروج القوات الأمريكية",
+      "date": "2011-12-18",
+      "text": "استقرار -2، وتعتمد على جيشك",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "stability": -2,
+        "foreignTroopsLeave": "USA"
+      }
+    },
+    {
+      "id": "irq_ev_mosul",
+      "name": "سقوط الموصل",
+      "date": "2014-06-10",
+      "text": "داعش يسيطر على الموصل، استقرار -10",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "stability": -10,
+        "borderClash": "ISIS"
+      },
+      "changedBy": [
+        {
+          "decision": "irq_nw_keep",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "irq_ev_victory",
+      "name": "إعلان النصر على داعش",
+      "date": "2017-12-09",
+      "text": "استقرار +6",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "stability": 6
+      }
+    },
+    {
+      "id": "irq_ev_oct",
+      "name": "احتجاجات تشرين",
+      "date": "2019-10-01",
+      "text": "تصلح أو تتشدد؟",
+      "pauses": true,
+      "showIf": "regime:IRQ=new",
+      "options": [
+        {
+          "name": "نصلح",
+          "effects": {
+            "stability": -2,
+            "debt": 2
+          }
+        },
+        {
+          "name": "نتشدد",
+          "effects": {
+            "stability": -7,
+            "relations": {
+              "west": -5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "irq_ev_talks",
+      "name": "محادثات بغداد",
+      "date": "2021-04-09",
+      "text": "تستضيف السعودية وإيران، علاقتك مع الاثنين +5",
+      "pauses": false,
+      "showIf": "regime:IRQ=new",
+      "effects": {
+        "relations": {
+          "SAU": 5,
+          "IRN": 5
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+// يفحص ملفات شجرة القرارات. التشغيل: node scripts/check-trees.mjs
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+const DIR = 'src/data/trees';
+let bad = 0;
+const err = (f, m) => { bad++; console.log(`✗ ${f}: ${m}`); };
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
+  let t;
+  try { t = JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')); }
+  catch (e) { err(f, `الملف فيه خطأ كتابة (فاصلة أو قوس ناقص): ${e.message}`); continue; }
+  const ds = t.decisions ?? [], evs = t.events ?? [];
+  const ids = new Map();
+  for (const x of [...ds, ...evs]) {
+    if (!x.id || !x.name) err(f, `عنصر بدون id أو name: ${JSON.stringify(x).slice(0, 60)}`);
+    if (ids.has(x.id)) err(f, `الاسم "${x.id}" مكرر`);
+    ids.set(x.id, x);
+  }
+  const dec = new Map(ds.map((d) => [d.id, d])), cells = new Map();
+  for (const d of ds) {
+    if (!(d.days > 0)) err(f, `"${d.name}": المدة days لازم تكون أكبر من صفر`);
+    if (!t.branches?.[d.branch]) err(f, `"${d.name}": القسم "${d.branch}" غير موجود`);
+    if (!existsSync(`public/assets/focus/${d.icon}.webp`)) err(f, `"${d.name}": صورة "${d.icon}" غير موجودة`);
+    for (const r of [...(d.requires ?? []), ...(d.requiresAny ?? [])]) if (!dec.has(r)) err(f, `"${d.name}": يحتاج قرارًا غير موجود "${r}"`);
+    for (const k of ['opens', 'closes']) if (d[k] && !isDate(d[k])) err(f, `"${d.name}": التاريخ ${d[k]} غلط، اكتبه مثل 2005-12-21`);
+    const view = d.branch === 'society' ? 'economy' : d.branch;
+    const c = `${view}:${d.col}:${d.row}`;
+    if (cells.has(c)) err(f, `"${d.name}" و"${cells.get(c)}" في نفس المكان (col ${d.col}, row ${d.row})`);
+    cells.set(c, d.name);
+  }
+  for (const e of evs) {
+    if (!isDate(e.date)) err(f, `"${e.name}": التاريخ غلط`);
+    for (const m of e.changedBy ?? []) if (!dec.has(m.decision)) err(f, `"${e.name}": مربوط بقرار غير موجود "${m.decision}"`);
+  }
+  for (const [g, id] of Object.entries(t.defaults ?? {})) if (dec.get(id)?.choiceGroup !== g) err(f, `الاختيار التلقائي "${id}" ليس من مجموعة "${g}"`);
+  const st = new Map();
+  const walk = (id) => {
+    if (st.get(id) === 2 || !dec.has(id)) return;
+    if (st.get(id) === 1) { err(f, `حلقة: "${dec.get(id).name}" يحتاج نفسه`); return; }
+    st.set(id, 1); (dec.get(id).requires ?? []).forEach(walk); st.set(id, 2);
+  };
+  ds.forEach((d) => walk(d.id));
+  const groups = new Set(ds.map((d) => d.choiceGroup).filter(Boolean));
+  const max = ds.filter((d) => !d.choiceGroup).length + groups.size;
+  console.log(`• ${f}: ${ds.length} قرارًا (${max} في اللعبة الواحدة)، ${evs.length} حدثًا`);
+}
+console.log(bad ? `\nفيه ${bad} أخطاء، صلحها قبل ما تشغل اللعبة.` : '\n✓ كل الملفات سليمة.');
+process.exit(bad ? 1 : 0);
