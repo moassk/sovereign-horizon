@@ -17,6 +17,7 @@ import { formatGdpAr, MAP_UI_AR, TIER_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from '../ui/store';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
+import { bakeRegionalTerrain } from './terrainBaker';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 
 // Preserve working offline fix: load local MapLibre worker bundle (zero network calls).
@@ -537,6 +538,32 @@ export function WorldMap() {
 
     map.on('load', () => {
       loadedRef.current = true;
+      // High-resolution Middle East relief: baked once after the first frame, fades in at near zoom.
+      map.once('idle', () => {
+        const patch = bakeRegionalTerrain(geo);
+        map.addSource('terrain-region', {
+          type: 'canvas',
+          canvas: patch.canvas,
+          animate: false,
+          coordinates: patch.coordinates,
+        });
+        map.addLayer(
+          {
+            id: 'terrain-region',
+            type: 'raster',
+            source: 'terrain-region',
+            paint: {
+              'raster-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 4, 0.92],
+              'raster-brightness-max': 0.78,
+              'raster-contrast': 0.14,
+              'raster-saturation': -0.15,
+              'raster-fade-duration': 0,
+            },
+          },
+          'graticule-lines',
+        );
+        console.info(`terrain patch baked in ${patch.ms} ms`);
+      });
       const st = useSimStore.getState();
       if (st.selectedCountry !== null) {
         for (const fid of countryToFeatures[st.selectedCountry] ?? []) {
