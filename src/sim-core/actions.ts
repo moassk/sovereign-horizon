@@ -2,6 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
+import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
 import { triggerCollectiveDefense } from './blocs';
 import { emitEvent, getCause, setCause } from './causality';
@@ -168,6 +169,12 @@ export function canStartFocus(w: WorldState, c: number, focusId: string): boolea
   if (w.activeFocus[c] !== null) return false;
   const done = w.completedFocuses[c];
   if (done.includes(focusId)) return false;
+
+  // A nation with a tree file follows it alone; the satellite programmes stay open to everyone.
+  if (nationTree(w, c) && !focusId.startsWith('sat_')) {
+    const node = treeDecision(w, c, focusId);
+    return node !== undefined && decisionBlock(w, c, node).kind === 'open';
+  }
 
   const dn = getContentPackDecisionNode(w.ids[c], focusId);
   if (dn) {

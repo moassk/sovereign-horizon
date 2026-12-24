@@ -745,6 +745,26 @@ export interface Pledge {
   monthsLeft: number;
 }
 
+/** A lasting or timed tree effect on one nation. */
+export interface TreeMod {
+  nation: number;
+  effects: Record<string, unknown>;
+  /** Day it takes hold. */
+  from: number;
+  /** Day it lapses; -1 is never. */
+  until: number;
+  /** Its one-off values have been applied to the world. */
+  started: boolean;
+}
+
+export interface TreeState {
+  /** iraqCrisisEnded, iraqRegimeFallen. */
+  flags: string[];
+  /** Events that have happened, with the option taken (0 when they offer none). */
+  fired: Record<string, number>;
+  mods: TreeMod[];
+}
+
 export interface Lease {
   tenant: number;
   lessor: number;
@@ -1446,6 +1466,8 @@ export interface WorldState {
   importContracts: ImportContract[];
   /** Bridges and military roads, finished (daysLeft 0) or under way. */
   zoneWorks: ZoneWork[];
+  /** What the decision tree files and their events have changed. */
+  treeState: TreeState;
   /** Foreign factories and companies rented by the month. */
   leases: Lease[];
   /** Weapons a nation may build under licence. */

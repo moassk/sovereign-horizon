@@ -50,6 +50,7 @@ import type {
   ImportContract,
   Pledge,
   Lease,
+  TreeState,
   ProductionLicense,
   ZoneWork,
 } from './types';
@@ -58,7 +59,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -169,6 +170,7 @@ export interface SerializedWorldState {
   zoneWorks?: ZoneWork[];
   pledges?: Pledge[];
   leases?: Lease[];
+  treeState?: TreeState;
   licenses?: ProductionLicense[];
   antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
@@ -375,6 +377,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     zoneWorks: w.zoneWorks.map((z) => ({ ...z })),
     pledges: w.pledges.map((p) => ({ ...p })),
     leases: w.leases.map((l) => ({ ...l })),
+    treeState: structuredClone(w.treeState),
     licenses: w.licenses.map((l) => ({ ...l })),
     antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
@@ -674,6 +677,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.factoryLines?.length === w.n) w.factoryLines = data.factoryLines.map((list) => list.map((l) => ({ ...l })));
   if (data.importContracts) w.importContracts = data.importContracts.map((k) => ({ ...k }));
   if (data.antiShipMissiles?.length === w.n) w.antiShipMissiles.set(data.antiShipMissiles);
+  if (data.treeState) w.treeState = structuredClone(data.treeState);
   if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
   if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
   if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));

@@ -137,12 +137,12 @@ describe('M1 Headless Sim-Core — Year 2000 Verification, Gameplay & Boundaries
     expect(w.debtRepayment[sau]).toBe(2.0);
 
     // 2. Focus selection & completion + CausalEvent
-    enqueueCommand(w, { type: 'startFocus', country: sau, focusId: 'sau_hist_opec_discipline' });
+    enqueueCommand(w, { type: 'startFocus', country: sau, focusId: 'sau_dialogue' });
     flushCommands(w);
-    expect(w.activeFocus[sau]?.focusId).toBe('sau_hist_opec_discipline');
+    expect(w.activeFocus[sau]?.focusId).toBe('sau_dialogue');
     runDays(w, 60);
     expect(w.activeFocus[sau]).toBeNull();
-    expect(w.completedFocuses[sau]).toContain('sau_hist_opec_discipline');
+    expect(w.completedFocuses[sau]).toContain('sau_dialogue');
     expect(w.events.some((e) => e.kind === 'focus_completed' && e.countryIndex === sau)).toBe(true);
 
     // 3. Diplomacy: improve relations -> alliance with EGY, sanctions on IRQ

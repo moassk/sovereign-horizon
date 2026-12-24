@@ -249,6 +249,7 @@ export function createWorld(
     importContracts: [],
     zoneWorks: [],
     pledges: [],
+    treeState: { flags: [], fired: {}, mods: [] },
     leases: [],
     licenses: [],
     antiShipMissiles: new Uint8Array(n),

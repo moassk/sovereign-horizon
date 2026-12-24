@@ -232,12 +232,12 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     wEduLow.player = sau;
     setPolicies(wEduHigh, sau, { eduBudget: 2 }, false);
     setPolicies(wEduLow, sau, { eduBudget: 0 }, false);
-    startFocus(wEduHigh, sau, 'sau_hist_opec_discipline');
-    startFocus(wEduLow, sau, 'sau_hist_opec_discipline');
-    runDays(wEduHigh, 52);
-    runDays(wEduLow, 52);
-    expect(wEduHigh.completedFocuses[sau]).toContain('sau_hist_opec_discipline');
-    expect(wEduLow.completedFocuses[sau]).not.toContain('sau_hist_opec_discipline');
+    startFocus(wEduHigh, sau, 'sau_dialogue');
+    startFocus(wEduLow, sau, 'sau_dialogue');
+    runDays(wEduHigh, 60);
+    runDays(wEduLow, 60);
+    expect(wEduHigh.completedFocuses[sau]).toContain('sau_dialogue');
+    expect(wEduLow.completedFocuses[sau]).not.toContain('sau_dialogue');
 
     // 4. Social Welfare pillar increases fiscal cost but cushions stability under high inflation
     const wWelHigh = createWorld(20000444);

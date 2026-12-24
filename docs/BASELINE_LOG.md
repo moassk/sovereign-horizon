@@ -533,3 +533,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 20.5, 39, 34.3, 24.9, 20, 18.2, 16.8, 15.1]` → `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]`
 - **Reason:** Prices follow scarcity; needs follow army, population and climate; pledges and sales. No collapses.
+
+## 5F0.1 tree loader
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.1` → `6.35`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `68.75` → `62.45`
+  - `avgSanctionsImposed`: `22.5` → `22.85`
+  - `avgFocusesCompleted`: `197` → `198.3`
+  - `avgWorldGdpT`: `49.41` → `48.05`
+  - `avgStability`: `74.8` → `74.5`
+  - `avgOilPriceUsd`: `40.9` → `33`
+  - `avgMaxInflationPct`: `9.5` → `9.6`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 22.8, 36.8, 34.2, 21.3, 17.7, 16.1, 13.8, 18.8]` → `[12.3, 12, 19.1, 29, 33.1, 23.4, 21.8, 24.6, 19.3, 19.7]`
+- **Reason:** SAU, IRQ, IRN and USA now follow their tree files (choices, dates, defaults); effects arrive in 5F0.2
