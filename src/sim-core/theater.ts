@@ -644,8 +644,18 @@ export function moveDivision(
     return { ok: true, code: 'SEA_CROSSING_STARTED' };
   }
 
-  // Not directly connected -> reject cleanly (no teleportation!)
-  const reasonAr = 'لا يوجد اتصال بري أو ممر بحري مباشر نحو المنطقة المستهدفة';
+  // A long march: walk there tile by tile through friendly ground.
+  const way = findTilePath(w, c, divisionTileId(div), tileTarget);
+  if (way) {
+    div.path = way;
+    div.targetZoneId = targetZoneId;
+    div.moveProgress = 0;
+    div.moveSeaZoneId = null;
+    return { ok: true, code: 'LAND_MOVE_STARTED' };
+  }
+
+  // Not connected -> reject cleanly (no teleportation!)
+  const reasonAr = 'لا يوجد طريق بري أو ممر بحري نحو المنطقة المستهدفة';
   setCommandError(w, c, 'NO_DIRECT_ROUTE', reasonAr);
   return { ok: false, code: 'NO_DIRECT_ROUTE', reasonAr };
 }

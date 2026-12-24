@@ -14,7 +14,7 @@ import {
   type TerrainObstacle,
   type TerrainPenalty,
 } from './terrainPenalty';
-import { findSeaPath, getSeaTiles, getTile, getZoneTiles } from '../data/tiles';
+import { findSeaPath, getSeaTiles, getTile, getZoneTiles, type LandTile } from '../data/tiles';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
@@ -370,6 +370,42 @@ function takeTile(w: WorldState, tileId: string, c: number, loser: number): void
   if (war && hasReachedZoneCapitulation(w, loser)) openPeaceConference(w, loser, war, c);
 }
 
+/** Progress (of 100) a division makes in a day towards the next tile. */
+function marchDailyStep(
+  w: WorldState,
+  c: number,
+  div: DivisionUnit,
+  next: LandTile,
+  fromZoneId: string,
+  supplyStatus: number,
+): number {
+  const speedMul = TERRAIN_MOVE_SPEED_MUL[next.terrain] * clamp(supplyStatus / 100, 0.4, 1);
+  const traitSpeed =
+    div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
+  const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
+  const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(fromZoneId, next.zoneId)) : 1;
+  // The train only helps while the line ahead stays in friendly hands.
+  const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
+  return (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul * rail;
+}
+
+/** Days until a marching division reaches the end of its path, if nothing stops it on the way. */
+export function marchEtaDays(w: WorldState, div: DivisionUnit): number | null {
+  if (!div.targetZoneId) return null;
+  let days = 0;
+  let from = div.zoneId;
+  let progress = div.moveProgress;
+  for (const id of div.path?.length ? div.path : [div.targetZoneId]) {
+    const next = getTile(id);
+    if (!next) return null;
+    const supply = computeDivisionSupplyStatus(w, div.countryIndex, from);
+    days += Math.max(1, Math.ceil((100 - progress) / marchDailyStep(w, div.countryIndex, div, next, from, supply)));
+    from = next.zoneId;
+    progress = 0;
+  }
+  return days;
+}
+
 /**
  * Daily deterministic theater movement + ground combat tick.
  * Optimized to skip idle divisions and return immediately when no battles are active.
@@ -417,15 +453,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       const next = getTile(div.path![0])!;
 
       div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
-      const speedMul = TERRAIN_MOVE_SPEED_MUL[next.terrain] * clamp(div.supplyStatus / 100, 0.4, 1);
-      const traitSpeed =
-        div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
-      const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
-      const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(div.zoneId, next.zoneId)) : 1;
-      const dailyStep =
-        (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul *
-        // The train only helps while the line ahead stays in friendly hands.
-        (div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1);
+      const dailyStep = marchDailyStep(w, c, div, next, div.zoneId, div.supplyStatus);
       // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
       const wasAirdrop =
         div.moveProgress >= 100 &&

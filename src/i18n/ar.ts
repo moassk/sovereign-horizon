@@ -485,6 +485,9 @@ export const FRONTLINE_UI_AR = {
 export const MAP_UI_AR = {
   marchOrdered: (place: string) => `تم إصدار أمر تحريك إلى ${place}`,
   railOrdered: (place: string) => `تم إصدار أمر نقل بالقطار إلى ${place}`,
+  arrivesIn: (days: number) => (days === 1 ? 'يصل غدًا' : days === 2 ? 'يصل بعد يومين' : `يصل بعد ${days} ${days <= 10 ? 'أيام' : 'يومًا'}`),
+  attackOn: (place: string) => `هجوم على ${place}`,
+  moveHint: 'انقر علامة للتحريك، أو انقر بالزر الأيمن أي مكان تصل إليه فرقك',
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',

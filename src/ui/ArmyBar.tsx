@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
+import { MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
 import { getBorderingCountries } from '../sim-core/theater';
 import { useUnitLens } from './LensBar';
@@ -150,7 +150,7 @@ export function ArmyBar() {
           <Crosshair size={12} className="text-gold" />
           <span>محدد: <span className="font-mono tabular-nums">{selectedDivisionIds.length}</span> فرق</span>
           <span className="text-[11px] font-normal text-slate-300">
-            اضغط على منطقة مجاورة للتحريك
+            {MAP_UI_AR.moveHint}
           </span>
           <button
             type="button"

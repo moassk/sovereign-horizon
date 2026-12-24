@@ -5,7 +5,7 @@ import { getTile } from '../data/tiles';
 import { divisionTileId } from '../sim-core/theater';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { AlertTriangle, Crosshair, Layers, Plane, Ship, X } from 'lucide-react';
+import { AlertTriangle, Crosshair, Layers, Plane, Ship, Swords, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import {
   AIRDROP_UI_AR,
@@ -36,6 +36,7 @@ import { useSimStore } from '../ui/store';
 import { registerKey } from '../ui/keyboard';
 import { SelectionPanel } from '../ui/SelectionPanel';
 import { BattleWindow } from '../ui/BattleWindow';
+import { findTileAt } from './tileGeoJson';
 import { boxBetween, divisionsInBox, type SelectionBox } from './boxSelect';
 import {
   AirRoleIconSvg,
@@ -253,6 +254,7 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
     const arrows: Array<{
       id: number;
       way: Array<[number, number]>;
+      etaDays?: number;
       isSea: boolean;
       progress: number;
       isPlayer: boolean;
@@ -267,13 +269,14 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       arrows.push({
         id: d.id,
         way,
+        etaDays: playerDetail?.marchEta?.[d.id],
         isSea: d.moveSeaZoneId !== null,
         progress: d.moveProgress,
         isPlayer: d.countryIndex === playerCountry,
       });
     }
     return arrows;
-  }, [visibleDivisions, playerCountry]);
+  }, [visibleDivisions, playerCountry, playerDetail]);
 
   // Valid destination zones when player selects one or more divisions
   const moveTargets = useMemo(() => {
@@ -318,6 +321,28 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
   useEffect(() => {
     if (selectedDivisionIds.length === 0) setRailMode(false);
   }, [selectedDivisionIds]);
+
+  // Right-click: march the selected divisions to any tile they can reach.
+  useEffect(() => {
+    if (!map) return;
+    const onContext = (e: { lngLat: { lng: number; lat: number }; originalEvent: MouseEvent; preventDefault: () => void }) => {
+      const { selectedDivisionIds: ids } = useSimStore.getState();
+      const tile = ids.length > 0 ? findTileAt(e.lngLat.lng, e.lngLat.lat) : undefined;
+      if (!tile) return;
+      e.preventDefault();
+      e.originalEvent.preventDefault();
+      for (const divisionId of ids) {
+        sendCommand(
+          { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
+          MAP_UI_AR.marchOrdered(getStrategicZoneById(tile.zoneId)?.nameAr ?? ''),
+        );
+      }
+    };
+    map.on('contextmenu', onContext);
+    return () => {
+      map.off('contextmenu', onContext);
+    };
+  }, [map, playerCountry, sendCommand]);
 
   // Box select: shift-drag a rectangle over our counters.
   const [box, setBox] = useState<SelectionBox | null>(null);
@@ -752,6 +777,23 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
                 stroke="#0f172a"
                 strokeWidth="1.5"
               />
+              {arr.etaDays !== undefined && (
+                <text
+                  data-eta={arr.id}
+                  x={way[way.length - 1].x}
+                  y={way[way.length - 1].y - 8}
+                  textAnchor="middle"
+                  fill="#fef3c7"
+                  stroke="#0f172a"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                  fontSize="11"
+                  fontWeight="700"
+                  direction="rtl"
+                >
+                  {MAP_UI_AR.arrivesIn(arr.etaDays)}
+                </text>
+              )}
             </g>
           );
         })}
@@ -771,20 +813,25 @@ export function TacticalMapOverlay({ map }: TacticalMapOverlayProps) {
       {showUnits && (railMode ? railTargets : moveTargets).map(({ zone, isSea }) => {
         const pt = project(map, zone.lng, zone.lat);
         if (!pt) return null;
+        // An attack looks different in shape and colour from an ordinary move.
+        const isAttack = playerDetail?.hostileZones?.includes(zone.id) ?? false;
         return (
           <button
             key={`dst-${zone.id}`}
             type="button"
             onClick={() => handleIssueMove(zone.id)}
-            title={isSea ? `عبور بحري إلى ${zone.nameAr}` : `تحريك إلى ${zone.nameAr}`}
+            data-target={isAttack ? 'attack' : 'move'}
+            title={isAttack ? MAP_UI_AR.attackOn(zone.nameAr) : isSea ? `عبور بحري إلى ${zone.nameAr}` : `تحريك إلى ${zone.nameAr}`}
             style={{ left: pt.x, top: pt.y }}
-            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${
-              isSea
+            className={`pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 px-2 py-0.5 text-[11px] font-bold shadow-lg backdrop-blur-sm transition hover:scale-105 ${isAttack ? 'rounded-none border-2' : 'rounded-full border'} ${
+              isAttack
+                ? 'border-red-500 bg-red-950/90 text-red-100 hover:bg-red-800/90'
+                : isSea
                 ? 'border-sky-400/90 bg-sky-950/90 text-sky-200 hover:bg-sky-800/90'
                 : 'border-amber-400/90 bg-amber-950/90 text-amber-200 hover:bg-amber-800/90'
             }`}
           >
-            {isSea ? <Ship size={11} /> : <Crosshair size={11} />}
+            {isAttack ? <Swords size={11} /> : isSea ? <Ship size={11} /> : <Crosshair size={11} />}
             <span className="max-w-[92px] truncate">{zone.nameAr.split('(')[0].trim()}</span>
           </button>
         );
