@@ -356,7 +356,7 @@ export const egyptContentPack: NationContentPack = {
     },
     {
       id: 'egy_i_01',
-      name: 'توسيع خطوط الإنتاج في مصنع 200 الحربي (L1)',
+      name: 'توسيع خطوط الإنتاج في مصنع 200 الحربي (المستوى 1)',
       description: 'رفع نسبة المكون المحلي في تجميع دبابات M1A1 وإنتاج الذخائر وقطع الغيار المدرعة داخل مصر.',
       path: 'industrial',
       era: 1,
@@ -432,7 +432,7 @@ export const egyptContentPack: NationContentPack = {
       costPoliticalPower: 55,
       prerequisites: ['egy_i_01'],
       effects: { industrialCapacity: 0.12, stability: 0.08, unrestRate: -0.06 },
-      tradeOff: 'إيجابية: فائض كهربائي يفتح الباب للتصنيع الثقيل (L2). سلبية: زيادة في التزامات الاقتراض الخارجي.'
+      tradeOff: 'إيجابية: فائض كهربائي يفتح الباب للتصنيع الثقيل (المستوى 2). سلبية: زيادة في التزامات الاقتراض الخارجي.'
     },
     {
       id: 'egy_i_03',
@@ -516,7 +516,7 @@ export const egyptContentPack: NationContentPack = {
     },
     {
       id: 'egy_i_05',
-      name: 'تطوير ترسانة الإسكندرية والهيئة العربية للتصنيع (L2)',
+      name: 'تطوير ترسانة الإسكندرية والهيئة العربية للتصنيع (المستوى 2)',
       description: 'نقل تكنولوجيا بناء الكورفيتات الفرنسية Gowind والمدرعات الوطنية التمساح وST-100 داخل مصر.',
       path: 'industrial',
       era: 3,
@@ -596,7 +596,7 @@ export const egyptContentPack: NationContentPack = {
     },
     {
       id: 'egy_i_07',
-      name: 'توطين التصنيع الدفاعي المتقدم (المستوى L3 - إيديكس)',
+      name: 'توطين التصنيع الدفاعي المتقدم (المستوى 3 - إيديكس)',
       description: 'إنتاج متسلسل للفرقاطة MEKO A-200 في الإسكندرية والمدرعة سينا 200 والرادارات والمسيّرات الوطنية.',
       path: 'industrial',
       era: 4,
@@ -605,7 +605,7 @@ export const egyptContentPack: NationContentPack = {
       costPoliticalPower: 85,
       prerequisites: ['egy_i_06'],
       effects: { techLocalization: 0.20, industrialCapacity: 0.12, defenseProcurementCost: -0.14, researchSpeed: 0.10 },
-      tradeOff: 'إيجابية: قفزة صناعية للمستوى L3 وقدرة تصدير دفاعي لأفريقيا والعرب. سلبية: استثمار ضخم يمتد 120 يوماً قبل جني العوائد.'
+      tradeOff: 'إيجابية: قفزة صناعية للمستوى 3 وقدرة تصدير دفاعي لأفريقيا والعرب. سلبية: استثمار ضخم يمتد 120 يوماً قبل جني العوائد.'
     },
     {
       id: 'egy_m_07',

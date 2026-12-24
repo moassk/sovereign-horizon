@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR, countryIdNameAr } from '../i18n/ar';
 import {
   P5_IDS,
   UNSC_RESOLUTION_COOLDOWN_DAYS,
@@ -199,11 +199,11 @@ export function UnscPanel() {
               <div className="mb-2.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
                   <Shield size={14} />
-                  الأعضاء الخمسة الدائمون (حق الفيتو P5)
+                  الأعضاء الخمسة الدائمون (حق النقض)
                 </span>
                 {vetoShield && (
                   <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    حماية فيتو: {vetoShield.p5Id}
+                    حماية فيتو: {countryIdNameAr(vetoShield.p5Id)}
                   </span>
                 )}
               </div>
@@ -222,9 +222,6 @@ export function UnscPanel() {
                       className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/65 px-2.5 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-300">
-                          {p5Id}
-                        </span>
                         <span className="font-bold text-slate-100">{countryNameAr(p5Idx)}</span>
                         <span
                           className={`text-[10px] font-semibold ${
@@ -285,7 +282,7 @@ export function UnscPanel() {
                       <div key={s.supplierId}>
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-bold text-slate-200">
-                            {isDomestic ? `تصنيع وطني (${s.supplierId})` : `مورّد خارجي: ${s.supplierId}`}
+                            {isDomestic ? 'تصنيع وطني' : `مورّد خارجي: ${countryIdNameAr(s.supplierId)}`}
                           </span>
                           <span
                             className={`font-mono font-bold ${
@@ -330,9 +327,9 @@ export function UnscPanel() {
                     }`}
                   ><Bidi>
                     {leverage.sparePartsCutoffActive
-                      ? `تحذير حرج: ${leverage.dominantSupplierId} أوقف قطع الغيار! انخفضت اعتمادية القوات بـ -25% في القتال.`
+                      ? `تحذير حرج: ${countryIdNameAr(leverage.dominantSupplierId)} أوقف قطع الغيار! انخفضت اعتمادية القوات بـ -25% في القتال.`
                       : leverage.isVulnerable
-                        ? `نفوذ مرتفع لـ ${leverage.dominantSupplierId} (${Math.round(leverage.dominantShare * 100)}%). أي توتر أو حرب ضده يخفض الاعتمادية -25% ما لم تطور الصناعة إلى L2/L3.`
+                        ? `نفوذ مرتفع لـ ${countryIdNameAr(leverage.dominantSupplierId)} (${Math.round(leverage.dominantShare * 100)}%). أي توتر أو حرب ضده يخفض الاعتمادية -25% ما لم تطور الصناعة إلى المستوى 2 أو 3.`
                         : 'استقلالية تسليحية آمنة: لا يمتلك أي مورّد أجنبي أكثر من 40% من ترسانتك.'}
                   </Bidi></div>
                 </div>
@@ -393,7 +390,7 @@ export function UnscPanel() {
                 >
                   {targetCandidates.map(({ idx, c }) => (
                     <option key={c.countryId} value={idx}>
-                      {c.nameAr} ({c.countryId})
+                      {c.nameAr}
                     </option>
                   ))}
                 </select>
@@ -433,7 +430,6 @@ export function UnscPanel() {
                 </div>
                 <div className="mt-2 grid grid-cols-5 gap-1">
                   {P5_IDS.map((p5Id) => {
-                    const p5Idx = COUNTRY_INDEX_BY_ID[p5Id];
                     const vote = votePreview.votes[p5Id] ?? 'ABSTAIN';
                     const badge = voteBadge(vote);
                     return (
@@ -441,9 +437,8 @@ export function UnscPanel() {
                         key={p5Id}
                         className="flex flex-col items-center gap-1 rounded-md border border-slate-800 bg-slate-900/70 px-1 py-1.5 text-center"
                       >
-                        <span className="font-mono text-[10px] font-bold text-slate-200">{p5Id}</span>
                         <span className="truncate text-[9px] text-slate-400">
-                          {p5Idx !== undefined ? countryNameAr(p5Idx) : p5Id}
+                          {countryIdNameAr(p5Id)}
                         </span>
                         <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}><Bidi>
                           {badge.label}
@@ -464,7 +459,7 @@ export function UnscPanel() {
                   {votePreview.projectedOutcome === 'passed'
                     ? UNSC_UI_AR.projectedPassed(votePreview.yesCount)
                     : votePreview.projectedOutcome === 'vetoed'
-                      ? UNSC_UI_AR.projectedVetoed(votePreview.vetoedById ?? '')
+                      ? UNSC_UI_AR.projectedVetoed(countryIdNameAr(votePreview.vetoedById))
                       : UNSC_UI_AR.projectedFailed(votePreview.yesCount)}
                 </Bidi></div>
               </div>
@@ -525,7 +520,7 @@ export function UnscPanel() {
                             {r.status === 'passed'
                               ? 'تم الإقرار'
                               : r.status === 'vetoed'
-                                ? `فيتو (${r.vetoedById})`
+                                ? `فيتو (${countryIdNameAr(r.vetoedById)})`
                                 : 'لم يُمرر'}
                           </span>
                         </div>
@@ -541,7 +536,7 @@ export function UnscPanel() {
                                 key={p5Id}
                                 className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}
                               ><Bidi>
-                                {p5Id}: {badge.label}
+                                {countryIdNameAr(p5Id)}: {badge.label}
                               </Bidi></span>
                             );
                           })}

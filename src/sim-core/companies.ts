@@ -138,7 +138,7 @@ export function getCompanyUpgradeQuote(
       treasuryCostB: 0,
       ppCost: 0,
       canUpgrade: false,
-      reasonAr: 'بلغت الشركة أعلى مستوى (Lv 3)',
+      reasonAr: 'بلغت الشركة أعلى مستوى (المستوى 3)',
     };
   }
 
@@ -172,7 +172,7 @@ export function getCompanyUpgradeQuote(
       treasuryCostB,
       ppCost,
       canUpgrade: false,
-      reasonAr: `القوة السياسية غير كافية (المطلوب ${ppCost} PP)`,
+      reasonAr: `القوة السياسية غير كافية (المطلوب ${ppCost} نقطة سياسية)`,
     };
   }
 

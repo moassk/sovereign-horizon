@@ -1,6 +1,6 @@
 import { RotateCcw, Skull, Sparkles, Trophy } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatGdpAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { formatGdpAr, formatSimDateAr, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { DEFEAT_REASON_LABELS_AR, VICTORY_PATH_LABELS_AR } from '../sim-core';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -76,7 +76,7 @@ export function VictoryModal() {
           </div>
           <div>
             <div className="text-[10px] text-slate-400">الصناعة الدفاعية</div>
-            <div className="font-bold text-emerald-300">L{playerDetail?.industryLevel ?? 0}</div>
+            <div className="font-bold text-emerald-300">{PLAIN_LABEL_AR.level(playerDetail?.industryLevel ?? 0)}</div>
           </div>
           <div>
             <div className="text-[10px] text-slate-400">القرارات المنجزة</div>

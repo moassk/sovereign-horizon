@@ -350,7 +350,7 @@ export const turkeyContentPack: NationContentPack = {
     },
     {
       id: 'tur_i_01',
-      name: 'قرار اللجنة التنفيذية لتوطين الصناعات الدفاعية (2004 - L1)',
+      name: 'قرار اللجنة التنفيذية لتوطين الصناعات الدفاعية (2004 - المستوى 1)',
       description: 'إلغاء صفقات الشراء المباشر من الخارج وإلزام الشركات الوطنية (أسيلسان، توساش، روكيتسان) بالتصميم المحلي.',
       path: 'industrial',
       era: 1,
@@ -359,7 +359,7 @@ export const turkeyContentPack: NationContentPack = {
       costPoliticalPower: 40,
       prerequisites: [],
       effects: { techLocalization: 0.10, researchSpeed: 0.08, industrialCapacity: 0.06 },
-      tradeOff: 'إيجابية: انطلاق الثورة الدفاعية التركية من المستوى L0 إلى L1. سلبية: تأخر تسليم المعدات لسنوات وتكلفة بحث أولية.'
+      tradeOff: 'إيجابية: انطلاق الثورة الدفاعية التركية من المستوى 0 إلى المستوى 1. سلبية: تأخر تسليم المعدات لسنوات وتكلفة بحث أولية.'
     },
     {
       id: 'tur_m_01',
@@ -415,7 +415,7 @@ export const turkeyContentPack: NationContentPack = {
     },
     {
       id: 'tur_i_02',
-      name: 'برنامج المسيّرات الوطنية (بيرقدار TB2 وعنقاء - L2)',
+      name: 'برنامج المسيّرات الوطنية (بيرقدار TB2 وعنقاء - المستوى 2)',
       description: 'دعم الشركات الخاصة والحكومية لتطوير طائرات مسيّرة مسلحة وذخائر ذكية (MAM-L) محلية الصنع.',
       path: 'industrial',
       era: 2,
@@ -571,7 +571,7 @@ export const turkeyContentPack: NationContentPack = {
     },
     {
       id: 'tur_i_06',
-      name: 'إنتاج مقاتلة الجيل الخامس KAAN والسيارة الكهربائية TOGG (L3)',
+      name: 'إنتاج مقاتلة الجيل الخامس KAAN والسيارة الكهربائية TOGG (المستوى 3)',
       description: 'تحليق المقاتلة الوطنية الشبحية قآن ودخول الصناعة التركية نادي التكنولوجيا العميقة والسيارات الكهربائية.',
       path: 'industrial',
       era: 4,
@@ -580,7 +580,7 @@ export const turkeyContentPack: NationContentPack = {
       costPoliticalPower: 85,
       prerequisites: ['tur_i_05'],
       effects: { techLocalization: 0.22, industrialCapacity: 0.15, researchSpeed: 0.14, airSuperiority: 0.10 },
-      tradeOff: 'إيجابية: وصول الصناعة التركية للمستوى L3 الكامل وقيادة تكنولوجية إقليمية. سلبية: استثمار مالي ضخم يستمر 120 يوماً.'
+      tradeOff: 'إيجابية: وصول الصناعة التركية للمستوى 3 الكامل وقيادة تكنولوجية إقليمية. سلبية: استثمار مالي ضخم يستمر 120 يوماً.'
     },
     {
       id: 'tur_i_07',

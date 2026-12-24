@@ -116,7 +116,7 @@ export function quoteDoctrineChange(
       allowed: hasCap,
       debtCostPct: 2.2,
       tensionDelta: 6,
-      reasonAr: hasCap ? undefined : 'يتطلب صناعة دفاعية L1 على الأقل لتفعيل غموض العتبة.',
+      reasonAr: hasCap ? undefined : 'يتطلب صناعة دفاعية المستوى 1 على الأقل لتفعيل غموض العتبة.',
     };
   }
   // SECOND_STRIKE_DOCTRINE
@@ -124,7 +124,7 @@ export function quoteDoctrineChange(
   const hasRes = w.strategicMunitions[c] >= 40 || w.deterrenceDoctrine[c] === 2;
   const allowed = hasInd && hasRes;
   let reasonAr: string | undefined;
-  if (!hasInd) reasonAr = 'يتطلب صناعة دفاعية المستوى L2 على الأقل.';
+  if (!hasInd) reasonAr = 'يتطلب صناعة دفاعية المستوى 2 على الأقل.';
   else if (!hasRes) reasonAr = 'يتطلب احتياطي ذخائر استراتيجية ≥ 40%.';
   return {
     doctrine: targetDoc,

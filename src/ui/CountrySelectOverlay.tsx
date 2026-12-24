@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Sparkles } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
-import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
+import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { listSaveSlots, loadLatestSave } from './saveLoad';
 import { useSimStore } from './store';
@@ -189,7 +189,7 @@ export function CountrySelectOverlay() {
                     <span className="truncate">{profile.politicalLeaders[0].nameAr}</span>
                   </div>
                   <div className="text-[10px] text-slate-400">
-                    صناعة L{profile.initialIndustryLevel} · {profile.focusTree.length} قراراً استراتيجياً
+                    صناعة {PLAIN_LABEL_AR.level(profile.initialIndustryLevel)} · {profile.focusTree.length} قراراً استراتيجياً
                   </div>
                 </div>
               </div>

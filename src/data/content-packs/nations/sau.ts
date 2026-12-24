@@ -562,7 +562,7 @@ export const saudiArabiaContentPack: NationContentPack = {
     },
     {
       id: 'sau_i_06',
-      name: 'توطين 50% من الإنفاق الدفاعي (المستوى L3)',
+      name: 'توطين 50% من الإنفاق الدفاعي (المستوى 3)',
       description: 'الوصول إلى تصنيع محلي كامل للذخائر، العربات المدرعة، المسيّرات، وأجزاء الصواريخ والرادارات بالتعاون مع SAMI.',
       path: 'industrial',
       era: 4,
@@ -601,7 +601,7 @@ export const saudiArabiaContentPack: NationContentPack = {
     },
     {
       id: 'sau_m_08',
-      name: 'شبكة الدفاع الصاروخي الإقليمي (THAAD & Aegis integration)',
+      name: 'شبكة الدفاع الصاروخي الإقليمي (دمج منظومتي THAAD و Aegis)',
       description: 'تشغيل منظومة ثاد (THAAD) بالكامل ودمجها مع الباتريوت ونظام الإنذار المبكر لحماية الأجواء من التهديدات الفرط صوتية والمسيرات.',
       path: 'military',
       era: 4,

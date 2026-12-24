@@ -468,7 +468,7 @@ export function proposeUnscResolution(
       target,
       [getCause(w, proposer, CAUSE_SLOT.diplomacy), getCause(w, target, CAUSE_SLOT.war)],
       resId,
-      `${UNSC_RESOLUTION_LABELS_AR[type]} (فيتو ${vetoedById})`,
+      `${UNSC_RESOLUTION_LABELS_AR[type]} (فيتو ${COUNTRIES[w.index[vetoedById]!]?.nameAr})`,
     );
     setCause(w, target, CAUSE_SLOT.diplomacy, eventId);
     addRelation(w, proposer, vetoIdx, -8);
@@ -582,7 +582,7 @@ export function lobbyP5Veto(w: WorldState, actor: number, p5Index: number): bool
     p5Index,
     [getCause(w, actor, CAUSE_SLOT.diplomacy)],
     730,
-    `حماية فيتو من ${p5Id}`,
+    `حماية فيتو من ${COUNTRIES[p5Index]!.nameAr}`,
   );
   setCause(w, actor, CAUSE_SLOT.diplomacy, id);
   return true;

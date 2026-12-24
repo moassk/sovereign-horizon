@@ -8,7 +8,7 @@ export const USA_PROFILE: CountryProfile = {
   countryId: 'USA',
   eraTitleAr: 'الولايات المتحدة الأمريكية — القطب الأعظم 2000',
   summaryAr:
-    'تتصدر الولايات المتحدة النظام الدولي عام 2000 بأضخم اقتصاد عالمي (10.25 تريليون دولار) وتفوق تكنولوجي وبحري كاسح ومقعد دائم وحق نقض في مجلس الأمن، مع صناعة دفاعية متكاملة من المستوى L3.',
+    'تتصدر الولايات المتحدة النظام الدولي عام 2000 بأضخم اقتصاد عالمي (10.25 تريليون دولار) وتفوق تكنولوجي وبحري كاسح ومقعد دائم وحق نقض في مجلس الأمن، مع صناعة دفاعية متكاملة من المستوى 3.',
   initialIndustryLevel: 3,
   defaultTankVisual: {
     nameAr: 'M1A2 SEP أبرامز',
@@ -200,7 +200,7 @@ export const USA_PROFILE: CountryProfile = {
       durationDays: 90,
       prerequisites: ['usa_ind_darpa_stealth'],
       effects: { forceAdds: { armor: 6, mech: 6 }, unlockIndustryLevel: 3, debtDelta: 3.5 },
-      effectSummaryAr: ['تعزيز المستوى الصناعي L3', '+6 مدرعات، +6 مشاة آلية', '+3.5% دين عام'],
+      effectSummaryAr: ['تعزيز المستوى الصناعي المستوى 3', '+6 مدرعات، +6 مشاة آلية', '+3.5% دين عام'],
     },
     {
       id: 'usa_ind_arsenal_surge',

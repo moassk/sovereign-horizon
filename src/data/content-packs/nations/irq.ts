@@ -390,7 +390,7 @@ export const iraqContentPack: NationContentPack = {
       costPoliticalPower: 35,
       prerequisites: [],
       effects: { industrialCapacity: 0.06, techLocalization: 0.06 },
-      tradeOff: 'إيجابية: رفع الاكتفاء الصناعي من المستوى L0 إلى L1 مبكراً. سلبية: إرهاق البنية المتهالكة وكلفة تشغيل مرتفعة.'
+      tradeOff: 'إيجابية: رفع الاكتفاء الصناعي من المستوى 0 إلى المستوى 1 مبكراً. سلبية: إرهاق البنية المتهالكة وكلفة تشغيل مرتفعة.'
     },
     {
       id: 'irq_m_01',
@@ -470,7 +470,7 @@ export const iraqContentPack: NationContentPack = {
       costPoliticalPower: 50,
       prerequisites: ['irq_i_02'],
       effects: { industrialCapacity: 0.10, stability: 0.08, unrestRate: -0.06 },
-      tradeOff: 'إيجابية: تهدئة الشارع ودفع القطاع الصناعي للمستوى L2. سلبية: ضغط كبير على السيولة وتعقيدات تعاقدية.'
+      tradeOff: 'إيجابية: تهدئة الشارع ودفع القطاع الصناعي للمستوى 2. سلبية: ضغط كبير على السيولة وتعقيدات تعاقدية.'
     },
     {
       id: 'irq_m_03',
@@ -621,7 +621,7 @@ export const iraqContentPack: NationContentPack = {
     },
     {
       id: 'irq_i_07',
-      name: 'استثمار الغاز المصاحب والمجمعات الصناعية (المستوى L3)',
+      name: 'استثمار الغاز المصاحب والمجمعات الصناعية (المستوى 3)',
       description: 'شراكات طاقة كبرى لوقف حرق الغاز وتحقيق الاكتفاء الذاتي في الطاقة والبتروكيماويات والتصنيع الثقيل.',
       path: 'industrial',
       era: 4,
@@ -630,7 +630,7 @@ export const iraqContentPack: NationContentPack = {
       costPoliticalPower: 75,
       prerequisites: ['irq_i_06'],
       effects: { techLocalization: 0.16, industrialCapacity: 0.15, oilRevenueMultiplier: 0.08, researchSpeed: 0.10 },
-      tradeOff: 'إيجابية: إنهاء استيراد الغاز والكهرباء والانتقال لاقتصاد صناعي متقدم L3. سلبية: استنزاف مالي كبير خلال فترة التنفيذ.'
+      tradeOff: 'إيجابية: إنهاء استيراد الغاز والكهرباء والانتقال لاقتصاد صناعي متقدم المستوى 3. سلبية: استنزاف مالي كبير خلال فترة التنفيذ.'
     },
     {
       id: 'irq_m_07',

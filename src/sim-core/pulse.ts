@@ -370,9 +370,9 @@ export function triggerIndustryL3Newspaper(
   enqueueNewspaper(w, {
     key: `ind_l3_${c}`,
     category: 'industry',
-    headlineAr: `إنجاز تقني تاريخي: ${nameAr} تبلغ السيادة الصناعية الدفاعية (L3)!`,
+    headlineAr: `إنجاز تقني تاريخي: ${nameAr} تبلغ السيادة الصناعية الدفاعية (المستوى 3)!`,
     subheadlineAr: 'قدرة كاملة على التصميم الوطني وتصدير المنظومات وكسر التبعية للمورّدين',
-    bodyAr: `نجحت ${nameAr} في تدشين مجمعها الصناعي الدفاعي من المستوى الثالث (L3)، ما يفتح الباب لتطوير منظومات مدرعة سيادية ويعزز مسار السيادة العسكرية والتقنية.`,
+    bodyAr: `نجحت ${nameAr} في تدشين مجمعها الصناعي الدفاعي من المستوى الثالث، ما يفتح الباب لتطوير منظومات مدرعة سيادية ويعزز مسار السيادة العسكرية والتقنية.`,
     countryIndex: c,
     triggerEventId,
     choices: [
@@ -472,7 +472,7 @@ export function triggerShadowWarNewspaper(
     category: 'geopolitics',
     headlineAr: `هجوم سيبراني حرج يستهدف البنية التحتية في ${targetName}: «${opNameAr}»`,
     subheadlineAr: `تشير التحليلات الأولية إلى تورط محتمل لـ ${actorName} وسط ضباب الإسناد الرقمي`,
-    bodyAr: `تعرضت شبكات حيوية في ${targetName} لعملية «${opNameAr}»، ما يضغط على النمو والميزانية والاستقرار. يُنصح بتعزيز ميزانية الأمن أو إطلاق قمر الاستطلاع (SIGINT) لكشف المهاجمين بدقة.`,
+    bodyAr: `تعرضت شبكات حيوية في ${targetName} لعملية «${opNameAr}»، ما يضغط على النمو والميزانية والاستقرار. يُنصح بتعزيز ميزانية الأمن أو إطلاق قمر الاستطلاع لكشف المهاجمين بدقة.`,
     countryIndex: target,
     targetIndex: actor,
     triggerEventId,

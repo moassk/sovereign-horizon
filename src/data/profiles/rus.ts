@@ -8,7 +8,7 @@ export const RUS_PROFILE: CountryProfile = {
   countryId: 'RUS',
   eraTitleAr: 'روسيا الاتحادية — استعادة الدولة والنفوذ 2000',
   summaryAr:
-    'تبدأ روسيا عام 2000 بقيادة جديدة تسعى لإعادة بناء هيبة الدولة بعد أزمة التسعينات، مستندةً إلى فائض طاقة عملاق (+90) ومجمع صناعي دفاعي عريق من المستوى L3 وحق النقض في مجلس الأمن.',
+    'تبدأ روسيا عام 2000 بقيادة جديدة تسعى لإعادة بناء هيبة الدولة بعد أزمة التسعينات، مستندةً إلى فائض طاقة عملاق (+90) ومجمع صناعي دفاعي عريق من المستوى 3 وحق النقض في مجلس الأمن.',
   initialIndustryLevel: 3,
   defaultTankVisual: {
     nameAr: 'T-90 / T-80U',
@@ -200,7 +200,7 @@ export const RUS_PROFILE: CountryProfile = {
       durationDays: 90,
       prerequisites: ['rus_ind_roboronexport'],
       effects: { forceAdds: { armor: 6, mech: 5 }, unlockIndustryLevel: 3, debtDelta: 4 },
-      effectSummaryAr: ['ترسيخ L3', '+6 مدرعات، +5 مشاة آلية', '+4% دين عام'],
+      effectSummaryAr: ['ترسيخ المستوى 3', '+6 مدرعات، +5 مشاة آلية', '+4% دين عام'],
     },
     {
       id: 'rus_ind_rearm_2010',

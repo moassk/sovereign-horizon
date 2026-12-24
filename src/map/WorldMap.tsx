@@ -17,7 +17,7 @@ import { COUNTRIES } from '../data';
 import { getCountryStrategicZones, getStrategicZoneById } from '../sim-core/theater';
 import { BUILDING_DEFS } from '../sim-core/construction';
 import { BUILDING_TYPES, type BuildingType, type PlayerCommand } from '../sim-core/types';
-import { formatGdpAr, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR } from '../i18n/ar';
+import { formatGdpAr, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
 import { useUnitLens } from '../ui/LensBar';
@@ -1138,12 +1138,12 @@ export function WorldMap() {
                 </span>
               )}
               <span className="rounded-full border border-slate-700 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
-                T{hover.props.aiTier}
+                {PLAIN_LABEL_AR.tierShort(hover.props.aiTier)}
               </span>
             </div>
           </div>
-          <div className="mt-0.5 text-[10px] text-slate-400" dir="ltr">
-            {hover.props.regionId} · {TIER_LABEL_AR[hover.props.aiTier]}
+          <div className="mt-0.5 text-[10px] text-slate-400">
+            {TIER_LABEL_AR[hover.props.aiTier]}
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
             <span>الناتج: {hoverLive.gdp}</span>

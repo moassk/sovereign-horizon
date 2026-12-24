@@ -184,7 +184,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 45,
       prerequisites: [],
       effects: { industrialCapacity: 0.10, techLocalization: 0.08, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L1. سلبية: استنزاف سيولة الخزينة لـ 50 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 1. سلبية: استنزاف سيولة الخزينة لـ 50 يوماً.'
     },
     {
       id: 'rus_m_01',
@@ -249,7 +249,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 35,
       prerequisites: ['rus_i_01'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.12, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L2. سلبية: استنزاف سيولة الخزينة لـ 70 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 2. سلبية: استنزاف سيولة الخزينة لـ 70 يوماً.'
     },
     {
       id: 'rus_i_03',
@@ -262,7 +262,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 45,
       prerequisites: ['rus_i_02'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.12, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L2. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 2. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
     },
     {
       id: 'rus_m_03',
@@ -327,7 +327,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 35,
       prerequisites: ['rus_i_03'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.16, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L3. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 3. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
     },
     {
       id: 'rus_i_05',
@@ -340,7 +340,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 45,
       prerequisites: ['rus_i_04'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.16, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L3. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 3. سلبية: استنزاف سيولة الخزينة لـ 90 يوماً.'
     },
     {
       id: 'rus_m_05',
@@ -405,7 +405,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 35,
       prerequisites: ['rus_i_05'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.22, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L3. سلبية: استنزاف سيولة الخزينة لـ 120 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 3. سلبية: استنزاف سيولة الخزينة لـ 120 يوماً.'
     },
     {
       id: 'rus_i_07',
@@ -418,7 +418,7 @@ export const russiaContentPack: NationContentPack = {
       costPoliticalPower: 45,
       prerequisites: ['rus_i_06'],
       effects: { industrialCapacity: 0.10, techLocalization: 0.22, researchSpeed: 0.07 },
-      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى L3. سلبية: استنزاف سيولة الخزينة لـ 120 يوماً.'
+      tradeOff: 'إيجابية: دفع التصنيع والتوطين نحو المستوى 3. سلبية: استنزاف سيولة الخزينة لـ 120 يوماً.'
     },
     {
       id: 'rus_m_07',

@@ -570,7 +570,7 @@ export function declareWarWithCasusBelli(
   }
 
   if (options.allowSurprise === false) {
-    const reasonAr = 'يتطلب إعلان الحرب ذريعة حرب (Casus Belli) مكتملة أو اختيار حرب مفاجئة بعقوبات شديدة';
+    const reasonAr = 'يتطلب إعلان الحرب ذريعة حرب مكتملة أو اختيار حرب مفاجئة بعقوبات شديدة';
     setCommandError(w, attacker, 'NO_CASUS_BELLI', reasonAr);
     return { ok: false, war: null, isSurprise: false, code: 'NO_CASUS_BELLI', reasonAr };
   }

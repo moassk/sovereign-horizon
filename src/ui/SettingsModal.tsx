@@ -43,13 +43,13 @@ export function SettingsModal() {
   const portraitOptions: Array<{ id: PortraitRenderMode; label: string; desc: string }> = [
     {
       id: 'auto',
-      label: 'صور القادة المحلية + بديل SVG تلقائي',
-      desc: 'يعرض صور .webp المحلية المدمجة مع انتقال فوري لبديل SVG ثقافي عند عدم توفر الصورة.',
+      label: 'صور القادة المحلية + رسم بديل تلقائي',
+      desc: 'يعرض الصور المحلية المدمجة مع انتقال فوري لرسم بديل ثقافي عند عدم توفر الصورة.',
     },
     {
       id: 'svg_only',
-      label: 'بديل SVG الثقافي المنمّط فقط',
-      desc: 'يستخدم رسوم SVG الخفيفة لكافة القادة بأقل استهلاك للذاكرة.',
+      label: 'الرسم الثقافي المنمّط فقط',
+      desc: 'يستخدم الرسوم الخفيفة لكافة القادة بأقل استهلاك للذاكرة.',
     },
   ];
 
@@ -99,7 +99,7 @@ export function SettingsModal() {
                 ) : (
                   <VolumeX size={15} className="text-slate-500" />
                 )}
-                <span>المؤثرات الصوتية (توليد محلي Web Audio)</span>
+                <span>المؤثرات الصوتية (توليد محلي)</span>
               </div>
               <button
                 type="button"

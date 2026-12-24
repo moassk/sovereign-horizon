@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatGdpAr, GEO_REGION_AR, UI_AR } from '../i18n/ar';
+import { formatGdpAr, GEO_REGION_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -210,7 +210,7 @@ export function WorldLedgerModal() {
             <div className="flex items-center gap-3 text-[11px] text-slate-300">
               <span>الناتج: <strong className="text-sky-300"><Bidi>{formatGdpAr(playerRow.row.gdp)}</Bidi></strong></span>
               <span>العسكرية: <strong className="text-rose-300">{playerRow.row.military.toFixed(0)}</strong></span>
-              <span>الصناعة: <strong className="text-emerald-300">L{playerRow.row.industry}</strong></span>
+              <span>الصناعة: <strong className="text-emerald-300">{PLAIN_LABEL_AR.level(playerRow.row.industry)}</strong></span>
             </div>
           </div>
         )}
@@ -260,7 +260,7 @@ export function WorldLedgerModal() {
                             أنت
                           </span>
                         )}
-                        <span className="text-[10px] text-slate-500">T{r.aiTier}</span>
+                        <span className="text-[10px] text-slate-500">{PLAIN_LABEL_AR.tierShort(r.aiTier)}</span>
                       </div>
                     </td>
                     <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(r.gdp)}</Bidi></td>
@@ -280,7 +280,7 @@ export function WorldLedgerModal() {
                     </td>
                     <td className="px-3 py-2">
                       <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        L{r.industry}
+                        {PLAIN_LABEL_AR.level(r.industry)}
                       </span>
                     </td>
                     <td className="px-3 py-2">
@@ -313,7 +313,7 @@ export function WorldLedgerModal() {
                   <td className="px-3 py-2 font-bold text-emerald-300">{Math.round(playerRow.row.stability)}/100</td>
                   <td className="px-3 py-2">
                     <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                      L{playerRow.row.industry}
+                      {PLAIN_LABEL_AR.level(playerRow.row.industry)}
                     </span>
                   </td>
                   <td className="px-3 py-2 font-semibold text-slate-200"><Bidi>{Math.round(playerRow.row.debt)}%</Bidi></td>

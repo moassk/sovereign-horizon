@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, RESOURCES, getCountryProfile } from '../data';
-import { TRADE_UI_AR, countryNameAr, formatSimDateAr } from '../i18n/ar';
+import { TRADE_UI_AR, countryNameAr, formatSimDateAr, countryIdNameAr, PLAIN_LABEL_AR } from '../i18n/ar';
 import {
   ARMS_CATEGORY_LABELS_AR,
   ARMS_MARKET_CATALOG,
@@ -349,7 +349,7 @@ export function InfluenceMarketModal() {
                       </Bidi></span>
                       {leverage.dominantSupplierId && (
                         <span className="mr-2 text-[11px] opacity-90"><Bidi>
-                          · أكبر مورّد أجنبي: {leverage.dominantSupplierId} ({Math.round(leverage.dominantShare * 100)}%)
+                          · أكبر مورّد أجنبي: {countryIdNameAr(leverage.dominantSupplierId)} ({Math.round(leverage.dominantShare * 100)}%)
                           {leverage.isVulnerable ? ' — تحذير تبعية (>40%)' : ' — تنويع آمن'}
                         </Bidi></span>
                       )}
@@ -361,7 +361,7 @@ export function InfluenceMarketModal() {
                         key={s.supplierId}
                         className="rounded border border-slate-700/80 bg-slate-950/75 px-2 py-0.5 text-[11px] font-bold text-slate-200"
                       ><Bidi>
-                        {s.supplierId}: {Math.round(s.share * 100)}%
+                        {countryIdNameAr(s.supplierId)}: {Math.round(s.share * 100)}%
                       </Bidi></span>
                     ))}
                   </div>
@@ -397,7 +397,7 @@ export function InfluenceMarketModal() {
                       <option value="all">جميع المصدّرين الكبار</option>
                       {MAJOR_ARMS_EXPORTERS.map((id) => (
                         <option key={id} value={id}>
-                          {COUNTRY_INDEX_BY_ID[id] !== undefined ? countryNameAr(COUNTRY_INDEX_BY_ID[id]) : id} ({id})
+                          {countryIdNameAr(id)}
                         </option>
                       ))}
                     </select>
@@ -449,9 +449,9 @@ export function InfluenceMarketModal() {
                 <div className="space-y-3 lg:col-span-5">
                   <div className="rounded-xl border border-amber-500/35 bg-slate-900/85 p-3.5">
                     <div className="mb-2 flex items-center justify-between">
-                      <h3 className="text-xs font-extrabold text-amber-200">تصدير دبابتك الوطنية (L3)</h3>
+                      <h3 className="text-xs font-extrabold text-amber-200">تصدير دبابتك الوطنية (المستوى 3)</h3>
                       <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                        صناعة L{industryLevel}
+                        صناعة {PLAIN_LABEL_AR.level(industryLevel)}
                       </span>
                     </div>
 
@@ -522,7 +522,7 @@ export function InfluenceMarketModal() {
                             الدفعات المباعة: <strong>{playerListing.batchesSold}</strong> · إجمالي العوائد:{' '}
                             <strong>${playerListing.totalRevenueB.toFixed(1)} مليار</strong>
                             <div className="mt-0.5 text-[11px] text-slate-300">
-                              كل صفقة تمنحك عوائد فورية ونفوذ تسليح دبلوماسي (Arms Leverage) على الدولة المشترية.
+                              كل صفقة تمنحك عوائد فورية ونفوذ تسليح دبلوماسي على الدولة المشترية.
                             </div>
                           </div>
                         )}
@@ -531,10 +531,10 @@ export function InfluenceMarketModal() {
                       <div className="mt-3 space-y-2 rounded-lg border border-slate-800 bg-slate-950/75 p-2.5 text-[11px] text-slate-300">
                         <div className="flex items-center gap-1.5 font-bold text-amber-300">
                           <Lock size={13} />
-                          <span>مقفل حتى الصناعة الدفاعية L3 + تصميم دبابة وطنية</span>
+                          <span>مقفل حتى الصناعة الدفاعية المستوى 3 + تصميم دبابة وطنية</span>
                         </div>
                         <p className="text-[11px] text-slate-400">
-                          طوّر صناعتك الدفاعية إلى المستوى L3 وصمّم دبابتك الخاصة لطرحها للتصدير وكسب النفوذ والعوائد.
+                          طوّر صناعتك الدفاعية إلى المستوى 3 وصمّم دبابتك الخاصة لطرحها للتصدير وكسب النفوذ والعوائد.
                         </p>
                         <button
                           type="button"
@@ -574,7 +574,7 @@ export function InfluenceMarketModal() {
                               </div>
                               {d.isCustomL3Tank && (
                                 <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-bold text-amber-200">
-                                  L3 تصدير
+                                  المستوى 3 تصدير
                                 </span>
                               )}
                             </div>

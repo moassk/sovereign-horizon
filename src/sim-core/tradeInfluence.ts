@@ -584,7 +584,7 @@ export function canListCustomTankForExport(
 ): { ok: boolean; reasonAr?: string } {
   if (exporter < 0 || exporter >= w.n) return { ok: false, reasonAr: 'دولة غير صالحة' };
   if (w.industryLevel[exporter] < 3) {
-    return { ok: false, reasonAr: 'يتطلب الوصول إلى الصناعة الدفاعية المستوى L3' };
+    return { ok: false, reasonAr: 'يتطلب الوصول إلى الصناعة الدفاعية المستوى 3' };
   }
   if (!w.customTank[exporter] || !w.customTankStats[exporter]) {
     return { ok: false, reasonAr: 'يجب تصميم دبابة وطنية أولاً عبر مُصمّم الدبابات' };
@@ -726,7 +726,7 @@ export function executeCustomTankExportSale(
     buyerIndex: buyer,
     sellerIndex: exp,
     category: 'tanks',
-    packageNameAr: `تصدير دبابة L3: ${listing.tankNameAr}`,
+    packageNameAr: `تصدير دبابة المستوى 3: ${listing.tankNameAr}`,
     units: 2.2,
     costDebtPct: Math.round(buyerCostDebtPct * 10) / 10,
     revenueBenefitPct: Math.round(exporterRevenuePct * 100) / 100,

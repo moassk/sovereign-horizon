@@ -11,7 +11,7 @@ import {
   type TankHull,
   type TankTurret,
 } from '../data';
-import { UI_AR } from '../i18n/ar';
+import { UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import {
   calculateTankStats,
   HIGH_TECH_PARTS,
@@ -49,9 +49,9 @@ const CANNON_OPTIONS: Array<{ id: TankCannon; labelAr: string; noteAr: string; h
 
 const ARMOR_OPTIONS: Array<{ id: TankArmor; labelAr: string; noteAr: string; highTech?: boolean }> = [
   { id: 'none', labelAr: 'تدريع قياسي بدون إضافات', noteAr: 'أخف وزناً وأسهل صيانة' },
-  { id: 'era_bricks', labelAr: 'دروع تفاعلية ERA', noteAr: 'قوالب متفجرة ضد القذائف' },
-  { id: 'slat_cage', labelAr: 'قفص شبكي ضد المسيّرات', noteAr: 'حماية من RPG والدرونز' },
-  { id: 'aps_radar', labelAr: 'حماية نشطة APS ورادار', noteAr: 'اعتراض فوري للمقذوفات', highTech: true },
+  { id: 'era_bricks', labelAr: 'دروع تفاعلية متفجرة', noteAr: 'قوالب متفجرة ضد القذائف' },
+  { id: 'slat_cage', labelAr: 'قفص شبكي ضد المسيّرات', noteAr: 'حماية من القذائف الصاروخية والمسيّرات' },
+  { id: 'aps_radar', labelAr: 'حماية نشطة ورادار', noteAr: 'اعتراض فوري للمقذوفات', highTech: true },
 ];
 
 export function TankCustomizerModal() {
@@ -93,11 +93,11 @@ export function TankCustomizerModal() {
 
   const handleSave = () => {
     if (!unlocked) {
-      showToast('يُفتح اعتماد التصميم الوطني عند الوصول إلى مستوى الصناعة L2');
+      showToast('يُفتح اعتماد التصميم الوطني عند الوصول إلى مستوى الصناعة 2');
       return;
     }
     if (blockedBySanctionsAtL2) {
-      showToast('الأجزاء عالية التقنية محظورة تحت العقوبات عند المستوى L2 (تُفتح بالجيل الأول عند L3)');
+      showToast('الأجزاء عالية التقنية محظورة تحت العقوبات عند المستوى 2 (تُفتح بالجيل الأول عند المستوى 3)');
       return;
     }
     sendCommand(
@@ -110,7 +110,7 @@ export function TankCustomizerModal() {
   const handleUpgrade = () => {
     sendCommand(
       { type: 'upgradeIndustry', country: playerCountry },
-      `بدأ مشروع تطوير الصناعة الدفاعية إلى L${quote?.nextLevel ?? level + 1}`,
+      `بدأ مشروع تطوير الصناعة الدفاعية إلى ${PLAIN_LABEL_AR.level(quote?.nextLevel ?? level + 1)}`,
     );
   };
 
@@ -153,7 +153,7 @@ export function TankCustomizerModal() {
             <div className="flex items-center gap-2">
               <Lock size={14} className="shrink-0 text-amber-300" />
               <span>
-                <strong>وضع المعاينة التفاعلية:</strong> يمكنك تجربة الطبقات ومعاينة التصميم الآن، ويُفتح الاعتماد والإنتاج عند الوصول إلى المستوى <strong>L2</strong>.
+                <strong>وضع المعاينة التفاعلية:</strong> يمكنك تجربة الطبقات ومعاينة التصميم الآن، ويُفتح الاعتماد والإنتاج عند الوصول إلى المستوى <strong>2</strong>.
               </span>
             </div>
             {quote?.canUpgrade && (
@@ -164,7 +164,7 @@ export function TankCustomizerModal() {
               >
                 <Factory size={13} />
                 <span><Bidi>
-                  ترقية إلى L{quote.nextLevel} (+{quote.debtCostPct}% دين · {quote.durationDays}ي)
+                  ترقية إلى {PLAIN_LABEL_AR.level(quote.nextLevel ?? level + 1)} (+{quote.debtCostPct}% دين · {quote.durationDays}ي)
                 </Bidi></span>
               </button>
             )}
@@ -177,7 +177,7 @@ export function TankCustomizerModal() {
             <span><Bidi>
               <strong>عقوبات دولية نشطة:</strong> التقنيات المستوردة المتقدمة (البرج الشبحي، المدفع الكهرومغناطيسي، الحماية النشطة APS)
               {level < 3
-                ? ' محظورة عند L2 وتُفتح بتصنيع محلي (جيل أول) عند L3 بعقوبة -15% اعتمادية.'
+                ? ' محظورة عند المستوى 2 وتُفتح بتصنيع محلي (جيل أول) عند المستوى 3 بعقوبة -15% اعتمادية.'
                 : ' متاحة كتصنيع محلي (جيل أول) مع عقوبة -15% اعتمادية و+25% تكلفة.'}
             </Bidi></span>
           </div>
@@ -206,7 +206,7 @@ export function TankCustomizerModal() {
             <div className="relative flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.75)_0%,_rgba(11,17,32,0.95)_80%)] p-4">
               <div className="mb-1 flex w-full items-center justify-between text-[11px] text-slate-400">
                 <span>مخطط هندسي حي · 4 طبقات</span>
-                <span className="font-mono text-sky-300">{country.countryId} · L{level}</span>
+                <span className="font-mono text-sky-300">{country.nameAr} · {PLAIN_LABEL_AR.level(level)}</span>
               </div>
               <TankSvg config={design} className="h-44 w-full max-w-[360px]" />
               <div className="mt-1 text-xs font-extrabold text-amber-200">{design.nameAr || 'دبابة وطنية'}</div>
@@ -286,7 +286,7 @@ export function TankCustomizerModal() {
           <div className="space-y-3 lg:col-span-7">
             {/* Layer 1: Hull */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="mb-2 text-xs font-bold text-sky-300">1. الهيكل والتعليق (Hull)</div>
+              <div className="mb-2 text-xs font-bold text-sky-300">1. الهيكل والتعليق</div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {HULL_OPTIONS.map((opt) => (
                   <button
@@ -308,7 +308,7 @@ export function TankCustomizerModal() {
 
             {/* Layer 2: Turret */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="mb-2 text-xs font-bold text-sky-300">2. البرج وأنظمة البصريات (Turret)</div>
+              <div className="mb-2 text-xs font-bold text-sky-300">2. البرج وأنظمة البصريات</div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {TURRET_OPTIONS.map((opt) => {
                   const locked = isPartLocked('turret', opt.id);
@@ -338,7 +338,7 @@ export function TankCustomizerModal() {
 
             {/* Layer 3: Cannon */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="mb-2 text-xs font-bold text-sky-300">3. المدفع الرئيسي (Main Cannon)</div>
+              <div className="mb-2 text-xs font-bold text-sky-300">3. المدفع الرئيسي</div>
               <div className="grid grid-cols-2 gap-2">
                 {CANNON_OPTIONS.map((opt) => {
                   const locked = isPartLocked('cannon', opt.id);
@@ -368,7 +368,7 @@ export function TankCustomizerModal() {
 
             {/* Layer 4: Armor */}
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="mb-2 text-xs font-bold text-sky-300">4. الحماية الإضافية والدروع (Armor Suite)</div>
+              <div className="mb-2 text-xs font-bold text-sky-300">4. الحماية الإضافية والدروع</div>
               <div className="grid grid-cols-2 gap-2">
                 {ARMOR_OPTIONS.map((opt) => {
                   const locked = isPartLocked('armor', opt.id);
@@ -408,7 +408,7 @@ export function TankCustomizerModal() {
                 className="flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-l from-emerald-600 to-sky-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-lg transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Check size={15} />
-                <span>{unlocked ? 'اعتماد التصميم الوطني' : 'يتطلب المستوى L2'}</span>
+                <span>{unlocked ? 'اعتماد التصميم الوطني' : 'يتطلب المستوى 2'}</span>
               </button>
             </div>
           </div>

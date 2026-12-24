@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { countryNameAr, formatCausalEventAr, formatSimDateAr } from '../i18n/ar';
+import { countryNameAr, formatCausalEventAr, formatSimDateAr, PLAIN_LABEL_AR } from '../i18n/ar';
 import {
   ALL_SATELLITE_IDS,
   CYBER_OP_BY_TYPE,
@@ -149,7 +149,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
         <div className="mt-1.5 grid grid-cols-3 gap-1">
           {ALL_SATELLITE_IDS.map((sat) => {
             const unlocked = playerSats.includes(sat);
-            const shortLabel = sat === 'sigint' ? 'استطلاع SIGINT' : sat === 'comms' ? 'قيادة وربط' : 'إنذار مبكر';
+            const shortLabel = sat === 'sigint' ? 'استطلاع إشاري' : sat === 'comms' ? 'قيادة وربط' : 'إنذار مبكر';
             return (
               <div
                 key={sat}
@@ -186,7 +186,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
             <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-amber-200">
               <span className="flex items-center gap-1.5">
                 <EyeOff size={12} className="text-amber-300" />
-                تفعيل عملية «راية كاذبة» (False Flag)
+                تفعيل عملية «راية كاذبة»
               </span>
               <input
                 type="checkbox"
@@ -212,7 +212,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                 >
                   {falseFlagCandidates.map((c) => (
                     <option key={c.idx} value={c.idx}>
-                      {c.nameAr} (T{c.tier})
+                      {c.nameAr} ({PLAIN_LABEL_AR.tierShort(c.tier)})
                     </option>
                   ))}
                 </select>

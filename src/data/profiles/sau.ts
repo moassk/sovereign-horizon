@@ -251,13 +251,13 @@ export const SAU_PROFILE: CountryProfile = {
       branch: 'industrial',
       branchAr: 'التوطين الصناعي والدفاعي',
       tier: 2,
-      nameAr: 'برامج التوازن والتجميع المرخّص (L1)',
+      nameAr: 'برامج التوازن والتجميع المرخّص (المستوى 1)',
       descriptionAr:
         'تفعيل برامج التوازن الاقتصادي لإنشاء خطوط تجميع المدرعات والصيانة الثقيلة وربطها بشبكة السكك والموانئ.',
       durationDays: 90,
       prerequisites: ['sau_ind_jubail_yanbu'],
       effects: { baseGrowthDelta: 0.45, debtDelta: 5, stabilityDelta: 3, unlockIndustryLevel: 1 },
-      effectSummaryAr: ['ترقية الصناعة الدفاعية إلى L1', '+0.45% نمو هيكلي', '+3 استقرار', '+5% دين عام'],
+      effectSummaryAr: ['ترقية الصناعة الدفاعية إلى المستوى 1', '+0.45% نمو هيكلي', '+3 استقرار', '+5% دين عام'],
     },
     {
       id: 'sau_ind_heavy_petrochem',
@@ -278,7 +278,7 @@ export const SAU_PROFILE: CountryProfile = {
       branch: 'industrial',
       branchAr: 'التوطين الصناعي والدفاعي',
       tier: 4,
-      nameAr: 'الشركة الوطنية للصناعات الدفاعية (L2)',
+      nameAr: 'الشركة الوطنية للصناعات الدفاعية (المستوى 2)',
       descriptionAr:
         'تأسيس مركز أبحاث وتطوير دفاعي وطني يفتح «مُصمّم الدبابة الوطنية» ويوطّن إنتاج الذخائر والمدرعات.',
       durationDays: 105,
@@ -291,14 +291,14 @@ export const SAU_PROFILE: CountryProfile = {
         baseGrowthDelta: 0.3,
         unlockIndustryLevel: 2,
       },
-      effectSummaryAr: ['ترقية الصناعة إلى L2 (فتح مُصمّم الدبابة)', '+4 مدرعات، +5 مشاة', '+60 صاروخ'],
+      effectSummaryAr: ['ترقية الصناعة إلى المستوى 2 (فتح مُصمّم الدبابة)', '+4 مدرعات، +5 مشاة', '+60 صاروخ'],
     },
     {
       id: 'sau_ind_tech_sovereign',
       branch: 'industrial',
       branchAr: 'التوطين الصناعي والدفاعي',
       tier: 5,
-      nameAr: 'السيادة التكنولوجية والتصدير الدفاعي (L3)',
+      nameAr: 'السيادة التكنولوجية والتصدير الدفاعي (المستوى 3)',
       descriptionAr:
         'إنشاء مراكز أبحاث متقدمة في أشباه الموصلات والمسيّرات والتصميم السيادي الكامل لتصدير المنظومات العسكرية.',
       durationDays: 120,
@@ -311,7 +311,7 @@ export const SAU_PROFILE: CountryProfile = {
         debtDelta: 5,
         unlockIndustryLevel: 3,
       },
-      effectSummaryAr: ['ترقية الصناعة إلى L3 (تصميم وتصدير)', '+0.75% نمو', '+180 مسيّرة', '+4 استقرار'],
+      effectSummaryAr: ['ترقية الصناعة إلى المستوى 3 (تصميم وتصدير)', '+0.75% نمو', '+180 مسيّرة', '+4 استقرار'],
     },
 
     // ==================== المسار الثالث: الردع الإقليمي (5 قرارات) ====================

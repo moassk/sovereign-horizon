@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { countryNameAr, formatSimDateAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, countryIdNameAr } from '../i18n/ar';
 import {
   BASELINE_OIL_PRICE_2000,
   BLOC_MOTION_LABELS_AR,
@@ -105,7 +105,7 @@ export function BlocsModal() {
                 const pill = votePill(ch);
                 return (
                   <span key={cid} className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${pill.cls}`}><Bidi>
-                    {cid}: {pill.label}
+                    {countryIdNameAr(cid)}: {pill.label}
                   </Bidi></span>
                 );
               })}

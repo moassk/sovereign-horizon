@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { countryIdNameAr } from '../i18n/ar';
 import type { BattalionType, DivisionTemplate } from '../sim-core';
 
 export type TechEraYear = 2000 | 2008 | 2016 | 2026;
@@ -253,7 +254,7 @@ export const DIVISION_ICON_TONE: Record<BattalionType, string> = {
 /**
  * Compact 100% offline micro-flag SVG for HOI4-style unit counters.
  * Renders recognizable tricolors/patterns for core powers and regional states,
- * falling back to the 3-letter country code on a national colour edge.
+ * falling back to a short Arabic name on a national colour edge.
  */
 export function CountryMiniFlag({
   countryId,
@@ -453,15 +454,18 @@ export function CountryMiniFlag({
         </svg>
       );
     default:
+    {
+      const name = countryIdNameAr(cid);
       return (
         <span
-          dir="ltr"
-          className="shrink-0 rounded-[1.5px] border-s-[3px] bg-black/60 px-0.5 font-mono text-[11px] font-bold leading-3 text-slate-100"
+          title={name}
+          className="shrink-0 rounded-[1.5px] border-s-[3px] bg-black/60 px-0.5 text-[11px] font-bold leading-3 text-slate-100"
           style={{ borderColor: fallbackColor }}
         >
-          {cid}
+          {name.replace(/^ال/, '').slice(0, 3)}
         </span>
       );
+    }
   }
 }
 

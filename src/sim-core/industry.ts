@@ -1,3 +1,4 @@
+import { COUNTRIES } from '../data/countries';
 /**
  * Pure Headless Defense Industry (L0–L3) & National Tank Customizer Engine.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
@@ -20,16 +21,16 @@ import { isUnderAnySanctions } from './unsc';
 import { clamp, commanderBonuses, leaderBonuses } from './util';
 
 export const INDUSTRY_LEVEL_LABELS_AR: Record<DefenseIndustryLevel, string> = {
-  0: 'L0 · استيراد كامل',
-  1: 'L1 · تجميع مرخّص',
-  2: 'L2 · شركة أبحاث وتطوير وطنية',
-  3: 'L3 · تصميم سيادي وتصدير',
+  0: 'استيراد كامل',
+  1: 'تجميع مرخّص',
+  2: 'شركة أبحاث وتطوير وطنية',
+  3: 'تصميم سيادي وتصدير',
 };
 
 export const SATELLITE_LABELS_AR: Record<SatelliteId, string> = {
-  sigint: 'قمر الاستطلاع والاتصالات (SIGINT)',
-  comms: 'قمر القيادة والربط (Comms Relay)',
-  early_warning: 'قمر الإنذار المبكر (Early Warning)',
+  sigint: 'قمر الاستطلاع والاتصالات',
+  comms: 'قمر القيادة والربط',
+  early_warning: 'قمر الإنذار المبكر',
 };
 
 export const ALL_SATELLITE_IDS: readonly SatelliteId[] = ['sigint', 'comms', 'early_warning'];
@@ -188,7 +189,7 @@ export function getIndustryUpgradeQuote(w: WorldState, c: number): IndustryUpgra
       daysLeft: 0,
       debtCostPct: 0,
       durationDays: 0,
-      reasonAr: 'بلغت الصناعة الدفاعية أعلى مستوى سيادي (L3)',
+      reasonAr: 'بلغت الصناعة الدفاعية أعلى مستوى سيادي (المستوى 3)',
     };
   }
 
@@ -346,7 +347,7 @@ export function saveCustomTankDesign(w: WorldState, c: number, design: TankDesig
     return false;
   }
 
-  const cleanName = design.nameAr.trim() || `دبابة وطنية ${w.ids[c]}`;
+  const cleanName = design.nameAr.trim() || `دبابة وطنية — ${COUNTRIES[c]!.nameAr}`;
   const sanitized: TankDesignConfig = { ...design, nameAr: cleanName };
   const stats = calculateTankStats(sanitized, underSanctions);
 

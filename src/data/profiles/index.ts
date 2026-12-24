@@ -47,7 +47,7 @@ export const SATELLITE_FOCUS_NODES: readonly FocusNode[] = [
     branch: 'deterrence',
     branchAr: 'مسار الردع والتسليح',
     tier: 4,
-    nameAr: 'قمر الاستطلاع والاتصالات (SIGINT)',
+    nameAr: 'قمر الاستطلاع والاتصالات',
     descriptionAr:
       'إطلاق قمر استطلاع إشاري وتصوير فضائي لتعزيز وضوح الاستخبارات، تقليص ضباب الإسناد، ومنح تفوق استطلاعي في الميدان.',
     durationDays: 120,
@@ -56,14 +56,14 @@ export const SATELLITE_FOCUS_NODES: readonly FocusNode[] = [
       debtDelta: 2.2,
       unlockSatellite: 'sigint',
     },
-    effectSummaryAr: ['قمر SIGINT فضائي', '+24 وضوح الإسناد السيبراني', '+8% تفوق استطلاعي قتالي'],
+    effectSummaryAr: ['قمر استطلاع فضائي', '+24 وضوح الإسناد السيبراني', '+8% تفوق استطلاعي قتالي'],
   },
   {
     id: 'sat_comms',
     branch: 'industrial',
     branchAr: 'مسار الاقتصاد والصناعة',
     tier: 4,
-    nameAr: 'قمر القيادة والربط (Comms Relay)',
+    nameAr: 'قمر القيادة والربط',
     descriptionAr:
       'شبكة ربط قيادي مشفّرة عبر المدار ترفع وتيرة العمليات العسكرية وتنسيق التكتلات والتحالفات الدولية.',
     durationDays: 140,
@@ -79,7 +79,7 @@ export const SATELLITE_FOCUS_NODES: readonly FocusNode[] = [
     branch: 'deterrence',
     branchAr: 'مسار الردع والتسليح',
     tier: 5,
-    nameAr: 'قمر الإنذار المبكر (Early Warning)',
+    nameAr: 'قمر الإنذار المبكر',
     descriptionAr:
       'منظومة رصد حراري مداري لرصد إطلاق الصواريخ الباليستية فورياً ورفع جاهزية الدفاع الجوي وتقليل أثر المفاجأة.',
     durationDays: 150,

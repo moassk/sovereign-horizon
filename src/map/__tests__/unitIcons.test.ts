@@ -19,9 +19,10 @@ describe('unit icons', () => {
     expect(getGroundUnitSpriteSrc('infantry')).toBe('/assets/units/infantry.webp');
   });
 
-  it('shows the 3-letter code for a nation without a flag', () => {
+  it('shows a short Arabic name, not the code, for a nation without a flag', () => {
     const html = renderToStaticMarkup(createElement(CountryMiniFlag, { countryId: 'BRA' }));
-    expect(html).toContain('>BRA<');
+    expect(html).toContain('>برا<');
+    expect(html).not.toContain('BRA');
     expect(renderToStaticMarkup(createElement(CountryMiniFlag, { countryId: 'SAU' }))).toContain('<svg');
   });
 });

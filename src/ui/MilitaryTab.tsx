@@ -30,10 +30,8 @@ import {
   UnitSprite,
   WarshipSvg,
 } from '../map/unitSprites';
-import { COUNTRIES, getCountryProfile,
-  COUNTRY_INDEX_BY_ID,
-} from '../data';
-import { AIR_WINGS_AR, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR } from '../i18n/ar';
+import { COUNTRIES, getCountryProfile } from '../data';
+import { AIR_WINGS_AR, countryIdNameAr, countryNameAr, DIVISION_DESIGNER_AR, FLEETS_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import {
   CONSCRIPTION_LAWS,
   CONSCRIPTION_LAW_DEFS,
@@ -504,7 +502,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
   const handleUpgradeIndustry = () => {
     sendCommand(
       { type: 'upgradeIndustry', country: countryIndex },
-      `بدء ترقية الصناعة الدفاعية إلى L${quote?.nextLevel ?? industryLevel + 1}`,
+      `بدء ترقية الصناعة الدفاعية إلى ${PLAIN_LABEL_AR.level(quote?.nextLevel ?? industryLevel + 1)}`,
     );
   };
 
@@ -800,7 +798,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[11px] font-bold text-cyan-200">
-                              الأسطول البحري (L{industryLevel})
+                              الأسطول البحري ({PLAIN_LABEL_AR.level(industryLevel)})
                             </span>
                             <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
                               {techEraYear}
@@ -849,7 +847,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[11px] font-bold text-amber-200">
-                          المدرعات الرئيسية (L{industryLevel})
+                          المدرعات الرئيسية ({PLAIN_LABEL_AR.level(industryLevel)})
                         </span>
                         <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
                           {techEraYear}
@@ -873,7 +871,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[11px] font-bold text-sky-200">
-                          أسطول المقاتلات (L{industryLevel})
+                          أسطول المقاتلات ({PLAIN_LABEL_AR.level(industryLevel)})
                         </span>
                         <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-300">
                           {techEraYear}
@@ -1269,11 +1267,11 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               >
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                 <span><Bidi>
-                  اعتماد تسليحي مرتفع على <strong>{countryNameAr(COUNTRY_INDEX_BY_ID[leverage.dominantSupplierId ?? ''] ?? -1)}</strong> (
+                  اعتماد تسليحي مرتفع على <strong>{countryIdNameAr(leverage.dominantSupplierId)}</strong> (
                   {Math.round(leverage.dominantShare * 100)}%)
                   {leverage.sparePartsCutoffActive
                     ? ' — قطع الغيار متوقفة (-25% اعتمادية قتالية)!'
-                    : ' — طوّر الصناعة لـ L2 لتقليل النفوذ الأجنبي.'}
+                    : ' — طوّر الصناعة لـ المستوى 2 لتقليل النفوذ الأجنبي.'}
                 </Bidi></span>
               </div>
             )}
@@ -1289,7 +1287,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   <span>
                     {industryLevel >= 2
                       ? 'فتح مُصمّم الدبابة الوطنية'
-                      : 'معاينة مُصمّم الدبابة الوطنية (يُفتح عند L2)'}
+                      : 'معاينة مُصمّم الدبابة الوطنية (يُفتح عند المستوى 2)'}
                   </span>
                 </button>
 
@@ -1303,8 +1301,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                     <span className="flex items-center gap-1.5">
                       <Factory size={13} />
                       {quote.inProgress
-                        ? `جاري الترقية إلى L${quote.nextLevel}...`
-                        : `ترقية الصناعة إلى L${quote.nextLevel}`}
+                        ? `جاري الترقية إلى ${PLAIN_LABEL_AR.level(quote.nextLevel)}...`
+                        : `ترقية الصناعة إلى ${PLAIN_LABEL_AR.level(quote.nextLevel)}`}
                     </span>
                     <span className="font-mono text-[11px] text-sky-300"><Bidi>
                       {quote.inProgress
@@ -1772,8 +1770,8 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             {/* Warning Banner */}
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-2.5 text-[11px] text-amber-200">
               <div className="flex items-center justify-between font-extrabold">
-                <span>عقود الشركات العسكرية الخاصة (PMC)</span>
-                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px]">
+                <span>عقود الشركات العسكرية الخاصة</span>
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px]">
                   {activeMercs.length}/{MAX_ACTIVE_MERCENARY_CONTRACTS}
                 </span>
               </div>

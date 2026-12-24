@@ -536,7 +536,7 @@ export function TopBar() {
                     <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
                   </div>
                   <div className="mt-0.5 text-[10px] text-slate-400">
-                    صناعة L3 + دبابة وطنية ({victory.hasCustomTank ? 'نعم' : 'لا'}) · ترتيب عسكري #{victory.milRank}
+                    صناعة المستوى 3 + دبابة وطنية ({victory.hasCustomTank ? 'نعم' : 'لا'}) · ترتيب عسكري #{victory.milRank}
                   </div>
                 </div>
               </div>

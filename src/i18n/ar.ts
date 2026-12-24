@@ -1,3 +1,4 @@
+import { COUNTRY_INDEX_BY_ID } from '../data/countries';
 import { isolateNumbers } from './numberFormat';
 import { COUNTRIES, type GeoRegion } from '../data';
 import { dayToDate, type CausalEvent } from '../sim-core';
@@ -59,6 +60,11 @@ export const LENS_LABEL_AR: Record<MapLens, string> = {
 export function countryNameAr(index: number): string {
   if (index < 0 || index >= COUNTRIES.length) return 'النظام العالمي';
   return COUNTRIES[index].nameAr;
+}
+
+/** Arabic name for a country id such as "USA"; the UI never shows the id itself. */
+export function countryIdNameAr(countryId: string | null | undefined): string {
+  return countryNameAr(COUNTRY_INDEX_BY_ID[countryId ?? ''] ?? -1);
 }
 
 export function formatCausalEventAr(ev: CausalEvent): string {
@@ -153,9 +159,9 @@ function causalEventText(ev: CausalEvent): string {
     case 'arms_market_purchase':
       return `صفقة تسليح عالمية: ${actor} تشتري «${ev.label ?? 'حزمة تسليح'}» من ${target}`;
     case 'tank_export_listed':
-      return `${actor} تطرح دبابتها الوطنية للتصدير في سوق السلاح: ${ev.label ?? 'دبابة L3'}`;
+      return `${actor} تطرح دبابتها الوطنية للتصدير في سوق السلاح: ${ev.label ?? 'دبابة المستوى 3'}`;
     case 'tank_export_sold':
-      return `تصدير دبابة L3: ${actor} تبيع دفعة إلى ${target} — ${ev.label ?? `${ev.value.toFixed(1)} مليار $`}`;
+      return `تصدير دبابة المستوى 3: ${actor} تبيع دفعة إلى ${target} — ${ev.label ?? `${ev.value.toFixed(1)} مليار $`}`;
     case 'opec_vote_passed':
       return `قرار أوبك+ بمبادرة ${actor}: ${ev.label ?? `سعر النفط $${ev.value.toFixed(1)}/برميل`}`;
     case 'oil_price_shock':
@@ -219,7 +225,7 @@ function causalEventText(ev: CausalEvent): string {
     case 'airdrop_executed':
       return `عملية إنزال جوي للمظليين من ${actor}: ${ev.label ?? ''}`;
     case 'cas_strike':
-      return `غارة إسناد جوي قريب (CAS) لـ ${actor} فوق ${ev.label ?? 'الجبهة'} (+${Math.round(ev.value)}% ضرر)`;
+      return `غارة إسناد جوي قريب لـ ${actor} فوق ${ev.label ?? 'الجبهة'} (+${Math.round(ev.value)}% ضرر)`;
     case 'sea_crossing_blocked':
       return `رفض عبور بحري لـ ${actor}: ${ev.label ?? 'نقص سفن النقل أو السيادة'}`;
     case 'casus_belli_started':
@@ -245,7 +251,7 @@ function causalEventText(ev: CausalEvent): string {
     case 'scorched_earth':
       return `تطبيق سياسة الأرض المحروقة بواسطة ${actor}: ${ev.label ?? ''}`;
     case 'mercenary_hired':
-      return `تعاقد عسكري خاص (PMC) في ${actor}: ${ev.label ?? ''}`;
+      return `تعاقد عسكري خاص في ${actor}: ${ev.label ?? ''}`;
     case 'mercenary_disbanded':
       return `إنهاء/انسحاب قوات مرتزقة في ${actor}: ${ev.label ?? ''}`;
     default:
@@ -364,7 +370,7 @@ export const DIVISION_DESIGNER_AR = {
 } as const;
 
 export const UNSC_UI_AR = {
-  votePreviewTitle: 'معاينة تصويت الأعضاء الخمسة الدائمين (P5) قبل الطرح',
+  votePreviewTitle: 'معاينة تصويت الأعضاء الخمسة الدائمين قبل الطرح',
   projectedPassed: (yesCount: number) => `النتيجة المتوقعة: يُمرَّر القرار (${yesCount}/5 موافق، دون فيتو)`,
   projectedVetoed: (vetoId: string) => `النتيجة المتوقعة: تعطيل بالفيتو (${vetoId})`,
   projectedFailed: (yesCount: number) => `النتيجة المتوقعة: فشل الأغلبية (${yesCount}/5 موافق، يتطلب 2 على الأقل)`,
@@ -394,7 +400,7 @@ export const AIR_WINGS_AR = {
   airbaseCapacity: (used: number, cap: number) => `سعة القواعد: ${used}/${cap}`,
   missionLabel: 'نوع المهمة',
   missionAirSuperiority: 'سيادة جوية (مقاتلات)',
-  missionCas: 'دعم جوي قريب (CAS)',
+  missionCas: 'دعم جوي قريب',
   missionAirSuperiorityShort: 'سيادة جوية',
   missionCasShort: 'دعم جوي',
   targetZoneLabel: 'منطقة العمليات',

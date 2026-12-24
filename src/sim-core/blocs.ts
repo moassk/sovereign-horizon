@@ -1,5 +1,5 @@
 /**
- * Pure Headless Unified Economic (OPEC+) & Defense Blocs Voting Engine (M2.5-B).
+ * Pure Headless Unified Economic & Defense Blocs Voting Engine (M2.5-B).
  * ONE reusable bloc & voting engine powering both OPEC+ oil quota/price summits
  * and Defense Blocs (GCC Peninsula Shield, NATO, Eastern Axis / SCO).
  *
@@ -41,7 +41,7 @@ export function createInitialBlocs(index: Record<string, number>): BlocState[] {
   return [
     {
       id: 'opec_plus',
-      nameAr: 'منظمة أوبك+ (OPEC+)',
+      nameAr: 'منظمة أوبك+',
       kind: 'economic',
       descriptionAr: 'تكتل كبار مصدّري النفط لإدارة حصص الإنتاج وتوجيه سعر البرميل العالمي.',
       leaderIndex: index['SAU'] ?? 0,

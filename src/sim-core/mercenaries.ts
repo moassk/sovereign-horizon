@@ -48,7 +48,7 @@ export interface MercenaryContractDef {
 export const MERCENARY_POOL: Readonly<Record<MercenaryContractType, MercenaryContractDef>> = {
   armoredAssaultWing: {
     type: 'armoredAssaultWing',
-    nameAr: 'جناح الاقتحام المدرع (PMC)',
+    nameAr: 'جناح الاقتحام المدرع',
     descAr: 'تشكيل مدرع محترف للاختراق السريع دون استنزاف القوى البشرية الوطنية',
     upfrontCostB: 6.5,
     monthlyUpkeepB: 1.8,
@@ -59,7 +59,7 @@ export const MERCENARY_POOL: Readonly<Record<MercenaryContractType, MercenaryCon
   },
   mountainRangers: {
     type: 'mountainRangers',
-    nameAr: 'قوات الجبال المرتزقة (PMC)',
+    nameAr: 'قوات الجبال المرتزقة',
     descAr: 'خبراء حرب الجبال والتضاريس الوعرة بكفاءة دفاعية وهجومية عالية',
     upfrontCostB: 5.0,
     monthlyUpkeepB: 1.3,
@@ -70,7 +70,7 @@ export const MERCENARY_POOL: Readonly<Record<MercenaryContractType, MercenaryCon
   },
   airGroundContractors: {
     type: 'airGroundContractors',
-    nameAr: 'متعاقدو الإسناد الجوي-البري (PMC)',
+    nameAr: 'متعاقدو الإسناد الجوي-البري',
     descAr: 'وحدة عمليات خاصة وإسناد ناري دقيق عالية الجاهزية والإنزال الجوي',
     upfrontCostB: 7.5,
     monthlyUpkeepB: 2.1,
@@ -81,7 +81,7 @@ export const MERCENARY_POOL: Readonly<Record<MercenaryContractType, MercenaryCon
   },
   maritimeRaiders: {
     type: 'maritimeRaiders',
-    nameAr: 'مجموعة الإنزال البحري الخاصة (PMC)',
+    nameAr: 'مجموعة الإنزال البحري الخاصة',
     descAr: 'متعاقدو عمليات برمائية وساحلية دون استهلاك القوى البشرية الوطنية',
     upfrontCostB: 5.8,
     monthlyUpkeepB: 1.5,
