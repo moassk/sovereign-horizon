@@ -3,6 +3,7 @@
  */
 import * as act from '../actions';
 import { getCause } from '../causality';
+import { canAiDeclareWar, executeAiWarStep } from '../diplomacyWar';
 import { chance } from '../rng';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { hasSanctions, rel } from '../util';
@@ -58,6 +59,11 @@ export function tier2Decide(w: WorldState, c: number): void {
 
   // Opportunistic regional war (strict guards)
   if (enemies.length === 0 && w.stability[c] > (sandbox ? 40 : 48) && !(w.flags[c] & FLAG.debtStress)) {
+    const justified = w.adjacency[c].find((t) => canAiDeclareWar(w, c, t) && powerRatio(w, c, t) > 1.5);
+    if (justified !== undefined) {
+      executeAiWarStep(w, c, justified, 0.65);
+      return;
+    }
     for (const t of w.adjacency[c]) {
       if (
         rel(w, c, t) < (sandbox ? -55 : -74) &&
@@ -66,7 +72,8 @@ export function tier2Decide(w: WorldState, c: number): void {
         act.canDeclareWar(w, c, t) &&
         chance(w.rng, sandbox ? 0.075 : 0.035)
       ) {
-        act.startWar(w, c, t, [getCause(w, c, CAUSE_SLOT.diplomacy)], 0.65);
+        // The same steps as the player: justify first, declare once the casus belli is ready.
+        executeAiWarStep(w, c, t, 0.65);
         break;
       }
     }

@@ -335,3 +335,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[14.2, 37.5, 47.1, 39.8, 31.5, 23.2, 19.2, 19.9, 22.2, 22.3]` → `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]`
 - **Reason:** The AI now builds (11342 projects over 20 runs), deploys fleets (2260), flies air missions (446) and hires mercenaries (6) with the player's functions and prices. No nation collapses.
+
+## 3E.3 — AI casus belli
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `9.05` → `7`
+  - `avgWarsActive`: `0` → `0.05`
+  - `avgAlliancesFormed`: `68.8` → `69.7`
+  - `avgSanctionsImposed`: `22.95` → `23`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.95` → `50.29`
+  - `avgStability`: `75` → `74.6`
+  - `avgOilPriceUsd`: `31.2` → `33.6`
+  - `avgMaxInflationPct`: `9.3` → `9.4`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.7, 20.2, 25.2, 43.6, 39.6, 25.4, 24.9, 23.4, 17.7, 15.9]` → `[12.7, 20.2, 22, 29.4, 26.9, 19.2, 21, 24.3, 22.2, 22.1]`
+- **Reason:** Regional AI powers no longer start wars without a casus belli; the batch counts 0 such wars (was 9 -> 7 wars per run).

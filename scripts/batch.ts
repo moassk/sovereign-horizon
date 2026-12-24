@@ -237,6 +237,8 @@ function runWarLab(): LandBattles {
   return total;
 }
 
+let freeWars = 0;
+const seenWars = new WeakSet<object>();
 const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
@@ -289,6 +291,11 @@ for (let i = 0; i < finalRuns; i++) {
   let lastYearRecorded = -1;
   for (let d = 0; d < finalDays && !isCampaignOver(w); d++) {
     stepDay(w);
+    for (const war of w.wars) {
+      if (seenWars.has(war)) continue;
+      seenWars.add(war);
+      if (!war.casusBelliType) freeWars++;
+    }
     lastEventId = countAttackerWins(w, lastEventId, aiBattles);
 
     for (let c = 0; c < n; c++) {
@@ -623,7 +630,8 @@ if (compareMode) {
   );
 }
 
-console.log(`\nAI use over all runs: ${JSON.stringify(aiUse)}`);
+console.log(`Wars without a recorded casus belli: ${freeWars}`);
+console.log(`AI use over all runs: ${JSON.stringify(aiUse)}`);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));
 console.log(describeLandBattles('Scripted war lab', runWarLab()));
