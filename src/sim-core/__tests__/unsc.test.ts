@@ -125,3 +125,34 @@ describe('P1.10 — UN Security Council PP cost, cooldown & P5 vote preview', ()
     expect(hashWorld(restored)).toBe(hashWorld(w));
   });
 });
+
+describe('repeating a Security Council measure', () => {
+  const sau = COUNTRY_INDEX_BY_ID['SAU'];
+  const irq = COUNTRY_INDEX_BY_ID['IRQ'];
+
+  const repeatWith = (remainingDays: number) => {
+    const w = createWorld(20261001);
+    w.player = sau;
+    w.politicalPower[sau] = UNSC_RESOLUTION_PP_COST;
+    w.unscActiveMeasures = [
+      {
+        resolutionId: 999,
+        targetIndex: irq,
+        type: 'ARMS_EMBARGO_SANCTIONS',
+        startedDay: 0,
+        expiresDay: remainingDays,
+      },
+    ];
+    expect(proposeUnscResolution(w, sau, irq, 'ARMS_EMBARGO_SANCTIONS')?.status).toBe('passed');
+    expect(w.unscActiveMeasures).toHaveLength(1);
+    return w.unscActiveMeasures[0]!;
+  };
+
+  it('never shortens the measure already in force', () => {
+    expect(repeatWith(1800).expiresDay).toBe(1800);
+  });
+
+  it('still extends a measure that is about to lapse', () => {
+    expect(repeatWith(30).expiresDay).toBe(1095);
+  });
+});

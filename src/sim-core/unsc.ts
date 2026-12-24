@@ -489,7 +489,11 @@ export function proposeUnscResolution(
     setCause(w, target, CAUSE_SLOT.gdp, eventId);
 
     const duration = type === 'CEASEFIRE_PEACEKEEPERS' ? 365 : 1095;
-    // Remove duplicate measure of same type on same target
+    // One measure per type and target; repeating it may extend it but never shorten it.
+    const expiresDay = w.unscActiveMeasures.reduce(
+      (end, m) => (m.targetIndex === target && m.type === type ? Math.max(end, m.expiresDay) : end),
+      w.day + duration,
+    );
     w.unscActiveMeasures = w.unscActiveMeasures.filter(
       (m) => !(m.targetIndex === target && m.type === type),
     );
@@ -498,7 +502,7 @@ export function proposeUnscResolution(
       targetIndex: target,
       type,
       startedDay: w.day,
-      expiresDay: w.day + duration,
+      expiresDay,
     });
 
     if (type === 'ARMS_EMBARGO_SANCTIONS') {
