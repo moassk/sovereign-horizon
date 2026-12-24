@@ -367,6 +367,8 @@ export const DIVISION_DESIGNER_AR = {
   eqArmor: 'الدبابات والمدرعات',
   eqArtillery: 'المدفعية',
   eqSupportGear: 'معدات الإسناد',
+  breakthrough: 'اختراق',
+  breakthroughTitle: 'ما تقل به خسارة تنظيم الفرقة المهاجمة بفضل المدرعات في السهول والصحراء والسواحل (نصفه في المدن، ولا شيء في الجبال والإنزال)',
 } as const;
 
 export const UNSC_UI_AR = {

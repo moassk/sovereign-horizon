@@ -11,7 +11,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
 import { recordBattleCasualties } from './manpower';
-import { isDivisionEncircled, surrenderDivision } from './divisions';
+import { ARMOR_BREAKTHROUGH, getArmorShare, isDivisionEncircled, surrenderDivision } from './divisions';
 import { ensureZoneOccupation } from './occupation';
 import {
   hasReachedZoneCapitulation,
@@ -229,6 +229,15 @@ function applyRetreatShock(w: WorldState, c: number, divIds: number[], battle: A
     if (d) d.noRecoveryUntilDay = w.day + RETREAT_SHOCK_DAYS;
   }
 }
+
+/** How much of the armor breakthrough works on each terrain; none in landings or airdrops. */
+const BREAKTHROUGH_TERRAIN: Record<ZoneTerrain, number> = {
+  plains: 1,
+  desert: 1,
+  coastal: 1,
+  urban: 0.5,
+  mountain: 0,
+};
 
 /** Men still in the ranks of the given divisions. */
 function sideStrength(w: WorldState, c: number, divIds: number[]): number {
@@ -464,7 +473,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     for (const aid of battle.attackerDivisionIds) {
       const d = findDivision(w, battle.attackerIndex, aid);
       if (!d) continue;
-      d.organization = r1(Math.max(0, d.organization - attOrgLoss));
+      const terrainShare = battle.isAmphibious || battle.isAirdrop ? 0 : BREAKTHROUGH_TERRAIN[zone.terrain];
+      const orgLoss = attOrgLoss * (1 - ARMOR_BREAKTHROUGH * getArmorShare(d.stats) * terrainShare);
+      d.organization = r1(Math.max(0, d.organization - orgLoss));
       battle.attackerCasualties += takeLosses(battle.attackerIndex, d, attStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
       attAliveOrg += d.organization;

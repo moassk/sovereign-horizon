@@ -25,6 +25,8 @@ import {
   SPECIAL_FORCES_BATTALIONS,
   SUPPORT_COMPANY_DEFS,
   computeDivisionStats,
+  ARMOR_BREAKTHROUGH,
+  getArmorShare,
   type BattalionType,
   type DivisionTemplate,
   type SupportCompanyType,
@@ -695,6 +697,12 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                 <div className="rounded bg-slate-900/90 p-1.5">
                   <div className="text-[11px] text-slate-400">التنظيم</div>
                   <div className="font-mono font-bold text-sky-300">{draftStats.organization}</div>
+                </div>
+                <div className="rounded bg-slate-900/90 p-1.5" title={DIVISION_DESIGNER_AR.breakthroughTitle}>
+                  <div className="text-[11px] text-slate-400">{DIVISION_DESIGNER_AR.breakthrough}</div>
+                  <div className="font-mono font-bold text-violet-300">
+                    <Bidi>{Math.round(ARMOR_BREAKTHROUGH * getArmorShare(draftStats) * 100)}%</Bidi>
+                  </div>
                 </div>
                 <div className="rounded bg-slate-900/90 p-1.5">
                   <div className="text-[11px] text-slate-400">السرعة</div>

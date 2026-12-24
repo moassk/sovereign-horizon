@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { dailyTheaterAndCombatTick } from '../combat';
-import { computeDivisionStats, createDefaultDivisionTemplates, isDivisionEncircled } from '../divisions';
+import { computeDivisionStats, createDefaultDivisionTemplates, getArmorShare, isDivisionEncircled } from '../divisions';
 import { createWorld, startWar } from '../index';
 import { getStrategicZoneById, getStrategicZoneGraph } from '../theater';
 import type { BattalionType, DivisionTemplate, ZoneTerrain } from '../types';
@@ -64,5 +64,33 @@ export const [infantryDivision, armoredBrigade] = createDefaultDivisionTemplates
 describe('BAL.1 — armor defense', () => {
   it('nine infantry battalions no longer beat nine armor battalions on plains', () => {
     expect(duel(nine('infantry'), nine('armor'), 'plains').attackerWon).toBe(false);
+  });
+});
+
+describe('BAL.2 — breakthrough for attacking armor', () => {
+  it('reads the armor share from the battalions', () => {
+    expect(getArmorShare(computeDivisionStats(nine('armor')))).toBe(1);
+    expect(getArmorShare(computeDivisionStats(nine('infantry')))).toBe(0);
+    expect(getArmorShare(computeDivisionStats(armoredBrigade))).toBe(0.5);
+  });
+
+  it('lets nine armor battalions beat nine infantry on plains and desert', () => {
+    for (const terrain of ['plains', 'desert'] as const) {
+      const result = duel(nine('armor'), nine('infantry'), terrain);
+      expect([terrain, result.attackerWon]).toEqual([terrain, true]);
+      expect(result.days).toBeGreaterThan(6);
+    }
+  });
+
+  it('does not let them win in cities or mountains', () => {
+    for (const terrain of ['urban', 'mountain'] as const) {
+      expect([terrain, duel(nine('armor'), nine('infantry'), terrain).attackerWon]).toEqual([terrain, false]);
+    }
+  });
+
+  it('still needs numbers and support: one armored brigade does not beat one infantry division', () => {
+    for (const terrain of ['plains', 'desert'] as const) {
+      expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
+    }
   });
 });

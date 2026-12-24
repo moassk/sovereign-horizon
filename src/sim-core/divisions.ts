@@ -354,6 +354,16 @@ export function computeDivisionStats(
   };
 }
 
+/** Organization loss an attacker is spared per unit of armor share (breakthrough). */
+export const ARMOR_BREAKTHROUGH = 0.6;
+
+/** Share of a division's battalions that are armor, read back from its armor equipment. */
+export function getArmorShare(stats: Pick<DivisionStats, 'equipmentCost' | 'totalBattalions'>): number {
+  if (stats.totalBattalions <= 0) return 0;
+  const armorBattalions = stats.equipmentCost.armor / BATTALION_DEFS.armor.equipment.armor;
+  return clamp(armorBattalions / stats.totalBattalions, 0, 1);
+}
+
 export function createDefaultDivisionTemplates(): DivisionTemplate[] {
   return [
     {
