@@ -314,6 +314,13 @@ export function ArmyBar() {
                 <span className="max-w-[74px] truncate text-[11px] font-bold text-slate-100">
                   {gen.nameAr}
                 </span>
+                {gen.planTargetIndex !== undefined && (
+                  <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
+                    <Bidi>
+                      {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
+                    </Bidi>
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => {

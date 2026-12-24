@@ -557,6 +557,25 @@ export function moveDivision(
   return { ok: false, code: 'NO_DIRECT_ROUTE', reasonAr };
 }
 
+export const PLAN_BONUS_PER_DAY = 2;
+export const PLAN_BONUS_MAX = 20;
+export const PLAN_BONUS_LOSS_PER_ATTACK_DAY = 4;
+
+/** Daily: a planned front prepares while it waits and spends its preparation while it attacks. */
+export function dailyFrontPlanningTick(w: WorldState): void {
+  for (let c = 0; c < w.n; c++) {
+    for (const g of w.generals[c] ?? []) {
+      if (g.planTargetIndex === undefined || g.assignedDivisionIds.length === 0) continue;
+      const attacking = w.activeBattles.some(
+        (b) => b.attackerIndex === c && b.attackerDivisionIds.some((id) => g.assignedDivisionIds.includes(id)),
+      );
+      g.planBonusPct = attacking
+        ? Math.max(0, (g.planBonusPct ?? 0) - PLAN_BONUS_LOSS_PER_ATTACK_DAY)
+        : Math.min(PLAN_BONUS_MAX, (g.planBonusPct ?? 0) + PLAN_BONUS_PER_DAY);
+    }
+  }
+}
+
 /**
  * Automatically distributes assigned divisions (from `generalId` or `divisionIds`)
  * evenly along friendly border zones facing `targetCountry`.
@@ -615,6 +634,13 @@ export function assignFrontline(
     targetDivs = w.divisions[c].filter((d) => idSet.has(d.id));
   } else {
     targetDivs = w.divisions[c].slice();
+  }
+
+  // A general's frontline carries an attack plan; a new target starts preparing from zero.
+  const planner = generalId !== undefined ? w.generals[c]?.find((g) => g.id === generalId) : undefined;
+  if (planner && targetDivs.length > 0 && planner.planTargetIndex !== targetCountry) {
+    planner.planTargetIndex = targetCountry;
+    planner.planBonusPct = 0;
   }
 
   let moved = 0;

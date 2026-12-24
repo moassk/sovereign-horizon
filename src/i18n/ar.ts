@@ -456,6 +456,8 @@ export const FRONTLINE_UI_AR = {
   noBorderTargets: 'لا توجد حروب نشطة أو حدود برية مجاورة متاحة حالياً.',
   assignedWarToast: (name: string) => `تم تعيين خط الجبهة نحو ${name}`,
   assignedPeaceToast: (name: string) => `تم نشر جبهة دفاعية على حدود ${name} (دون عبور حتى الحرب)`,
+  planBonus: (name: string, pct: number) => `خطة ${name}: ‎+${pct}%`,
+  planBonusTitle: 'مكافأة الهجوم من الاستعداد: تزيد 2% كل يوم حتى 20%، وتنقص 4% كل يوم هجوم',
 } as const;
 
 export const MAP_UI_AR = {

@@ -1049,6 +1049,10 @@ export interface MilitaryOfficer {
   availableTraitPoints: number;
   /** Only used by generals: up to 4 assigned division IDs. */
   assignedDivisionIds: number[];
+  /** Country the general's front has an attack plan against (set by assigning a frontline). */
+  planTargetIndex?: number;
+  /** Attack bonus in percent built up by preparation, 0..20 (absent means 0). */
+  planBonusPct?: number;
 }
 
 export interface StrategicResourceSummary {

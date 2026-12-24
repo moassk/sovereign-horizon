@@ -226,7 +226,7 @@ export function hashWorld(w: WorldState): string {
         acc +
         list.length * 5 +
         list.reduce(
-          (s, g) => s + g.id * 3 + g.level * 11 + Math.round(g.xp) + g.traits.length * 19 + g.assignedDivisionIds.length * 23,
+          (s, g) => s + g.id * 3 + g.level * 11 + Math.round(g.xp) + g.traits.length * 19 + g.assignedDivisionIds.length * 23 + (g.planBonusPct ?? 0) * 29 + ((g.planTargetIndex ?? -1) + 1) * 31,
           0,
         ),
       0,

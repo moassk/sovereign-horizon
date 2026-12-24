@@ -20,6 +20,7 @@ import {
 } from './peaceConference';
 import {
   computeDivisionSupplyStatus,
+  dailyFrontPlanningTick,
   getStrategicZoneById,
   getZoneOwner,
 } from './theater';
@@ -129,6 +130,7 @@ function computeSideCombatPower(
   isAmphibious: boolean,
   isAirdrop: boolean,
   entrenchScale = 0,
+  enemyIndex = -1,
 ): number {
   let total = 0;
   const bld = getBuildingCombatBonuses(w, countryIndex);
@@ -176,7 +178,10 @@ function computeSideCombatPower(
 
     const entrenchMul = 1 + (div.entrenchDays ?? 0) * ENTRENCH_DEFENSE_PER_DAY * entrenchScale;
 
-    total += baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
+    const general = isAttacker && div.generalId !== null ? w.generals[countryIndex]?.find((g) => g.id === div.generalId) : undefined;
+    const planMul = general?.planTargetIndex === enemyIndex ? 1 + (general.planBonusPct ?? 0) / 100 : 1;
+
+    total += planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
 
   return Math.max(0, total);
@@ -258,6 +263,9 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
  * Optimized to skip idle divisions and return immediately when no battles are active.
  */
 export function dailyTheaterAndCombatTick(w: WorldState): void {
+  // Uses the battles carried over from yesterday, so the first day of an attack gets the full plan.
+  dailyFrontPlanningTick(w);
+
   // 1. Advance active division movement (skips idle divisions in O(1))
   for (let c = 0; c < w.n; c++) {
     const divs = w.divisions[c];
@@ -414,6 +422,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         true,
         battle.isAmphibious,
         battle.isAirdrop,
+        0,
+        battle.defenderIndex,
       ) *
       (1 + attCas.damageBonus) *
       (1 + computeFlankingBonus(w, battle));
