@@ -147,11 +147,12 @@ function computeSideCombatPower(
 
     const strFrac = clamp(div.strength / 100, 0.1, 1);
     const orgFrac = clamp(div.organization / Math.max(10, div.stats.organization), 0.15, 1);
-    const supFrac = clamp(div.supplyStatus / 100, 0.35, 1);
-
     const genBonus = div.generalId !== null ? getEffectiveGeneralBonuses(w, countryIndex, div.generalId) : null;
+    // A general who spares supplies makes a short supply go further.
+    const supFrac = clamp((div.supplyStatus / 100) * (1 + (genBonus?.supplyReductionPct ?? 0)), 0.35, 1);
     const baseStat = isAttacker
-      ? div.stats.softAttack * ATTACK_SOFT_WEIGHT + div.stats.hardAttack * ATTACK_HARD_WEIGHT
+      ? div.stats.softAttack * ATTACK_SOFT_WEIGHT +
+        div.stats.hardAttack * ATTACK_HARD_WEIGHT * (1 + (genBonus?.hardAttackBonusPct ?? 0))
       : div.stats.defense * DEFENSE_STAT_WEIGHT + div.stats.softAttack * 0.25;
 
     let terrainMul = 1.0;
@@ -336,7 +337,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
       div.supplyStatus = computeDivisionSupplyStatus(w, c, div.zoneId);
       const speedMul = TERRAIN_MOVE_SPEED_MUL[targetZone.terrain] * clamp(div.supplyStatus / 100, 0.4, 1);
-      const dailyStep = (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul;
+      const traitSpeed =
+        div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
+      const dailyStep = (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed);
       // Arrived before today without being in the battle yet: airdrop. Attackers already fighting also sit at 100.
       const wasAirdrop =
         div.moveProgress >= 100 &&

@@ -31,11 +31,14 @@ export function getGeneralPortraitSrc(
     if (NATO_TUR_GENERAL_IDS.has(cid)) return '/assets/generals/gen_tur.webp';
   }
   if (isFieldMarshal) return '/assets/generals/gen_marshal.webp';
-  if (traits.includes('logistics_wizard') || traits.includes('supply')) {
+  if (traits.includes('logisticsWizard')) {
     return '/assets/generals/gen_logistics.webp';
   }
-  if (traits.includes('panzer_leader') || traits.includes('armor')) {
+  if (traits.includes('armorExpert')) {
     return '/assets/generals/gen_armor.webp';
+  }
+  if (traits.includes('desertFox')) {
+    return '/assets/generals/gen_desert.webp';
   }
   const slot = Math.abs(generalId) % 3;
   if (slot === 0) return '/assets/generals/gen_logistics.webp';
