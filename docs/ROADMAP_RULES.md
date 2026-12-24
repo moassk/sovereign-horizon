@@ -37,7 +37,7 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 
 ## Confirmed design decisions
 - Commands: every player action sends a typed command to the worker; the UI reacts only to { id, ok: true } or { id, ok: false, reason }. No optimistic success toasts.
-- Pause lock: held by the worker for news and the peace conference; closing the last one restores the previous speed. A new campaign starts paused.
+- Pause lock: held by the worker for news that needs the player's decision and for the peace conference; closing the last one restores the previous speed. A new campaign starts paused.
 - Speeds: 1x = 3 s per day, 3x = 1 s per day, 5x = 0.15 s per day (2x and 4x in between).
 - AI never wins and never ends the player's campaign; AI progress is shown only as a development indicator.
 - Player defeat only when the capital falls or 75%+ of the player's zones are lost.
@@ -49,7 +49,19 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 - Decision tree: time-only progression, no political power or money cost.
 - Research points come from GDP (fixed share), universities and research centers, scaled by stability. Not from the decision tree. Year-based timing: early penalty, on-time, late bonus.
 - Dynamic crises replace the 3 scripted chapters: max 3 at once; big ones need a player decision, small ones are news only.
-- Provinces: all 9 core nations (SAU first, then IRQ, EGY, ARE, IRN, RUS, CHN, USA, TUR) as an ownership/display layer over strategic zones; zones stay the simulation layer. Natural Earth data, simplified, max 15 MB total.
+- Map tiles: strategic zones are split into small tiles. Divisions move tile by tile along a path; ships do the same on sea tiles. The Middle East and its seas come first; everywhere else one zone = one tile, so one engine serves the whole world. A zone belongs to whoever holds its main-city tile and more than half of its tiles.
+- Flanking: attacking from 2 directions gives +15%, from 3 +30%, from 4 or more, or a full encirclement, +60%. The bonus is cancelled if the defender has more than twice the attackers' strength. An encircled division cannot retreat or reinforce; when its organization runs out it surrenders and is lost.
+- Entrenchment: a division that stands still gains +2% defense per day, up to 30%. Enemy air superiority halves it, stronger enemy artillery halves it again, and encirclement removes it.
+- Planning: a front with an attack plan gains +2% attack per day of preparation, up to 20%, and loses 4% per day while attacking. Manual orders are always allowed.
+- Retreat shock: a division beaten in 3 days or less retreats disorganized and recovers no organization for 3 days.
+- News arrives as a small newspaper icon at the top with a counter; it never opens by itself and never pauses. Only news that needs the player's decision opens and holds the pause lock.
+- Selecting a country keeps its own color and adds only a gold border #D4A13E. Occupied land shows the occupier's color with diagonal stripes.
+- Decision tree: about 12-15 clear nodes per nation, except Saudi Arabia, which gets a large HOI4-style tree of about 46 nodes tied to historical events.
+- Resources come from 4 sources: own land, occupied land (gradually, and only while guarded), buying with cash, or pledging a company or factory to another country for the contract term. Each country's needs differ by its industry, army, population and climate, and prices follow supply and demand.
+- The player can also rent foreign companies or factories that work for him.
+- Weapon classes: artillery 3 (anti-tank, support, anti-air); helicopters 2 (attack, transport); aircraft 4 (air-to-air, air-to-ground, multirole that can carry anti-ship missiles, transport); a simple navy with no ship designer. One national tank; a second one unlocks later through research.
+- Map zoom has 3 levels: far = capitals and cities, no units; middle = small counters; near = unit models.
+- Political parties are postponed. Satellites stay light.
 - Mercenaries: cash-upkeep contract. L3 tank exports sell from the factory stockpile. Helicopters (transport and attack) exist in the research tree from the start. Template-edit Army XP cost is off by default, with a toggle.
 - Graphics: 3 tiers (Low, Medium, High).
 
