@@ -3,7 +3,7 @@
   "runs": 20,
   "days": 3650,
   "years": 10,
-  "elapsedMs": 79777,
+  "elapsedMs": 95907,
   "invalidRuns": 0,
   "avgWarsStarted": 4.1,
   "avgWarsActive": 0.1,
@@ -35,30 +35,24 @@
   },
   "winPathRates": {
     "firstWinnerRatePct": {
-      "economic": 10,
-      "bloc": 90,
+      "economic": 0,
+      "bloc": 100,
       "military": 0,
       "none": 0
     },
     "anyAchievedRatePct": {
       "economic": 100,
-      "bloc": 95,
-      "military": 0
+      "bloc": 100,
+      "military": 100
     },
-    "avgFirstWinDay": 1456,
+    "avgFirstWinDay": 1827,
     "winnersByNation": {
-      "SAU": 5,
-      "FRA": 4,
-      "GBR": 3,
-      "USA": 3,
-      "ARE": 2,
-      "CHN": 2,
-      "IND": 1
+      "USA": 20
     },
     "avgPeakProgressPct": {
       "economic": 100,
-      "bloc": 99.9,
-      "military": 84
+      "bloc": 100,
+      "military": 100
     }
   },
   "inflationOnset": {

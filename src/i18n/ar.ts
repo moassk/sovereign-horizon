@@ -709,3 +709,14 @@ export const COMPANY_UI_AR = {
 export const PURCHASE_UI_AR = {
   buy: (amount: number, costB: number) => `شراء +${amount} · ${costB} مليار $`,
 } as const;
+
+export const VICTORY_AR = {
+  title: 'مسارات النصر (تُحتسب من عام 2005)',
+  economic: (share: number, target: number) => `حصتك من الناتج العالمي ${share}% من ${target}% · دين أقل من 60% · استقرار 70 فأكثر`,
+  regional: (members: number, needed: number, leads: boolean, strongest: boolean) =>
+    `أعضاء تحالفك ${members}/${needed} · تقوده: ${leads ? 'نعم' : 'لا'} · أقوى تحالف في المنطقة: ${strongest ? 'نعم' : 'لا'}`,
+  security: (held: number, total: number, rank: number, capitalKept: boolean) =>
+    `الممرات البحرية ${held}/${total} · ترتيب جيشك ${rank} (المطلوب ضمن أول 3) · العاصمة: ${capitalKept ? 'لم تسقط' : 'سقطت من قبل'}`,
+  rival: (name: string, path: string, pct: number) => `أسرع المنافسين نموًا: ${name} (${path} ${pct}%) — مؤشر لا يُنهي اللعبة`,
+  collapse: (days: number, limit: number) => `خطر الانهيار الداخلي: ${days}/${limit} يومًا واستقرارك دون 10`,
+};

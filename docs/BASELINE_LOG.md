@@ -389,3 +389,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.7, 20.2, 21.6, 26.6, 25.5, 19.6, 20, 23.7, 19.4, 17.4]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
 - **Reason:** Satellites added to 9 decision trees; defense cost, procurement cost, cohesion, intelligence and command now apply. AI wars per run 6.1 -> 4.1; no nation collapses.
+
+## 3H — victory paths
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `4.1` → `4.1`
+  - `avgWarsActive`: `0.1` → `0.1`
+  - `avgAlliancesFormed`: `69.25` → `69.25`
+  - `avgSanctionsImposed`: `22.1` → `22.1`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.04` → `50.04`
+  - `avgStability`: `75.5` → `75.5`
+  - `avgOilPriceUsd`: `34.3` → `34.3`
+  - `avgMaxInflationPct`: `9.2` → `9.2`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]`
+- **Reason:** Victory conditions now follow ROADMAP_RULES (1.5x world GDP share, regional alliance of 5+, chokepoints + top-3 army + capital never lost), counted from year 5. The batch's victory-race metrics change; gameplay does not.
