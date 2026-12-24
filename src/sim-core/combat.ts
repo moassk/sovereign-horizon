@@ -6,6 +6,12 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import {
+  terrainPenalty,
+  type TerrainCapability,
+  type TerrainObstacle,
+  type TerrainPenalty,
+} from './terrainPenalty';
 import { findSeaPath, getSeaTiles, getTile, getZoneTiles } from '../data/tiles';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
@@ -46,12 +52,13 @@ const TERRAIN_MOVE_SPEED_MUL: Record<ZoneTerrain, number> = {
   mountain: 0.6,
 };
 
+// Mountains and deserts weigh on the attacker instead (terrainPenalty.ts).
 const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
   plains: 1.0,
-  desert: 1.05,
+  desert: 1.0,
   coastal: 1.08,
   urban: 1.25,
-  mountain: 1.35,
+  mountain: 1.0,
 };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -134,6 +141,29 @@ export const DEFENSE_STAT_WEIGHT = 0.5;
 export const ATTACK_SOFT_WEIGHT = 0.7;
 export const ATTACK_HARD_WEIGHT = 0.3;
 
+/** The terrain and river penalties one attacking division suffers in a battle. */
+export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battle: ActiveBattle): TerrainPenalty[] {
+  const tile = getTile(battle.tileId ?? battle.zoneId);
+  if (!tile) return [];
+  const obstacles: TerrainObstacle[] = [];
+  if (tile.terrain === 'mountain' || tile.terrain === 'desert') obstacles.push(tile.terrain);
+  if (tile.riverNeighbors.includes(divisionTileId(div))) obstacles.push('river');
+  if (obstacles.length === 0) return [];
+
+  const tpl = w.divisionTemplates[div.countryIndex]?.find((t) => t.id === div.templateId);
+  const battalions = tpl?.battalions ?? [];
+  const heavyShare = battalions.length
+    ? battalions.filter((b) => b === 'armor' || b === 'artillery').length / battalions.length
+    : getArmorShare(div.stats);
+  const capabilities: TerrainCapability[] = [];
+  if (battalions.includes('mountaineer')) capabilities.push('mountaineers');
+  if (battalions.includes('marine')) capabilities.push('marines');
+  if (battalions.includes('paratrooper')) capabilities.push('paratroopers');
+  if (tpl?.supportCompanies.includes('engineer')) capabilities.push('engineer');
+  if (getAirSuperiority(w, div.countryIndex, battle.zoneId) > 0.5) capabilities.push('airSuperiority');
+  return obstacles.map((o) => terrainPenalty(o, heavyShare, capabilities));
+}
+
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
 function computeSideCombatPower(
   w: WorldState,
@@ -145,6 +175,7 @@ function computeSideCombatPower(
   isAirdrop: boolean,
   entrenchScale = 0,
   enemyIndex = -1,
+  battle?: ActiveBattle,
 ): number {
   let total = 0;
   const bld = getBuildingCombatBonuses(w, countryIndex);
@@ -165,10 +196,7 @@ function computeSideCombatPower(
 
     let terrainMul = 1.0;
     if (isAttacker) {
-      if (terrain === 'mountain') {
-        // Mountaineer Special Forces excel in mountain terrain
-        terrainMul = clamp(0.75 + div.stats.terrainBonus.mountain * 1.4, 0.6, 1.35);
-      } else if (terrain === 'urban') {
+      if (terrain === 'urban') {
         terrainMul = clamp(0.85 + div.stats.terrainBonus.urban + (genBonus?.fortAttackBonusPct ?? 0), 0.75, 1.3);
       }
       if (isAmphibious) {
@@ -182,9 +210,6 @@ function computeSideCombatPower(
       }
     } else {
       terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
-      if (terrain === 'mountain') {
-        terrainMul *= 1 + Math.max(0, div.stats.terrainBonus.mountain * 0.5);
-      }
     }
 
     const officerMul = isAttacker
@@ -195,6 +220,10 @@ function computeSideCombatPower(
 
     const general = isAttacker && div.generalId !== null ? w.generals[countryIndex]?.find((g) => g.id === div.generalId) : undefined;
     const planMul = general?.planTargetIndex === enemyIndex ? 1 + (general.planBonusPct ?? 0) / 100 : 1;
+
+    if (isAttacker && battle) {
+      for (const t of divisionTerrainPenalties(w, div, battle)) terrainMul *= 1 - t.penaltyPct / 100;
+    }
 
     total += planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
@@ -510,6 +539,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         battle.isAirdrop,
         0,
         battle.defenderIndex,
+        battle,
       ) *
       (1 + attCas.damageBonus) *
       (1 + computeFlankingBonus(w, battle));

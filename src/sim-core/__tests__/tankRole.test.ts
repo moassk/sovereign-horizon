@@ -74,12 +74,12 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     expect(getArmorShare(computeDivisionStats(armoredBrigade))).toBe(0.5);
   });
 
-  it('lets nine armor battalions beat nine infantry on plains and desert', () => {
-    for (const terrain of ['plains', 'desert'] as const) {
-      const result = duel(nine('armor'), nine('infantry'), terrain);
-      expect([terrain, result.attackerWon]).toEqual([terrain, true]);
-      expect(result.days).toBeGreaterThan(6);
-    }
+  it('lets nine armor battalions beat nine infantry on plains, but not on desert without desert capability', () => {
+    const plains = duel(nine('armor'), nine('infantry'), 'plains');
+    expect(plains.attackerWon).toBe(true);
+    expect(plains.days).toBeGreaterThan(6);
+    // P4.9: deserts take 60% off a heavy attack.
+    expect(duel(nine('armor'), nine('infantry'), 'desert').attackerWon).toBe(false);
   });
 
   it('does not let them win in cities or mountains', () => {

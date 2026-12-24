@@ -9,6 +9,8 @@
  *   npm run sim:batch -- [runs] [days]   # custom runs & days
  *   npm run sim:batch -- --10y --runs=50
  */
+import { getTile } from '../src/data/tiles';
+import { divisionTileId } from '../src/sim-core/theater';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -212,6 +214,25 @@ const WAR_LAB: Array<[string, string]> = [
   ['CHN', 'RUS'],
 ];
 
+/** Attacks on mountain tiles and across rivers, each battle counted once. */
+const hardBattles = { mountain: 0, river: 0 };
+const seenBattles = new WeakSet<object>();
+
+function countHardBattles(w: WorldState): void {
+  for (const b of w.activeBattles) {
+    if (seenBattles.has(b)) continue;
+    seenBattles.add(b);
+    const tile = getTile(b.tileId ?? b.zoneId);
+    if (!tile) continue;
+    if (tile.terrain === 'mountain') hardBattles.mountain++;
+    const crossesRiver = b.attackerDivisionIds.some((id) => {
+      const d = w.divisions[b.attackerIndex].find((x) => x.id === id);
+      return d && tile.riverNeighbors.includes(divisionTileId(d));
+    });
+    if (crossesRiver) hardBattles.river++;
+  }
+}
+
 function runWarLab(): LandBattles {
   const total: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
   WAR_LAB.forEach(([attackerId, defenderId], i) => {
@@ -229,6 +250,7 @@ function runWarLab(): LandBattles {
         if (next) moveDivision(w, a, div.id, next, false);
       }
       stepDay(w);
+      countHardBattles(w);
       lastId = countAttackerWins(w, lastId, total);
     }
     total.started += w.stats.battlesStarted;
@@ -296,6 +318,7 @@ for (let i = 0; i < finalRuns; i++) {
       seenWars.add(war);
       if (!war.casusBelliType) freeWars++;
     }
+    countHardBattles(w);
     lastEventId = countAttackerWins(w, lastEventId, aiBattles);
 
     for (let c = 0; c < n; c++) {
@@ -631,6 +654,7 @@ if (compareMode) {
 }
 
 console.log(`Wars without a recorded casus belli: ${freeWars}`);
+console.log(`Battles on mountains / across rivers (AI batch + war lab): ${hardBattles.mountain} / ${hardBattles.river}`);
 console.log(`AI use over all runs: ${JSON.stringify(aiUse)}`);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));

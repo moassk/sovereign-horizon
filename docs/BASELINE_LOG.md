@@ -425,3 +425,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.1, 12.1, 21.5, 26, 25.1, 19.6, 17.1, 14.9, 14.1, 18.8]` → `[12.1, 12.1, 20.5, 39.4, 36.8, 28.7, 19.2, 14.7, 12.7, 12.6]`
 - **Reason:** The AI judges other armies by estimates and visible defenders. Wars per run 4.1 -> 6; no nation collapses.
+
+## 4D.1 — terrain penalties
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.05` → `6.7`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `66.6` → `66.7`
+  - `avgSanctionsImposed`: `22.65` → `22.5`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `49.07` → `49.25`
+  - `avgStability`: `74.9` → `75.5`
+  - `avgOilPriceUsd`: `39.6` → `39.9`
+  - `avgMaxInflationPct`: `9.5` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.1, 12.1, 20.5, 39.4, 36.8, 28.7, 19.2, 14.7, 12.7, 12.6]` → `[12.1, 12.1, 20.7, 38.9, 36.5, 30, 20.2, 16.7, 14.7, 13.1]`
+- **Reason:** ROADMAP_RULES terrain rule replaces the old mountain/desert multipliers and mountaineer bonus. BAL.2 desert expectation reversed (armor without desert capability no longer wins there). Land attacker win rate 72% -> 60% (AI batch), 47% -> 31% (war lab); no collapses.
