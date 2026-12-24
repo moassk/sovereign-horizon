@@ -853,3 +853,32 @@ export const OCCUPATION_OUTPUT_AR = {
   line: (pct: number) =>
     pct > 0 ? `موارد المنطقة الواصلة إليك: ${pct}%` : 'لا إنتاج: يلزمها حرس كافٍ ومقاومة أقل من 50%',
 };
+
+export const TREE_AR = {
+  title: 'شجرة القرارات',
+  satellites: 'الأقمار',
+  days: (n: number) => `${n} يوم`,
+  progress: (done: number, total: number) => `يوم ${done} من ${total}`,
+  gives: 'تعطيك',
+  cost: 'تكلفك',
+  start: 'ابدأ',
+  cancel: 'إلغاء',
+  close: 'إغلاق',
+  soon: 'قريبًا',
+  soonNote: 'بعض تأثيرات هذا القرار قريبًا ولا تعمل بعد',
+  done: 'منجز',
+  active: 'قيد التنفيذ',
+  busy: 'يوجد قرار آخر قيد التنفيذ',
+  funds: (money: number, pp: number) => `يلزم ${money} مليار $ و${pp} نقطة سياسية`,
+  rival: (name: string) => `اخترت البديل: ${name}`,
+  needs: (names: string[], any: boolean) => `يلزم أولًا: ${names.join(any ? ' أو ' : ' و')}`,
+  early: (date: string) => `يفتح في ${date}`,
+  late: (date: string) => `أُغلق في ${date}`,
+  condition: {
+    iraq_crisis_active: 'يلزم أن تكون أزمة العراق قائمة',
+    'regime:IRQ=old': 'يلزم بقاء النظام القديم في العراق خارج الحرب',
+    'regime:IRQ=new': 'يلزم سقوط النظام القديم في العراق',
+  } as Record<string, string>,
+  conditionOther: 'شرطه غير متحقق الآن',
+  editHint: 'لتعديل الشجرة افتح src/data/trees، والشرح في docs/TREES_GUIDE.md',
+};

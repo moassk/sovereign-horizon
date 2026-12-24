@@ -10,6 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { TREE_AR } from '../i18n/ar';
 import { GRAPHICS_AR, HUD_AR, SHORTCUTS_AR } from '../i18n/ar';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
@@ -190,6 +191,8 @@ export function SettingsModal() {
               ))}
             </dl>
           </section>
+
+          <p className="text-[11px] text-slate-400">{TREE_AR.editHint}</p>
 
           {/* Graphics & Portrait Fallback Behavior */}
           <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">

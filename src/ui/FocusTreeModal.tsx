@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NATION_TREES } from '../data/trees';
+import { FileTreeModal } from './FileTreeModal';
 import {
   CheckCircle2,
   Clock,
@@ -217,6 +219,12 @@ function getFocusEmblemSrc(node: UnifiedTreeNode): string {
 }
 
 export function FocusTreeModal() {
+  const player = useSimStore((s) => s.playerCountry);
+  // A nation with a file in src/data/trees is drawn from it; the others keep the older tree.
+  return NATION_TREES[COUNTRIES[player]?.countryId] ? <FileTreeModal /> : <ClassicTreeModal />;
+}
+
+function ClassicTreeModal() {
   const open = useSimStore((s) => s.focusTreeOpen);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);

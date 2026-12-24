@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import { decisionBlock, nationTree, type TreeBlock } from './systems/treeRules';
 import type { Lease } from './types';
 import { getResourcePrice } from './strategicResources';
 import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
@@ -181,6 +182,8 @@ export interface CountryDetailView {
   resourcePrices?: Record<StrategicResourceId, number>;
   pledges?: Pledge[];
   leases?: Lease[];
+  /** Player detail only, for a nation with a tree file: what each decision waits for. */
+  treeBlocks?: Record<string, TreeBlock>;
   /** `daysLeft` is absent until the work is ordered and 0 once built. */
   zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
   /** Desert, mountain and amphibious kit sets in stock. */
@@ -556,6 +559,8 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     STRATEGIC_RESOURCES.map((r) => [r, getResourcePrice(w, r)]),
   ) as Record<StrategicResourceId, number>;
   detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
+  const tree = nationTree(w, w.player);
+  if (tree) detail.treeBlocks = Object.fromEntries(tree.decisions.map((d) => [d.id, decisionBlock(w, w.player, d)]));
   detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
   // Zones where a bridge or a military road would help, and the state of each.
   detail.zoneWorks = getCountryStrategicZones(w.player)

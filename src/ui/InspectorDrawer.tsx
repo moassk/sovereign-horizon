@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { NATION_TREES } from '../data/trees';
 import { IntelSection } from './IntelSection';
 import { VictoryPanel } from './VictoryPanel';
 import {
@@ -91,11 +92,13 @@ export function InspectorDrawer() {
   const detail = isPlayer ? playerDetail : selectedDetail;
   const activeFocus = detail?.activeFocus;
   const activeFocusNameAr = activeFocus
-    ? contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
+    ? NATION_TREES[def.countryId]?.decisions.find((d) => d.id === activeFocus.focusId)?.name ??
+      contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
       getFocusNode(def.countryId, activeFocus.focusId)?.nameAr
     : undefined;
-  const totalFocusNodes =
-    contentPack && contentPack.decisionTree.length > 0
+  const totalFocusNodes = NATION_TREES[def.countryId]
+    ? NATION_TREES[def.countryId].decisions.length
+    : contentPack && contentPack.decisionTree.length > 0
       ? contentPack.decisionTree.length
       : profile.focusTree.length;
 
