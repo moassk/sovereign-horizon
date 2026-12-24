@@ -28,6 +28,7 @@ export const UPKEEP_ACTIVE_B = 0.001;
 export const UPKEEP_IDLE_B = 0.0004;
 
 export function canProduceLocally(w: WorldState, c: number, item: EquipmentType): boolean {
+  if (w.licenses.some((l) => l.country === c && l.item === item)) return true;
   return !(GCC_IDS.has(w.ids[c]) && GCC_IMPORT_ONLY.has(item) && w.industryLevel[c] < LOCALIZATION_LEVEL);
 }
 

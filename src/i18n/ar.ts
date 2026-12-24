@@ -843,4 +843,8 @@ export const PLEDGE_AR = {
   sell: (amount: number, cost: number) => `بِع ${amount} وحدات (${cost.toFixed(2)} مليار $ شهريًا)`,
   pledge: (amount: number, months: number) => `ارهن مقابل ${amount} وحدات شهريًا لمدة ${months} شهرًا`,
   running: (asset: string, partner: string, months: number) => `${asset} في عقد مع ${partner}: بقي ${months} شهرًا`,
+  rent: (fee: number) => `استأجر منه (${fee} مليار $ شهريًا)`,
+  rented: (asset: string, partner: string, months: number) => `${asset} مستأجر من ${partner}: بقي ${months} شهرًا`,
+  license: (cost: number) => `اشترِ رخصة إنتاج (${cost} مليار $)`,
+  transfer: (cost: number) => `نقل تقنية (${cost} مليار $)`,
 };

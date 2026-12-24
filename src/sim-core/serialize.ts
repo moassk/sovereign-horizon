@@ -49,6 +49,8 @@ import type {
   FactoryLine,
   ImportContract,
   Pledge,
+  Lease,
+  ProductionLicense,
   ZoneWork,
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
@@ -56,7 +58,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -166,6 +168,8 @@ export interface SerializedWorldState {
   armyXp?: number[];
   zoneWorks?: ZoneWork[];
   pledges?: Pledge[];
+  leases?: Lease[];
+  licenses?: ProductionLicense[];
   antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
   importContracts?: ImportContract[];
@@ -370,6 +374,8 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     armyXp: Array.from(w.armyXp),
     zoneWorks: w.zoneWorks.map((z) => ({ ...z })),
     pledges: w.pledges.map((p) => ({ ...p })),
+    leases: w.leases.map((l) => ({ ...l })),
+    licenses: w.licenses.map((l) => ({ ...l })),
     antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
     importContracts: w.importContracts.map((k) => ({ ...k })),
@@ -668,6 +674,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.factoryLines?.length === w.n) w.factoryLines = data.factoryLines.map((list) => list.map((l) => ({ ...l })));
   if (data.importContracts) w.importContracts = data.importContracts.map((k) => ({ ...k }));
   if (data.antiShipMissiles?.length === w.n) w.antiShipMissiles.set(data.antiShipMissiles);
+  if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
+  if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
   if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));
   if (data.zoneWorks) w.zoneWorks = data.zoneWorks.map((z) => ({ ...z }));
   if (data.terrainKits?.length === w.terrainKits.length) w.terrainKits.set(data.terrainKits);

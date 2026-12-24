@@ -743,6 +743,18 @@ export interface Pledge {
   monthsLeft: number;
 }
 
+export interface Lease {
+  tenant: number;
+  lessor: number;
+  asset: 'civilianFactory' | 'militaryFactory' | 'company';
+  monthsLeft: number;
+}
+
+export interface ProductionLicense {
+  country: number;
+  item: EquipmentType;
+}
+
 export type ZoneWorkType = 'bridge' | 'militaryRoad';
 
 export interface ZoneWork {
@@ -1205,6 +1217,9 @@ export type PlayerCommand =
   | { type: 'cancelBuilding'; country: number; itemId: number }
   | { type: 'upgradeCompany'; country: number; sector: CompanySectorId }
   | { type: 'setConscriptionLaw'; country: number; law: ConscriptionLawId }
+  | { type: 'rentCapacity'; country: number; lessor: number; asset: Lease['asset'] }
+  | { type: 'buyLicense'; country: number; seller: number; item: EquipmentType }
+  | { type: 'buyTechTransfer'; country: number; seller: number }
   | { type: 'sellResource'; country: number; importer: number; resource: StrategicResourceId; amount: number }
   | { type: 'pledgeForResource'; country: number; partner: number; resource: StrategicResourceId; asset: Pledge['asset'] }
   | { type: 'upgradeAntiShip'; country: number }
@@ -1429,6 +1444,10 @@ export interface WorldState {
   importContracts: ImportContract[];
   /** Bridges and military roads, finished (daysLeft 0) or under way. */
   zoneWorks: ZoneWork[];
+  /** Foreign factories and companies rented by the month. */
+  leases: Lease[];
+  /** Weapons a nation may build under licence. */
+  licenses: ProductionLicense[];
   /** Factories and companies working for a resource supplier. */
   pledges: Pledge[];
   /** 1 once a nation's multirole fighters carry anti-ship missiles. */

@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import type { Lease } from './types';
 import { getResourcePrice } from './strategicResources';
 import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
 import { canProduceLocally } from './production';
@@ -179,6 +180,7 @@ export interface CountryDetailView {
   importContracts?: ImportContract[];
   resourcePrices?: Record<StrategicResourceId, number>;
   pledges?: Pledge[];
+  leases?: Lease[];
   /** `daysLeft` is absent until the work is ordered and 0 once built. */
   zoneWorks?: { zoneId: string; type: ZoneWorkType; daysLeft: number | undefined }[];
   /** Desert, mountain and amphibious kit sets in stock. */
@@ -554,6 +556,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     STRATEGIC_RESOURCES.map((r) => [r, getResourcePrice(w, r)]),
   ) as Record<StrategicResourceId, number>;
   detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
+  detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
   // Zones where a bridge or a military road would help, and the state of each.
   detail.zoneWorks = getCountryStrategicZones(w.player)
     .filter((z) => getZoneOwner(w, z.id) === w.player)

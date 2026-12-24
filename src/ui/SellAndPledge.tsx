@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { EQUIPMENT_DEFS } from '../sim-core/equipment';
+import { LEASE_FEE_B, LICENSE_COST_B, TRANSFER_COST_B } from '../sim-core/leases';
+import type { EquipmentType } from '../sim-core/types';
 import { PLEDGE_AR, countryNameAr } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
@@ -64,6 +67,36 @@ export function SellAndPledge() {
           <Bidi>{PLEDGE_AR.pledge(PLEDGE_AMOUNT, PLEDGE_MONTHS)}</Bidi>
         </button>
       </div>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-800 pt-2">
+        <button type="button" className={buttonClass} onClick={() => sendCommand({ type: 'rentCapacity', country, lessor: partner, asset })}>
+          <Bidi>{PLEDGE_AR.rent(LEASE_FEE_B)}</Bidi>
+        </button>
+        <button type="button" className={buttonClass} onClick={() => sendCommand({ type: 'buyTechTransfer', country, seller: partner })}>
+          <Bidi>{PLEDGE_AR.transfer(TRANSFER_COST_B)}</Bidi>
+        </button>
+        {(detail?.importOnly?.length ?? 0) > 0 && (
+          <select
+            aria-label={PLEDGE_AR.license(LICENSE_COST_B)}
+            value=""
+            className={selectClass}
+            onChange={(e) => sendCommand({ type: 'buyLicense', country, seller: partner, item: e.target.value as EquipmentType })}
+          >
+            <option value="" disabled>
+              {PLEDGE_AR.license(LICENSE_COST_B)}
+            </option>
+            {detail!.importOnly!.map((item) => (
+              <option key={item} value={item}>
+                {EQUIPMENT_DEFS[item].nameAr}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      {(detail?.leases ?? []).map((l, i) => (
+        <div key={`lease-${i}`} className="text-[11px] text-slate-300">
+          <Bidi>{PLEDGE_AR.rented(PLEDGE_AR.assets[l.asset], countryNameAr(l.lessor), l.monthsLeft)}</Bidi>
+        </div>
+      ))}
       {(detail?.pledges ?? []).map((p, i) => (
         <div key={i} className="text-[11px] text-slate-300">
           <Bidi>

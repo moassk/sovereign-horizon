@@ -1,4 +1,5 @@
 import * as act from './actions';
+import { buyLicense, buyTechTransfer, rentCapacity } from './leases';
 import { createPledge } from './pledges';
 import { recomputeStrategicResources } from './strategicResources';
 import { upgradeAntiShip } from './weapons';
@@ -434,6 +435,27 @@ export function applyCommands(w: WorldState): void {
           () => orderImport(w, c, cmd.equipmentType, cmd.amount),
           () => getImportQuote(w, c, cmd.equipmentType, cmd.amount).reasonAr ?? 'الخزينة لا تكفي والدين بلغ حده.',
         );
+        break;
+      case 'rentCapacity':
+      case 'buyLicense':
+      case 'buyTechTransfer':
+      {
+        let why = 'تعذر التعاقد.';
+        attempt(
+          'DEAL_REJECTED',
+          () => {
+            const result =
+              cmd.type === 'rentCapacity'
+                ? rentCapacity(w, c, cmd.lessor, cmd.asset)
+                : cmd.type === 'buyLicense'
+                  ? buyLicense(w, c, cmd.seller, cmd.item)
+                  : buyTechTransfer(w, c, cmd.seller);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'sellResource':
         // A sale is the buyer's contract with us, at the same fair price.
