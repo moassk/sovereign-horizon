@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { sanctionedExportReasonAr } from '../sim-core/tradeInfluence';
 import {
   AlertTriangle,
   Anchor,
@@ -152,7 +153,10 @@ export function InfluenceMarketModal() {
     );
   };
 
-  const canListL3 = industryLevel >= 3 && customTank !== null && !(playerDetail?.underSanctions && false);
+  const exportRefusal = customTank
+    ? sanctionedExportReasonAr(customTank, Boolean(playerDetail?.underSanctions))
+    : undefined;
+  const canListL3 = industryLevel >= 3 && customTank !== null && !exportRefusal;
 
   return (
     <WideModal open title={TRADE_UI_AR.title} onClose={() => setOpen(false)}>
@@ -527,6 +531,10 @@ export function InfluenceMarketModal() {
                           </div>
                         )}
                       </div>
+                    ) : exportRefusal ? (
+                      <p className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[11px] text-rose-200">
+                        <Bidi>{exportRefusal}</Bidi>
+                      </p>
                     ) : (
                       <div className="mt-3 space-y-2 rounded-lg border border-slate-800 bg-slate-950/75 p-2.5 text-[11px] text-slate-300">
                         <div className="flex items-center gap-1.5 font-bold text-amber-300">

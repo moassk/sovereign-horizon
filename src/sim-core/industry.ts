@@ -142,6 +142,14 @@ export function listRestrictedHighTechParts(design: TankDesignConfig): string[] 
   return restricted;
 }
 
+/** Cost of the reference design (standard hull, western turret, 120mm gun): one production line's worth. */
+const REFERENCE_TANK_COST = 7.2;
+
+/** A cheaper design comes off the lines faster, a dearer one slower. */
+export function tankProductionMul(stats: TankCalculatedStats | null | undefined): number {
+  return stats ? clamp(REFERENCE_TANK_COST / stats.cost, 0.6, 1.4) : 1;
+}
+
 /**
  * Pure deterministic stat calculation for the National Tank Customizer.
  * If the nation is under UN/major-power sanctions and uses high-tech imported subsystems,

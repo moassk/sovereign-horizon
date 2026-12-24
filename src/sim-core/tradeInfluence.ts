@@ -2,6 +2,8 @@
  * Pure Headless Foreign Investments, Bilateral Influence, Global Arms Market & L3 National Tank Export Engine (M2.5-B).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import type { TankDesignConfig } from '../data';
+import { listRestrictedHighTechParts } from './industry';
 import { COUNTRIES } from '../data/countries';
 import { FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
@@ -578,6 +580,20 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
   return deal;
 }
 
+const RESTRICTED_PART_AR: Record<string, string> = {
+  stealth: 'البرج الشبحي',
+  '130mm_rail': 'المدفع الكهرومغناطيسي 130 ملم',
+  aps_radar: 'منظومة الحماية النشطة',
+};
+
+/** Why a sanctioned nation may not export this design, or nothing when it may. */
+export function sanctionedExportReasonAr(design: TankDesignConfig, underSanctions: boolean): string | undefined {
+  const parts = underSanctions ? listRestrictedHighTechParts(design) : [];
+  return parts.length > 0
+    ? `العقوبات تمنع تصدير دبابة بقطع مستوردة محظورة: ${parts.map((p) => RESTRICTED_PART_AR[p]).join('، ')}`
+    : undefined;
+}
+
 export function canListCustomTankForExport(
   w: WorldState,
   exporter: number,
@@ -592,6 +608,8 @@ export function canListCustomTankForExport(
   if (hasActiveUnscMeasure(w, exporter, 'ARMS_EMBARGO_SANCTIONS')) {
     return { ok: false, reasonAr: 'حظر التسليح الأممي يمنع تصدير الأسلحة' };
   }
+  const refused = sanctionedExportReasonAr(w.customTank[exporter]!, isUnderAnySanctions(w, exporter));
+  if (refused) return { ok: false, reasonAr: refused };
   return { ok: true };
 }
 
@@ -673,6 +691,9 @@ export function evaluateCustomTankExportScore(
   if (findWar(w, buyer, exp)) return -1;
   if (hasSanctions(w, exp, buyer) || hasSanctions(w, buyer, exp)) return -1;
   if (isUnderAnySanctions(w, buyer) || hasActiveUnscMeasure(w, exp, 'ARMS_EMBARGO_SANCTIONS')) return -1;
+  // A listing made before sanctions stops selling while they last.
+  const design = w.customTank[exp];
+  if (design && sanctionedExportReasonAr(design, isUnderAnySanctions(w, exp))) return -1;
   const r = rel(w, buyer, exp);
   if (r < 5) return -1;
   if (w.debtToGdp[buyer] > 155) return -1;
@@ -700,6 +721,7 @@ export function executeCustomTankExportSale(
 
   w.debtToGdp[buyer] = clamp(w.debtToGdp[buyer] + buyerCostDebtPct, 0, 300);
   addEquipment(w, buyer, 'armor', 80);
+  w.treasury[exp] = Math.round(clamp(w.treasury[exp] + listing.priceBillions * 0.75, -500, 100_000) * 100) / 100;
 
   w.debtToGdp[exp] = clamp(w.debtToGdp[exp] - exporterRevenuePct, 0, 300);
   w.stimulus[exp] = clamp(w.stimulus[exp] + 0.35, 0, 5);
