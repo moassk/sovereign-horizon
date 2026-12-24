@@ -10,7 +10,7 @@ export const russiaContentPack: NationContentPack = {
       name: 'فلاديمير بوتين',
       title: 'رئيس الاتحاد الروسي',
       startYear: 2000,
-      endYear: null,
+      endYear: 2008,
       portraitId: 'rus_putin',
       traits: [
         { name: 'إعادة بناء الدولة والردع', description: 'مركزية القرار وتحديث الثالوث النووي.', modifiers: { strategicDeterrence: 0.16, internalSecurity: 0.12, investmentRate: -0.06 } }
@@ -25,6 +25,18 @@ export const russiaContentPack: NationContentPack = {
       portraitId: 'rus_medvedev',
       traits: [
         { name: 'تحديث الجيش والرقمنة', description: 'إطلاق إصلاحات عسكرية واقتصادية مؤقتة.', modifiers: { militaryTraining: 0.08, researchSpeed: 0.07 } }
+      ]
+    },
+    // عودة بوتين: نفس أسماء السمات بلا معدِّلات كي لا تُحتسب مكافآت عام 2000 مرتين
+    {
+      id: 'rus_putin_2012',
+      name: 'فلاديمير بوتين',
+      title: 'رئيس الاتحاد الروسي',
+      startYear: 2012,
+      endYear: null,
+      portraitId: 'rus_putin',
+      traits: [
+        { name: 'إعادة بناء الدولة والردع', description: 'مركزية القرار وتحديث الثالوث النووي.', modifiers: {} }
       ]
     }
   ],

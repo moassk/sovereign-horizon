@@ -96,11 +96,11 @@ export const chinaContentPack: NationContentPack = {
       ]
     },
     {
-      id: 'chn_li_shangfu_ref',
-      name: 'قوة الصواريخ الاستراتيجية (PLARF)',
-      rank: 'قيادة الردع الصاروخي',
+      id: 'chn_wei_fenghe',
+      name: 'الجنرال وي فنغ خه',
+      rank: 'قائد قوة الصواريخ الاستراتيجية',
       specialty: 'air_defense',
-      portraitId: 'chn_li_shangfu_ref',
+      portraitId: 'chn_wei_fenghe',
       traits: [
         { name: 'الإغراق الصاروخي والفرط صوتي', description: 'توسيع الردع الباليستي.', modifiers: { strategicDeterrence: 0.15, airDefense: 0.08 } }
       ]

@@ -64,11 +64,13 @@ export const saudiArabiaContentPack: NationContentPack = {
           modifiers: { bureaucraticEfficiency: 0.10, internalSecurity: 0.08, stability: 0.07 }
         }
       ]
-    },
+    }
+  ],
+  ministers: [
     {
       id: 'sau_mbs',
       name: 'الأمير محمد بن سلمان آل سعود',
-      title: 'ولي العهد رئيس مجلس الوزراء',
+      role: 'ولي العهد رئيس مجلس الوزراء',
       startYear: 2017,
       endYear: null,
       portraitId: 'sau_mbs',
@@ -89,9 +91,7 @@ export const saudiArabiaContentPack: NationContentPack = {
           modifiers: { diplomaticInfluence: 0.12, oilProduction: 0.06, strategicDeterrence: 0.08 }
         }
       ]
-    }
-  ],
-  ministers: [
+    },
     {
       id: 'sau_saud_al_faisal',
       name: 'الأمير سعود الفيصل',
@@ -242,7 +242,7 @@ export const saudiArabiaContentPack: NationContentPack = {
       fighterName: 'F-15S Strike Eagle',
       airDefenseName: 'MIM-104C Patriot PAC-2',
       droneMissileName: 'DF-3A Ballistic Missile',
-      navalName: 'Al Riyadh-class Frigate (F3000S)',
+      navalName: 'Al Madinah-class Frigate (F2000S)',
       stats: {
         firepower: 65,
         protection: 62,

@@ -142,7 +142,7 @@ describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succes
     expect(resolveLeaderForYear('sau', 2000)?.id).toBe('sau_king_fahd');
     expect(resolveLeaderForYear('sau', 2006)?.id).toBe('sau_king_abdullah');
     expect(resolveLeaderForYear('sau', 2015)?.id).toBe('sau_king_salman');
-    expect(resolveLeaderForYear('sau', 2020)?.id).toBe('sau_mbs');
+    expect(resolveLeaderForYear('sau', 2020)?.id).toBe('sau_king_salman');
     expect(resolveLeaderForYear('usa', 2026)?.id).toBe('usa_biden'); // post-2025 safe fallback
 
     // Advance 6 years (2000 -> 2006) -> verify real in-sim leader transitions

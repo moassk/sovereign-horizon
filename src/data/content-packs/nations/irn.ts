@@ -15,11 +15,13 @@ export const iranContentPack: NationContentPack = {
       traits: [
         { name: 'عقيدة المقاومة والصلابة', description: 'إدارة ملفات النووي والنفوذ الإقليمي بمركزية عالية.', modifiers: { strategicDeterrence: 0.14, internalSecurity: 0.12, investmentRate: -0.08 } }
       ]
-    },
+    }
+  ],
+  ministers: [
     {
       id: 'irn_ahmadinejad',
       name: 'محمود أحمدي نجاد',
-      title: 'رئيس الجمهورية',
+      role: 'رئيس الجمهورية',
       startYear: 2005,
       endYear: 2013,
       portraitId: 'irn_ahmadinejad',
@@ -30,7 +32,7 @@ export const iranContentPack: NationContentPack = {
     {
       id: 'irn_rouhani',
       name: 'حسن روحاني',
-      title: 'رئيس الجمهورية',
+      role: 'رئيس الجمهورية',
       startYear: 2013,
       endYear: 2021,
       portraitId: 'irn_rouhani',
@@ -41,16 +43,14 @@ export const iranContentPack: NationContentPack = {
     {
       id: 'irn_pezeshkian',
       name: 'مسعود بزشكيان',
-      title: 'رئيس الجمهورية',
+      role: 'رئيس الجمهورية',
       startYear: 2024,
       endYear: null,
       portraitId: 'irn_pezeshkian',
       traits: [
         { name: 'الانفتاح التكنوقراطي والتهدئة', description: 'محاولة تخفيف العزلة الاقتصادية وإصلاح الإدارة.', modifiers: { bureaucraticEfficiency: 0.08, diplomaticInfluence: 0.09, stability: 0.06 } }
       ]
-    }
-  ],
-  ministers: [
+    },
     {
       id: 'irn_zarif',
       name: 'محمد جواد ظريف',

@@ -23,9 +23,9 @@ export const turkeyContentPack: NationContentPack = {
     {
       id: 'tur_abdullah_gul',
       name: 'عبدالله غول',
-      title: 'رئيس الوزراء ثم رئيس الجمهورية',
+      title: 'رئيس الوزراء',
       startYear: 2002,
-      endYear: 2014,
+      endYear: 2003,
       portraitId: 'tur_abdullah_gul',
       traits: [
         {
@@ -54,11 +54,28 @@ export const turkeyContentPack: NationContentPack = {
           modifiers: { diplomaticInfluence: 0.12, strategicDeterrence: 0.11, politicalPowerChange: 0.12 }
         }
       ]
+    }
+  ],
+  ministers: [
+    {
+      id: 'tur_abdullah_gul_later',
+      name: 'عبدالله غول',
+      role: 'وزير الخارجية ثم رئيس الجمهورية',
+      startYear: 2003,
+      endYear: 2014,
+      portraitId: 'tur_abdullah_gul',
+      traits: [
+        {
+          name: 'دبلوماسية الانفتاح الأوروبي والهادئ',
+          description: 'إدارة مفاوضات الانضمام للاتحاد الأوروبي وتخفيف الاستقطاب بين المؤسسات.',
+          modifiers: { diplomaticInfluence: 0.13, internationalStanding: 0.11, stability: 0.08 }
+        }
+      ]
     },
     {
       id: 'tur_ahmet_davutoglu',
       name: 'أحمد داود أوغلو',
-      title: 'وزير الخارجية ثم رئيس الوزراء',
+      role: 'وزير الخارجية ثم رئيس الوزراء',
       startYear: 2014,
       endYear: 2016,
       portraitId: 'tur_ahmet_davutoglu',
@@ -69,9 +86,7 @@ export const turkeyContentPack: NationContentPack = {
           modifiers: { diplomaticInfluence: 0.08, internationalOpinionChange: -0.04, politicalPowerChange: 0.05 }
         }
       ]
-    }
-  ],
-  ministers: [
+    },
     {
       id: 'tur_ali_babacan',
       name: 'علي باباجان',

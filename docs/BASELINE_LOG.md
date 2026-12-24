@@ -199,3 +199,24 @@
     - After (P3.6):   `[12.3, 14.6, 24.1, 34.1, 35.6, 27.1, 21.3, 22.4, 16.3, 16.3]`
   - `armySize` metric unit changed from the removed 6-force-package sum to battalion-equivalent deployed division strength via `totalForces(w, c)` (e.g. `USA`: `339.84` → `35.19`, `CHN`: `214.20` → `35.15`, `SAU`: `82.25` → `35.92`).
 - **Reason:** P3.6 removed `WorldState.forces` and `WorldState.activeCommander` plus `assignCommander`/`recruitForce` commands and migrated all combat, power, attrition, projection, and command bonuses to deployed divisions, equipment stockpiles, fleets, Field Marshals, and Generals. `SAVE_VERSION` bumped from `13` to `14` (older v2–v13 saves load cleanly ignoring the removed fields; unsupported versions throw the Arabic legacy-save message).
+
+## R2.2 — One ruler per period in leader data (2026-12-24)
+- **Snapshot file:** `scripts/baseline-10y.json` (`SAVE_VERSION = 14`)
+- **Config:** 20 runs × 10y (3,650 days), 168 nations, `invalidRuns: 0`
+- **Before vs After (vs P3.6; the tree before this part matched the P3.6 snapshot exactly):**
+  - `avgWarsStarted`: `8.65` → `8.85`
+  - `avgWarsActive`: `0.15` → `0.25`
+  - `avgAlliancesFormed`: `70.75` → `70.10`
+  - `avgSanctionsImposed`: `22.10` → `22.05`
+  - `avgFocusesCompleted`: `197` → `197`
+  - `avgWorldGdpT`: `50.36` → `50.34`
+  - `avgStability`: `75.60` → `75.50`
+  - `avgOilPriceUsd`: `34.00` → `34.90`
+  - `avgMaxInflationPct`: `9.30` → `9.60`
+  - `collapses`: `1` (`JPN: 1`) → `1` (`JPN: 1`)
+  - `inflation >=12%`: day 0 `9` → `9` | avg crossing/run `0.55` → `0.50`
+  - `worldTensionPerYear`:
+    - Before (P3.6): `[12.3, 14.6, 24.1, 34.1, 35.6, 27.1, 21.3, 22.4, 16.3, 16.3]`
+    - After (R2.2):  `[12.3, 14.6, 24.1, 34.1, 35.2, 24.6, 22.8, 21.4, 17.1, 18.4]`
+  - `winPathRates` (`avgFirstWinDay`): `1413` → `1413` (first winner `bloc 95% / econ 5%` unchanged; bloc achieved in any run `100%` → `95%`)
+- **Reason:** `leaders` in the SAU, IRN, TUR and RUS content packs now holds one ruler per period, and crown prince / presidents under the Supreme Leader / Davutoglu / Gul's later offices moved to `ministers`. Leader trait bonuses weigh `0.5` and minister bonuses `0.25`, so the active bonuses changed: SAU stays under King Salman from 2017, IRN under the Supreme Leader, TUR under Erdogan after 2014, and RUS returns to Putin in 2012 (with no extra modifiers, so his year-2000 bonuses are not counted twice).
