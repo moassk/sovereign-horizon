@@ -120,6 +120,11 @@ export function startOrJoinGroundBattle(
   return battle;
 }
 
+/** Weight of the defense stat: a standard infantry division defends about 1.25x as well as it attacks. */
+export const DEFENSE_STAT_WEIGHT = 0.5;
+export const ATTACK_SOFT_WEIGHT = 0.7;
+export const ATTACK_HARD_WEIGHT = 0.3;
+
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
 function computeSideCombatPower(
   w: WorldState,
@@ -145,8 +150,8 @@ function computeSideCombatPower(
 
     const genBonus = div.generalId !== null ? getEffectiveGeneralBonuses(w, countryIndex, div.generalId) : null;
     const baseStat = isAttacker
-      ? div.stats.softAttack * 0.65 + div.stats.hardAttack * 0.35
-      : div.stats.defense * 0.75 + div.stats.softAttack * 0.25;
+      ? div.stats.softAttack * ATTACK_SOFT_WEIGHT + div.stats.hardAttack * ATTACK_HARD_WEIGHT
+      : div.stats.defense * DEFENSE_STAT_WEIGHT + div.stats.softAttack * 0.25;
 
     let terrainMul = 1.0;
     if (isAttacker) {

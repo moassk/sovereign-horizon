@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
-import { dailyTheaterAndCombatTick } from '../combat';
+import { dailyTheaterAndCombatTick, ATTACK_HARD_WEIGHT, ATTACK_SOFT_WEIGHT, DEFENSE_STAT_WEIGHT } from '../combat';
 import { computeDivisionStats, createDefaultDivisionTemplates, getArmorShare, isDivisionEncircled } from '../divisions';
 import { createWorld, startWar } from '../index';
 import { getStrategicZoneById, getStrategicZoneGraph } from '../theater';
@@ -92,5 +92,19 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     for (const terrain of ['plains', 'desert'] as const) {
       expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
     }
+  });
+});
+
+describe('COMB.3 — defense ratio', () => {
+  it('still does not let one infantry division beat an equal one', () => {
+    for (const terrain of ['plains', 'desert'] as const) {
+      expect([terrain, duel(infantryDivision, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
+    }
+  });
+
+  it('gives a standard infantry division about 1.25x its attack on defense', () => {
+    const s = computeDivisionStats(infantryDivision);
+    const ratio = (s.defense * DEFENSE_STAT_WEIGHT + s.softAttack * 0.25) / (s.softAttack * ATTACK_SOFT_WEIGHT + s.hardAttack * ATTACK_HARD_WEIGHT);
+    expect(ratio).toBeCloseTo(1.25, 1);
   });
 });
