@@ -215,16 +215,16 @@ const EASTERN_ARMOR_IDS = new Set([
   'SDN', 'LBY', 'ETH', 'AGO', 'MMR',
 ]);
 
-/** Maps a ground division icon kind and country ID to its 2.5D transparent PNG sprite. */
+/** Maps a ground division icon kind and country ID to its 2.5D transparent WebP sprite. */
 export function getGroundUnitSpriteSrc(kind: BattalionType, countryId?: string): string {
-  if (kind === 'artillery') return '/assets/units/artillery.png';
+  if (kind === 'artillery') return '/assets/units/artillery.webp';
   if (kind === 'armor') {
     const cid = (countryId ?? '').toUpperCase();
     return EASTERN_ARMOR_IDS.has(cid)
-      ? '/assets/units/tank_eastern.png'
-      : '/assets/units/tank_western.png';
+      ? '/assets/units/tank_eastern.webp'
+      : '/assets/units/tank_western.webp';
   }
-  return '/assets/units/infantry.png';
+  return '/assets/units/infantry.webp';
 }
 
 export function getDivisionIconKind(template?: DivisionTemplate): BattalionType {
