@@ -10,6 +10,7 @@ import { applyCasStrikeInBattle } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
+import { recordBattleCasualties } from './manpower';
 import { ensureZoneOccupation } from './occupation';
 import {
   hasReachedZoneCapitulation,
@@ -355,14 +356,23 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     const defOrgLoss = r1(clamp(ratio * 9, 1.5, 9));
     const defStrLoss = r1(clamp(ratio * 2.4, 0.3, 3.0));
 
+    const war = findWar(w, battle.attackerIndex, battle.defenderIndex);
+    /** Applies the strength loss and returns the men it cost. */
+    const takeLosses = (c: number, d: DivisionUnit, strLoss: number): number => {
+      const before = d.strength;
+      d.strength = r1(Math.max(0, before - strLoss));
+      // Mercenaries cost the nation no manpower or equipment, so they are not tallied.
+      if (!war || d.isMercenary) return Math.round(d.stats.manpowerCost * ((before - d.strength) / 100));
+      return recordBattleCasualties(war, c, d.stats, before, d.strength);
+    };
+
     let attAliveOrg = 0;
     for (const aid of battle.attackerDivisionIds) {
       const d = findDivision(w, battle.attackerIndex, aid);
       if (!d) continue;
       d.organization = r1(Math.max(0, d.organization - attOrgLoss));
-      d.strength = r1(Math.max(5, d.strength - attStrLoss));
+      battle.attackerCasualties += takeLosses(battle.attackerIndex, d, attStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
-      battle.attackerCasualties += Math.round(d.stats.manpowerCost * (attStrLoss / 100));
       attAliveOrg += d.organization;
     }
 
@@ -371,9 +381,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       const d = findDivision(w, battle.defenderIndex, did);
       if (!d) continue;
       d.organization = r1(Math.max(0, d.organization - defOrgLoss));
-      d.strength = r1(Math.max(5, d.strength - defStrLoss));
+      battle.defenderCasualties += takeLosses(battle.defenderIndex, d, defStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
-      battle.defenderCasualties += Math.round(d.stats.manpowerCost * (defStrLoss / 100));
       defAliveOrg += d.organization;
     }
 

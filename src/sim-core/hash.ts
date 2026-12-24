@@ -140,6 +140,16 @@ export function hashWorld(w: WorldState): string {
     w.nextWarId,
     w.nextResolutionId,
     w.wars.length,
+    w.wars.reduce(
+      (acc, war) =>
+        acc +
+        Object.entries(war.casualties ?? {}).reduce(
+          (s, [k, v]) =>
+            s + (Number(k) + 1) * (v.men + v.infantryGear * 3 + v.armor * 5 + v.artillery * 7 + v.supportGear * 11),
+          0,
+        ),
+      0,
+    ),
     w.unscActiveMeasures.length,
     w.unscResolutions.length,
     w.oilPrice,

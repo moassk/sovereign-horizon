@@ -468,6 +468,16 @@ export interface War {
   isSurpriseWar?: boolean;
   /** Phase 4-A: Per-country battle wins & casualties inflicted for Peace Conference War Score. */
   contributions?: Record<number, WarContribution>;
+  /** Losses of each nation in this war's division battles (absent until the first battle). */
+  casualties?: Record<number, BattleLosses>;
+}
+
+export interface BattleLosses {
+  men: number;
+  infantryGear: number;
+  armor: number;
+  artillery: number;
+  supportGear: number;
 }
 
 // Phase 4-A & P2.10: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries

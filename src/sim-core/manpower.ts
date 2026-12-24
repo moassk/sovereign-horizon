@@ -11,6 +11,8 @@ import {
   CONSCRIPTION_LAWS,
   CONSCRIPTION_LAW_INDEX,
   type ConscriptionLawId,
+  type DivisionStats,
+  type War,
   type WorldState,
 } from './types';
 import { clamp } from './util';
@@ -227,6 +229,30 @@ export function drawReplacements(w: WorldState, c: number, men: number): boolean
   if (men < 0 || w.manpowerPool[c] < men) return false;
   w.manpowerPool[c] -= men;
   return true;
+}
+
+/**
+ * Adds one division's battle losses to its nation's tally for this war. The pools are charged
+ * when the division is reinforced, with the same rounding, so the totals match exactly.
+ * Losses of a destroyed division are never replaced, so nothing more leaves the pools for it.
+ */
+export function recordBattleCasualties(
+  war: War,
+  c: number,
+  stats: DivisionStats,
+  strengthBefore: number,
+  strengthAfter: number,
+): number {
+  const lost = (full: number) => Math.round((full * strengthBefore) / 100) - Math.round((full * strengthAfter) / 100);
+  war.casualties ??= {};
+  const tally = (war.casualties[c] ??= { men: 0, infantryGear: 0, armor: 0, artillery: 0, supportGear: 0 });
+  const men = lost(stats.manpowerCost);
+  tally.men += men;
+  tally.infantryGear += lost(stats.equipmentCost.infantryGear);
+  tally.armor += lost(stats.equipmentCost.armor);
+  tally.artillery += lost(stats.equipmentCost.artillery);
+  tally.supportGear += lost(stats.equipmentCost.supportGear);
+  return men;
 }
 
 /**

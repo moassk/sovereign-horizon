@@ -52,7 +52,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -427,6 +427,9 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
       contributions: war.contributions
         ? Object.fromEntries(Object.entries(war.contributions).map(([k, v]) => [Number(k), { ...v }]))
         : undefined,
+      casualties: war.casualties
+        ? Object.fromEntries(Object.entries(war.casualties).map(([k, v]) => [Number(k), { ...v }]))
+        : undefined,
     })),
     unscResolutions: w.unscResolutions.map((r) => ({ ...r, votes: { ...r.votes } })),
     unscActiveMeasures: w.unscActiveMeasures.map((m) => ({ ...m })),
@@ -744,6 +747,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     ...war,
     contributions: war.contributions
       ? Object.fromEntries(Object.entries(war.contributions).map(([k, v]) => [Number(k), { ...v }]))
+      : undefined,
+    casualties: war.casualties
+      ? Object.fromEntries(Object.entries(war.casualties).map(([k, v]) => [Number(k), { ...v }]))
       : undefined,
   }));
   w.unscResolutions = (data.unscResolutions ?? []).map((r) => ({ ...r, votes: { ...r.votes } }));
