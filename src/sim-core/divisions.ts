@@ -16,6 +16,7 @@ import { divisionTileId, getTileOwner } from './theater';
 import { isFriendly } from './fogOfWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
+import { divisionLimit } from './palestineState';
 import { drawReplacements } from './manpower';
 import {
   computeDivisionSupplyStatus,
@@ -707,6 +708,11 @@ export function getTrainDivisionQuote(w: WorldState, c: number, templateId: stri
   if (!tpl) return { canTrain: false, stats: null, reasonAr: 'قالب الفرقة غير موجود' };
 
   const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+
+  const limit = divisionLimit(w, c);
+  if (w.divisions[c].length + w.divisionTrainingQueue[c].length >= limit) {
+    return { canTrain: false, stats, reasonAr: `الاحتلال يسمح بقوات أمن فقط (الحد الآن ${limit}). قرارات الأمن ترفع الحد` };
+  }
 
   if ((w.divisionTrainingQueue[c]?.length ?? 0) >= 8) {
     return { canTrain: false, stats, reasonAr: 'طابور التدريب ممتلئ (الحد الأقصى 8 فرق)' };

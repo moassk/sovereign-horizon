@@ -131,6 +131,7 @@ function fire(w: WorldState, c: number, event: TreeEvent, tensionBefore: number)
 }
 
 function happen(w: WorldState, c: number, event: TreeEvent, tensionBefore: number): void {
+  if (w.ids[c] === 'PSE') w.palestine.log[event.id] = w.day;
   const { factor } = eventStrength(w, c, event);
   if (event.options) {
     if (c === w.player) {
@@ -213,6 +214,12 @@ export function fireTreeEventNow(w: WorldState, eventId: string): boolean {
     return true;
   }
   return false;
+}
+
+/** Events of a nation dated before today that never happened will not happen any more. */
+export function skipPastTreeEvents(w: WorldState, nation: string): void {
+  const today = isoDate(w.day);
+  for (const e of NATION_TREES[nation]?.events ?? []) if (e.date < today) w.treeState.fired[e.id] ??= SKIPPED;
 }
 
 export function treeEventsDailyTick(w: WorldState, tensionBefore = 0): void {

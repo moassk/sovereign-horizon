@@ -35,11 +35,13 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
     if (!isDate(e.date)) err(f, `"${e.name}": التاريخ غلط`);
     for (const m of e.changedBy ?? []) if (!dec.has(m.decision)) err(f, `"${e.name}": مربوط بقرار غير موجود "${m.decision}"`);
   }
-  const CONDITIONS = [/^iraq_crisis_active$/, /^iran_deal_broken$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^event_option:\w+=\d+$/];
+  const CONDITIONS = [/^iraq_crisis_active$/, /^iran_deal_broken$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^gauge:(unity|recognition|institutions|resilience|pressure|force)(>=|<)\d+$/, /^palestine:(occupied|free|divided|united|war_ready)$/, /^event_option:\w+=\d+$/];
   for (const x of [...ds, ...evs]) {
-    if (x.showIf && !CONDITIONS.some((re) => re.test(x.showIf))) err(f, `"${x.name}": شرط غير معروف "${x.showIf}"`);
+    if (x.showIf && !x.showIf.split(' & ').every((part) => CONDITIONS.some((re) => re.test(part)))) err(f, `"${x.name}": شرط غير معروف "${x.showIf}"`);
   }
+  const GAUGES = ['unity', 'recognition', 'institutions', 'resilience', 'pressure', 'force'];
   const checkKeys = (name, effects = {}) => {
+    for (const k of ['gauges', 'gaugeShock']) for (const g of Object.keys(effects[k] ?? {})) if (!GAUGES.includes(g)) err(f, `"${name}": مؤشر غير معروف "${g}"`);
     for (const [k, v] of Object.entries(effects)) {
       if (!KEYS.includes(k)) err(f, `"${name}": تأثير غير معروف "${k}"`);
       if (k === 'timed') for (const t of v) checkKeys(name, t.effect);

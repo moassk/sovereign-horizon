@@ -2,6 +2,7 @@
  * Factory lines (P5.11). Each line turns a share of the military factories (or dockyards) into one
  * item. A line that keeps producing the same item grows efficient; switching it starts over.
  */
+import { forbiddenWeapon } from './palestineState';
 import { treeValue } from './systems/treeValues';
 import { EQUIPMENT_TYPES, type EquipmentType, type FactoryLine, type WorldState } from './types';
 
@@ -29,6 +30,7 @@ export const UPKEEP_ACTIVE_B = 0.001;
 export const UPKEEP_IDLE_B = 0.0004;
 
 export function canProduceLocally(w: WorldState, c: number, item: EquipmentType): boolean {
+  if (forbiddenWeapon(w, c, item)) return false;
   // The cheap question first: only a few nations need a license or a decision for anything.
   if (!GCC_IDS.has(w.ids[c]) || !GCC_IMPORT_ONLY.has(item) || w.industryLevel[c] >= LOCALIZATION_LEVEL) return true;
   return treeValue(w, c, 'unlockLocalArms') > 0 || w.licenses.some((l) => l.country === c && l.item === item);

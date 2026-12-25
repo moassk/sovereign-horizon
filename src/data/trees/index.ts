@@ -21,6 +21,10 @@ export interface TreeDecision {
   opensOn?: string;
   closes?: string;
   showIf?: string;
+  /** History did not go this way: only a player takes it. */
+  aiSkips?: boolean;
+  /** When it happened in reality, for the comparison with the campaign. */
+  history?: string;
   gives: string;
   cost: string;
   effects: TreeEffects;

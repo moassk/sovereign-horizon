@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 const DIR = 'src/data/research';
 const EXPECTED = { artillery: 12, tanks: 5, air: 13, helicopters: 6, navy: 5, industry: 8 };
+/** Items of one nation only (Palestine, E14). */
+const OWN = { industry: 8 };
 let bad = 0;
 const err = (f, m) => { bad++; console.log(`✗ ${f}: ${m}`); };
 const KEYS = new Set([...readFileSync(`${DIR}/index.ts`, 'utf8').match(/RESEARCH_EFFECT_KEYS = \[([^\]]*)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
@@ -16,11 +18,13 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
   const lines = read(f);
   if (!lines) continue;
   let count = 0;
+  let own = 0;
   for (const line of lines) {
     if (!line.lineAr) err(f, 'خط بلا اسم lineAr');
     let previous = 2000;
     for (const i of line.items) {
-      count++;
+      if (line.nation) own++;
+      else count++;
       if (!i.id || !i.nameAr || !i.effectAr) err(f, `عنصر ناقص (id أو nameAr أو effectAr): ${JSON.stringify(i).slice(0, 60)}`);
       if (years.has(i.id)) err(f, `الاسم "${i.id}" مكرر`);
       years.set(i.id, i.year);
@@ -37,7 +41,8 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
     }
   }
   if (count !== expected) err(f, `عدد الأبحاث ${count}، والجدول المعتمد ${expected}`);
-  total += count;
+  if (own !== (OWN[name] ?? 0)) err(f, `أبحاث الدول الخاصة ${own}، والمعتمد ${OWN[name] ?? 0}`);
+  total += count + own;
 }
 const start = read('start.json');
 for (const [nation, ids] of Object.entries(start?.nations ?? {})) {

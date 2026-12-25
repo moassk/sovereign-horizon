@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import type { Gauge, LiberationWay } from './palestineRules';
 import type { DevCommand, DevJob, DevScenarioId } from './devTypes';
 import type { RngState } from './rng';
 
@@ -1032,6 +1033,33 @@ export interface TreeMod {
   started: boolean;
 }
 
+export interface PalestineState {
+  status: 'occupied' | 'free';
+  gauges: Record<Gauge, number>;
+  /** Where each gauge rests once passing shocks are over; decisions move it. */
+  anchors: Record<Gauge, number>;
+  /** The gauges a month ago. */
+  last: Record<Gauge, number>;
+  /** Percent of the land under full Palestinian control (area A). */
+  control: number;
+  /** The part of it that stays without progress on the way of steadfastness. */
+  controlBase: number;
+  /** 0 open crossings, 100 full closure. */
+  closure: number;
+  /** Points of the talks on the final agreement, of 100. */
+  talks: number;
+  /** Israel holds back the tax money until this day. */
+  clearanceHeldUntil: number;
+  /** Gaza and the West Bank under two governments. */
+  divided: boolean;
+  freedDay: number;
+  freedBy: LiberationWay | 'fall' | null;
+  /** Ways whose conditions were met and announced. */
+  readySaid: LiberationWay[];
+  /** The day each decision and event of the Palestinian tree happened. */
+  log: Record<string, number>;
+}
+
 export interface TreeState {
   /** iraqCrisisEnded, iraqRegimeFallen. */
   flags: string[];
@@ -1868,6 +1896,8 @@ export interface WorldState {
   zoneWorks: ZoneWork[];
   /** What the decision tree files and their events have changed. */
   treeState: TreeState;
+  /** The occupation of Palestine, its gauges and its ways out (E14). */
+  palestine: PalestineState;
   /** Who owes whom for war aid (see favors.ts). */
   favors: Favor[];
   /** Rights to march through a friend's land (see access.ts). */

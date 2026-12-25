@@ -7,6 +7,7 @@
  *
  * Pure headless sim-core: ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { occupationGrowthDrag, occupationIncomeMul } from './palestineState';
 import { treeValue } from './systems/treeValues';
 import { RESOURCES } from '../data/resources';
 import type { CountryMetadata } from '../data/types';
@@ -395,7 +396,8 @@ function computeBudgetAndCashflowCore(
   const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
   const sanctionHit = sanctionWeight * 0.06;
   const conscription = getConscriptionModifiers(w, c);
-  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
+  const revenue =
+    (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul * occupationIncomeMul(w, c);
 
   const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
   const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
@@ -564,6 +566,7 @@ export function weeklyEconomyTick(w: WorldState): void {
       stabDrag -
       warDrag -
       sanctionDrag -
+      occupationGrowthDrag(w, i) -
       cyberMod.growthDrag -
       Math.max(0, cpiShock) * 3.2 +
       nextGaussian(w.rng) * 0.4;

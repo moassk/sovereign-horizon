@@ -1,5 +1,6 @@
 import type { WorldState } from '../types';
 import { aiForces } from './forcesAi';
+import { nationTree } from '../systems/treeRules';
 import { aiPickDecision } from './decisionAi';
 import { planPolicies, reviewPlan } from './plan';
 import { aiRivalWars } from './rivalAi';
@@ -14,7 +15,7 @@ export function runMonthlyAiTick(w: WorldState): void {
     const tier = w.aiTier[c];
     reviewPlan(w, c);
     planPolicies(w, c);
-    if (tier <= 2) aiPickDecision(w, c);
+    if (tier <= 2 || nationTree(w, c)) aiPickDecision(w, c);
     if (tier === 1) tier1Decide(w, c);
     else if (tier === 2) tier2Decide(w, c);
     else tier3Decide(w, c);

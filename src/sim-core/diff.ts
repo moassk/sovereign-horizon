@@ -54,6 +54,7 @@ import {
 import { getDeterrenceCountrySummary } from './deterrence';
 import { isCountryDemilitarized } from './diplomacyWar';
 import { getSpecialForcesStatus } from './divisions';
+import { buildPalestineView, type PalestineView } from './palestineView';
 import { buildResearchView } from './research';
 import { buildMoneyTrouble } from './moneyTrouble';
 import { computeCashflow, computeForceUpkeep, computePoliticalPowerBreakdown } from './economy';
@@ -247,6 +248,8 @@ export interface CountryDetailView {
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
+  /** Only for a player who leads Palestine (E14). */
+  palestine?: PalestineView | null;
   victoryProgress?: VictoryProgressView[];
   /** Nations that would fight the player if it attacked by surprise, by target. */
   warJoiners?: Record<number, WarJoiner[]>;
@@ -698,6 +701,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = buildResearchView(w, w.player);
+  detail.palestine = buildPalestineView(w);
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));
   detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
   // The player's rail lines and supply hubs, drawn at near zoom.

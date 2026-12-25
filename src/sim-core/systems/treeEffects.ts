@@ -9,6 +9,9 @@ import { grantAccess } from '../access';
 import { endWar, startWar } from '../actions';
 import { joinWarOrAsk } from '../callToWar';
 import { addInfluence } from '../tradeInfluence';
+import { startLiberationWar } from '../palestine';
+import type { Gauge } from '../palestineRules';
+import { occupied, shiftGauge } from '../palestineState';
 import type { TreeMod, WorldState } from '../types';
 import { addRelation, adjustWorldTension, clamp, findWar } from '../util';
 import { installLeaderByName } from '../succession';
@@ -20,13 +23,14 @@ export const MODIFIER_KEYS = [
   'civilianFactories', 'militaryFactoryEfficiency', 'unlockLocalArms', 'researchSpeed', 'airDefense', 'missileDefense',
   'divisionOrg', 'importPrice', 'oilIncome', 'oilProduction', 'taxIncome', 'domesticDecisionSpeed', 'stabilityPerWarYear',
   'borderDefense', 'rentSlots', 'powerDemand', 'power', 'workforce', 'oilDependence', 'canJoinWar', 'neutralIn', 'keepAlly',
-  'terrorRisk',
+  'terrorRisk', 'divisionLimit', 'clearanceReserve',
 ];
 /** Applied once when the effect takes hold. */
 export const INSTANT_KEYS = [
   'stability', 'growth', 'debt', 'inflation', 'worldTension', 'deterrence', 'relations', 'influence', 'treasuryPctGdp',
   'oilPrice', 'defensePact', 'unlockSupplier', 'sanctionsRelief', 'endCrisis', 'startWar', 'endWar', 'followUp', 'timed',
   'borderClash', 'foreignTroopsLeave', 'allies', 'leader',
+  'gauges', 'gaugeShock', 'closure', 'clearanceHold', 'divided', 'control',
 ];
 export const PENDING_KEYS = [] as string[];
 
@@ -152,7 +156,8 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
       if (!w.treeState.flags.includes('iraqCrisisEnded')) w.treeState.flags.push('iraqCrisisEnded');
       break;
     case 'startWar':
-      declareNamedWar(w, value as string);
+      if (value === 'PSE_independence') startLiberationWar(w);
+      else declareNamedWar(w, value as string);
       break;
     case 'endWar': {
       const pair = NAMED_WARS[value as string];
@@ -160,6 +165,25 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
       if (war) endWar(w, war, 'peace');
       break;
     }
+    case 'gauges':
+    case 'gaugeShock':
+      for (const [g, delta] of Object.entries(value as Record<Gauge, number>)) shiftGauge(w, g as Gauge, delta, key === 'gauges');
+      break;
+    case 'closure':
+      if (occupied(w)) w.palestine.closure = clamp(w.palestine.closure + n, 0, 100);
+      break;
+    case 'clearanceHold':
+      // Months without the tax money that Israel collects.
+      if (occupied(w)) w.palestine.clearanceHeldUntil = Math.max(w.palestine.clearanceHeldUntil, w.day + Math.round(n * 30));
+      break;
+    case 'control':
+      if (!occupied(w)) break;
+      w.palestine.control = clamp(w.palestine.control + n, 0, 99);
+      if (n > 0) w.palestine.controlBase = Math.min(60, w.palestine.controlBase + n);
+      break;
+    case 'divided':
+      w.palestine.divided = Boolean(value) && occupied(w);
+      break;
     case 'followUp': {
       const f = value as { afterDays: number; effects: TreeEffects };
       w.treeState.mods.push({ nation: c, effects: f.effects, from: w.day + f.afterDays, until: -1, started: false });
