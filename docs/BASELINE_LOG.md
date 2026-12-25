@@ -998,3 +998,21 @@
   - `avgMaxInflationPct`: `7.6` → `8`
   - `worldTensionPerYear`: `[25.2,30.7,47.6,76.7,54.3,37.4,27.9,17.2,16.5,13.4]` → `[25.2,32.5,47.5,74.8,55.9,41.1,32.3,17.3,16.1,13.8]`
 - **Reason:** Israel starts with 10 divisions (6 armoured, 4 infantry) instead of 6, and an AI outnumbered by several neighbours together holds its line instead of attacking on all of them.
+
+## Desert penalty 20/30
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2.15` → `2.15`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `40.35` → `40.35`
+  - `avgSanctionsImposed`: `19.6` → `19.65`
+  - `avgFocusesCompleted`: `215.2` → `215.15`
+  - `avgWorldGdpT`: `50.51` → `50.36`
+  - `avgStability`: `80` → `79.9`
+  - `avgOilPriceUsd`: `38.6` → `39.3`
+  - `avgMaxInflationPct`: `8` → `8`
+  - `worldTensionPerYear`: `[25.2,32.5,47.5,74.8,55.9,41.1,32.3,17.3,16.1,13.8]` → `[25.2,32.5,47.5,74.8,55.9,41.1,34,18.3,16.2,13.7]`
+  - `collapses`: `0` → `0`
+- **Reason:** Decided by the user after `docs/balance/COMBAT.md`: deserts take 20% off an infantry attack and 30% off a heavy one, instead of 50% and 60%.
