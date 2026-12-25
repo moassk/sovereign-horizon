@@ -1,7 +1,7 @@
 /** What the developer panel reads (E13). Nothing here changes the world. */
 import { assessWar } from './ai/warRisk';
 import type { DevAiInsight, DevView } from './devTypes';
-import { COMING_SOON_AR } from './engineViews';
+import { planTextAr } from './ai/plan';
 import type { WorldState } from './types';
 import { findWar, isAllied, rel } from './util';
 
@@ -47,5 +47,6 @@ export function buildAiInsight(w: WorldState, c: number): DevAiInsight | undefin
       const { go, winChance, net, reasonAr, gains, costs } = assessWar(w, c, target);
       return { target, go, winChance, net, reasonAr, gains, costs };
     });
-  return { plan: { available: false, textAr: COMING_SOON_AR }, decisions, wars };
+  const plan = planTextAr(w, c);
+  return { plan: { available: plan !== null, textAr: plan ?? 'لم تضع الدولة خطتها بعد.' }, decisions, wars };
 }

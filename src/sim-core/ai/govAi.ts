@@ -39,10 +39,9 @@ function aiLoans(w: WorldState, c: number, atWar: boolean): void {
   takeLoan(w, c, Math.min(gdp * LOAN_GDP_SHARES[2], gdp * MAX_LOANS_GDP_SHARE - loanDebtB(w, c), Math.max(gdp * LOAN_GDP_SHARES[0], reserve - w.treasury[c])));
 }
 
-/** Once a month: every nation covers its overdraft, the major and regional powers also decide. */
+/** Once a month: every nation covers its overdraft and decides what it needs most. */
 export function aiGovernment(w: WorldState, c: number, atWar: boolean): void {
   aiLoans(w, c, atWar);
-  if (w.aiTier[c] > 2) return;
   if (w.govDecisions.some((g) => g.country === c)) return;
   const open = govDecisionsOf(w, c);
   for (const id of wishes(w, c, atWar)) {

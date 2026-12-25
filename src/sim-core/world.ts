@@ -278,6 +278,7 @@ export function createWorld(
     govDecisions: [],
     govReadyDay: {},
     loans: {},
+    aiPlans: defs.map(() => null),
     research: defs.map((d) => ({ done: startingResearch(d.countryId), finished: 0, active: [], speed: 0, scholarships: 0, classes: [] })),
     upkeepWage: [],
     cashAccrual: { country: -1, days: 0, netB: 0 },

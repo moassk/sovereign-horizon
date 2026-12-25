@@ -233,10 +233,10 @@ Absent in a campaign that never used the mode. `scenario` is set while a scenari
 ```
 
 ### `selectedDetail.aiInsight`
-Only while the mode is on, for a foreign country. `plan` is «قريبًا» until E12. `decisions` are its last 12 events with what caused each. `wars` weighs a war against its three worst rivals today; `gains` and `costs` are percent of its yearly GDP.
+Only while the mode is on, for a foreign country. `plan` says what the nation works on (التعافي، النمو، اللحاق بالمنافسين، التسلح), since when, why, and whom it compares itself with; `available` is false before its first review. `decisions` are its last 12 events with what caused each. `wars` weighs a war against its three worst rivals today; `gains` and `costs` are percent of its yearly GDP.
 
 ```json
-{ "plan": { "available": false, "textAr": "قريبًا" },
+{ "plan": { "available": true, "textAr": "النمو (منذ 180 يومًا) — الوضع مستقر ولا خطر قريب. تقارن نفسها مع: سوريا، المغرب." },
   "decisions": [{ "day": 120, "kind": "sanctions_imposed", "target": 9, "becauseOf": [{ "day": 90, "kind": "relations_change" }] }],
   "wars": [{ "target": 9, "go": false, "winChance": 0.41, "net": -6.2, "reasonAr": "فرصة النصر ضعيفة أمام جيشها", "gains": [], "costs": [] }] }
 ```

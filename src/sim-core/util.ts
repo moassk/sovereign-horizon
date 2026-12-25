@@ -172,8 +172,14 @@ export interface AggregatedLeaderBonuses {
   commandBonus: number;
 }
 
-export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses {
-  const profile = getCountryProfile(w.ids[c]);
+const profileSums = new Map<string, Readonly<AggregatedLeaderBonuses>>();
+
+/** The leaders of a profile never change, so their sum is made once, with and without the head of state of 2000. */
+function sumProfileLeaders(id: string, replaced: boolean): Readonly<AggregatedLeaderBonuses> {
+  const key = replaced ? `${id}+` : id;
+  const known = profileSums.get(key);
+  if (known) return known;
+  const profile = getCountryProfile(id);
   const out: AggregatedLeaderBonuses = {
     stabilityMonthly: 0,
     gdpGrowthPct: 0,
@@ -193,8 +199,6 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     intelBonus: 0,
     commandBonus: 0,
   };
-  // The first entry is the year-2000 head of state: a successor's traits replace theirs, never add to them.
-  const replaced = w.activeLeaderIds?.length > c && hasNewHeadOfState(w, c);
   for (const leader of replaced ? profile.politicalLeaders.slice(1) : profile.politicalLeaders) {
     const b = leader.bonuses;
     out.stabilityMonthly += b.stabilityMonthly ?? 0;
@@ -214,6 +218,14 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
     out.mobilizationBonus += b.mobilizationBonus ?? 0;
     out.intelBonus += b.intelBonus ?? 0;
   }
+  profileSums.set(key, out);
+  return out;
+}
+
+export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses {
+  // The first entry is the year-2000 head of state: a successor's traits replace theirs, never add to them.
+  const replaced = w.activeLeaderIds?.length > c && hasNewHeadOfState(w, c);
+  const out = { ...sumProfileLeaders(w.ids[c], replaced) };
   if (w.activeLeaderIds && w.activeLeaderIds.length > c) {
     const succ = getSuccessionTraitDeltas(w, c);
     out.stabilityMonthly += succ.stabilityMonthly;

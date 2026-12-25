@@ -4,7 +4,7 @@
  */
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
-import { getBuildingCount, getQueueBuildingQuote, queueBuilding } from '../construction';
+import { getBuildingCount, getPowerEfficiency, getQueueBuildingQuote, queueBuilding } from '../construction';
 import {
   dismissMercenaryContract,
   getActiveMercenaryContracts,
@@ -20,19 +20,26 @@ import { COUNTRIES } from '../../data';
 import { enemiesAtWar, MAX_DEBT_PCT, threat } from './assess';
 import { aiEconomy } from './economyAi';
 import { aiGovernment } from './govAi';
+import { mayInvest } from './plan';
 import { aiTerrainPrep } from './terrainAi';
 
 /** Cash the AI keeps back: it builds only with this many times the price in hand. */
 const BUILD_CASH_FACTOR = 4;
+const RACE_CASH_FACTOR = 2.5;
+const LOW_POWER = 0.9;
 
 function aiBuild(w: WorldState, c: number, atWar: boolean): void {
-  if ((w.buildQueue[c]?.length ?? 0) > 0 || w.debtToGdp[c] > MAX_DEBT_PCT) return;
+  if ((w.buildQueue[c]?.length ?? 0) > 0 || w.debtToGdp[c] > MAX_DEBT_PCT || !mayInvest(w, c)) return;
   const fighters = getEquipmentCount(w, c, 'fighters');
   const wants: BuildingType[] = [];
+  // Factories without electricity are worth less than a power plant.
+  if (getPowerEfficiency(w, c) < LOW_POWER) wants.push('powerPlant');
   if (atWar || threat(w, c) > 0.75) {
     if (fighters > getAirbaseCapacity(w, c)) wants.push('airbase');
     wants.push('militaryFactory');
   }
+  // A nation behind its rivals builds before it saves.
+  const racing = w.aiPlans[c]?.kind === 'catchUp' && w.aiPlans[c].behind.includes('factories');
   // One of each in turn: whichever of the two the nation has fewer of.
   wants.push(
     getBuildingCount(w, c, 'civilianFactory') <= getBuildingCount(w, c, 'railwayLevel') * 4
@@ -41,7 +48,7 @@ function aiBuild(w: WorldState, c: number, atWar: boolean): void {
   );
   for (const type of wants) {
     const quote = getQueueBuildingQuote(w, c, type);
-    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * BUILD_CASH_FACTOR && queueBuilding(w, c, type)) return;
+    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * (racing ? RACE_CASH_FACTOR : BUILD_CASH_FACTOR) && queueBuilding(w, c, type)) return;
   }
 }
 
@@ -131,8 +138,10 @@ export function aiForces(w: WorldState, c: number): void {
   aiNavy(w, c, enemies);
   aiAir(w, c, enemies);
   aiMercenaries(w, c, enemies);
-  aiZoneWorks(w, c, enemies);
-  aiTerrainPrep(w, c, enemies);
+  if (mayInvest(w, c)) {
+    aiZoneWorks(w, c, enemies);
+    aiTerrainPrep(w, c, enemies);
+  }
   aiEconomy(w, c, enemies.length > 0);
   aiGovernment(w, c, enemies.length > 0);
   w.lastCommandError = error;

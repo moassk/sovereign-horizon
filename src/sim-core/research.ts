@@ -4,11 +4,11 @@
  */
 import { RESEARCH_BY_ID, RESEARCH_ITEMS, type ResearchItem } from '../data/research';
 import { dayToDate, daysInYear } from './calendar';
-import { emitEvent, getCause } from './causality';
+import { emitEvent, isWorthLogging } from './causality';
 import { getCompanyLevel } from './companies';
 import { spendTreasuryOrDebt } from './economy';
 import { treeValue } from './systems/treeValues';
-import { CAUSE_SLOT, type ResearchItemView, type ResearchView, type WorldState } from './types';
+import type { ResearchItemView, ResearchView, WorldState } from './types';
 
 export const START_SLOTS = 2;
 /** What each slot after the first two needs: items finished in the campaign, and points a month. */
@@ -134,7 +134,7 @@ function complete(w: WorldState, c: number, itemId: string): void {
   r.done.push(itemId);
   r.finished++;
   if (item.effects.antiShipMissiles) w.antiShipMissiles[c] = 1;
-  emitEvent(w, 'policy_change', c, -1, [getCause(w, c, CAUSE_SLOT.focus)], item.year, `بحث: ${item.nameAr}`);
+  if (isWorthLogging(w, c)) emitEvent(w, 'policy_change', c, -1, [], item.year, `بحث: ${item.nameAr}`);
 }
 
 /** Developer mode: everything under way is finished now. */
@@ -175,7 +175,7 @@ export function dailyResearchTick(w: WorldState): void {
 function aiResearch(w: WorldState, c: number): void {
   const r = w.research[c];
   // Rich and calm nations send students abroad.
-  r.scholarships = w.treasury[c] > 0 && w.debtToGdp[c] < 60 && w.aiTier[c] <= 2 ? 1 : 0;
+  r.scholarships = w.treasury[c] > 0 && w.debtToGdp[c] < 60 && w.aiPlans[c]?.kind !== 'recover' ? 1 : 0;
   const slots = researchSlots(w, c);
   if (r.active.length >= slots) return;
   const atWar = w.wars.some((x) => x.attacker === c || x.defender === c);

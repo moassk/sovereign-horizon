@@ -11,8 +11,10 @@ import { commandLine } from '../lineCommand';
 import { getZoneSovereign } from '../theater';
 import { expeditionDivisions } from '../seaTransport';
 import type { DivisionUnit, WorldState } from '../types';
-import { findWar, isAdjacent } from '../util';
+import { findWar, isAdjacent, isAtWar } from '../util';
+import { computeForceUpkeep } from '../economy';
 import { enemiesAtWar } from './assess';
+import { mayInvest } from './plan';
 import { aiExpeditionOrders, aiSendExpedition } from './expeditionAi';
 
 export { AI_ATTACK_RATIO, AI_RESERVE_SHARE } from '../lineCommand';
@@ -26,7 +28,22 @@ export function aiTrainDivision(w: WorldState, c: number): void {
     if (queued) cancelDivisionTraining(w, c, queued.id);
     else if (!newest || !disbandDivision(w, c, newest.id)) break;
   }
-  if (w.divisionTrainingQueue[c].length > 0) return;
+  const war = isAtWar(w, c);
+  // An army the budget does not cover shrinks by its newest division while the money is short.
+  const upkeep = computeForceUpkeep(w, c);
+  if (!war && upkeep.extraB > 0 && w.monthlyNet[c] < 0) {
+    const newest = w.divisions[c].filter((d) => !d.isMercenary && !d.targetZoneId).at(-1);
+    if (newest && w.divisions[c].length > 1) disbandDivision(w, c, newest.id);
+    return;
+  }
+  if (w.divisionTrainingQueue[c].length > 0 || !mayInvest(w, c)) return;
+  // Quality before number: the divisions it has are filled first, and stay within the budget.
+  if (!war) {
+    const own = w.divisions[c].filter((d) => !d.isMercenary);
+    if (own.some((d) => d.strength < FILLED_STRENGTH)) return;
+    const perDivision = upkeep.divisionsB / Math.max(1, own.length);
+    if (upkeep.totalB + perDivision > upkeep.budgetB * ARMY_BUDGET_SHARE) return;
+  }
   const templates = w.divisionTemplates[c];
   if (!templates?.length) return;
   const armoured = w.divisions[c].filter((d) => d.templateId === templates[1]?.id).length;
@@ -37,6 +54,10 @@ export function aiTrainDivision(w: WorldState, c: number): void {
     if (canAiRaiseDivision(w, c, stats) && queueDivisionTraining(w, c, tpl.id)) return;
   }
 }
+
+/** Peacetime rules for a new division: every other one is at this strength, and upkeep stays below this share of the budget. */
+const FILLED_STRENGTH = 90;
+const ARMY_BUDGET_SHARE = 0.95;
 
 /** Daily orders of one AI nation at war: the same line command the player's front plans use. */
 export function aiWarOrders(w: WorldState, c: number): void {

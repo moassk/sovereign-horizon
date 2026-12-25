@@ -22,6 +22,7 @@ import { STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCES, type EquipmentType, type
 import { rel } from '../util';
 import { PER_DIVISION } from '../weapons';
 import { MAX_DEBT_PCT, threat } from './assess';
+import { mayInvest } from './plan';
 
 /** Covered needs at which a line may be given up, and below which an item counts as short. */
 const SURPLUS_COVER = 3;
@@ -135,7 +136,8 @@ const tradesOf = (w: WorldState, c: number) => w.resourceTrades.filter((t) => t.
 
 /** One contract between two AI nations, if the buyer can carry it for months. */
 function sign(w: WorldState, buyer: number, seller: number, r: number): boolean {
-  if (tradesOf(w, buyer).length >= MAX_RESOURCE_CONTRACTS) return false;
+  // A nation without cash cannot carry any contract.
+  if (w.treasury[buyer] <= 0 || tradesOf(w, buyer).length >= MAX_RESOURCE_CONTRACTS) return false;
   const short = Math.ceil(w.resourceDeficit[buyer * STRATEGIC_RESOURCE_COUNT + r]);
   const resource = STRATEGIC_RESOURCES[r];
   // Contracts hold civilian factories: at least half of them stay at home.
@@ -143,7 +145,7 @@ function sign(w: WorldState, buyer: number, seller: number, r: number): boolean 
   const amount = Math.min(short, forSale(w, seller, r), byFactories, 80);
   if (amount < MIN_DEAL) return false;
   const quote = getResourceTradeQuote(w, buyer, seller, resource, amount);
-  if (!quote.canCreate) return false;
+  if (!quote.canCreate || w.treasury[buyer] < quote.monthlyCostBillions * MONTHS_OF_CASH) return false;
   // Paid out of income, or out of savings that last for years.
   const months = computeCashflow(w, buyer).net >= quote.monthlyCostBillions ? MONTHS_OF_CASH : MONTHS_OF_SAVINGS;
   if (w.treasury[buyer] < quote.monthlyCostBillions * months) return false;
@@ -193,12 +195,11 @@ function aiRent(w: WorldState, c: number): void {
   if (lessor !== undefined) rentCapacity(w, c, lessor, 'militaryFactory');
 }
 
-/** Once a month for the major and regional powers; small nations stay statistical. */
+/** Once a month, for every nation. In a recovery nothing new is bought. */
 export function aiEconomy(w: WorldState, c: number, atWar: boolean): void {
-  if (w.aiTier[c] > 2) return;
   aiFactoryLine(w, c, atWar);
-  aiArmsImport(w, c, atWar);
+  if (mayInvest(w, c)) aiArmsImport(w, c, atWar);
   const inDanger = atWar || threat(w, c) > 0.75;
   aiResources(w, c, inDanger);
-  if (inDanger) aiRent(w, c);
+  if (inDanger && mayInvest(w, c)) aiRent(w, c);
 }

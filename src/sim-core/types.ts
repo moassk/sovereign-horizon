@@ -780,6 +780,19 @@ export interface ResearchView {
   scholarships?: { level: number; maxLevel: number; yearlyCostB: number; abroad: number; textAr: string };
 }
 
+export type AiPlanKind = 'recover' | 'grow' | 'catchUp' | 'arm';
+
+/** What an AI nation is working on, and why. */
+export interface AiPlan {
+  kind: AiPlanKind;
+  sinceDay: number;
+  reasonAr: string;
+  /** The nations it measures itself against. */
+  rivals: number[];
+  /** Where it is behind them, the worst first. */
+  behind: ('income' | 'factories' | 'research' | 'army')[];
+}
+
 /** One nation's research. */
 export interface ResearchState {
   /** Ids of finished items, those known at the start included. */
@@ -1947,6 +1960,8 @@ export interface WorldState {
   loans: Record<number, number>;
   /** By country. */
   research: ResearchState[];
+  /** By country; null until the first review. */
+  aiPlans: (AiPlan | null)[];
   /** Upkeep of the army for each dollar of income per person, by country (upkeep.ts). */
   upkeepWage: number[];
   /** The player's balance so far this month, day by day, so that a setting changed for one day counts for one day. */

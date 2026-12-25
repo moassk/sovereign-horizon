@@ -1,7 +1,7 @@
 /** Repeatable government decisions: what they cost, what they change, and when they are open. */
 import { GOV_DECISIONS, type GovDecision, type GovNeed } from '../data/govDecisions';
 import type { TreeEffects } from '../data/trees';
-import { emitEvent, getCause } from './causality';
+import { emitEvent, getCause, isWorthLogging } from './causality';
 import { getCountryMaxManpower } from './manpower';
 import { applyTreeEffects } from './systems/treeEffects';
 import { addArmyXp } from './terrainPrep';
@@ -91,7 +91,7 @@ export function dailyGovDecisionsTick(w: WorldState): void {
     if (!d) continue;
     if (d.once) applyOnce(w, g.country, d.once);
     if (d.lasting) applyTreeEffects(w, g.country, { timed: [{ effect: d.lasting.effects, forDays: d.lasting.days }] });
-    emitEvent(w, 'policy_change', g.country, -1, [getCause(w, g.country, CAUSE_SLOT.focus)], d.cost, d.nameAr);
+    if (isWorthLogging(w, g.country)) emitEvent(w, 'policy_change', g.country, -1, [getCause(w, g.country, CAUSE_SLOT.focus)], d.cost, d.nameAr);
   }
   for (const [key, day] of Object.entries(w.govReadyDay)) if (day <= w.day) delete w.govReadyDay[key];
 }

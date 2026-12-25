@@ -21,6 +21,7 @@ import { resolve } from 'node:path';
 import {
   assignFrontline,
   createWorld,
+  getBuildingCount,
   getStrategicZoneById,
   getZoneOwner,
   moveDivision,
@@ -44,6 +45,7 @@ interface NationSnapshot {
   debtToGdpPct: number;
   stability: number;
   armySize: number;
+  factories?: number;
 }
 
 interface BatchSnapshot {
@@ -192,6 +194,7 @@ let nationInfSum: Float64Array | null = null;
 let nationDebtSum: Float64Array | null = null;
 let nationStabSum: Float64Array | null = null;
 let nationArmySum: Float64Array | null = null;
+let nationFactorySum: Float64Array | null = null;
 
 interface LandBattles {
   started: number;
@@ -292,6 +295,7 @@ function runSeed(i: number): void {
     nationDebtSum = new Float64Array(n);
     nationStabSum = new Float64Array(n);
     nationArmySum = new Float64Array(n);
+    nationFactorySum = new Float64Array(n);
   }
 
   const lowStabStreak = new Uint16Array(n);
@@ -429,6 +433,7 @@ function runSeed(i: number): void {
     nationDebtSum![c] += w.debtToGdp[c];
     nationStabSum![c] += w.stability[c];
     nationArmySum![c] += totalForces(w, c);
+    nationFactorySum![c] += factoriesOf(w, c);
 
     if (infOnsetDay[c] >= 0) {
       onsetDays.push(infOnsetDay[c]);
@@ -477,13 +482,17 @@ function runSeed(i: number): void {
 type Counts = Record<string, number>;
 
 /** Everything the runs since the last call added, with the counters set back to zero. */
+function factoriesOf(w: WorldState, c: number): number {
+  return getBuildingCount(w, c, 'civilianFactory') + getBuildingCount(w, c, 'militaryFactory');
+}
+
 function takeTotals() {
   const out = {
     sums: [invalidRuns, wars, warsActive, alliances, sanctions, focuses, gdpSum, stabSum, oilSum, maxInfSum, freeWars,
       runsWithCollapse, totalCollapseEvents, runsWithNewInflationOnset, totalNationsCrossing12],
     counts: [collapseCountPerNation, firstWinPathCounts, anyAchievedPathCounts, winnerNationCounts, peakPctSum, hardBattles,
       aiUse, aiBattles].map((o) => ({ ...o }) as Counts),
-    arrays: [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum].map(
+    arrays: [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum, nationFactorySum].map(
       (a) => Array.from(a ?? []),
     ),
     onsets: structuredClone(nationOnsetAgg),
@@ -501,7 +510,7 @@ function takeTotals() {
   for (const o of [firstWinPathCounts, anyAchievedPathCounts, peakPctSum, hardBattles, aiUse, aiBattles] as Counts[]) {
     for (const k of Object.keys(o)) o[k] = 0;
   }
-  for (const a of [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum]) {
+  for (const a of [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum, nationFactorySum]) {
     a?.fill(0);
   }
   return out;
@@ -526,7 +535,8 @@ function addTotals(t: Totals): void {
   nationDebtSum ??= new Float64Array(n);
   nationStabSum ??= new Float64Array(n);
   nationArmySum ??= new Float64Array(n);
-  [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum].forEach((a, i) => {
+  nationFactorySum ??= new Float64Array(n);
+  [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum, nationFactorySum].forEach((a, i) => {
     t.arrays[i].forEach((x, j) => (a[j] += x));
   });
   for (const [id, agg] of Object.entries(t.onsets)) {
@@ -621,6 +631,7 @@ for (let c = 0; c < nationIds.length; c++) {
     debtToGdpPct: round2(nationDebtSum![c] / finalRuns),
     stability: round2(nationStabSum![c] / finalRuns),
     armySize: round2(nationArmySum![c] / finalRuns),
+    factories: round2(nationFactorySum![c] / finalRuns),
   };
 }
 
@@ -795,6 +806,26 @@ if (compareMode) {
     ),
   );
 }
+
+/** One line for each tier: the average nation at the end of the runs. */
+function describeTiers(nations: Record<string, NationSnapshot>, label: string): void {
+  const start = createWorld(1);
+  for (const tier of [1, 2, 3]) {
+    const members = start.ids.map((id, c) => ({ c, at: nations[id] })).filter((x) => x.at && start.aiTier[x.c] === tier);
+    const mean = (value: (x: (typeof members)[number]) => number) => round2(members.reduce((sum, x) => sum + value(x), 0) / members.length);
+    const collapses = members.reduce((sum, x) => sum + ((label === 'after' ? snapshot : comparedBase)?.collapses.collapseCountPerNation[start.ids[x.c]] ?? 0), 0);
+    console.log(
+      `Tier ${tier} ${label}: GDP growth ${mean((x) => ((x.at.gdpB / start.gdpBillions[x.c]) ** (365 / finalDays) - 1) * 100)}%/y, ` +
+        `factories ${mean((x) => factoriesOf(start, x.c))} -> ${members[0].at.factories === undefined ? 'n/a' : mean((x) => x.at.factories!)}, ` +
+        `debt ${mean((x) => x.at.debtToGdpPct)}%, inflation ${mean((x) => x.at.inflationPct)}%, stability ${mean((x) => x.at.stability)}, ` +
+        `army ${mean((x) => x.at.armySize)}, collapses ${collapses}`,
+    );
+  }
+}
+console.log('\n=== By tier ===');
+const comparedBase = compareMode ? (JSON.parse(readFileSync(comparePath, 'utf8')) as BatchSnapshot) : null;
+if (comparedBase) describeTiers(comparedBase.nations, 'before');
+describeTiers(snapshot.nations, 'after');
 
 console.log(`Wars without a recorded casus belli: ${freeWars}`);
 console.log(`Battles on mountains / across rivers (AI batch + war lab): ${hardBattles.mountain} / ${hardBattles.river}`);

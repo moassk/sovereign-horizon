@@ -1,11 +1,9 @@
 /**
  * TIER 1 AI — Utility AI for the 15 major powers.
- * Monthly evaluation of economy policies, alliances, sanctions, rearmament, focus decisions, and war/peace.
+ * Monthly evaluation of alliances, sanctions and war/peace. The budget follows the nation's plan (plan.ts).
  */
-import { aiChoices, nationTree } from '../systems/treeRules';
-import { getCountryProfile } from '../../data/profiles';
 import * as act from '../actions';
-import { emitEvent, getCause } from '../causality';
+import { getCause } from '../causality';
 import {
   canAiDeclareWar,
   executeAiWarStep,
@@ -15,12 +13,13 @@ import {
 } from '../diplomacyWar';
 import { decideSeizedNations } from '../occupation';
 import { offerAllianceToPlayer } from '../offers';
-import { chance, nextGaussian } from '../rng';
+import { nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
 import { aiAllies } from './allyAi';
 import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
+import { planPolicies } from './plan';
 import { warStillWorthIt } from './warRisk';
 import { aiWarMakesSense } from './warSense';
 
@@ -35,19 +34,6 @@ interface Option {
 export function tier1Decide(w: WorldState, c: number): void {
   decideSeizedNations(w, c);
 
-  // Automatically pick an eligible focus tree decision if idle
-  if (w.activeFocus[c] === null && chance(w.rng, 0.55)) {
-    const profile = getCountryProfile(w.ids[c]);
-    const ids = nationTree(w, c)
-      ? [...aiChoices(w, c), ...profile.focusTree.map((f) => f.id).filter((id) => id.startsWith('sat_'))]
-      : profile.focusTree.map((f) => f.id);
-    const available = ids.filter((id) => act.canStartFocus(w, c, id));
-    if (available.length > 0) {
-      const idx = Math.floor(Math.abs(nextGaussian(w.rng)) * available.length) % available.length;
-      act.startFocus(w, c, available[idx]);
-    }
-  }
-
   const options: Option[] = [];
   const sandbox = w.campaignMode === 'sandbox';
   const debtPressure = Math.max(0, w.debtToGdp[c] - 90) / 55 + Math.max(0, -w.budgetBalance[c] - 3) / 6;
@@ -57,53 +43,13 @@ export function tier1Decide(w: WorldState, c: number): void {
   const enemies = enemiesAtWar(w, c);
   aiAllies(w, c, enemies);
 
-  // 1. Rearm / defense spending adjustment
+  // 1-3. Governing takes a month's attention from diplomacy: the plan's budget gets a second step (plan.ts).
+  const govern = () => planPolicies(w, c);
+  options.push({ score: th * 0.55 + nemSelf.defenseBias + (enemies.length > 0 ? 0.45 : 0) - debtPressure * 0.4 - 0.12 + noise(), run: govern });
+  options.push({ score: debtPressure * 0.72 - (w.stability[c] < 45 ? 0.3 : 0) - 0.1 + noise(), run: govern });
   options.push({
-    score: th * 0.55 + nemSelf.defenseBias + (enemies.length > 0 ? 0.45 : 0) - debtPressure * 0.4 - 0.12 + noise(),
-    run: () => {
-      act.setPolicies(w, c, { milSpendPct: w.milSpendPct[c] + 0.35 }, false);
-      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.war)], w.milSpendPct[c]);
-    },
-  });
-
-  // 2. Fiscal consolidation (raise tax / debt repayment, trim infra)
-  options.push({
-    score: debtPressure * 0.72 - (w.stability[c] < 45 ? 0.3 : 0) - 0.1 + noise(),
-    run: () => {
-      act.setPolicies(
-        w,
-        c,
-        {
-          taxLevel: Math.min(34, w.taxLevel[c] + 0.8),
-          debtRepayment: Math.min(3.5, w.debtRepayment[c] + 0.5),
-          infraInvestment: Math.max(0.8, w.infraInvestment[c] - 0.3),
-        },
-        false,
-      );
-      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.debt)], w.debtToGdp[c]);
-    },
-  });
-
-  // 3. Growth & stability investment (raise infra, modest stimulus)
-  options.push({
-    score:
-      Math.max(0, 2.0 - w.gdpTrendPct[c]) / 3 +
-      Math.max(0, 55 - w.stability[c]) / 55 -
-      debtPressure * 0.55 +
-      noise(),
-    run: () => {
-      act.setPolicies(
-        w,
-        c,
-        {
-          infraInvestment: Math.min(4.5, w.infraInvestment[c] + 0.5),
-          taxLevel: Math.max(14, w.taxLevel[c] - 0.5),
-        },
-        false,
-      );
-      w.stimulus[c] = Math.min(2.5, w.stimulus[c] + 0.9);
-      emitEvent(w, 'ai_policy_stabilize', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.gdpTrendPct[c]);
-    },
+    score: Math.max(0, 2.0 - w.gdpTrendPct[c]) / 3 + Math.max(0, 55 - w.stability[c]) / 55 - debtPressure * 0.55 + noise(),
+    run: govern,
   });
 
   reviewAiJustifications(w, c);
