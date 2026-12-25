@@ -6,7 +6,24 @@ import {
   PEACE_DEMAND_BASE_COSTS,
   computeZoneAnnexBaseCost,
   getStrategicZoneById,
+  type PeaceConference,
 } from '../sim-core';
+
+/** Computes ceasefire-aware header labels and flags for a PeaceConference. */
+export function peaceConferenceHeader(
+  conf: Pick<PeaceConference, 'ceasefire' | 'loserIndex'>,
+  playerCountry: number,
+) {
+  const isCeasefire = Boolean(conf.ceasefire);
+  const isPlayerLoser = !isCeasefire && conf.loserIndex === playerCountry;
+  const title = isCeasefire ? 'وقف إطلاق نار' : PEACE_AR.title(countryNameAr(conf.loserIndex));
+  const intro = isCeasefire
+    ? 'تسوية لوقف إطلاق النار على خطوط التماس الحالية دون طرف مهزوم.'
+    : isPlayerLoser
+      ? PEACE_AR.introLoser
+      : PEACE_AR.intro;
+  return { isCeasefire, isPlayerLoser, allowPuppet: !isCeasefire, title, intro };
+}
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -38,8 +55,10 @@ export function PeaceConferenceModal() {
   if (!activeConf) return null;
 
   const playerVictor = activeConf.victors.find((v) => v.countryIndex === playerCountry) ?? null;
-  const isCeasefire = Boolean(activeConf.ceasefire);
-  const isPlayerLoser = !isCeasefire && activeConf.loserIndex === playerCountry;
+  const { isCeasefire, isPlayerLoser, title: confTitle, intro: confIntro } = peaceConferenceHeader(
+    activeConf,
+    playerCountry,
+  );
   const zoneIds = Object.keys(activeConf.zoneOccupiers);
   const daysLeft = Math.max(0, activeConf.deadlineDay - day);
 
@@ -103,7 +122,7 @@ export function PeaceConferenceModal() {
       dir="rtl"
       className="pointer-events-none fixed top-[104px] right-3 bottom-4 z-40 flex w-[min(640px,calc(100vw-24px))] flex-col"
     >
-      <div role="dialog" aria-modal="false" aria-label={PEACE_AR.title(countryNameAr(activeConf.loserIndex))} className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/96 shadow-2xl backdrop-blur-md">
+      <div role="dialog" aria-modal="false" aria-label={confTitle} className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/96 shadow-2xl backdrop-blur-md">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-border bg-panel/85 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -112,15 +131,10 @@ export function PeaceConferenceModal() {
             </div>
             <div>
               <h2 className="font-editorial text-base font-bold text-slate-50">
-                {isCeasefire ? 'وقف إطلاق نار' : PEACE_AR.title(countryNameAr(activeConf.loserIndex))}
+                {confTitle}
               </h2>
               <div className="text-[11px] text-amber-200/85">
-                {isCeasefire
-                  ? 'تسوية لوقف إطلاق النار على خطوط التماس الحالية دون طرف مهزوم.'
-                  : isPlayerLoser
-                    ? PEACE_AR.introLoser
-                    : PEACE_AR.intro}{' '}
-                {PEACE_AR.deadline(daysLeft)}
+                {confIntro} {PEACE_AR.deadline(daysLeft)}
               </div>
             </div>
           </div>

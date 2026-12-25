@@ -1,13 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: () => {} }));
 
-import { U6_AR } from '../../i18n/ar';
+import { U6_AR, U9_AR } from '../../i18n/ar';
 import { formatRange } from '../IntelSection';
 import { SubjectStateSection } from '../panels/SubjectStateSection';
+import { peaceConferenceHeader } from '../PeaceConferenceModal';
 import { VictoryPanel } from '../VictoryPanel';
+import { CeasefireOfferCard } from '../WarsDrawer';
 import { useSimStore } from '../store';
 
 const initial = { ...useSimStore.getInitialState() };
@@ -73,5 +76,42 @@ describe('U6 — intel unknown ?, victory progress & hold bar, subject state pan
     expect(html).toContain('34%');
     expect(html).toContain('من الدخل الشهري');
     expect(html).toContain(U6_AR.subject.pathLabels.peaceful);
+  });
+
+  it('uses "وقف إطلاق نار" without loser wording or puppet option when conference.ceasefire is true', () => {
+    const header = peaceConferenceHeader({ ceasefire: true, loserIndex: 1 }, 1);
+    expect(header.isCeasefire).toBe(true);
+    expect(header.isPlayerLoser).toBe(false);
+    expect(header.allowPuppet).toBe(false);
+    expect(header.title).toBe('وقف إطلاق نار');
+    expect(header.title).not.toMatch(/خسر|استسلم/);
+    expect(header.intro).not.toMatch(/خسر|استسلم/);
+  });
+
+  it('renders ceasefireOffers with accept/refuse buttons and refusal cost, wired to commands', () => {
+    const html = renderToStaticMarkup(
+      createElement(CeasefireOfferCard, {
+        offer: {
+          warId: 7,
+          playerIndex: 1,
+          opponentIndex: 2,
+          offeredDay: 500,
+          reason: 'max_duration',
+          refusalStabilityCost: 12,
+          refusalTensionCost: 8,
+        },
+        onAccept: () => {},
+        onRefuse: () => {},
+      }),
+    );
+    expect(html).toContain(U9_AR.ceasefireOfferTitle);
+    expect(html).toContain(U9_AR.ceasefireAccept);
+    expect(html).toContain(U9_AR.ceasefireRefuse);
+    expect(html).toContain('12');
+    expect(html).toContain('8');
+
+    const drawerSrc = readFileSync(new URL('../WarsDrawer.tsx', import.meta.url), 'utf8');
+    expect(drawerSrc).toContain("type: 'acceptCeasefire'");
+    expect(drawerSrc).toContain("type: 'refuseCeasefire'");
   });
 });

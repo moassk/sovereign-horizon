@@ -40,7 +40,14 @@ import { registerKey } from '../ui/keyboard';
 import { SelectionPanel } from '../ui/SelectionPanel';
 import { BattleWindow } from '../ui/BattleWindow';
 import { findTileAt } from './tileGeoJson';
-import { boxBetween, classifyPointerGesture, divisionsInBox, isDragGesture, type SelectionBox } from './boxSelect';
+import {
+  boxBetween,
+  buildRightClickZoneCommands,
+  classifyPointerGesture,
+  divisionsInBox,
+  isDragGesture,
+  type SelectionBox,
+} from './boxSelect';
 import { buildToothedFrontPath, frontPlanStyle, lineToTileIds, type LngLatPoint } from './frontPlanDraw';
 import {
   AirRoleIconSvg,
@@ -508,26 +515,16 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
             if (!tile) return;
             const tz = getStrategicZoneById(tile.zoneId);
             const zoneOwner = st.annexedZones[tile.zoneId]?.owner ?? tz?.countryIndex;
-            const isEnemyZone =
-              zoneOwner !== undefined &&
-              zoneOwner !== playerCountry &&
-              st.wars.some(
-                (w) =>
-                  (w.attacker === playerCountry && w.defender === zoneOwner) ||
-                  (w.defender === playerCountry && w.attacker === zoneOwner),
-              );
-            if (isEnemyZone) {
-              sendCommand(
-                { type: 'occupyZone', country: playerCountry, divisionIds: ids, zoneId: tile.zoneId },
-                MAP_UI_AR.marchOrdered(tz?.nameAr ?? ''),
-              );
-            } else {
-              for (const divisionId of ids) {
-                sendCommand(
-                  { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
-                  MAP_UI_AR.marchOrdered(tz?.nameAr ?? ''),
-                );
-              }
+            const cmds = buildRightClickZoneCommands({
+              playerCountry,
+              divisionIds: ids,
+              targetZoneId: tile.zoneId,
+              targetTileId: tile.id,
+              zoneOwner,
+              wars: st.wars,
+            });
+            for (const cmd of cmds) {
+              sendCommand(cmd, MAP_UI_AR.marchOrdered(tz?.nameAr ?? ''));
             }
           }
         };
@@ -848,37 +845,16 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
     }
     const st = useSimStore.getState();
     const zoneOwner = st.annexedZones[targetZoneId]?.owner ?? tz?.countryIndex;
-    const isEnemyZone =
-      zoneOwner !== undefined &&
-      zoneOwner !== playerCountry &&
-      st.wars.some(
-        (w) =>
-          (w.attacker === playerCountry && w.defender === zoneOwner) ||
-          (w.defender === playerCountry && w.attacker === zoneOwner),
-      );
     const toast = tz ? `تم إصدار أمر تحريك إلى ${tz.nameAr}` : undefined;
-    if (isEnemyZone && selectedDivisionIds.length > 0) {
-      sendCommand(
-        {
-          type: 'occupyZone',
-          country: playerCountry,
-          divisionIds: selectedDivisionIds,
-          zoneId: targetZoneId,
-        },
-        toast,
-      );
-      return;
-    }
-    for (const divId of selectedDivisionIds) {
-      sendCommand(
-        {
-          type: 'moveDivision',
-          country: playerCountry,
-          divisionId: divId,
-          targetZoneId,
-        },
-        toast,
-      );
+    const cmds = buildRightClickZoneCommands({
+      playerCountry,
+      divisionIds: selectedDivisionIds,
+      targetZoneId,
+      zoneOwner,
+      wars: st.wars,
+    });
+    for (const cmd of cmds) {
+      sendCommand(cmd, toast);
     }
   };
 
