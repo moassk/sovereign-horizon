@@ -1245,3 +1245,56 @@ export const FRONT_PLAN_AR = {
   unitTypes: 'توزيع أنواع الفرق',
   noDivisionsAssigned: 'لا توجد فرق مسندة لهذا القائد بعد.',
 } as const;
+
+export const U6_AR = {
+  war: {
+    killed: 'قتلى',
+    recovered: 'عائدون للخدمة',
+    equipmentLost: 'معدات مفقودة',
+    equipmentCaptured: 'معدات مغتنمة',
+    divisionsDestroyed: 'فرق مدمّرة',
+    contestedZones: 'المناطق المتنازع عليها',
+    tilesHeld: (held: number, total: number) => `${held} من ${total} قطع`,
+    cityHeld: 'المدينة مسيطر عليها',
+  },
+  battle: {
+    flanking: 'التطويق الجانبي',
+    entrenchment: 'التحصين',
+    encirclement: 'حصار كامل',
+    retreatShock: 'صدمة الانسحاب',
+    planBonus: 'مكافأة الخطة',
+  },
+  intelUnknown: '؟',
+  intelLearnMore: 'لا تتوفر معلومات كافية بعد — يمكنك كشف المزيد عبر الأقمار الصناعية أو التماس الحدودي أو الاشتباك المباشر.',
+  peace: {
+    loserHeading: 'لقد خسرت هذه الحرب',
+    loserSub: 'خسرت الحرب نتيجة سقوط العاصمة أو فقدان أغلب المناطق. هذه مطالب الطرف المنتصر:',
+    loserSubjectNotice: (overlord: string) =>
+      `ستصبح دولتك دولة تابعة لـ ${overlord} وفق الشروط أدناه — هذه ليست نهاية اللعبة ويمكنك استعادة حريتك لاحقًا.`,
+    demandsList: 'مطالب المنتصرين',
+  },
+  victory: {
+    devIndicator: 'مؤشر التطور',
+    year2000: '2000',
+    now: 'الآن',
+    target: 'الهدف',
+    holdBar: (held: number, req: number) => `صمدت ${held} من ${req} يومًا`,
+  },
+  subject: {
+    title: 'وضع الدولة التابعة',
+    overlord: 'الدولة المهيمنة',
+    autonomy: 'الاستقلالية',
+    terms: 'الشروط المفروضة',
+    noTerms: 'لا توجد شروط إضافية مفروضة حاليًا.',
+    factors: 'ما يرفع ويخفض الاستقلالية شهريًا',
+    freedomPaths: 'طرق استعادة الحرية الثلاث',
+    pathLabels: {
+      peaceful: 'استقلال سلمي (تفاوض)',
+      war: 'إعلان حرب الاستقلال',
+      overlordFall: 'سقوط الدولة المهيمنة',
+    },
+    overlordTitle: 'الدول التابعة لك',
+    release: 'منح الاستقلال',
+    supportFreedom: 'دعم الاستقلال',
+  },
+} as const;

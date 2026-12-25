@@ -1,5 +1,5 @@
-import { Shield, X } from 'lucide-react';
-import { BATTLE_AR, countryNameAr, PLAIN_LABEL_AR } from '../i18n/ar';
+import { Compass, Flame, Lock, Shield, ShieldAlert, Swords, X } from 'lucide-react';
+import { BATTLE_AR, countryNameAr, PLAIN_LABEL_AR, U6_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { getStrategicZoneById, type ActiveBattle } from '../sim-core';
 import { TERRAIN_OBSTACLE_AR } from '../sim-core/terrainPenalty';
@@ -12,6 +12,8 @@ import { useSimStore } from './store';
 export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBattle; detailed: boolean; onClose: () => void }) {
   const report = useSimStore((s) => s.playerDetail?.battleReports?.find((r) => r.battleId === battle.id));
   const playerCountry = useSimStore((s) => s.playerCountry);
+  const playerDetail = useSimStore((s) => s.playerDetail);
+  const day = useSimStore((s) => s.day);
   const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
   if (!report) return null;
   const defending = battle.defenderIndex === playerCountry;
@@ -19,6 +21,22 @@ export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBatt
   const attackerPct = Math.round(battle.progress);
   const [attacker, defender] = report.sides;
   const zone = getStrategicZoneById(battle.zoneId);
+
+  // Derive live tactical modifiers from the player's participating divisions and generals in this zone.
+  const myDivsHere = (playerDetail?.divisions ?? []).filter(
+    (d) => d.zoneId === battle.zoneId || d.targetZoneId === battle.zoneId,
+  );
+  const avgEntrench = myDivsHere.length
+    ? Math.round(myDivsHere.reduce((s, d) => s + Math.min(30, (d.entrenchDays ?? 0) * 2), 0) / myDivsHere.length)
+    : 0;
+  const anyEncircled = myDivsHere.some((d) => (d.encircledDays ?? 0) > 0);
+  const anyRetreatShock = myDivsHere.some((d) => (d.noRecoveryUntilDay ?? 0) >= day);
+  const maxPlanBonus = (playerDetail?.generals ?? []).reduce(
+    (best, g) => Math.max(best, g.planBonusPct ?? 0),
+    0,
+  );
+  const flankDirs = new Set(myDivsHere.map((d) => d.zoneId)).size;
+  const flankingPct = flankDirs >= 4 ? 60 : flankDirs === 3 ? 30 : flankDirs === 2 ? 15 : 0;
   const rows: [string, (side: BattleSideReport) => string][] = [
     [BATTLE_AR.divisions, (s) => formatRange(s.divisions)],
     [BATTLE_AR.men, (s) => formatRange(s.men)],
@@ -86,9 +104,40 @@ export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBatt
       </table>
 
       <div className="mt-1.5 flex flex-wrap gap-1 border-t border-slate-800 pt-1.5 text-[11px]">
-        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+        <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+          <Compass size={11} className="text-sky-300" />
           {BATTLE_AR.terrain}: {BATTLE_AR.terrainNames[report.terrain]}
         </span>
+        {flankingPct > 0 && (
+          <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-200">
+            <Swords size={11} />
+            {U6_AR.battle.flanking}: <Bidi>+{flankingPct}%</Bidi>
+          </span>
+        )}
+        {avgEntrench > 0 && (
+          <span className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-200">
+            <Shield size={11} />
+            {U6_AR.battle.entrenchment}: <Bidi>+{avgEntrench}%</Bidi>
+          </span>
+        )}
+        {maxPlanBonus > 0 && (
+          <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-200">
+            <Flame size={11} />
+            {U6_AR.battle.planBonus}: <Bidi>+{Math.round(maxPlanBonus)}%</Bidi>
+          </span>
+        )}
+        {anyEncircled && (
+          <span className="inline-flex items-center gap-1 rounded bg-rose-500/25 px-1.5 py-0.5 font-bold text-rose-200">
+            <Lock size={11} />
+            {U6_AR.battle.encirclement}
+          </span>
+        )}
+        {anyRetreatShock && (
+          <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-200">
+            <ShieldAlert size={11} />
+            {U6_AR.battle.retreatShock}
+          </span>
+        )}
         {report.penalties.map((p) => (
           <span key={p.obstacle} className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-200">
             {TERRAIN_OBSTACLE_AR[p.obstacle]}: <Bidi>-{p.penaltyPct}%</Bidi>

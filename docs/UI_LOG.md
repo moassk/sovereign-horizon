@@ -105,3 +105,16 @@
   - إضافة `src/map/__tests__/frontPlanDraw.test.ts` (4 اختبارات لتحويل الخط المرسوم إلى معرفات قطع، بناء الخط المسنّن، تمييز حالات الخطة شكلًا ولونًا، وتنسيق حالة الفرقة).
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U6 — نوافذ الحرب والمعركة والسلام والنصر والدول التابعة
+- **ما تغير:**
+  - **نافذة الحرب ([WarsDrawer.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/WarsDrawer.tsx)):** عرض الطرفين جنبًا إلى جنب مع الفرق، القتلى، العائدين للخدمة، المعدات المفقودة والمغتنمة، الفرق المدمّرة (تُخفى القيم الصفرية حتى E4)، نسبة الاستسلام، والمناطق المتنازع عليها بصيغة «3 من 6 قطع» من `zoneProgress`.
+  - **نافذة المعركة ([BattleWindow.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/BattleWindow.tsx)):** إظهار التطويق الجانبي، التحصين، الحصار الكامل، صدمة الانسحاب، التضاريس، ومكافأة الخطة بأيقونة ورقم لكل منها.
+  - **الاستخبارات ([IntelSection.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/IntelSection.tsx)):** إظهار «؟» عند غياب المعلومات مع تلميح يشرح كيفية كشف المزيد.
+  - **مؤتمر السلام ([PeaceConferenceModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/PeaceConferenceModal.tsx)):** إبقاء الخريطة مرئية بدون خلفية حاجبة، وتوضيح شاشة الخاسر (خسرت الحرب، السبب، مطالب المنتصر، وإشعار التحول إلى دولة تابعة قابلة للتحرر دون عبارة «مناطق يمكن ضمها»).
+  - **مسارات النصر ومؤشر التطور ([VictoryPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/VictoryPanel.tsx) و [TopBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/TopBar.tsx)):** توحيد لوحة النصر في الشريط العلوي مع `VictoryPanel` باستخدام الشروط الحقيقية (`victoryProgress`: قيمة 2000، الآن، الهدف، وشريط الصمود «صمدت X من Y يومًا»)، وعرض «مؤشر التطور» فقط للقوى الكبرى دون أي ذكر لسباق أو فوز للذكاء الاصطناعي.
+  - **الدول التابعة ([SubjectStateSection.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/SubjectStateSection.tsx)):** عرض الدولة المهيمنة، الشروط، شريط الاستقلالية، العوامل الشهرية، وطرق الحرية الثلاث مع سبب القفل، وقائمة الدول التابعة للمهيمن مع زر «منح الاستقلال».
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u6Windows.test.ts` (3 اختبارات).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.

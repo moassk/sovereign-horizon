@@ -28,19 +28,18 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, UI_AR, moneyAr, daysAr } from '../i18n/ar';
+import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, UI_AR, moneyAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
   CONSCRIPTION_LAWS,
   type CountryDetailView,
   getEconomicCycleModifiers,
-  INTERNAL_COLLAPSE_DAYS,
-  VICTORY_PATH_LABELS_AR,
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlot } from './saveLoad';
 import { useUnitLens } from './LensBar';
+import { VictoryPathsContent } from './VictoryPanel';
 import { useSimStore } from './store';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
@@ -331,11 +330,6 @@ export function TopBar() {
     }
   };
 
-  const topRivalName =
-    victory.topAiRival && victory.topAiRival.countryIndex >= 0
-      ? COUNTRIES[victory.topAiRival.countryIndex]?.nameAr
-      : null;
-
   return (
     <>
     <header className="fixed top-0 right-0 left-0 z-30 flex h-14 items-center justify-between gap-1 border-b border-border bg-surface/96 px-2.5 shadow-lg backdrop-blur-md">
@@ -577,61 +571,12 @@ export function TopBar() {
           </button>
 
           {victoryPopoverOpen && (
-            <div className="absolute left-0 mt-2 w-76 rounded-xl border border-border bg-surface/98 p-3 text-right shadow-2xl backdrop-blur-md">
+            <div className="absolute left-0 mt-2 w-80 rounded-xl border border-border bg-surface/98 p-3 text-right shadow-2xl backdrop-blur-md">
               <div className="mb-2 flex items-center justify-between text-xs font-extrabold text-amber-200">
                 <span>مسارات النصر الاستراتيجي (3)</span>
                 <span className="text-[11px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
               </div>
-              <div className="space-y-2 text-[11px]">
-                <div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-200">1. القطب الاقتصادي</span>
-                    <strong className="text-emerald-300"><Bidi>{victory.economicPct}%</Bidi></strong>
-                  </div>
-                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                    <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
-                    حصة الناتج: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
-                  </Bidi></div>
-                </div>
-                <div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-200">2. زعيم التكتل والنفوذ</span>
-                    <strong className="text-sky-300"><Bidi>{victory.blocPct}%</Bidi></strong>
-                  </div>
-                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                    <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-400">
-                    أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations}
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-200">3. السيادة العسكرية والتقنية</span>
-                    <strong className="text-amber-300"><Bidi>{victory.militaryPct}%</Bidi></strong>
-                  </div>
-                  <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                    <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-400">
-                    صناعة المستوى 3 + دبابة وطنية ({victory.hasCustomTank ? 'نعم' : 'لا'}) · ترتيب عسكري #{victory.milRank}
-                  </div>
-                </div>
-              </div>
-
-              {victory.topAiRival && topRivalName && (
-                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"><Bidi>
-                  أقرب منافس دولي: <strong>{topRivalName}</strong> — {VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} ({victory.topAiRival.pct}%)
-                </Bidi></div>
-              )}
-
-              {victory.lowStabilityDays > 0 && (
-                <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-bold text-rose-200">
-                  تحذير انهيار داخلي: الاستقرار أقل من 10 منذ {victory.lowStabilityDays}/{daysAr(INTERNAL_COLLAPSE_DAYS)}!
-                </div>
-              )}
+              <VictoryPathsContent compact />
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Coins, Crown, MapPin, ShieldOff, Scale, Minimize2, Maximize2 } from 'lucide-react';
-import { countryNameAr, formatSimDateAr, PEACE_AR } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, PEACE_AR, U6_AR } from '../i18n/ar';
 import {
   ALLY_CONTEST_SURCHARGE,
   PEACE_DEMAND_BASE_COSTS,
@@ -98,9 +98,9 @@ export function PeaceConferenceModal() {
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      className="pointer-events-none fixed top-[104px] right-3 bottom-4 z-40 flex w-[min(640px,calc(100vw-24px))] flex-col"
     >
-      <div role="dialog" aria-modal="true" aria-label={PEACE_AR.title(countryNameAr(activeConf.loserIndex))} className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/98 shadow-2xl">
+      <div role="dialog" aria-modal="false" aria-label={PEACE_AR.title(countryNameAr(activeConf.loserIndex))} className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/96 shadow-2xl backdrop-blur-md">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-border bg-panel/85 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -250,10 +250,25 @@ export function PeaceConferenceModal() {
 
           {/* Defeated Strategic Zones with Occupant-Priority Badges */}
           <div className="space-y-2.5 md:col-span-2">
+            {isPlayerLoser && (
+              <div className="rounded-xl border border-rose-500/50 bg-rose-950/30 p-3 text-xs">
+                <div className="font-extrabold text-rose-200">{U6_AR.peace.loserHeading}</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-rose-100/90">{U6_AR.peace.loserSub}</p>
+                {activeConf.victors[0] && (
+                  <p className="mt-1.5 rounded-lg border border-amber-500/35 bg-amber-950/30 px-2.5 py-1.5 text-[11px] font-bold text-amber-200">
+                    {U6_AR.peace.loserSubjectNotice(countryNameAr(activeConf.victors[0].countryIndex))}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between text-xs font-extrabold text-slate-200">
               <span className="flex items-center gap-1.5">
                 <MapPin size={14} className="text-sky-300" />
-                <span>مناطق يمكن ضمها ({zoneIds.length})</span>
+                <span>
+                  {isPlayerLoser
+                    ? `${U6_AR.peace.demandsList} (${zoneIds.length})`
+                    : `مناطق يمكن ضمها (${zoneIds.length})`}
+                </span>
               </span>
               <span className="text-[11px] font-normal text-slate-400">
                 افتُتح: {formatSimDateAr(activeConf.openedDay)}
