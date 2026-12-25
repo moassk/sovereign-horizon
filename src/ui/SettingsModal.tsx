@@ -290,12 +290,12 @@ export function SettingsModal() {
               <span>
                 النمط النشط:{' '}
                 <strong className="text-slate-200">
-                  {campaignMode === 'sandbox' ? 'فوضى مفتوحة / ساندبوكس' : 'الحملة التاريخية (2000–2026+)'}
+                  {campaignMode === 'sandbox' ? 'عالم مفتوح بلا سيناريو' : 'الحملة التاريخية (2000–2026+)'}
                 </strong>
               </span>
             </span>
             <span>
-              البذرة الحتمية: <strong className="font-mono text-sky-300">{seed}</strong>
+              رقم الحملة: <strong className="font-mono text-sky-300">{seed}</strong>
             </span>
           </div>
         </div>

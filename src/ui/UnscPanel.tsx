@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR, countryIdNameAr, ppAr } from '../i18n/ar';
+import { monthsAr, countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR, countryIdNameAr, ppAr } from '../i18n/ar';
 import {
   P5_IDS,
   UNSC_RESOLUTION_COOLDOWN_DAYS,
@@ -358,7 +358,7 @@ export function UnscPanel() {
                       {countryNameAr(m.targetIndex)} — {UNSC_RESOLUTION_LABELS_AR[m.type]}
                     </button>
                     <span className="text-[11px] text-slate-400">
-                      متبقي {Math.max(0, Math.round((m.expiresDay - day) / 30))} شهراً
+                      بقي {monthsAr(Math.max(1, Math.round((m.expiresDay - day) / 30)))}
                     </span>
                   </div>
                 ))}

@@ -24,6 +24,7 @@ import { BUILDING_TYPES, type BuildingType, type PlayerCommand } from '../sim-co
 import { formatGdpAr, type MapLens, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
+import { conflictHeatColor, econHeatColor } from './lensColors';
 import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
@@ -280,17 +281,6 @@ interface HoverState {
   props: CountryFeatureProps;
 }
 
-function econHeatColor(gdp: number, stability: number): string {
-  // Composite economic/stability score (0..100)
-  const gdpScore = Math.min(45, Math.log10(Math.max(1, gdp)) * 12);
-  const score = gdpScore + stability * 0.55;
-  if (score >= 82) return '#10b981'; // Emerald — strong & stable
-  if (score >= 66) return '#38bdf8'; // Sky — healthy
-  if (score >= 52) return '#eab308'; // Amber — moderate
-  if (score >= 38) return '#f97316'; // Orange — strained
-  return '#e11d48'; // Crimson — distressed
-}
-
 /** Lighter, less saturated version of a country colour, so the terrain reads through it. */
 export function softenColor(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
@@ -366,17 +356,6 @@ export function countryFillPaint(
 /** Border width that grows with zoom, so lines stay clear from world view to street view. */
 function borderWidth(far: number, mid: number, near: number): ExpressionSpecification {
   return ['interpolate', ['linear'], ['zoom'], 1.2, far, 4, mid, 7, near];
-}
-
-function conflictHeatColor(rel: number, isAllied: boolean, atWar: boolean, isPlayer: boolean): string {
-  if (atWar) return '#dc2626'; // Active war crimson
-  if (isPlayer) return '#fbbf24'; // Player gold
-  if (isAllied) return '#06b6d4'; // Allied cyan
-  if (rel >= 40) return '#10b981'; // Friendly emerald
-  if (rel >= 10) return '#3b82f6'; // Warm blue
-  if (rel > -25) return '#475569'; // Neutral slate
-  if (rel > -55) return '#f59e0b'; // Tense amber
-  return '#be123c'; // Hostile red
 }
 
 /**
@@ -1069,6 +1048,7 @@ export function WorldMap() {
             onClick={() => setPoliticalColors((v) => !v)}
             disabled={lens !== 'political'}
             aria-pressed={politicalColors}
+            title={lens === 'political' ? undefined : MAP_UI_AR.politicalColorsOnlyPlain}
             className={`flex items-center gap-1.5 rounded-lg border bg-surface/94 px-2.5 py-1.5 text-xs font-bold text-slate-200 shadow-lg transition duration-150 hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 ${politicalColors ? 'border-gold' : 'border-border'}`}
           >
             <Palette size={14} className={politicalColors ? 'text-gold' : 'text-slate-400'} />

@@ -159,7 +159,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               عمليات حرب الظل ضد {countryNameAr(countryIndex)}
             </span>
             <span className="text-[11px] text-slate-400"><Bidi>
-              {playerInd >= 2 ? 'خصم تقني -15%' : 'تمويل سري'}
+              {playerInd >= 2 ? 'أرخص 15% بفضل صناعتك' : 'تمويل سري'}
             </Bidi></span>
           </div>
 
@@ -168,7 +168,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
             <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-amber-200">
               <span className="flex items-center gap-1.5">
                 <EyeOff size={12} className="text-amber-300" />
-                تفعيل عملية «راية كاذبة»
+                عملية «راية كاذبة»: نلصق الهجوم بدولة أخرى
               </span>
               <input
                 type="checkbox"
@@ -186,7 +186,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
 
             {useFalseFlag && (
               <div className="space-y-1">
-                <div className="text-[11px] text-slate-400">الدولة الثالثة المُلفَّق لها الهجوم:</div>
+                <div className="text-[11px] text-slate-400">الدولة التي نلصق بها الهجوم:</div>
                 <select
                   value={effectiveFramed}
                   onChange={(e) => setFramedIndex(Number(e.target.value))}
@@ -205,7 +205,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
             <div className="grid grid-cols-2 gap-2 pt-0.5 text-[11px]">
               <div>
                 <div className="flex justify-between text-slate-400">
-                  <span>ثقة إسناد الهدف</span>
+                  <span>يقين الهدف من هوية الفاعل</span>
                   <strong className="text-cyan-300"><Bidi>{baseFogConfidence}%</Bidi></strong>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
@@ -214,7 +214,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               </div>
               <div>
                 <div className="flex justify-between text-slate-400">
-                  <span>خطر الانكشاف</span>
+                  <span>احتمال انكشاف الخدعة</span>
                   <strong className={estExposure >= 60 ? 'text-rose-400' : 'text-amber-300'}><Bidi>
                     {estExposure}%
                   </Bidi></strong>
@@ -259,7 +259,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                       {def.nameAr}
                     </span>
                     <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300"><Bidi>
-                      +{cost}% دين · {daysAr(def.durationDays)}
+                      يزيد الدين {cost}% · {daysAr(def.durationDays)}
                     </Bidi></span>
                   </div>
                   <div className="mt-0.5 text-[11px] leading-snug text-slate-400">{def.shortDescAr}</div>
@@ -304,7 +304,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
               const apparentLabel =
                 op.apparentActorIndex >= 0
                   ? countryNameAr(op.apparentActorIndex)
-                  : 'فاعل مجهول (ضباب إسناد)';
+                  : 'فاعل مجهول';
 
               return (
                 <div
@@ -337,8 +337,8 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                     >
                       {op.falseFlagExposed ? <AlertTriangle size={11} /> : <ShieldAlert size={11} />}
                       {op.falseFlagExposed
-                        ? `انكشفت الراية الكاذبة (ارتداد دبلوماسي!)`
-                        : `راية كاذبة ناجحة — مُسندة إلى ${countryNameAr(op.framedIndex)}`}
+                        ? `انكشفت الخدعة وساءت علاقاتنا`
+                        : `نجحت الخدعة: يتهمون ${countryNameAr(op.framedIndex)}`}
                     </div>
                   )}
                 </div>
@@ -351,7 +351,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
       {/* Recent Shadow War & Satellite Causal Traces */}
       {shadowEvents.length > 0 && (
         <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-          <div className="mb-1.5 text-xs font-bold text-slate-200">أثر حرب الظل والفضاء (السببية)</div>
+          <div className="mb-1.5 text-xs font-bold text-slate-200">ما نتج عن حرب الظل والأقمار</div>
           <div className="space-y-1">
             {shadowEvents.map((ev) => (
               <div key={ev.id} className="rounded border border-slate-800/90 bg-slate-950/60 px-2 py-1 text-[11px]">

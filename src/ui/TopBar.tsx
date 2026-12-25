@@ -282,7 +282,7 @@ export function TopBar() {
     try {
       const data = await exportSave();
       downloadSaveJson(data);
-      showToast('تم تصدير ملف الحفظ JSON');
+      showToast('تم حفظ اللعبة في ملف على جهازك');
       setSaveMenuOpen(false);
     } catch {
       showToast('تعذر تصدير ملف الحفظ');
@@ -652,7 +652,7 @@ export function TopBar() {
                     className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
                   >
                     <Download size={13} />
-                    <span>تصدير JSON</span>
+                    <span>حفظ في ملف</span>
                   </button>
                   <button
                     type="button"
@@ -660,7 +660,7 @@ export function TopBar() {
                     className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-400/50"
                   >
                     <Upload size={13} />
-                    <span>استيراد JSON</span>
+                    <span>تحميل من ملف</span>
                   </button>
                   <input
                     ref={fileInputRef}

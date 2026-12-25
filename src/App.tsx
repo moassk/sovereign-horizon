@@ -71,7 +71,7 @@ export function App() {
       <CommandWindows />
 
       {toast && (
-        <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role$=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
           {toast}
         </div>
       )}

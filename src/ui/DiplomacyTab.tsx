@@ -219,7 +219,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
       ) : (
         <>
           {/* Nemesis AI Rival Tracker (Compact Card inside DiplomacyTab) */}
-          {nemesis.rivalIndex >= 0 && (
+          {nemesis.rivalIndex >= 0 && (isPlayer || isNemesisCountry) && (
             <div className="rounded-lg border border-rose-500/40 bg-rose-950/25 p-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
@@ -261,9 +261,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                 className={
                   rel >= 35 ? 'text-emerald-400' : rel <= -35 ? 'text-rose-400' : 'text-slate-100'
                 }
-              ><Bidi>
-                {rel > 0 ? `+${rel}` : rel} / 100
-              </Bidi></strong>
+              >
+                <Bidi>{rel > 0 ? `+${rel}` : rel}</Bidi> من 100
+              </strong>
             </div>
             <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
               <div className="absolute top-0 bottom-0 left-1/2 w-px bg-slate-500" />

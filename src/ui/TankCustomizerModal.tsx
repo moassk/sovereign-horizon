@@ -205,7 +205,7 @@ export function TankCustomizerModal() {
             {/* Live Layered SVG Showcase */}
             <div className="relative flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-[radial-gradient(ellipse_at_center,_rgba(30,41,59,0.75)_0%,_rgba(11,17,32,0.95)_80%)] p-4">
               <div className="mb-1 flex w-full items-center justify-between text-[11px] text-slate-400">
-                <span>مخطط هندسي حي · 4 طبقات</span>
+                <span>معاينة الدبابة</span>
                 <span className="font-mono text-sky-300">{country.nameAr} · {PLAIN_LABEL_AR.level(level)}</span>
               </div>
               <TankSvg config={design} className="h-44 w-full max-w-[360px]" />

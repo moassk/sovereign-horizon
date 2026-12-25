@@ -552,7 +552,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <AlertOctagon size={13} className={corruptionTone} />
             <span>مؤشر الفساد الإداري</span>
           </span>
-          <strong className={corruptionTone}>{Math.round(corruption)} / 100</strong>
+          <strong className={corruptionTone}>{Math.round(corruption)} من 100</strong>
         </div>
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
           <div

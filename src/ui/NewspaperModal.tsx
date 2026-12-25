@@ -129,6 +129,9 @@ export function NewspaperModal() {
     return registerKey(
       'Escape',
       () => {
+        // The settings and the nations' ledger open above the news: Escape belongs to them first.
+        const { settingsOpen, ledgerOpen } = useSimStore.getState();
+        if (settingsOpen || ledgerOpen) return false;
         setReading(false);
         return true;
       },

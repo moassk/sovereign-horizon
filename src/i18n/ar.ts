@@ -1,7 +1,7 @@
 import { COUNTRY_INDEX_BY_ID } from '../data/countries';
 import { isolateNumbers } from './numberFormat';
 import { COUNTRIES, type GeoRegion } from '../data';
-import { dayToDate, type CausalEvent } from '../sim-core';
+import { dayToDate, getStrategicZoneById, type CausalEvent } from '../sim-core';
 
 export type MapLens = 'political' | 'economy' | 'conflict';
 
@@ -69,8 +69,28 @@ export const GEO_REGION_AR: Record<GeoRegion, string> = {
 export const LENS_LABEL_AR: Record<MapLens, string> = {
   political: 'السياسي والتضاريس',
   economy: 'الاقتصادي',
-  conflict: 'التوتر والحروب',
+  conflict: 'العلاقات والحروب',
 };
+
+export const LENS_LEGEND_AR = {
+  economy: {
+    title: 'قوة الاقتصاد والاستقرار معًا:',
+    items: { strong: 'قوي', healthy: 'جيد', moderate: 'متوسط', strained: 'متعثر', distressed: 'منهار' },
+  },
+  conflict: {
+    title: 'علاقتها ببلدك:',
+    items: {
+      player: 'بلدك',
+      ally: 'حليف',
+      friendly: 'صديقة',
+      warm: 'جيدة',
+      neutral: 'محايدة',
+      tense: 'متوترة',
+      hostile: 'معادية',
+      war: 'في حرب',
+    },
+  },
+} as const;
 
 export function countryNameAr(index: number): string {
   if (index < 0 || index >= COUNTRIES.length) return 'النظام العالمي';
@@ -83,7 +103,12 @@ export function countryIdNameAr(countryId: string | null | undefined): string {
 }
 
 export function formatCausalEventAr(ev: CausalEvent): string {
-  return isolateNumbers(causalEventText(ev));
+  return isolateNumbers(namePlaces(causalEventText(ev)));
+}
+
+/** Some engine labels carry a zone's id (LBN_capital); the reader gets its name. */
+function namePlaces(text: string): string {
+  return text.replace(/\b[A-Z]{3}_[a-z0-9_]+/g, (id) => getStrategicZoneById(id)?.nameAr ?? countryIdNameAr(id.slice(0, 3)));
 }
 
 function causalEventText(ev: CausalEvent): string {
@@ -186,9 +211,9 @@ function causalEventText(ev: CausalEvent): string {
     case 'tank_export_sold':
       return `تصدير دبابة المستوى 3: ${actor} تبيع دفعة إلى ${target} — ${ev.label ?? `${ev.value.toFixed(1)} مليار $`}`;
     case 'opec_vote_passed':
-      return `قرار أوبك+ بمبادرة ${actor}: ${ev.label ?? `سعر النفط $${ev.value.toFixed(1)}/برميل`}`;
+      return `قرار أوبك+ بمبادرة ${actor}: ${ev.label ?? `سعر النفط ${ev.value.toFixed(1)} $ للبرميل`}`;
     case 'oil_price_shock':
-      return `صدمة في سوق النفط العالمي: ${ev.label ?? `$${ev.value.toFixed(1)}/برميل`}`;
+      return `صدمة في سوق النفط العالمي: ${ev.label ?? `${ev.value.toFixed(1)} $ للبرميل`}`;
     case 'bloc_vote_passed':
       return `قرار تكتل دفاعي: ${ev.label ?? 'مبادرة دفاعية مشتركة'}`;
     case 'bloc_collective_defense':
@@ -529,6 +554,7 @@ arrivesIn: (days: number) => (days <= 1 ? 'يصل غدًا' : days === 2 ? 'يص
   cloudsOn: 'ظاهرة',
   cloudsOff: 'مخفية',
   politicalColors: 'ألوان سياسية',
+  politicalColorsOnlyPlain: 'تعمل مع عرض الخريطة العادي فقط',
   politicalColorsOn: 'مفعّلة',
   politicalColorsOff: 'معطّلة',
 } as const;
@@ -942,7 +968,7 @@ export const PRODUCTION_AR = {
   ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,
 };
 
-const monthsAr = (n: number) => countAr(n, 'شهر واحد', 'شهران', 'أشهر', 'شهرًا', 'شهر');
+export const monthsAr = (n: number) => countAr(n, 'شهر واحد', 'شهران', 'أشهر', 'شهرًا', 'شهر');
 
 export const PLEDGE_AR = {
   title: 'صفقات مع دولة أخرى: بيع ورهن واستئجار',

@@ -100,7 +100,7 @@ export function fmtNum(v: number): string {
 function buildBattalionTooltip(type: BattalionType): HoverTooltipInfo {
   const def = BATTALION_DEFS[type];
   const pros = [
-    `هجوم ناعم ${def.softAttack} · هجوم صلب ${def.hardAttack}`,
+    `هجوم على المشاة ${def.softAttack} · هجوم على المدرعات ${def.hardAttack}`,
     `دفاع ${def.defense} · تنظيم ${def.organization}`,
     `سرعة ${def.speed} · تدريب +${daysAr(def.extraTrainingDays)}`,
   ];
@@ -685,9 +685,9 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
               <div className="mb-1.5 text-[11px] font-bold text-sky-300">الإحصاءات المحسوبة مباشرة</div>
               <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
                 <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">الهجوم</div>
-                  <div className="font-mono font-bold text-rose-300">
-                    {draftStats.softAttack}/{draftStats.hardAttack}
+                  <div className="text-[11px] text-slate-400">على المشاة / المدرعات</div>
+                  <div className="font-mono font-bold text-rose-300" dir="rtl">
+                    <Bidi>{draftStats.softAttack}</Bidi> / <Bidi>{draftStats.hardAttack}</Bidi>
                   </div>
                 </div>
                 <div className="rounded bg-slate-900/90 p-1.5">

@@ -212,7 +212,7 @@ export function InfluenceMarketModal() {
                       </Bidi></strong>
                     </span>
                     <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-emerald-200">
-                      نفوذك هناك: <strong>{Math.round(targetInf)}/100</strong>
+                      نفوذك هناك: <strong>{Math.round(targetInf)} من 100</strong>
                     </span>
                   </div>
                 </div>
@@ -247,12 +247,12 @@ export function InfluenceMarketModal() {
 
                           <div className="mt-3 space-y-1 border-t border-slate-800 pt-2 text-[11px] text-slate-300">
                             <div className="flex justify-between">
-                              <span className="text-slate-400">الكلفة التقريبية:</span>
-                              <strong className="text-amber-300"><Bidi>~{def.baseCostDebtPct}% دين</Bidi></strong>
+                              <span className="text-slate-400">الكلفة:</span>
+                              <strong className="text-amber-300"><Bidi>يزيد الدين نحو {def.baseCostDebtPct}%</Bidi></strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-400">العائد المالي:</span>
-                              <strong className="text-emerald-300"><Bidi>+{def.monthlyReturnPct.toFixed(2)}% ميزانية</Bidi></strong>
+                              <strong className="text-emerald-300"><Bidi>+{def.monthlyReturnPct.toFixed(2)}% من الناتج للميزانية</Bidi></strong>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-400">تقارب دبلوماسي:</span>
@@ -293,7 +293,7 @@ export function InfluenceMarketModal() {
                       </Bidi></div>
                     </div>
                     <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                      <div className="text-[11px] text-slate-400">مسار زعيم التكتل</div>
+                      <div className="text-[11px] text-slate-400">التقدم نحو نصر النفوذ</div>
                       <div className="mt-0.5 text-sm font-extrabold text-sky-300"><Bidi>
                         {victory.blocPct}% ({victory.highRelKeyNations}/{victory.targetKeyNations})
                       </Bidi></div>
@@ -422,7 +422,7 @@ export function InfluenceMarketModal() {
                               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-sky-300">
                                 {sellerName}
                               </span>
-                              <span className="text-[11px] font-bold text-amber-300"><Bidi>~{pkg.costDebtPct}% دين</Bidi></span>
+                              <span className="text-[11px] font-bold text-amber-300"><Bidi>يزيد الدين نحو {pkg.costDebtPct}%</Bidi></span>
                             </div>
                             <h4 className="mt-1.5 text-xs font-extrabold text-slate-100">{pkg.nameAr}</h4>
                             <p className="mt-0.5 text-[11px] text-slate-400"><Bidi>{pkg.descAr}</Bidi></p>
