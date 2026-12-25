@@ -14,7 +14,6 @@ import type {
   DivisionUnit,
   LoanQuoteView,
   StabilityWarningView,
-  SubjectStateView,
   VictoryConditionView,
   VictoryProgressView,
   WorldState,
@@ -116,25 +115,6 @@ export function buildStabilityWarning(w: WorldState, c: number): StabilityWarnin
     daysUnder10,
     daysLeft: w.stability[c] < 10 ? Math.max(0, INTERNAL_COLLAPSE_DAYS - daysUnder10) : null,
   };
-}
-
-/** Today a subject is only an ally by treaty: the terms and the ways out arrive with E2B. */
-export function buildSubjectStates(w: WorldState): SubjectStateView[] {
-  return w.puppets
-    .filter((p) => p.active)
-    .map((p) => ({
-      subjectIndex: p.puppetIndex,
-      overlordIndex: p.overlordIndex,
-      startedDay: p.startedDay,
-      autonomy: 20,
-      terms: { incomeSharePct: 0, maxMilSpendPct: 100, textAr: [] },
-      factors: [],
-      freedomPaths: (['peaceful', 'war', 'overlordFall'] as const).map((id) => ({
-        id,
-        available: false,
-        reasonAr: COMING_SOON_AR,
-      })),
-    }));
 }
 
 /** The player's three victory paths. The hold and the 2000 values of armies and alliances arrive with E10. */

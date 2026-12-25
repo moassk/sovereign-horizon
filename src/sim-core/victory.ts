@@ -9,15 +9,15 @@
  *     the capital.
  * No path counts in the first five years, so starting positions alone never win early.
  *
- * 2 Loss Conditions:
- *  1) الانهيار الداخلي (Internal Collapse): Stability < 10 for 6 consecutive months (180 days).
- *  2) السقوط العسكري (Military Collapse): Player loses the capital or >= 75% of player zones.
+ * One loss condition: الانهيار الداخلي (Internal Collapse), stability < 10 for 180 days in a row.
+ * A military defeat makes the player a subject state (subjects.ts). A subject cannot win.
  *
  * AI Victory Race progress is tracked only as a development indicator and NEVER ends the player's campaign.
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause } from './causality';
 import { isCoastalCountry } from './construction';
+import { overlordOf } from './subjects';
 import { getNavalSupremacy, primarySeaZoneForCountry } from './naval';
 import {
   CAUSE_SLOT,
@@ -64,7 +64,8 @@ export function coreChokepoints(countryId: string, geoRegion: string): readonly 
 function defenseNetwork(w: WorldState, c: number): number[] {
   const out = [c];
   for (let j = 0; j < w.n; j++) {
-    if (j === c) continue;
+    // A subject follows by force: it is no member of an alliance its overlord leads.
+    if (j === c || overlordOf(w, j) !== null) continue;
     const bloc = w.blocs.some(
       (b) => b.kind === 'defense' && b.collectiveDefense && b.members.includes(c) && b.members.includes(j),
     );
@@ -83,6 +84,7 @@ export const VICTORY_PATH_LABELS_AR: Record<Exclude<VictoryPath, 'none'>, string
 
 export const DEFEAT_REASON_LABELS_AR: Record<Exclude<DefeatReason, 'none'>, string> = {
   internal_collapse: 'الانهيار الداخلي',
+  /** Deprecated: a military defeat makes the player a subject. Kept for old saves. */
   military_collapse: 'السقوط العسكري',
   /** Deprecated: no AI nation can end the campaign. Kept for old saves. */
   ai_victory: 'تقدم مؤشر التطور لدولة كبرى',
@@ -424,20 +426,7 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
         w.lowStabilityDays[p],
         DEFEAT_REASON_LABELS_AR.internal_collapse,
       );
-    } else if (w.playerMilitaryDefeat) {
-      outcome = 'defeat';
-      defeatReason = 'military_collapse';
-      winnerCountryIndex = -1;
-      emitEvent(
-        w,
-        'campaign_defeat',
-        p,
-        -1,
-        [getCause(w, p, CAUSE_SLOT.war)],
-        1,
-        DEFEAT_REASON_LABELS_AR.military_collapse,
-      );
-    } else if (pe.achievedPath !== 'none') {
+    } else if (overlordOf(w, p) === null && pe.achievedPath !== 'none') {
       // 2. Check Player Victory (3 paths)
       outcome = 'victory';
       achieved = true;

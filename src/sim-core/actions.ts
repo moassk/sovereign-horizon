@@ -8,6 +8,8 @@ import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
 import { COUNTRIES } from '../data/countries';
 import { recordTruce } from './ai/warSense';
+import { areBound, overlordOf, settleIndependenceWar, subjectMayFight, subjectsOf } from './subjects';
+import { SUBJECT } from './subjectRules';
 import { cooldownDaysLeft, startCooldown } from './cooldowns';
 import { triggerCollectiveDefense } from './blocs';
 import { joinWarOrAsk } from './callToWar';
@@ -27,7 +29,6 @@ import {
   creditBlockReason,
   syncCashflow,
 } from './economy';
-import { evaluatePlayerMilitaryDefeat } from './occupation';
 import { DEMILITARIZE_MAX_MIL_SPEND } from './peaceConference';
 import { triggerWarEndedNewspaper, triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
@@ -85,7 +86,7 @@ export function setPolicies(
     }
   }
   if (patch.milSpendPct !== undefined) {
-    const maxMil = isCountryDemilitarized(w, c) ? DEMILITARIZE_MAX_MIL_SPEND : 15;
+    const maxMil = isCountryDemilitarized(w, c) ? DEMILITARIZE_MAX_MIL_SPEND : overlordOf(w, c) !== null ? SUBJECT.maxMilSpendPct : 15;
     const v = clamp(patch.milSpendPct, 0.5, maxMil);
     if (Math.abs(v - w.milSpendPct[c]) > 1e-4) {
       w.milSpendPct[c] = v;
@@ -297,10 +298,17 @@ export function improveRelations(w: WorldState, a: number, b: number, causes: Ar
   return true;
 }
 
+/** A subject makes no friends of its overlord's enemies. */
+function allianceSuitsOverlord(w: WorldState, subject: number, other: number): boolean {
+  const overlord = overlordOf(w, subject);
+  return overlord === null || overlord === other || rel(w, overlord, other) >= 0;
+}
+
 export function canFormAlliance(w: WorldState, a: number, b: number): boolean {
   if (a === b || a < 0 || b < 0) return false;
   if (isAllied(w, a, b) || findWar(w, a, b)) return false;
   if (hasSanctions(w, a, b) || hasSanctions(w, b, a)) return false;
+  if (!allianceSuitsOverlord(w, a, b) || !allianceSuitsOverlord(w, b, a)) return false;
   return rel(w, a, b) >= 35;
 }
 
@@ -327,6 +335,7 @@ export function formAlliance(w: WorldState, a: number, b: number, causes: Array<
 
 /** A keepAlly decision holds an alliance together whatever happens to relations. */
 export function boundToStayAllied(w: WorldState, a: number, b: number): boolean {
+  if (areBound(w, a, b)) return true;
   return isAllied(w, a, b) && (treeNames(w, a, 'keepAlly', w.ids[b]) || treeNames(w, b, 'keepAlly', w.ids[a]));
 }
 
@@ -384,6 +393,7 @@ export function canDeclareWar(w: WorldState, a: number, d: number): boolean {
   if (a === d || a < 0 || d < 0) return false;
   if (findWar(w, a, d)) return false;
   if (isAllied(w, a, d)) return false;
+  if (!subjectMayFight(w, a, d)) return false;
   // An army let in as a guest may not turn on its host: it gives up the permission first.
   if (accessUntil(w, a, d) !== null) return false;
   return isAdjacent(w, a, d) || projectionScore(w, a) > 0.3;
@@ -411,9 +421,11 @@ export function startWar(
     /** The nation this one enters the war for. */
     onBehalfOf?: number;
     reasonAr?: string;
+    /** A subject rises against its overlord (subjects.ts checked the conditions). */
+    isIndependenceWar?: boolean;
   },
 ): War | null {
-  if (!canDeclareWar(w, a, d)) return null;
+  if (meta?.isIndependenceWar ? findWar(w, a, d) : !canDeclareWar(w, a, d)) return null;
   const expeditionary = !isAdjacent(w, a, d);
   const eventId = emitEvent(
     w,
@@ -438,6 +450,7 @@ export function startWar(
     eventId,
     casusBelliType: meta?.casusBelliType,
     isSurpriseWar: meta?.isSurpriseWar ?? false,
+    ...(meta?.isIndependenceWar ? { isIndependenceWar: true } : {}),
     contributions: {
       [a]: { battlesWon: 0, casualtiesInflicted: 0 },
       [d]: { battlesWon: 0, casualtiesInflicted: 0 },
@@ -470,6 +483,9 @@ export function startWar(
       joinWarOrAsk(w, { member, caller: d, enemy, reason: 'bloc', intensity: 0.65, causeId });
     });
     triggerGuaranteesAndCoalitions(w, a, d, eventId, Boolean(meta?.isSurpriseWar));
+    for (const subject of subjectsOf(w, d)) {
+      joinWarOrAsk(w, { member: subject, caller: d, enemy: a, reason: 'overlord', intensity: 0.65, causeId: eventId });
+    }
   }
   return war;
 }
@@ -500,9 +516,6 @@ export function endWar(
     w.stability[loser] = clamp(w.stability[loser] - 11, 0, 100);
     w.warDamage[loser] = clamp(w.warDamage[loser] + 0.03, 0, 0.45);
     setCause(w, loser, CAUSE_SLOT.stability, eventId);
-    if (loser === w.player && evaluatePlayerMilitaryDefeat(w, loser)) {
-      w.playerMilitaryDefeat = true;
-    }
   }
   setCause(w, a, CAUSE_SLOT.war, eventId);
   setCause(w, d, CAUSE_SLOT.war, eventId);
@@ -510,8 +523,14 @@ export function endWar(
   w.relations[d * w.n + a] = -55;
   w.stats.warsEnded++;
   recordTruce(w, a, d);
+  settleIndependenceWar(w, war, outcome);
   triggerWarEndedNewspaper(w, war, outcomeCode, eventId);
   return eventId;
+}
+
+/** A war of independence is not talked away before its year is over. */
+export function independenceTooYoung(w: WorldState, war: War): boolean {
+  return Boolean(war.isIndependenceWar) && w.day - war.startDay < SUBJECT.independenceWarDays;
 }
 
 /** Peace negotiation: succeeds if opponent is exhausted, losing, or player offers favorable terms. */
@@ -522,7 +541,7 @@ export function proposePeace(
   causes: Array<number | null> = [],
 ): boolean {
   const war = findWar(w, from, to);
-  if (!war || cooldownDaysLeft(w, 'peace', from, to) > 0) return false;
+  if (!war || independenceTooYoung(w, war) || cooldownDaysLeft(w, 'peace', from, to) > 0) return false;
   startCooldown(w, 'peace', from, to);
   const other = war.attacker === from ? war.defender : war.attacker;
   const fromFront = war.attacker === from ? war.front : -war.front;

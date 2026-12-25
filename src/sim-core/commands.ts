@@ -99,6 +99,14 @@ import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
 import { occupyZone } from './occupyOrders';
+import {
+  declareIndependence,
+  freeSubject,
+  independenceBlockAr,
+  overlordOf,
+  requestAutonomy,
+  supportIndependence,
+} from './subjects';
 import { decisionBlock, treeDecision } from './systems/treeRules';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
@@ -367,7 +375,13 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'proposePeace': {
         // Read before the offer: making it starts the next pause.
-        const waiting = valid(w, cmd.target) ? cooldownReasonAr(w, 'peace', c, cmd.target) : undefined;
+        const war = valid(w, cmd.target) ? findWar(w, c, cmd.target) : undefined;
+        const waiting =
+          war && act.independenceTooYoung(w, war)
+            ? 'حرب الاستقلال لا تتوقف بالتفاوض في سنتها الأولى.'
+            : valid(w, cmd.target)
+              ? cooldownReasonAr(w, 'peace', c, cmd.target)
+              : undefined;
         attempt(
           'PEACE_REFUSED',
           () => valid(w, cmd.target) && act.proposePeace(w, c, cmd.target),
@@ -673,6 +687,28 @@ export function applyCommands(w: WorldState): void {
         );
         break;
       }
+      case 'requestAutonomy': {
+        const answer = requestAutonomy(w, c);
+        if (!answer.ok) refuse(w, c, 'AUTONOMY_REFUSED', answer.reasonAr ?? GENERIC);
+        break;
+      }
+      case 'declareIndependence': {
+        const why = independenceBlockAr(w, c);
+        attempt('INDEPENDENCE_REFUSED', () => declareIndependence(w, c), () => why ?? GENERIC);
+        break;
+      }
+      case 'releaseSubject':
+        attempt(
+          'RELEASE_REFUSED',
+          () => overlordOf(w, cmd.subject) === c && freeSubject(w, cmd.subject, 'released'),
+          () => 'هذه الدولة ليست تابعة لك.',
+        );
+        break;
+      case 'supportIndependence': {
+        const answer = supportIndependence(w, c, cmd.subject);
+        if (!answer.ok) refuse(w, c, 'SUPPORT_REFUSED', answer.reasonAr ?? GENERIC);
+        break;
+      }
       case 'assignFrontline':
         attempt(
           'FRONT_REJECTED',
@@ -700,10 +736,6 @@ export function applyCommands(w: WorldState): void {
       case 'enactGovDecision':
       case 'takeLoan':
       case 'repayLoan':
-      case 'requestAutonomy':
-      case 'declareIndependence':
-      case 'releaseSubject':
-      case 'supportIndependence':
       case 'startResearch':
       case 'cancelResearch':
         refuse(w, c, 'COMING_SOON', COMING_SOON_AR);

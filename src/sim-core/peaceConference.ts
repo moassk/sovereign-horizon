@@ -12,6 +12,7 @@
  * - Supports 4 demands: `annexZone`, `puppetNation`, `warReparations` (3 years), `demilitarize` (3 years).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { makeSubject } from './subjects';
 import { sendDivisionHome } from './homecoming';
 import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
@@ -24,6 +25,7 @@ import {
   getNationZones,
   getStrategicZoneById,
   getZoneOwner,
+  getZoneSovereign,
   returnZone,
 } from './theater';
 import { getZoneTiles } from '../data/tiles';
@@ -41,7 +43,7 @@ import {
   type War,
   type WorldState,
 } from './types';
-import { addRelation, clamp } from './util';
+import { clamp } from './util';
 
 export const ALLY_CONTEST_SURCHARGE = 2.5;
 export const PEACE_TREATY_DURATION_DAYS = 1095; // 3 years
@@ -581,6 +583,18 @@ export function getPeaceDemandQuote(
       };
     }
 
+    if (zoneId === getCountryStrategicZones(conf.loserIndex)[0]?.id) {
+      return {
+        canSubmit: false,
+        baseCost: PEACE_DEMAND_BASE_COSTS.annexZone,
+        effectiveCost: PEACE_DEMAND_BASE_COSTS.annexZone,
+        costMultiplier: 1,
+        isOccupantClaim: false,
+        occupiedBy: conf.zoneOccupiers[zoneId],
+        reasonAr: 'العاصمة لا تُضم: الدولة المهزومة تصبح تابعة ولا تختفي',
+      };
+    }
+
     const baseCost = computeZoneAnnexBaseCost(zoneId, conf.loserIndex);
     const occupier = conf.zoneOccupiers[zoneId];
     const isOccupantClaim = occupier === claimantIndex;
@@ -793,13 +807,19 @@ function runAiPeaceDemands(w: WorldState, conf: PeaceConference): void {
   for (const victor of conf.victors) {
     if (victor.countryIndex === w.player || victor.passed) continue;
 
-    // 1. Occupant-Priority first: claim zones this AI physically occupies at 1.0x base cost
-    for (const zoneId of victor.occupiedZoneIds) {
-      const q = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId });
-      if (q.canSubmit && q.isOccupantClaim) {
-        submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId });
-      }
+    // 1. The main victor of a surrender gets a whole subject state and wants no more. Any other victor
+    //    takes at most one zone it holds, and only next to its own land.
+    const getsSubject = !conf.ceasefire && victor === conf.victors[0];
+    if (getsSubject) {
+      victor.passed = true;
+      continue;
     }
+    const bordering = victor.occupiedZoneIds.find(
+      (zoneId) =>
+        getStrategicZoneById(zoneId)?.landNeighbors.some((n) => getZoneSovereign(w, n) === victor.countryIndex) &&
+        getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId }).canSubmit,
+    );
+    if (bordering) submitPeaceDemand(w, conf.id, victor.countryIndex, { type: 'annexZone', zoneId: bordering });
 
     // 2. War reparations if remaining warScore allows
     const repQ = getPeaceDemandQuote(w, conf.id, victor.countryIndex, { type: 'warReparations' });
@@ -845,6 +865,8 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   const loser = conf.loserIndex;
   const annexedZoneIds = new Set<string>();
   let totalTensionAdded = 0;
+  /** A nation that surrendered follows the victor with the highest war score. */
+  let overlord = conf.ceasefire ? -1 : (conf.victors[0]?.countryIndex ?? -1);
 
   for (const d of conf.demands) {
     if (d.type === 'annexZone' && d.zoneId) {
@@ -859,20 +881,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
       }
       totalTensionAdded += 4;
     } else if (d.type === 'puppetNation') {
-      // Remove any old puppet status on loser
-      for (const p of w.puppets) {
-        if (p.puppetIndex === loser) p.active = false;
-      }
-      w.puppets.push({
-        id: w.nextTreatyId++,
-        overlordIndex: d.claimantIndex,
-        puppetIndex: loser,
-        startedDay: w.day,
-        active: true,
-      });
-      w.alliances[d.claimantIndex * w.n + loser] = 1;
-      w.alliances[loser * w.n + d.claimantIndex] = 1;
-      addRelation(w, d.claimantIndex, loser, 85);
+      overlord = d.claimantIndex;
       totalTensionAdded += 7;
     } else if (d.type === 'warReparations') {
       w.warReparations.push({
@@ -916,7 +925,9 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
     }
   }
 
-  // The victors leave the land they gave back, a new puppet's included.
+  if (overlord >= 0) makeSubject(w, loser, overlord);
+
+  // The victors leave the land they gave back, a new subject's included.
   for (const { countryIndex } of conf.victors) {
     for (const div of w.divisions[countryIndex]) {
       if (div.zoneId in conf.zoneOccupiers && getZoneOwner(w, div.zoneId) === loser) {

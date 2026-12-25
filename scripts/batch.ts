@@ -272,7 +272,7 @@ function runWarLab(i: number): LandBattles {
 
 let freeWars = 0;
 const seenWars = new WeakSet<object>();
-const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0, resourceTrades: 0, movedLines: 0, terrainReady: 0 };
+const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0, resourceTrades: 0, movedLines: 0, terrainReady: 0, subjectsMade: 0, subjectsFreed: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
 function runSeed(i: number): void {
@@ -423,6 +423,8 @@ function runSeed(i: number): void {
       nationOnsetAgg[cid] = cur;
     }
   }
+  aiUse.subjectsMade += w.stats.subjectsMade;
+  aiUse.subjectsFreed += w.stats.subjectsFreed;
   gdpSum += runGdp;
   stabSum += runStab / n;
   maxInfSum += runMaxInf;

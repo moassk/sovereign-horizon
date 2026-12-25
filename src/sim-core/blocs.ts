@@ -5,6 +5,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { blocAccepts } from './subjects';
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, setCause } from './causality';
 import { useVotePromise, votePromised } from './favors';
@@ -308,6 +309,7 @@ export function canProposeBlocMotion(
   if (motion === 'INVITE_MEMBER') {
     if (target < 0 || target >= w.n) return { ok: false, reasonAr: 'اختر دولة صالحة للدعوة' };
     if (bloc.members.includes(target)) return { ok: false, reasonAr: 'هذه الدولة عضو بالفعل في التكتل' };
+    if (!blocAccepts(w, bloc, target)) return { ok: false, reasonAr: 'هذه الدولة تابعة لدولة ليست في التكتل' };
     if (rel(w, proposer, target) < 10) return { ok: false, reasonAr: 'العلاقات مع الدولة المدعوة منخفضة جداً (يتطلب ≥ 10)' };
     for (const m of bloc.members) {
       if (findWar(w, m, target)) return { ok: false, reasonAr: 'الدولة المدعوة في حالة حرب مع أحد أعضاء التكتل' };

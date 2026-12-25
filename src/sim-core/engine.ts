@@ -46,6 +46,7 @@ import {
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
+import { dailyIndependenceTick, monthlySubjectsTick } from './subjects';
 import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
 import { dailyFocusTick } from './systems/focus';
@@ -92,6 +93,7 @@ export function stepDay(w: WorldState): void {
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
+  dailyIndependenceTick(w);
   dailyPeaceConferenceTick(w);
   dailyMercenaryBankruptcyCheck(w);
   dailyVictoryLossTick(w);
@@ -135,6 +137,7 @@ export function stepDay(w: WorldState): void {
     monthlyCrisesTick(w);
     monthlyPulseTick(w);
     monthlyNemesisTick(w);
+    monthlySubjectsTick(w);
     runMonthlyAiTick(w);
     refreshDailyPoliticalPowerGain(w);
     w.victory = computeVictoryStatus(w);

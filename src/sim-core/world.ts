@@ -425,6 +425,8 @@ export function createWorld(
       scorchedEarthActions: 0,
       mercenariesHired: 0,
       mercenariesDisbanded: 0,
+      subjectsMade: 0,
+      subjectsFreed: 0,
     },
     dailyTicks: 0,
     weeklyTicks: 0,

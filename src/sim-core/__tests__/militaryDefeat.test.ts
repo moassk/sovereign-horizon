@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { createWorld } from '../world';
 import { endWar, startWar } from '../actions';
+import { finalizePeaceConference, openPeaceConference } from '../peaceConference';
+import { overlordOf } from '../subjects';
 import { evaluatePlayerMilitaryDefeat } from '../occupation';
-import { getCountryStrategicZones } from '../theater';
+import { getCountryStrategicZones, getZoneOwner } from '../theater';
 import { computeVictoryStatus } from '../victory';
 
 describe('P1.4 military defeat rules', () => {
@@ -21,22 +23,23 @@ describe('P1.4 military defeat rules', () => {
     expect(computeVictoryStatus(w).outcome).toBe('ongoing');
   });
 
-  it('capturing the player capital triggers military defeat', () => {
+  it('a player that surrenders goes on as a subject of the victor instead of losing the campaign', () => {
     const w = createWorld(20000101);
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     w.player = sau;
 
-    const capitalZone = getCountryStrategicZones(sau)[0];
-    w.zoneControl[capitalZone.id] = irq;
-
+    const zones = getCountryStrategicZones(sau);
+    for (const z of zones) w.zoneControl[z.id] = irq;
     expect(evaluatePlayerMilitaryDefeat(w, sau)).toBe(true);
-    const war = startWar(w, sau, irq);
-    expect(war).not.toBeNull();
-    endWar(w, war!, 'defender');
+    const war = startWar(w, sau, irq)!;
+    const conf = openPeaceConference(w, sau, war, irq)!;
+    finalizePeaceConference(w, conf.id);
     const v = computeVictoryStatus(w);
-    expect(v.outcome).toBe('defeat');
-    expect(v.defeatReason).toBe('military_collapse');
+    expect(v.outcome).toBe('ongoing');
+    expect(v.defeatReason).toBe('none');
+    expect(overlordOf(w, sau)).toBe(irq);
+    for (const z of zones) expect(getZoneOwner(w, z.id)).toBe(sau);
   });
 
   it('losing <75% of non-capital zones is NOT defeat, while >=75% IS defeat', () => {

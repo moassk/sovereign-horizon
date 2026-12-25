@@ -3,7 +3,7 @@ import type { WorldState } from './types';
 
 export const DIPLOMACY_COOLDOWN_DAYS = 30;
 
-export type CooldownKind = 'peace' | 'relations';
+export type CooldownKind = 'peace' | 'relations' | 'autonomy';
 
 const keyOf = (kind: CooldownKind, from: number, to: number) => `${kind}:${from}:${to}`;
 
@@ -11,9 +11,9 @@ export function cooldownDaysLeft(w: WorldState, kind: CooldownKind, from: number
   return Math.max(0, (w.actionCooldowns[keyOf(kind, from, to)] ?? 0) - w.day);
 }
 
-export function startCooldown(w: WorldState, kind: CooldownKind, from: number, to: number): void {
+export function startCooldown(w: WorldState, kind: CooldownKind, from: number, to: number, days = DIPLOMACY_COOLDOWN_DAYS): void {
   for (const [key, until] of Object.entries(w.actionCooldowns)) if (until <= w.day) delete w.actionCooldowns[key];
-  w.actionCooldowns[keyOf(kind, from, to)] = w.day + DIPLOMACY_COOLDOWN_DAYS;
+  w.actionCooldowns[keyOf(kind, from, to)] = w.day + days;
 }
 
 export function cooldownReasonAr(w: WorldState, kind: CooldownKind, from: number, to: number): string | undefined {

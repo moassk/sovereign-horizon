@@ -494,6 +494,8 @@ export interface War {
   /** Phase 4-A: Casus Belli used to start this war (or 'surprise' for unjustified war). */
   casusBelliType?: CasusBelliType | 'surprise';
   isSurpriseWar?: boolean;
+  /** The attacker is a subject fighting its overlord for freedom. */
+  isIndependenceWar?: boolean;
   /** Phase 4-A: Per-country battle wins & casualties inflicted for Peace Conference War Score. */
   contributions?: Record<number, WarContribution>;
   /** Losses of each nation in this war's division battles (absent until the first battle). */
@@ -766,6 +768,14 @@ export interface PuppetRelation {
   puppetIndex: number;
   startedDay: number;
   active: boolean;
+  /** 0 fully bound .. 100 free. */
+  autonomy: number;
+  /** The last autonomy step the news reported. */
+  newsStep?: number;
+  /** Nations that back its independence, each for a year. */
+  supporters?: { country: number; untilDay: number }[];
+  /** How it ended. */
+  freedBy?: FreedomPathId | 'released';
 }
 
 export interface WarReparationTreaty {
@@ -1565,6 +1575,8 @@ export interface SimStats {
   scorchedEarthActions: number;
   mercenariesHired: number;
   mercenariesDisbanded: number;
+  subjectsMade: number;
+  subjectsFreed: number;
 }
 
 export type AidKind = 'cash' | 'ammo';
@@ -1774,7 +1786,7 @@ export interface WorldState {
   warsWon: Uint16Array;
   /** Consecutive days with stability < 10 (180 days = Internal Collapse loss). */
   lowStabilityDays: Uint16Array;
-  /** True if player suffered a decisive military defeat / capital fall. */
+  /** Deprecated: a military defeat makes the player a subject and ends nothing. Always false in new games. */
   playerMilitaryDefeat: boolean;
   /** True after player opts into Freeplay past campaign end. */
   freeplayMode: boolean;

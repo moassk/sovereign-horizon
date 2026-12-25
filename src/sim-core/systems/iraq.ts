@@ -4,6 +4,7 @@
  */
 import { endWar } from '../actions';
 import { liberateNation } from '../occupation';
+import { makeSubject } from '../subjects';
 import { getCountryStrategicZones, getZoneOwner } from '../theater';
 import type { WorldState } from '../types';
 import { findWar } from '../util';
@@ -43,6 +44,7 @@ export function changeIraqRegime(w: WorldState): void {
     if (war) endWar(w, war, 'peace');
     liberateNation(w, irq, enemy);
   }
+  makeSubject(w, irq, w.index['USA']);
 }
 
 /** Baghdad in coalition hands brings the old regime down. */

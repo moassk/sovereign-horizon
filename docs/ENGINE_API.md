@@ -35,8 +35,8 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 [{ "zoneId": "IRQ_basra", "countryIndex": 137, "heldTiles": 3, "totalTiles": 6, "cityHeld": false }]
 ```
 
-### `subjectStates` 🟡 (E0, full in E2B)
-`SubjectStateView[]`, every subject state of the world. Until E2B `autonomy` stays 20, the terms are empty and the three ways to freedom are closed with `قريبًا`. `factors[].perMonth` is in autonomy points: positive raises it.
+### `subjectStates` ✅ (E2B)
+`SubjectStateView[]`, every subject state of the world. `autonomy` starts at 20. An independence war is a normal `War` with `isIndependenceWar: true`. A military defeat makes the player a subject and ends nothing: `playerMilitaryDefeat` and the defeat reason `military_collapse` are **deprecated** and never set in a new game. A capital can never be annexed (`canSubmit: false` with a reason). `factors[].perMonth` is in autonomy points: positive raises it.
 
 ```json
 [{ "subjectIndex": 71, "overlordIndex": 157, "startedDay": 1195, "autonomy": 34, "terms": { "incomeSharePct": 10, "maxMilSpendPct": 2, "textAr": ["10% من الدخل الشهري لأمريكا"] }, "factors": [{ "labelAr": "الاستقرار", "perMonth": 0.6 }], "freedomPaths": [{ "id": "peaceful", "available": false, "reasonAr": "الاستقلالية 34 من 100" }, { "id": "war", "available": false, "reasonAr": "تحتاج استقلالية 50" }, { "id": "overlordFall", "available": false, "reasonAr": "الدولة المهيمنة ما زالت قائمة" }] }]
@@ -140,10 +140,10 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `enactGovDecision` | ⏳ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
 | `takeLoan` | ⏳ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |
 | `repayLoan` | ⏳ E7 | `{ "type": "repayLoan", "country": 137, "amountB": 1 }` |
-| `requestAutonomy` | ⏳ E2B | `{ "type": "requestAutonomy", "country": 71 }` |
-| `declareIndependence` | ⏳ E2B | `{ "type": "declareIndependence", "country": 71 }` |
-| `releaseSubject` | ⏳ E2B | `{ "type": "releaseSubject", "country": 157, "subject": 71 }` |
-| `supportIndependence` | ⏳ E2B | `{ "type": "supportIndependence", "country": 72, "subject": 71 }` |
+| `requestAutonomy` | ✅ E2B | `{ "type": "requestAutonomy", "country": 71 }` |
+| `declareIndependence` | ✅ E2B | `{ "type": "declareIndependence", "country": 71 }` |
+| `releaseSubject` | ✅ E2B | `{ "type": "releaseSubject", "country": 157, "subject": 71 }` |
+| `supportIndependence` | ✅ E2B | `{ "type": "supportIndependence", "country": 72, "subject": 71 }` |
 | `startResearch` | ⏳ E9 | `{ "type": "startResearch", "country": 137, "itemId": "at_fire_forget" }` |
 | `cancelResearch` | ⏳ E9 | `{ "type": "cancelResearch", "country": 137, "itemId": "at_fire_forget" }` |
 

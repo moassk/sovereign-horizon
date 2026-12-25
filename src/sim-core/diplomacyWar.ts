@@ -8,6 +8,7 @@
  * - High World Tension unlocks Defensive Guarantees (>= 35) and Major-Power Coalition Interventions (>= 65).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { subjectMayFight } from './subjects';
 import { canDeclareWar, startWar } from './actions';
 import { powerRatio } from './ai/assess';
 import { joinWarOrAsk } from './callToWar';
@@ -548,15 +549,20 @@ export function declareWarWithCasusBelli(
   target: number,
   options: { allowSurprise?: boolean; casusBelliId?: number; intensity?: number } = {},
 ): DeclareWarResult {
-  if (!canDeclareWar(w, attacker, target)) {
-    const reasonAr = 'لا يمكن إعلان الحرب على هذه الدولة حالياً (تحالف أو إذن مرور أو بعد جغرافي أو حرب قائمة)';
-    setCommandError(w, attacker, 'CANNOT_DECLARE_WAR', reasonAr);
-    return { ok: false, war: null, isSurprise: false, code: 'CANNOT_DECLARE_WAR', reasonAr };
-  }
   if (isCountryDemilitarized(w, attacker)) {
     const reasonAr = 'إعلان الحرب محظور بموجب معاهدة نزع السلاح النشطة';
     setCommandError(w, attacker, 'DEMILITARIZED_BLOCK', reasonAr);
     return { ok: false, war: null, isSurprise: false, code: 'DEMILITARIZED_BLOCK', reasonAr };
+  }
+  if (!subjectMayFight(w, attacker, target)) {
+    const reasonAr = 'دولتك تابعة لدولة أخرى، ولا تعلن حربًا وحدها. اطلب الحكم الذاتي أو أعلن الاستقلال أولًا.';
+    setCommandError(w, attacker, 'SUBJECT_BLOCK', reasonAr);
+    return { ok: false, war: null, isSurprise: false, code: 'SUBJECT_BLOCK', reasonAr };
+  }
+  if (!canDeclareWar(w, attacker, target)) {
+    const reasonAr = 'لا يمكن إعلان الحرب على هذه الدولة حالياً (تحالف أو إذن مرور أو بعد جغرافي أو حرب قائمة)';
+    setCommandError(w, attacker, 'CANNOT_DECLARE_WAR', reasonAr);
+    return { ok: false, war: null, isSurprise: false, code: 'CANNOT_DECLARE_WAR', reasonAr };
   }
 
   const intensity = options.intensity ?? 0.8;

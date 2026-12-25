@@ -12,6 +12,7 @@ import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './ty
 import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
+import { buildSubjectStates } from './subjects';
 import { playerWarJoiners, type WarJoiner } from './warJoiners';
 import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
@@ -27,7 +28,6 @@ import {
   buildDivisionStatus,
   buildLoanQuotes,
   buildStabilityWarning,
-  buildSubjectStates,
   buildVictoryProgress,
   buildZoneProgress,
 } from './engineViews';

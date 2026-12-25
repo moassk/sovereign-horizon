@@ -8,6 +8,7 @@
  *   in a threatened zone to starve advancing enemies of supply (costs Political Power & damages postwar economy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { makeSubject } from './subjects';
 import { lossesAreToCoalition } from './systems/iraq';
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
@@ -269,11 +270,7 @@ export function decideSeizedNations(w: WorldState, c: number): { nation: number;
     for (const zoneId of zoneIds) delete w.zoneOccupation[zoneId].seizedFromIndex;
     if (outcome === 'puppet') {
       liberateNation(w, nation, c);
-      for (const p of w.puppets) if (p.puppetIndex === nation) p.active = false;
-      w.puppets.push({ id: w.nextTreatyId++, overlordIndex: c, puppetIndex: nation, startedDay: w.day, active: true });
-      w.alliances[c * w.n + nation] = 1;
-      w.alliances[nation * w.n + c] = 1;
-      addRelation(w, c, nation, 40);
+      makeSubject(w, nation, c);
     } else {
       if (outcome === 'return') {
         for (const zoneId of zoneIds) {
@@ -731,9 +728,5 @@ export function weeklyOccupationTick(w: WorldState): void {
     if (profile.totalWeeklyWorldTension > 0) {
       adjustWorldTension(w, profile.totalWeeklyWorldTension);
     }
-  }
-
-  if (w.player >= 0 && !w.playerMilitaryDefeat && evaluatePlayerMilitaryDefeat(w, w.player)) {
-    w.playerMilitaryDefeat = true;
   }
 }

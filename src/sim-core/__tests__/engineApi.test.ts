@@ -40,10 +40,6 @@ describe('E0 — the contract with the UI', () => {
       { type: 'enactGovDecision', country, decisionId: 'x' },
       { type: 'takeLoan', country, amountB: 1 },
       { type: 'repayLoan', country, amountB: 1 },
-      { type: 'requestAutonomy', country },
-      { type: 'declareIndependence', country },
-      { type: 'releaseSubject', country, subject: 0 },
-      { type: 'supportIndependence', country, subject: 0 },
       { type: 'startResearch', country, itemId: 'x' },
       { type: 'cancelResearch', country, itemId: 'x' },
     ];
@@ -97,7 +93,7 @@ describe('E0 — the contract with the UI', () => {
     const { w, c } = setup();
     const [sau, yem] = [c('SAU'), c('YEM')];
     const war = startWar(w, sau, yem, [], 0.8)!;
-    const zone = getCountryStrategicZones(yem)[0].id;
+    const zone = getCountryStrategicZones(yem)[1].id;
     w.zoneControl[zone] = sau;
     const pc = openPeaceConference(w, yem, war, sau)!;
     expect(createDiffTracker().snapshot(w).annexedZones).toEqual({});
@@ -154,7 +150,7 @@ describe('E0 — the contract with the UI', () => {
 
   it('shows subject states, opening dates and an empty research table', () => {
     const { w, c, detail } = setup();
-    w.puppets.push({ id: 1, overlordIndex: c('USA'), puppetIndex: c('IRQ'), startedDay: 5, active: true });
+    w.puppets.push({ id: 1, overlordIndex: c('USA'), puppetIndex: c('IRQ'), startedDay: 5, active: true, autonomy: 20 });
     const [subject] = createDiffTracker().snapshot(w).subjectStates;
     expect(subject).toMatchObject({ subjectIndex: c('IRQ'), overlordIndex: c('USA'), startedDay: 5, autonomy: 20 });
     expect(subject.freedomPaths.map((p) => p.id)).toEqual(['peaceful', 'war', 'overlordFall']);
