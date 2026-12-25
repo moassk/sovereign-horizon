@@ -25,6 +25,8 @@ export interface WarCall {
   reason: WarCallReason;
   intensity: number;
   causeId?: number;
+  /** A war the history of the decision trees plans: its willing allies come without weighing the risk. */
+  planned?: boolean;
 }
 
 const REASON_AR: Record<WarCallReason, string> = {
@@ -65,7 +67,7 @@ export function joinWarOrAsk(w: WorldState, call: WarCall): boolean {
   const war = findWar(w, caller, enemy);
   if (member !== w.player) {
     // Helping an ally attack is a choice, and it is weighed like a war of its own.
-    if (reason === 'ally' && war?.attacker === caller && !assessWar(w, member, enemy, [caller]).go) return false;
+    if (reason === 'ally' && !call.planned && war?.attacker === caller && !assessWar(w, member, enemy, [caller]).go) return false;
     return join(w, call);
   }
 
