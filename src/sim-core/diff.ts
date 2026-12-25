@@ -12,6 +12,7 @@ import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './ty
 import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
+import { playerWarJoiners, type WarJoiner } from './warJoiners';
 import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
@@ -229,6 +230,8 @@ export interface CountryDetailView {
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
   victoryProgress?: VictoryProgressView[];
+  /** Nations that would fight the player if it attacked by surprise, by target. */
+  warJoiners?: Record<number, WarJoiner[]>;
   /** Diplomatic steps the player has to wait for. */
   cooldowns?: { kind: CooldownKind; target: number; daysLeft: number }[];
   foggedTiles?: string[];
@@ -650,6 +653,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.loanQuotes = buildLoanQuotes(w, w.player);
   detail.loanDebtB = 0;
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
+  detail.warJoiners = playerWarJoiners(w);
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };

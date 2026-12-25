@@ -21,11 +21,13 @@ import {
   getCountryStrategicZones,
   getNationZones,
   getStrategicZoneById,
-  getTileOwner,
   getZoneOwner,
   returnZone,
 } from './theater';
 import { getZoneTiles } from '../data/tiles';
+import { CAPITULATION_SHARE, CAPITULATION_SHARE_WITH_CAPITAL, mayNotLose, occupiedShare, usesHiddenFront } from './warGround';
+
+export { occupiedShare };
 import {
   CAUSE_SLOT,
   STRATEGIC_RESOURCE_COUNT,
@@ -50,6 +52,10 @@ export const DEMILITARIZE_MAX_MIL_SPEND = 1.5;
 
 export type CeasefireReason = 'max_duration' | 'negotiated';
 
+function offerReason(w: WorldState, war: War): CeasefireReason {
+  return w.day - war.startDay >= MAX_WAR_DURATION_DAYS ? 'max_duration' : 'negotiated';
+}
+
 export interface CeasefireOffer {
   warId: number;
   playerIndex: number;
@@ -57,6 +63,8 @@ export interface CeasefireOffer {
   offeredDay: number;
   refusalStabilityCost: number;
   refusalTensionCost: number;
+  /** Five years of war, or a side that can no longer go on. */
+  reason: CeasefireReason;
 }
 
 export const PEACE_DEMAND_BASE_COSTS: Readonly<Record<PeaceDemandType, number>> = {
@@ -127,18 +135,7 @@ export function capitulationProgress(w: WorldState, loserIndex: number): number 
     }
   }
   const ratio = occupied / zones.length;
-  return Math.min(100, Math.floor((ratio / (capitalOccupied ? 0.65 : 0.75)) * 100));
-}
-
-/** Zones of `nation` held by `holder`, counted by the share of each zone's tiles it holds. */
-export function occupiedShare(w: WorldState, nation: number, holder: number): number {
-  let sum = 0;
-  for (const zone of getNationZones(w, nation)) {
-    const tiles = getZoneTiles(zone.id);
-    if (tiles.length === 0) sum += getZoneOwner(w, zone.id) === holder ? 1 : 0;
-    else sum += tiles.filter((t) => getTileOwner(w, t.id) === holder).length / tiles.length;
-  }
-  return sum;
+  return Math.min(100, Math.floor((ratio / (capitalOccupied ? CAPITULATION_SHARE_WITH_CAPITAL : CAPITULATION_SHARE)) * 100));
 }
 
 /**
@@ -157,6 +154,7 @@ export function openPeaceConference(
     changeIraqRegime(w);
     return null;
   }
+  if (primaryVictorIndex !== undefined && mayNotLose(w, loserIndex, primaryVictorIndex)) return null;
   // Prevent duplicate open conference for the same capitulated nation
   const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
   if (existing) return existing;
@@ -299,103 +297,65 @@ function freezeWarFrontlines(w: WorldState, a: number, d: number): void {
 }
 
 /**
- * Imposes a ceasefire on an active war (either after 5 years max war duration or
- * from low-stability negotiated peace): fighting stops, frontlines freeze in place,
- * and a peace conference opens with negotiated war score (border zones, reparations,
- * or white ceasefire). If the player is involved, the conference remains open until
- * the player signs the final treaty.
+ * Ends a war on the lines as they are: after 5 years, or when a side is exhausted. Exhaustion is not a
+ * defeat. The side that took more land may ask for part of it in a short conference; when neither did,
+ * or the gain is too small for any demand, it is a plain ceasefire with nothing to sign.
  */
-export function imposeCeasefire(
-  w: WorldState,
-  war: War,
-  reason: CeasefireReason = 'max_duration',
-  preferredLoserIndex?: number,
-): PeaceConference | null {
+export function imposeCeasefire(w: WorldState, war: War, reason: CeasefireReason = 'max_duration'): PeaceConference | null {
   const { attacker: a, defender: d } = war;
   if (a < 0 || a >= w.n || d < 0 || d >= w.n) return null;
 
-  // Land held on each side before freezing
-  const aOccD = occupiedShare(w, d, a);
-  const dOccA = occupiedShare(w, a, d);
+  const [aHolds, dHolds] = [occupiedShare(w, d, a), occupiedShare(w, a, d)];
+  const loserIndex = aHolds > dHolds ? d : a;
+  const leader = loserIndex === a ? d : a;
+  const leadFront = usesHiddenFront(w, war) ? Math.max(0, leader === a ? war.front : -war.front) : 0;
 
-  let loserIndex: number;
-  if (preferredLoserIndex === a || preferredLoserIndex === d) {
-    loserIndex = preferredLoserIndex;
-  } else if (aOccD > dOccA) {
-    loserIndex = d;
-  } else if (dOccA > aOccD) {
-    loserIndex = a;
-  } else if (war.front > 5) {
-    loserIndex = d;
-  } else if (war.front < -5) {
-    loserIndex = a;
-  } else {
-    const scoreA = w.stability[a] - w.warWeariness[a] * 0.5;
-    const scoreD = w.stability[d] - w.warWeariness[d] * 0.5;
-    loserIndex = scoreA < scoreD ? a : d;
-  }
-  const leadVictorIndex = loserIndex === a ? d : a;
-
-  // 1. Stop fighting & freeze frontlines immediately
+  // 1. Stop the fighting and freeze the lines.
   freezeWarFrontlines(w, a, d);
   endWar(w, war, 'peace', [war.eventId]);
 
-  // 2. Snapshot physical zone control of the concession-making side (lines frozen as-is)
-  const loserZones = getNationZones(w, loserIndex);
+  // 2. Who holds what on the leading side's gains.
   const zoneOccupiers: Record<string, number> = {};
   const occZones: string[] = [];
-  for (const z of loserZones) {
+  for (const z of getNationZones(w, loserIndex)) {
     const owner = getZoneOwner(w, z.id);
     zoneOccupiers[z.id] = owner;
-    if (owner === leadVictorIndex) occZones.push(z.id);
+    if (owner === leader) occZones.push(z.id);
   }
 
-  // Compute negotiated warScore (border zones, reparations, or pure ceasefire)
-  const contrib = war.contributions?.[leadVictorIndex];
+  const contrib = war.contributions?.[leader];
   const battlesWon = contrib?.battlesWon ?? 0;
   const loserPkgLosses = war.attacker === loserIndex ? war.attackerLosses : war.defenderLosses;
   const casualtiesInflicted = (contrib?.casualtiesInflicted ?? 0) + Math.round(loserPkgLosses * 400);
-  const leadFront = leadVictorIndex === a ? war.front : -war.front;
-  const heldLand = occupiedShare(w, loserIndex, leadVictorIndex);
-  const scoreFromZones = Math.round(heldLand * 40);
-  const scoreFromFront = Math.max(0, Math.round(leadFront * 0.45));
-  const scoreFromBattles = Math.min(30, battlesWon * 10);
+  const landHeld = Math.max(aHolds, dHolds);
   const totalWarScore = clamp(
-    scoreFromZones + scoreFromFront + scoreFromBattles,
-    occZones.length > 0 ? 45 : 40,
+    Math.round(landHeld * 40) + Math.round(leadFront * 0.45) + Math.min(30, battlesWon * 10),
+    occZones.length > 0 ? 45 : 0,
     Math.max(80, occZones.length * 45 + 45),
   );
+  const plain = aHolds === dHolds || totalWarScore < PEACE_DEMAND_BASE_COSTS.annexZone;
 
-  // If an open conference already exists for loserIndex, add leadVictor if missing and return it
+  const victors: PeaceConferenceParticipant[] = plain
+    ? []
+    : [
+        {
+          countryIndex: leader,
+          battlesWon,
+          casualtiesInflicted,
+          zonesOccupied: occZones.length,
+          occupiedZoneIds: occZones.slice(),
+          totalWarScore,
+          remainingWarScore: totalWarScore,
+          passed: false,
+        },
+      ];
+
+  // An open conference about the same nation takes the leading side in.
   const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
   if (existing) {
-    if (!existing.victors.some((v) => v.countryIndex === leadVictorIndex)) {
-      existing.victors.push({
-        countryIndex: leadVictorIndex,
-        battlesWon,
-        casualtiesInflicted,
-        zonesOccupied: occZones.length,
-        occupiedZoneIds: occZones.slice(),
-        totalWarScore,
-        remainingWarScore: totalWarScore,
-        passed: false,
-      });
-    }
+    if (!existing.victors.some((v) => v.countryIndex === leader)) existing.victors.push(...victors);
     return existing;
   }
-
-  const victors: PeaceConferenceParticipant[] = [
-    {
-      countryIndex: leadVictorIndex,
-      battlesWon,
-      casualtiesInflicted,
-      zonesOccupied: occZones.length,
-      occupiedZoneIds: occZones.slice(),
-      totalWarScore,
-      remainingWarScore: totalWarScore,
-      passed: false,
-    },
-  ];
 
   const conference: PeaceConference = {
     id: w.nextPeaceConferenceId++,
@@ -403,28 +363,22 @@ export function imposeCeasefire(
     loserIndex,
     openedDay: w.day,
     deadlineDay: w.day + 30,
-    status: 'open',
+    status: plain ? 'finalized' : 'open',
     victors,
     zoneOccupiers,
     demands: [],
     nextDemandId: 1,
+    ceasefire: true,
   };
   w.peaceConferences.push(conference);
+  if (plain) {
+    w.stats.peaceConferencesResolved++;
+    return conference;
+  }
 
-  const labelAr =
-    reason === 'max_duration'
-      ? 'وقف إطلاق نار مفروض (مرور 5 سنوات)'
-      : 'مفاوضات سلام بسبب تراجع الاستقرار';
-  const evId = emitEvent(
-    w,
-    'peace_conference_opened',
-    leadVictorIndex,
-    loserIndex,
-    [war.eventId],
-    totalWarScore,
-    labelAr,
-  );
-  setCause(w, leadVictorIndex, CAUSE_SLOT.diplomacy, evId);
+  const labelAr = reason === 'max_duration' ? 'وقف إطلاق نار (مرور 5 سنوات)' : 'وقف إطلاق نار على الخطوط الحالية بسبب الإنهاك';
+  const evId = emitEvent(w, 'peace_conference_opened', leader, loserIndex, [war.eventId], totalWarScore, labelAr);
+  setCause(w, leader, CAUSE_SLOT.diplomacy, evId);
   setCause(w, loserIndex, CAUSE_SLOT.war, evId);
   return conference;
 }
@@ -461,6 +415,7 @@ export function getPendingCeasefireOffer(w: WorldState, warId: number): Ceasefir
     offeredDay: Number.isFinite(offeredDay) ? offeredDay : w.day,
     refusalStabilityCost: CEASEFIRE_REFUSAL_STABILITY_COST,
     refusalTensionCost: CEASEFIRE_REFUSAL_TENSION_COST,
+    reason: offerReason(w, war),
   };
 }
 
@@ -493,6 +448,7 @@ export function presentCeasefireOffer(w: WorldState, war: War): CeasefireOffer |
     offeredDay: w.day,
     refusalStabilityCost: CEASEFIRE_REFUSAL_STABILITY_COST,
     refusalTensionCost: CEASEFIRE_REFUSAL_TENSION_COST,
+    reason: offerReason(w, war),
   };
 }
 
@@ -505,7 +461,7 @@ export function acceptCeasefireOffer(w: WorldState, warId: number): PeaceConfere
 
   const prefix = ceasefireOfferPrefixForWar(warId);
   w.triggeredNewspaperKeys = w.triggeredNewspaperKeys.filter((k) => !k.startsWith(prefix));
-  return imposeCeasefire(w, war, 'max_duration');
+  return imposeCeasefire(w, war, offerReason(w, war));
 }
 
 /**
@@ -664,6 +620,18 @@ export function getPeaceDemandQuote(
       costMultiplier,
       isOccupantClaim,
       occupiedBy: occupier,
+    };
+  }
+
+  if (demand.type === 'puppetNation' && conf.ceasefire) {
+    return {
+      canSubmit: false,
+      baseCost: PEACE_DEMAND_BASE_COSTS.puppetNation,
+      effectiveCost: PEACE_DEMAND_BASE_COSTS.puppetNation,
+      costMultiplier: 1,
+      isOccupantClaim: false,
+      occupiedBy: null,
+      reasonAr: 'وقف إطلاق النار لا يجعل أي دولة تابعة. التبعية لمن استسلم فقط',
     };
   }
 

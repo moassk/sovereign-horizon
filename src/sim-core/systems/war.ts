@@ -7,18 +7,18 @@ import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
 import { getSatelliteBonuses } from '../industry';
 import {
-  getPendingCeasefireOffer,
   hasRefusedCeasefireOffer,
   imposeCeasefire,
   MAX_WAR_DURATION_DAYS,
   openPeaceConference,
   presentCeasefireOffer,
+  type CeasefireReason,
 } from '../peaceConference';
 import { chance, nextGaussian } from '../rng';
 import { getCyberCombatModifiers } from '../shadowWar';
 import { CAUSE_SLOT, type War, type WorldState } from '../types';
 import { hasActiveUnscMeasure } from '../unsc';
-import { computeVictoryStatus } from '../victory';
+import { groundFront, usesHiddenFront } from '../warGround';
 import {
   clamp,
   commanderBonuses,
@@ -126,35 +126,33 @@ function applyWarWearinessAndStability(
   }
 }
 
+/** A side at the end of its strength stops the war on the current lines. It does not lose by it. */
 function tryNegotiatedPeace(w: WorldState, war: War, warDays: number): boolean {
-  if (warDays < NEGOTIATED_PEACE_MIN_DAYS) return false;
-  const { attacker: a, defender: d } = war;
-
-  const isDistressed = (c: number) =>
-    w.stability[c] <= LOW_STABILITY_PEACE_THRESHOLD && (w.warWeariness[c] >= 40 || w.stability[c] <= 24);
-
-  const aDistressed = isDistressed(a);
-  const dDistressed = isDistressed(d);
-  if (!aDistressed && !dDistressed) return false;
-
-  let distressedSide: number;
-  if (aDistressed && dDistressed) {
-    distressedSide =
-      w.stability[a] < w.stability[d] ||
-      (w.stability[a] === w.stability[d] && w.warWeariness[a] > w.warWeariness[d])
-        ? a
-        : d;
-  } else {
-    distressedSide = dDistressed ? d : a;
+  const sides = [war.attacker, war.defender];
+  const spent = sides.some((c) => w.warWeariness[c] >= 100);
+  if (!spent) {
+    if (warDays < NEGOTIATED_PEACE_MIN_DAYS) return false;
+    const distressed = sides.filter(
+      (c) => w.stability[c] <= LOW_STABILITY_PEACE_THRESHOLD && (w.warWeariness[c] >= 40 || w.stability[c] <= 24),
+    );
+    if (distressed.length === 0) return false;
+    const worst = Math.max(
+      ...distressed.map(
+        (c) =>
+          Math.max(0, LOW_STABILITY_PEACE_THRESHOLD - w.stability[c]) * 0.0012 +
+          (Math.max(0, w.warWeariness[c] - 30) / 70) * 0.012,
+      ),
+    );
+    if (!chance(w.rng, clamp(0.004 + worst, 0.004, 0.08))) return false;
   }
-
-  const stabDeficit = Math.max(0, LOW_STABILITY_PEACE_THRESHOLD - w.stability[distressedSide]);
-  const wwFactor = Math.max(0, w.warWeariness[distressedSide] - 30) / 70;
-  const dailyPeaceChance = clamp(0.004 + stabDeficit * 0.0012 + wwFactor * 0.012, 0.004, 0.08);
-  if (!chance(w.rng, dailyPeaceChance)) return false;
-
-  imposeCeasefire(w, war, 'negotiated', distressedSide);
+  stopFighting(w, war, 'negotiated');
   return true;
+}
+
+/** The player is offered the ceasefire once and may refuse it; AI nations simply stop. */
+function stopFighting(w: WorldState, war: War, reason: CeasefireReason): void {
+  if (war.attacker !== w.player && war.defender !== w.player) imposeCeasefire(w, war, reason);
+  else presentCeasefireOffer(w, war);
 }
 
 function resolveWar(w: WorldState, war: War): void {
@@ -163,15 +161,9 @@ function resolveWar(w: WorldState, war: War): void {
 
   // Max war length (5 years): AI-only wars get an imposed ceasefire; player wars receive a ceasefire offer
   if (warDays >= MAX_WAR_DURATION_DAYS) {
-    const involvesPlayer = w.player >= 0 && (a === w.player || d === w.player);
-    if (!involvesPlayer) {
-      imposeCeasefire(w, war, 'max_duration');
-      return;
-    }
-    if (!hasRefusedCeasefireOffer(w, war.id)) {
-      if (!getPendingCeasefireOffer(w, war.id)) {
-        presentCeasefireOffer(w, war);
-      }
+    const refused = hasRefusedCeasefireOffer(w, war.id);
+    if (!refused) {
+      stopFighting(w, war, 'max_duration');
       return;
     }
   }
@@ -196,8 +188,14 @@ function resolveWar(w: WorldState, war: War): void {
   const defPow = groundDefense(w, d) * 1.22 * coastalDefMul * dAmmoPenalty * mandateVsA * (1 + cyberD.reconAttackBonus) + hitsOnA * 0.55 + 1;
   const ratio = attPow / (attPow + defPow);
 
-  const drift = (ratio - 0.5) * 2.4 * war.intensity + nextGaussian(w.rng) * 0.32;
-  war.front = clamp(war.front + drift, -100, 100);
+  // Armies that can meet decide the war on the ground; the abstract front is for those that cannot.
+  const hidden = usesHiddenFront(w, war);
+  if (hidden) {
+    const drift = (ratio - 0.5) * 2.4 * war.intensity + nextGaussian(w.rng) * 0.32;
+    war.front = clamp(war.front + drift, -100, 100);
+  } else {
+    war.front = groundFront(w, war);
+  }
 
   const baseAttr = 0.0014 * war.intensity;
   const aTotalBefore = totalForces(w, a);
@@ -222,15 +220,9 @@ function resolveWar(w: WorldState, war: War): void {
   }
   war.lastMilestone = Math.max(war.lastMilestone, milestone);
 
-  if (war.front >= 100 || (w.warWeariness[d] >= 100 && war.front >= 35)) {
-    openPeaceConference(w, d, war, a);
-    if (d === w.player) w.victory = computeVictoryStatus(w);
-  } else if (war.front <= -75 || (w.warWeariness[a] >= 100 && war.front <= -35)) {
-    openPeaceConference(w, a, war, d);
-    if (a === w.player) w.victory = computeVictoryStatus(w);
-  } else {
-    tryNegotiatedPeace(w, war, warDays);
-  }
+  if (hidden && war.front >= 100 && openPeaceConference(w, d, war, a)) return;
+  if (hidden && war.front <= -75 && openPeaceConference(w, a, war, d)) return;
+  tryNegotiatedPeace(w, war, warDays);
 }
 
 export function dailyWarTick(w: WorldState): void {

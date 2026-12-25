@@ -596,6 +596,8 @@ export interface PeaceConference {
   zoneOccupiers: Record<string, number>;
   demands: PeaceDemand[];
   nextDemandId: number;
+  /** The war stopped on its lines: nobody surrendered. */
+  ceasefire?: boolean;
 }
 
 /** Land that changed hands by treaty: it is the new owner's own ground, not occupied ground. */
@@ -1185,6 +1187,8 @@ export interface DivisionUnit {
   /** Phase 4-A: True for PMC / Mercenary divisions (zero national manpower drain). */
   isMercenary?: boolean;
   mercenaryContractId?: number;
+  /** Standing order to take every tile of this zone. */
+  occupyZoneId?: string;
 }
 
 export interface DivisionTrainingOrder {

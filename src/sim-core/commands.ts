@@ -79,7 +79,7 @@ import {
   createResourceTrade,
   getResourceTradeQuote,
 } from './strategicResources';
-import { assignFrontline, moveDivision } from './theater';
+import { assignFrontline, getZoneOwner, moveDivision } from './theater';
 import {
   buyArmsPackage,
   launchForeignInvestment,
@@ -98,6 +98,7 @@ import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
+import { occupyZone } from './occupyOrders';
 import { decisionBlock, treeDecision } from './systems/treeRules';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
@@ -644,7 +645,14 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'MOVE_REJECTED',
           () => {
-            const result = moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
+            const owner = getZoneOwner(w, cmd.targetZoneId);
+            // An order to a whole enemy zone takes the whole zone, not only its city.
+            const whole = !cmd.airdrop && !cmd.targetTileId && owner >= 0 && owner !== c && findWar(w, c, owner);
+            const div = w.divisions[c]?.find((d) => d.id === cmd.divisionId);
+            if (div) delete div.occupyZoneId;
+            const result = whole
+              ? occupyZone(w, c, [cmd.divisionId], cmd.targetZoneId)
+              : moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
             why = result.reasonAr ?? why;
             return result.ok;
           },
@@ -652,6 +660,19 @@ export function applyCommands(w: WorldState): void {
         );
       }
         break;
+      case 'occupyZone': {
+        let why = 'تعذر احتلال المنطقة.';
+        attempt(
+          'OCCUPY_REJECTED',
+          () => {
+            const result = occupyZone(w, c, cmd.divisionIds, cmd.zoneId);
+            why = result.reasonAr ?? why;
+            return result.ok;
+          },
+          () => why,
+        );
+        break;
+      }
       case 'assignFrontline':
         attempt(
           'FRONT_REJECTED',
@@ -675,7 +696,6 @@ export function applyCommands(w: WorldState): void {
       case 'startFrontPlan':
       case 'pauseFrontPlan':
       case 'deleteFrontPlan':
-      case 'occupyZone':
       case 'transportDivisions':
       case 'enactGovDecision':
       case 'takeLoan':
