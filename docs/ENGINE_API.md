@@ -73,11 +73,16 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 ```
 
 ### `loanQuotes` and `loanDebtB` ✅ (E7)
-Three sizes (2, 5 and 10% of yearly GDP), in USD billions. `interestPct` is what the whole debt will pay after the loan. `takeLoan` accepts any amount up to the largest; `repayLoan` pays at most what is owed. Refused at 160% debt or when 30% of GDP is owed on loans. `loanDebtB` is what is still owed.
+Three sizes (2, 5 and 10% of yearly GDP), in USD billions. `interestPct` is what the whole debt will pay after the loan. `takeLoan` accepts any amount up to the largest; `repayLoan` pays at most what is owed. Refused at the credit limit of the nation (160% of GDP, up to 267% for a rich one; the reason names it) or when 30% of GDP is owed on loans. `loanDebtB` is what is still owed.
 
 ```json
 { "loanQuotes": [{ "amountB": 3.8, "interestPct": 3.4, "newDebtPct": 89.2, "available": true }], "loanDebtB": 0 }
 ```
+
+### Debt and building (G1) ✅
+- The monthly balance goes to the treasury only. When the treasury is empty the month's shortfall becomes debt by itself (bonds), and `moneyTrouble.level` is 1 at exactly 0. `monthlyNet` therefore says how the cash moves, and debt moves by shortfalls, `debtRepayment`, growth and inflation.
+- One project is worked on by at most 5 civilian factories; the next project takes the factories left. Days left of a project = `(cost - progress) / (min(5, factories left for it) × 10 × power × build speed)`. `FACTORIES_PER_PROJECT` is exported from `src/sim-core`.
+- A finished civilian factory adds 0.5 billion USD to yearly GDP (`CIVILIAN_FACTORY_GDP_B`).
 
 ### `moneyTrouble` ✅ (E8)
 The step of a bankruptcy: `level` 0 none, 1 warning, 2 dearer credit (overdraft over 3% of GDP), 3 lower readiness and stability (over 8%). The Arabic texts come only above 0. Each new step also arrives as news.

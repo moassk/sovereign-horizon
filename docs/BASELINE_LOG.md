@@ -947,3 +947,20 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]` → `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]`
 - **Reason:** A world war needs 90 days above 85 of non-historical tension; quiet campaigns never see one, so the batch does not move.
+
+## G1 — fixes from the full review
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2.15` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `240.6` → `41`
+  - `avgSanctionsImposed`: `20.05` → `19.95`
+  - `avgFocusesCompleted`: `194.4` → `194.6`
+  - `avgWorldGdpT`: `48.6` → `50.54`
+  - `avgStability`: `79.6` → `80.8`
+  - `avgOilPriceUsd`: `35` → `36.7`
+  - `avgMaxInflationPct`: `7.7` → `8.3`
+  - `worldTensionPerYear`: `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]` → `[23.9,40.1,45.4,72.2,55.4,36.1,34.2,21,17.7,13.5]`
+- **Reason:** Money is counted once, alliances need a common danger (240 became about 41), buildings take months, sanctions follow the size of the economy, a lone raider closes no ocean.
