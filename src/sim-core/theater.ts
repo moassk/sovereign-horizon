@@ -45,6 +45,8 @@ interface RawZoneSeed {
   terrain: ZoneTerrain;
   hasPort: boolean;
   hasAirbase: boolean;
+  /** Does not touch the other zones of its nation. */
+  apart?: boolean;
 }
 
 /** 4–8 historical strategic land zones per core nation (SAU, ARE, IRN, IRQ, EGY, TUR, USA, RUS, CHN). */
@@ -77,6 +79,12 @@ const CORE_NATION_ZONES: Readonly<Record<string, readonly RawZoneSeed[]>> = {
     { slug: 'mosul', nameAr: 'الموصل ونينوى', lng: 43.1, lat: 36.3, terrain: 'plains', hasPort: false, hasAirbase: true },
     { slug: 'anbar', nameAr: 'الأنبار والصحراء الغربية', lng: 41.9, lat: 33.4, terrain: 'desert', hasPort: false, hasAirbase: true },
     { slug: 'erbil', nameAr: 'أربيل وكركوك (الشمال)', lng: 44.0, lat: 36.2, terrain: 'mountain', hasPort: false, hasAirbase: false },
+  ],
+  PSE: [
+    { slug: 'capital', nameAr: 'رام الله وضواحي القدس', lng: 35.2, lat: 31.91, terrain: 'urban', hasPort: false, hasAirbase: false },
+    { slug: 'nablus', nameAr: 'نابلس وجنين (شمال الضفة)', lng: 35.26, lat: 32.23, terrain: 'mountain', hasPort: false, hasAirbase: false },
+    { slug: 'hebron', nameAr: 'الخليل وبيت لحم (جنوب الضفة)', lng: 35.1, lat: 31.53, terrain: 'mountain', hasPort: false, hasAirbase: false },
+    { slug: 'gaza', nameAr: 'قطاع غزة', lng: 34.44, lat: 31.49, terrain: 'coastal', hasPort: true, hasAirbase: true, apart: true },
   ],
   EGY: [
     { slug: 'cairo', nameAr: 'القاهرة والدلتا', lng: 31.2, lat: 30.0, terrain: 'urban', hasPort: false, hasAirbase: true },
@@ -155,7 +163,7 @@ const NON_CORE_ZONE_POINTS: Readonly<Record<string, ReadonlyArray<readonly [numb
   GNB: [[-15.61, 11.87]], LBR: [[-10.76, 6.32]], SLE: [[-13.24, 8.46]], BFA: [[-1.52, 12.37]], CAF: [[18.56, 4.39]],
   COG: [[15.24, -4.27]], GAB: [[9.47, 0.4]], GNQ: [[8.77, 3.73]], ZMB: [[28.28, -15.42]], MWI: [[33.79, -13.96]],
   MOZ: [[32.58, -25.97]], SWZ: [[31.14, -26.32]], AGO: [[13.24, -8.84]], BDI: [[29.92, -3.43]],
-  LBN: [[35.54, 33.89]], MDG: [[47.52, -18.91]], PSE: [[35.25, 31.95]], GMB: [[-16.64, 13.43]], TUN: [[10.18, 36.81]],
+  LBN: [[35.54, 33.89]], MDG: [[47.52, -18.91]], GMB: [[-16.64, 13.43]], TUN: [[10.18, 36.81]],
   VUT: [[168.32, -17.73]], KHM: [[104.92, 11.56]], LAO: [[102.6, 17.97]], MMR: [[96.13, 19.75]],
   MNG: [[106.92, 47.92]], BTN: [[89.64, 27.47]], NPL: [[85.32, 27.72]], AFG: [[69.18, 34.53]], TJK: [[68.77, 38.56]],
   KGZ: [[74.59, 42.87]], TKM: [[58.38, 37.95]], ARM: [[44.51, 40.18]], BLR: [[27.56, 53.9]], AUT: [[16.37, 48.21]],
@@ -168,6 +176,17 @@ const NON_CORE_ZONE_POINTS: Readonly<Record<string, ReadonlyArray<readonly [numb
   UGA: [[32.58, 0.32]], RWA: [[30.06, -1.95]], BIH: [[18.41, 43.86]], MKD: [[21.43, 42]], SRB: [[20.46, 44.81]],
   MNE: [[19.26, 42.44]], XKX: [[20.87, 42.57]], TTO: [[-61.51, 10.67]], SSD: [[31.58, 4.85]],
 };
+
+/** Borders of small, broken-up land that the nearest pair of zones alone does not cover. */
+const EXTRA_LAND_LINKS: ReadonlyArray<readonly [string, string]> = [
+  ['PSE_gaza', 'ISR_coast'],
+  ['PSE_gaza', 'EGY_sinai'],
+  ['PSE_capital', 'ISR_coast'],
+  ['PSE_nablus', 'ISR_coast'],
+  ['PSE_hebron', 'ISR_capital'],
+  ['PSE_capital', 'JOR_capital'],
+  ['PSE_nablus', 'JOR_capital'],
+];
 
 /** Strategic sea-crossing pairs connecting coastal zones across named SeaZoneIds. */
 const CORE_SEA_CROSSINGS: ReadonlyArray<[string, string, SeaZoneId]> = [
@@ -229,11 +248,13 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
       }));
       // Connect internal zones in a connected chain + hub-to-capital links
       for (let i = 0; i < created.length; i++) {
+        // Land that does not touch the rest of its nation (Gaza) has no road to it.
+        if (core[i].apart) continue;
         if (i > 0) {
           created[0].landNeighbors.push(created[i].id);
           created[i].landNeighbors.push(created[0].id);
         }
-        if (i + 1 < created.length && i > 0) {
+        if (i + 1 < created.length && i > 0 && !core[i + 1].apart) {
           created[i].landNeighbors.push(created[i + 1].id);
           created[i + 1].landNeighbors.push(created[i].id);
         }
@@ -300,6 +321,8 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
       if (nc === undefined || nc <= c) continue;
       const theirZones = byCountry[nc];
       if (myZones.length === 0 || theirZones.length === 0) continue;
+      // Borders drawn by hand below.
+      if ([cid, nCid].includes('PSE')) continue;
 
       // Pick closest pair of zones (and second closest if both have >= 4 zones)
       const pairs: Array<{ a: StrategicZoneDef; b: StrategicZoneDef; dist: number }> = [];
@@ -316,6 +339,11 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
         if (second) addLandLink(second.a, second.b);
       }
     }
+  }
+
+  for (const [aId, bId] of EXTRA_LAND_LINKS) {
+    const [a, b] = [byId.get(aId), byId.get(bId)];
+    if (a && b) addLandLink(a, b);
   }
 
   // Connect named sea crossings (and ensure sea-crossing pairs are NEVER treated as landNeighbors)
@@ -657,8 +685,11 @@ export function moveDivision(
   // Case 2: Direct land adjacency or friendly domestic redeployment
   const isDirectLand = fromZone.landNeighbors.includes(targetZoneId);
   const isSameNationDomestic = fromZone.countryIndex === c && toZone.countryIndex === c && targetOwner === c;
-  if (isDirectLand || isSameNationDomestic || fromZone.id === toZone.id) {
-    div.path = findTilePath(w, c, divisionTileId(div), tileTarget) ?? [tileTarget];
+  const landWay = findTilePath(w, c, divisionTileId(div), tileTarget);
+  // Between Gaza and the West Bank there is only the land of others.
+  const cutOff = isSameNationDomestic && landWay === null && fromZone.countryId === 'PSE';
+  if ((isDirectLand || isSameNationDomestic || fromZone.id === toZone.id) && !cutOff) {
+    div.path = landWay ?? [tileTarget];
     div.targetZoneId = targetZoneId;
     div.moveProgress = 0;
     div.moveSeaZoneId = null;

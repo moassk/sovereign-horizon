@@ -14,7 +14,7 @@ export const SEA_LINKS: ReadonlyArray<readonly [CountryId, CountryId, string]> =
   ['YEM', 'ERI', 'bab_el_mandeb'], ['YEM', 'DJI', 'bab_el_mandeb'], ['YEM', 'SOM', 'bab_el_mandeb'],
   ['IRN', 'SAU', 'arabian_gulf'], ['IRN', 'QAT', 'arabian_gulf'], ['IRN', 'KWT', 'arabian_gulf'],
   ['IRN', 'ARE', 'strait_of_hormuz'], ['IRN', 'OMN', 'strait_of_hormuz'],
-  ['EGY', 'PSE', 'mediterranean'], ['TUR', 'CYP', 'mediterranean'], ['GRC', 'CYP', 'mediterranean'],
+  ['TUR', 'CYP', 'mediterranean'], ['GRC', 'CYP', 'mediterranean'],
   ['ISR', 'CYP', 'mediterranean'], ['LBN', 'CYP', 'mediterranean'], ['ITA', 'TUN', 'mediterranean'],
   ['ITA', 'LBY', 'mediterranean'], ['ESP', 'MAR', 'mediterranean'],
   ['GBR', 'FRA', 'atlantic'],
@@ -30,7 +30,19 @@ export const SEA_LINKS: ReadonlyArray<readonly [CountryId, CountryId, string]> =
 ];
 
 /** Nations whose land really touches. */
-export const LAND_ADJACENCY: Readonly<Record<CountryId, CountryId[]>> = generated as Record<string, string[]>;
+export const LAND_ADJACENCY: Readonly<Record<CountryId, CountryId[]>> = withBorders(generated as Record<string, string[]>, [
+  // The 110m map leaves out Gaza, and with it the border at Rafah.
+  ['EGY', 'PSE'],
+]);
+
+function withBorders(map: Record<string, string[]>, extra: ReadonlyArray<readonly [string, string]>): Record<string, string[]> {
+  const out = { ...map };
+  for (const [a, b] of extra) {
+    out[a] = [...new Set([...(out[a] ?? []), b])].sort();
+    out[b] = [...new Set([...(out[b] ?? []), a])].sort();
+  }
+  return out;
+}
 
 function build(): Record<CountryId, CountryId[]> {
   const sets: Record<string, Set<string>> = {};

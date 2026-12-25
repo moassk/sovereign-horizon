@@ -53,7 +53,9 @@ describe('3D2.1 — land tiles', () => {
           }
         }
       }
-      expect([id, seen.size]).toEqual([id, mine.size]);
+      // Gaza and the West Bank are two pieces of one nation, with nothing but the land of others between.
+      const whole = id === 'PSE' ? new Set([...mine].filter((t) => t.startsWith('PSE_gaza') === [...mine][0].startsWith('PSE_gaza'))) : mine;
+      expect([id, [...seen].sort()]).toEqual([id, [...whole].sort()]);
     }
   });
 
