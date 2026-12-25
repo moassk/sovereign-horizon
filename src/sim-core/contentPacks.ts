@@ -18,6 +18,7 @@ import { chinaContentPack } from '../data/content-packs/nations/chn';
 import { egyptContentPack } from '../data/content-packs/nations/egy';
 import { iranContentPack } from '../data/content-packs/nations/irn';
 import { iraqContentPack } from '../data/content-packs/nations/irq';
+import { palestineContentPack } from '../data/content-packs/nations/pse';
 import { russiaContentPack } from '../data/content-packs/nations/rus';
 import { saudiArabiaContentPack } from '../data/content-packs/nations/sau';
 import { turkeyContentPack } from '../data/content-packs/nations/tur';
@@ -72,7 +73,9 @@ export const GLOBAL_EVENTS_2000_2026: readonly GlobalEvent[] = Object.freeze(
 
 /** Look up a nation's content pack by its canonical lowercase id (e.g. 'sau'). */
 export function getNationContentPack(nationId: string): NationContentPack | undefined {
-  return CONTENT_PACK_BY_ID[nationId.toLowerCase()];
+  const id = nationId.toLowerCase();
+  // Not one of the nine full packs: it holds only the leaders.
+  return id === palestineContentPack.id ? palestineContentPack : CONTENT_PACK_BY_ID[id];
 }
 
 /** Return the active leader for a nation in a given calendar year (deterministic). */

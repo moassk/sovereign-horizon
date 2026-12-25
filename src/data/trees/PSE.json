@@ -2045,8 +2045,8 @@
       "date": "2005-01-09",
       "text": "انتخابات رئاسية: استقرار +2، الدولة +2، الغرب +4",
       "pauses": false,
-      "showIf": "palestine:occupied",
       "effects": {
+        "leader": "mahmoud_abbas",
         "stability": 2,
         "gauges": {
           "institutions": 2

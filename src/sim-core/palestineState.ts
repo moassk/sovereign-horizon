@@ -182,6 +182,8 @@ export function readWay(w: WorldState, way: LiberationWay): { ready: boolean; co
 export function palestineCondition(w: WorldState, condition: string): boolean | undefined {
   const gauge = /^gauge:(\w+)(>=|<)(\d+)$/.exec(condition);
   if (gauge) {
+    // Nobody plays Palestine: its history goes as it went.
+    if (w.player !== w.index[PSE_ID]) return true;
     const now = w.palestine.gauges[gauge[1] as Gauge];
     return gauge[2] === '<' ? now < Number(gauge[3]) : now >= Number(gauge[3]);
   }

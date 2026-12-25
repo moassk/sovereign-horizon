@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NATION_TREES } from '../../data/trees';
 import { canDeclareWar, endWar } from '../actions';
-import { getTrainDivisionQuote } from '../divisions';
+import { getTrainDivisionQuote, queueDivisionTraining } from '../divisions';
 import { computeCashflow } from '../economy';
 import { stepDay } from '../engine';
 import { hashWorld } from '../hash';
@@ -16,6 +16,7 @@ import { exportWorldState, importWorldState } from '../serialize';
 import { applyTreeEffects } from '../systems/treeEffects';
 import { aiChoices, conditionHolds, decisionBlock } from '../systems/treeRules';
 import { findTilePath } from '../theater';
+import { getActiveLeadershipView } from '../succession';
 import type { WorldState } from '../types';
 import { createWorld } from '../world';
 
@@ -58,6 +59,8 @@ describe('E14 the occupation', () => {
     const { w, c } = palestine();
     expect(w.divisions[c].map((d) => d.nameAr)).toEqual(['قوات الأمن الوطني']);
     expect(getImportQuote(w, c, 'fighters', 1).reasonAr).toContain('الاحتلال');
+    expect(getTrainDivisionQuote(w, c, w.divisionTemplates[c][0].id).canTrain).toBe(true);
+    expect(queueDivisionTraining(w, c, w.divisionTemplates[c][0].id)).not.toBeNull();
     expect(getTrainDivisionQuote(w, c, w.divisionTemplates[c][0].id).reasonAr).toContain('الاحتلال');
     applyTreeEffects(w, c, { divisionLimit: 2 });
     expect(getTrainDivisionQuote(w, c, w.divisionTemplates[c][0].id).reasonAr ?? '').not.toContain('الاحتلال');
@@ -197,6 +200,21 @@ describe('E14 the tree', () => {
   });
 });
 
+describe('E14 when another nation is played', () => {
+  it('goes as history went, whatever the gauges say', () => {
+    const { w, c } = palestine();
+    w.player = w.index.SAU;
+    setGauges(w, { unity: 90, pressure: 10 });
+    for (const id of ['division', 'invasion', 'gaza_2014']) {
+      expect(conditionHolds(w, c, tree.events.find((e) => e.id === `pse_ev_${id}`)!.showIf), id).toBe(true);
+    }
+    w.day = PALESTINE.minDays;
+    meet(w, 'political');
+    months(w, 60, 'political');
+    expect(w.palestine.status).toBe('occupied');
+  });
+});
+
 describe('E14 research and the panel', () => {
   it('offers eight items to Palestine alone', () => {
     const { w, c } = palestine();
@@ -250,6 +268,7 @@ describe('E14 left alone', () => {
       w.newspaperQueue = [];
       stepDay(w);
     }
+    expect(getActiveLeadershipView(w, w.player).leader?.nameAr).toBe('محمود عباس');
     for (const id of ['intifada', 'invasion', 'gaza_exit', 'elections', 'division', 'gaza_2008']) {
       expect(w.palestine.log[`pse_ev_${id}`], id).toBeGreaterThan(0);
     }

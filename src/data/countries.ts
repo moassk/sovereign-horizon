@@ -312,5 +312,5 @@ export const COUNTRY_INDEX_BY_ID: Readonly<Record<string, number>> = Object.from
   COUNTRIES.map((c, idx) => [c.countryId, idx]),
 );
 
-/** Quick-pick countries featured on the Year-2000 campaign start screen (all 9 historical profiles). */
-export const QUICK_PICK_IDS = ['SAU', 'IRQ', 'EGY', 'TUR', 'IRN', 'ARE', 'USA', 'RUS', 'CHN'] as const;
+/** Quick-pick countries featured on the Year-2000 campaign start screen: the nations with a profile of their own, and Palestine. */
+export const QUICK_PICK_IDS = ['SAU', 'PSE', 'IRQ', 'EGY', 'TUR', 'IRN', 'ARE', 'USA', 'RUS', 'CHN'] as const;

@@ -76,3 +76,7 @@ node scripts/check-research.mjs
 | `factories` / `menSaved` | إنتاج المصانع الحربية والأحواض / جنود يعودون |
 | `stability` / `manpower` | الاستقرار / القوى البشرية |
 | `power` / `gridDamage` / `oilUse` | الكهرباء / ضرر الشبكة / استهلاك النفط |
+
+## أبحاث دولة واحدة
+
+الخط الذي فيه `"nation": "PSE"` يظهر لفلسطين فقط. فيها 8 أبحاث في `industry.json`، وتأثيراتها `resilience` (الصمود) و`institutions` (الدولة).

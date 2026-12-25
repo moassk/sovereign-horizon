@@ -54,8 +54,8 @@ export const PALESTINE = {
   /** Income left while Israel holds back the tax money, without and with the reserve of decision 29. */
   heldIncome: 0.5,
   heldIncomeReserve: 0.75,
-  /** The Oslo agreements allow police, not an army. */
-  divisionsAllowed: 1,
+  /** The Oslo agreements allow a police of 30,000, not an army: about two divisions. */
+  divisionsAllowed: 2,
   forcePerDivision: 4,
   forceFromDivisions: 16,
   /** The reserves Israel calls up for the war of independence, and sends home after it. */

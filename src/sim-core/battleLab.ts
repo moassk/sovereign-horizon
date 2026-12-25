@@ -68,6 +68,8 @@ function makeEqual(w: WorldState): void {
   w.industryLevel.fill(1);
   w.customTankStats.fill(null);
   w.missiles.fill(0);
+  // Under occupation no ordinary war can start on that border.
+  w.palestine.status = 'free';
   for (let c = 0; c < w.n; c++) {
     w.buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX.landFort] = 0;
     w.research[c].done = [];

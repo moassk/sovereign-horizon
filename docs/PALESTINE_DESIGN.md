@@ -1,6 +1,6 @@
 # فلسطين كدولة رئيسية — تصميم معتمد (E14)
 
-وافق عليه المستخدم في 2026-12-25. لم يُبنَ منه شيء بعد. أرقام التأثير تُضبط بالتجربة عند البناء.
+وافق عليه المستخدم في 2026-12-25، وبُني في جلسة E14. الأرقام النهائية في `src/sim-core/palestineRules.ts` و`src/data/trees/PSE.json`.
 
 ## 1. القاعدة: الواقع يمشي، وقراراتك تغيّره
 
@@ -241,4 +241,21 @@
 - [أجهزة الأمن](https://www.washingtoninstitute.org/policy-analysis/palestinian-security-services-between-police-and-army)
 - [روابي](https://en.wikipedia.org/wiki/Rawabi) · [Wataniya](https://www.zawya.com/en/business/wataniya-mobile-launches-west-bank-operations-fxmhcpom) · [صندوق الاستثمار](https://en.wikipedia.org/wiki/Palestine_Investment_Fund)
 
-**يحتاج تأكيدًا ثانيًا عند الكتابة:** تاريخ بناء ميناء غزة وتدميره، تفاصيل قرارات 19 و31 و34، وتاريخ خروج آخر جندي من غزة في 2005 (المصادر تختلف بين 1 و12 سبتمبر).
+### الجولة الثانية (ما بعد 2015 والنقاط المؤجلة)
+
+- ميناء غزة: بدأ العمل في 18 يوليو 2000. المصادر تختلف في شهر تدميره (سبتمبر أو أكتوبر 2000)، فلم أضع له حدثًا بتاريخ. [Gaza Seaport plans](https://en.wikipedia.org/wiki/Gaza_Seaport_plans)
+- آخر جندي خرج من غزة في 12 سبتمبر 2005. [Al Jazeera](https://www.aljazeera.com/news/2005/9/12/last-israeli-soldier-leaves-gaza-strip)
+- أمريكا اللاتينية: البرازيل في 3 ديسمبر 2010، ثم الأرجنتين وغيرها. [الأمم المتحدة](https://press.un.org/en/2011/gapal1193.doc.htm)
+- أريحا: حجر الأساس في 11 أكتوبر 2010. [الأمم المتحدة](https://www.un.org/unispal/document/auto-insert-202527). منطقة بيت لحم لم أجد لها تاريخًا مؤكدًا.
+- القدس 2017: [تصويت 128 ضد 9](https://www.npr.org/sections/thetwo-way/2017/12/21/572565091/u-s-will-remember-this-day-haley-warns-u-n-ahead-of-vote-on-jerusalem)
+- تأجيل انتخابات 2021: [NPR](https://www.npr.org/2021/04/29/992065009/palestinian-authority-postpones-parliamentary-elections)
+- حرب مايو 2021: [Al Jazeera](https://www.aljazeera.com/gallery/2021/5/21/in-pictures-celebrations-in-gaza)
+- الحرب من 7 أكتوبر 2023 والهدنتان: [Euronews](https://www.euronews.com/2025/10/07/from-7-october-2023-to-7-october-2025-a-timeline-of-two-years-of-war-in-the-gaza-strip)
+- اعتراف إسبانيا وأيرلندا والنرويج: [RTÉ](https://www.rte.ie/news/middle-east/2024/0528/1451575-palestinian-statehood)
+- رأي محكمة العدل 2024: [الأمم المتحدة](https://www.un.org/unispal/document/icj-pressrelease-19jul24)
+- اعتراف بريطانيا وكندا وأستراليا 2025: [Al Jazeera](https://www.aljazeera.com/news/2025/9/21/canada-australia-join-uk-in-recognising-palestinian-statehood)
+- قرار مجلس الأمن 2803: [الأمم المتحدة](https://press.un.org/en/2025/sc16225.doc.htm)
+
+**من معرفتي العامة ولم يؤكده بحث:** يوم وقف أمريكا تمويل الأونروا (31 أغسطس 2018)، ويوم اتفاقات أبراهام (15 سبتمبر 2020)، ويوم سريان هدنة 10 أكتوبر 2025.
+
+**فرق عن التصميم:** الناتج في بداية اللعبة 4.3 مليار دولار، لا 3.1 كما كتبت سابقًا (3.1 هو عدد السكان بالملايين). الرقم قريب من الواقع فتركته.

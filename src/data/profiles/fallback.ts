@@ -100,8 +100,8 @@ function buildGenericLeaders(c: CountryMetadata): PoliticalLeader[] {
       id: `${c.countryId}_hos`,
       portraitId: `${c.countryId.toLowerCase()}_hos`,
       fallbackStyle: style,
-      nameAr: `قيادة ${c.nameAr} التنفيذية`,
-      roleAr: headRoleAr(c),
+      nameAr: c.countryId === 'PSE' ? 'ياسر عرفات' : `قيادة ${c.nameAr} التنفيذية`,
+      roleAr: c.countryId === 'PSE' ? 'رئيس السلطة الفلسطينية' : headRoleAr(c),
       isHeadOfState: true,
       traitAr: c.gov === 'dem' ? 'توافق برلماني ومؤسسي' : 'مركزية القرار التنفيذي',
       traitBadgesAr: ['+0.15 استقرار شهري'],
@@ -369,7 +369,9 @@ export function buildFallbackProfile(countryId: CountryId): CountryProfile {
   const profile: CountryProfile = {
     countryId: c.countryId,
     eraTitleAr: `${c.nameAr} — عام 2000`,
-    summaryAr: `ملف قيادي واستراتيجي جاهز لقيادة ${c.nameAr} منذ مطلع عام 2000 عبر إصلاح الاقتصاد وبناء القوة الإقليمية.`,
+    summaryAr: c.countryId === 'PSE'
+      ? 'تقود فلسطين تحت الاحتلال عام 2000: أرض مقسومة، وشرطة بلا جيش، وأموال ضرائب تجمعها إسرائيل. التاريخ يمشي كما وقع، وقراراتك هي التي تغيّره. أمامك ثلاثة طرق صعبة إلى التحرر.'
+      : `ملف قيادي واستراتيجي جاهز لقيادة ${c.nameAr} منذ مطلع عام 2000 عبر إصلاح الاقتصاد وبناء القوة الإقليمية.`,
     initialIndustryLevel: inferIndustryLevel(c),
     defaultTankVisual: defaultTank,
     arsenal: buildGenericArsenal(c, defaultTank),

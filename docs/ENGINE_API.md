@@ -182,6 +182,24 @@ The start, the warning before it and the end come as news. The player is asked i
 { "slots": 2, "slotsUsed": 1, "pointsPerMonth": 7.2, "sources": [{ "labelAr": "حصة ثابتة من الناتج", "points": 5.2 }, { "labelAr": "الجامعات (ميزانية التعليم)", "points": 2 }], "nextSlotAr": "الخانة التالية: أكمل 4 أبحاث (أكملت 0) وارفع النقاط إلى 10", "scholarships": { "level": 0, "maxLevel": 2, "yearlyCostB": 0.09, "abroad": 0, "textAr": "لكل مستوى تدفع 0.05% من الناتج كل أول يناير…" }, "items": [{ "id": "at_fire_forget", "nameAr": "صواريخ أطلق وانسَ", "category": "artillery", "lineAr": "مضاد دروع", "year": 2005, "daysNow": 2500, "timing": "early", "effectAr": "ضد الدبابات +15%", "state": "locked", "reasonAr": "يحتاج: صواريخ موجهة بالسلك" }] }
 ```
 
+### `palestine` ✅ (E14) — Palestine (E14)
+`playerDetail.palestine`: `PalestineView`, or `null` when the player does not lead Palestine. Types in `src/sim-core/palestineView.ts`. There is no new command: the player acts through the tree (`startFocus`), research, forces and diplomacy.
+
+| Field | Meaning |
+| --- | --- |
+| `status`, `statusAr`, `freedDate` | `occupied` or `free` |
+| `gauges[]` | `unity`, `recognition`, `institutions`, `resilience`, `pressure`, `force`: `value`, `trend` (against last month), `target` (where it is heading), `factors` (what holds it up or down). For `pressure` lower is better |
+| `controlPct`, `closurePct`, `clearanceHeldDays`, `divided` | area A, closed crossings, days left of the tax money held back, the split between Gaza and the West Bank |
+| `divisions` | `have` and `limit` (`null` after liberation), `allies`: country ids |
+| `ways[]` | `political`, `steadfast`, `military`: `pct` of the conditions, `ready`, `conditions[]` (`labelAr`, `have`, `need`, `met`), `stage` (talks or land handed over, with its own `pct`) |
+| `bestWay`, `blockersAr`, `steps[]` | the closest way, the three biggest obstacles, the three most useful open decisions (`decisionId`, `gainAr`, `lossAr`) |
+| `whatIf[decisionId]` | `{ gauge, delta, after, lasting }[]`, already with the smaller gain near the top |
+| `conditionsAr[decisionId]` | why a decision is closed today, ready to print |
+| `comparison[]` | `realDate` against `yourDate`; `status`: `same`, `earlier`, `later`, `changed` (did not happen here), `pending` |
+| `background[]` | 1964–1999 for the opening screen |
+
+New land: the zones `PSE_capital`, `PSE_nablus`, `PSE_hebron`, `PSE_gaza` (174 tiles in all). Gaza has no road to the West Bank. News keys: `palestine_free_*`, `palestine_ready_*`, `palestine_war_*`, `palestine_war_lost_*`. The research list has eight more items for Palestine only. `treeBlocks` may carry the new conditions `gauge:unity>=55`, `palestine:free` and several joined with ` & `: print `conditionsAr` instead.
+
 ## Commands (`PlayerCommand`)
 
 | Command | Status | Example |

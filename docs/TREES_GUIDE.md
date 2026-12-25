@@ -20,6 +20,8 @@
 | `requires` | القرارات اللازمة قبله (كلها) |
 | `requiresAny` | يكفي واحد منها |
 | `choiceGroup` | القرارات اللي لها نفس الاسم هنا تقفل بعضها |
+| `history` | تاريخ القرار في الواقع. الذكاء الاصطناعي ما يأخذه قبله، ويظهر في المقارنة |
+| `aiSkips` | `true`: ما صار في الواقع، فالذكاء الاصطناعي ما يأخذه أبدًا |
 | `icon` | اسم الصورة في `public/assets/focus` بدون `.webp` |
 | `col` و`row` | مكانه في الشجرة. العمود 1 هو أقصى اليمين |
 
@@ -50,6 +52,14 @@
 | `influence` | نفوذ دولة (`by`) داخل دولة ثانية (`country`) % |
 | `sanctionsRelief` | كم يرتفع من العقوبات % |
 | `endCrisis` | ينهي أزمة، مثل `iraq`، فما يصير الغزو |
+| `gauges` | مؤشرات فلسطين، تأثير دائم: `unity` `recognition` `institutions` `resilience` `pressure` `force`. فوق 60 تنقص الزيادة 30% |
+| `gaugeShock` | مثل `gauges` لكنه يزول مع الوقت |
+| `closure` | إغلاق المعابر بالنقاط (فلسطين) |
+| `clearanceHold` | عدد أشهر حجز أموال المقاصة (فلسطين) |
+| `clearanceReserve` | `true`: احتياطي يخفف حجز المقاصة إلى النصف |
+| `control` | منطقة أ بالنقاط المئوية (فلسطين) |
+| `divided` | `true` انقسام الضفة وغزة، و`false` ينهيه |
+| `divisionLimit` | فرق إضافية مسموحة تحت الاحتلال |
 | `timed` | تأثير مؤقت (`forDays`) أو متأخر (`afterDays`) |
 
 ## الأحداث
@@ -71,4 +81,7 @@
 | `regime:IRQ=new` | النظام القديم سقط |
 | `decision:IRN.irn_deal` | هذي الدولة أخذت هذا القرار |
 | `not_decision:SAU.sau_contain` | هذي الدولة ما أخذت هذا القرار |
+| `gauge:unity>=55` أو `gauge:unity<55` | مؤشر من مؤشرات فلسطين |
+| `palestine:occupied` `free` `divided` `united` `war_ready` | حالة فلسطين |
+| `شرط & شرط` | لازم يتحقق الاثنان |
 | `relation:USA>=0` | علاقتك مع الدولة صفر أو أعلى |
