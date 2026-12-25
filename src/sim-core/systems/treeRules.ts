@@ -31,6 +31,23 @@ export function namedWarIsOn(w: WorldState, name: string): boolean {
   return Boolean(pair && findWar(w, w.index[pair[0]], w.index[pair[1]]));
 }
 
+/** The American event that decides whether the Iran nuclear deal survives. */
+const DEAL_EVENT = 'usa_ev_jcpoa';
+
+/**
+ * True when Iran made the deal and America left it; undefined while the American choice is still
+ * open. A player who leads the United States and never made the deal does not leave it; an AI one
+ * that never made it leaves as history did.
+ */
+export function iranDealBroken(w: WorldState): boolean | undefined {
+  if (!w.completedFocuses[w.index['IRN']]?.includes('irn_deal')) return false;
+  const choice = w.treeState.fired[DEAL_EVENT];
+  if (choice === 0) return true;
+  if (choice === 1) return false;
+  if (choice === -1) return w.player !== w.index['USA'];
+  return undefined;
+}
+
 /** `c` is the nation whose tree holds the condition. */
 export function conditionHolds(w: WorldState, c: number, condition: string | undefined): boolean {
   if (!condition) return true;
@@ -38,6 +55,7 @@ export function conditionHolds(w: WorldState, c: number, condition: string | und
   if (condition === 'iraq_crisis_active') {
     return !flags.includes('iraqCrisisEnded') && isoDate(w.day) <= IRAQ_CRISIS_LAST_DAY;
   }
+  if (condition === 'iran_deal_broken') return iranDealBroken(w) === true;
   if (condition === 'regime:IRQ=new') return flags.includes('iraqRegimeFallen');
   if (condition === 'regime:IRQ=old') return !flags.includes('iraqRegimeFallen') && !namedWarIsOn(w, 'IRQ_coalition');
   const taken = /^(not_)?decision:(\w+)\.(\w+)$/.exec(condition);

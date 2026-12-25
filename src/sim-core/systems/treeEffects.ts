@@ -41,6 +41,14 @@ const GROUPS: Record<string, (o: number, w: WorldState) => boolean> = {
   armsSellers: (o, w) => ARMS_SELLERS.includes(w.ids[o]),
 };
 
+/** The nations a key of a `relations` effect stands for: a group name or one country id. */
+export function relationTargets(w: WorldState, c: number, who: string): number[] {
+  if (!GROUPS[who]) return w.index[who] === undefined ? [] : [w.index[who]];
+  const out: number[] = [];
+  for (let o = 0; o < w.n; o++) if (o !== c && GROUPS[who](o, w)) out.push(o);
+  return out;
+}
+
 /** Lifts `pct` percent of the sanctions on a nation, the smaller powers' first. */
 function relieveSanctions(w: WorldState, c: number, pct: number): void {
   const actors: number[] = [];
@@ -92,11 +100,7 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
       break;
     case 'relations':
       for (const [who, delta] of Object.entries(value as Record<string, number>)) {
-        if (GROUPS[who]) {
-          for (let o = 0; o < w.n; o++) if (o !== c && GROUPS[who](o, w)) addRelation(w, c, o, delta);
-        } else if (w.index[who] !== undefined) {
-          addRelation(w, c, w.index[who], delta);
-        }
+        for (const o of relationTargets(w, c, who)) addRelation(w, c, o, delta);
       }
       break;
     case 'influence': {

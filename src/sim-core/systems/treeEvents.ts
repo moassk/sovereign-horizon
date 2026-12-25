@@ -8,8 +8,8 @@ import type { NewspaperChoice, WorldState } from '../types';
 import { iraqDailyTick } from './iraq';
 import { joinWarOrAsk } from '../callToWar';
 import { treeNames } from './treeValues';
-import { applyTreeEffects, scaleEffects } from './treeEffects';
-import { conditionHolds, isoDate } from './treeRules';
+import { applyTreeEffects, relationTargets, scaleEffects } from './treeEffects';
+import { conditionHolds, iranDealBroken, isoDate } from './treeRules';
 
 /** `fired` values that are not an option index. */
 const SKIPPED = -1;
@@ -78,19 +78,49 @@ function launchInvasion(w: WorldState, irq: number, event: TreeEvent): void {
   }
 }
 
-/**
- * One happening can stand in several nations' files. The world is shaken by it once, as hard as the
- * strongest entry says: `shaken` holds the tension already added today for each event date.
- */
-function sharedTension(event: TreeEvent, effects: TreeEffects, shaken: Map<string, number>): TreeEffects {
-  const tension = effects.worldTension;
-  if (typeof tension !== 'number' || tension <= 0) return effects;
-  const already = shaken.get(event.date) ?? 0;
-  shaken.set(event.date, Math.max(already, tension));
-  return { ...effects, worldTension: Math.max(0, tension - already) };
+/** What is left of `next` once `done` of the same change was applied: the stronger counts once. */
+function beyond(next: number, done: number): number {
+  if (next * done <= 0) return next;
+  return Math.sign(next) * Math.max(0, Math.abs(next) - Math.abs(done));
 }
 
-function fire(w: WorldState, c: number, event: TreeEvent, shaken: Map<string, number>): void {
+const stronger = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) ? b : a);
+
+/**
+ * One happening can stand in several nations' files under the same date. World tension, and the
+ * relations of one pair of nations, move once for it, as far as the strongest entry says: this drops
+ * from `effects` what the other entries of that date have already applied.
+ */
+function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffects): TreeEffects {
+  let tension = 0;
+  const pairs = new Map<number, number>();
+  const pair = (a: number, b: number) => (a < b ? a * w.n + b : b * w.n + a);
+  for (const tree of Object.values(NATION_TREES)) {
+    const actor = w.index[tree.nation];
+    for (const other of tree.events) {
+      const fired = w.treeState.fired[other.id];
+      if (other.date !== event.date || other.id === event.id || fired === undefined || fired < 0) continue;
+      const done = strengthened(w, actor, other, (other.options ? other.options[fired].effects : other.effects) ?? {});
+      if (typeof done.worldTension === 'number') tension = stronger(tension, done.worldTension);
+      for (const [who, delta] of Object.entries((done.relations ?? {}) as Record<string, number>)) {
+        for (const o of relationTargets(w, actor, who)) pairs.set(pair(actor, o), stronger(pairs.get(pair(actor, o)) ?? 0, delta));
+      }
+    }
+  }
+  const out: TreeEffects = { ...effects };
+  if (typeof out.worldTension === 'number') out.worldTension = beyond(out.worldTension, tension);
+  if (out.relations && pairs.size > 0) {
+    const left: Record<string, number> = {};
+    for (const [who, delta] of Object.entries(out.relations as Record<string, number>)) {
+      for (const o of relationTargets(w, c, who)) left[w.ids[o]] = (left[w.ids[o]] ?? 0) + delta;
+    }
+    for (const id of Object.keys(left)) left[id] = beyond(left[id], pairs.get(pair(c, w.index[id])) ?? 0);
+    out.relations = left;
+  }
+  return out;
+}
+
+function fire(w: WorldState, c: number, event: TreeEvent): void {
   const { factor } = eventStrength(w, c, event);
   if (event.options) {
     if (c === w.player) {
@@ -98,7 +128,7 @@ function fire(w: WorldState, c: number, event: TreeEvent, shaken: Map<string, nu
       announce(w, event, c, event.options.map((o, i) => choice(event, i, o.name)));
     } else {
       w.treeState.fired[event.id] = 0;
-      applyTreeEffects(w, c, sharedTension(event, strengthened(w, c, event, event.options[0].effects), shaken));
+      applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.options[0].effects)));
     }
     return;
   }
@@ -113,7 +143,7 @@ function fire(w: WorldState, c: number, event: TreeEvent, shaken: Map<string, nu
     }
     launchInvasion(w, c, event);
   } else {
-    applyTreeEffects(w, c, sharedTension(event, strengthened(w, c, event, event.effects ?? {}), shaken));
+    applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.effects ?? {})));
   }
   if (c === w.player) announce(w, event, c, [choice(event, 0, 'علمنا')]);
 }
@@ -128,27 +158,41 @@ export function resolveTreeEventChoice(w: WorldState, choiceId: string): void {
     const c = w.index[tree.nation];
     const i = Number(index);
     w.treeState.fired[eventId] = i;
-    if (event.options) applyTreeEffects(w, c, strengthened(w, c, event, event.options[i].effects));
+    if (event.options) applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.options[i].effects)));
     else if (eventId === INVASION) {
       if (i === 0) launchInvasion(w, c, event);
       else w.treeState.flags.push('iraqCrisisEnded');
     }
+    // Events that waited for this answer happen on the same day.
+    fireDue(w, true);
     return;
   }
 }
 
-export function treeEventsDailyTick(w: WorldState): void {
+/** True while an event must wait for another nation's answer before it can be judged. */
+function undecided(w: WorldState, event: TreeEvent): boolean {
+  return event.showIf === 'iran_deal_broken' && iranDealBroken(w) === undefined;
+}
+
+/** Fires every event whose date has come; `onlyWaiting` limits it to those that waited for an answer. */
+function fireDue(w: WorldState, onlyWaiting = false): void {
   const today = isoDate(w.day);
-  const shaken = new Map<string, number>();
   for (const tree of Object.values(NATION_TREES)) {
     const c = w.index[tree.nation];
     if (c === undefined) continue;
     for (const event of tree.events) {
-      if (w.treeState.fired[event.id] !== undefined || today < event.date) continue;
+      if (onlyWaiting && event.showIf !== 'iran_deal_broken') continue;
+      if (w.treeState.fired[event.id] !== undefined || today < event.date || undecided(w, event)) continue;
       // The crisis lasts through the invasion's own day.
-      if (conditionHolds(w, c, event.showIf)) fire(w, c, event, shaken);
+      if (conditionHolds(w, c, event.showIf)) fire(w, c, event);
       else if (event.id !== WAITS_FOR_CONDITION) w.treeState.fired[event.id] = SKIPPED;
     }
   }
+}
+
+export function treeEventsDailyTick(w: WorldState): void {
+  fireDue(w);
+  // The American choice may have been made in this very pass, after Iran's file was read.
+  fireDue(w, true);
   iraqDailyTick(w);
 }

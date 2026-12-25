@@ -35,7 +35,7 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
     if (!isDate(e.date)) err(f, `"${e.name}": التاريخ غلط`);
     for (const m of e.changedBy ?? []) if (!dec.has(m.decision)) err(f, `"${e.name}": مربوط بقرار غير موجود "${m.decision}"`);
   }
-  const CONDITIONS = [/^iraq_crisis_active$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^event_option:\w+=\d+$/];
+  const CONDITIONS = [/^iraq_crisis_active$/, /^iran_deal_broken$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^event_option:\w+=\d+$/];
   for (const x of [...ds, ...evs]) {
     if (x.showIf && !CONDITIONS.some((re) => re.test(x.showIf))) err(f, `"${x.name}": شرط غير معروف "${x.showIf}"`);
   }

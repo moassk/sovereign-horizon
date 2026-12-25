@@ -418,7 +418,7 @@
       "date": "2018-05-08",
       "text": "أمريكا -15، نمو -1% لثلاث سنوات",
       "pauses": false,
-      "showIf": "decision:IRN.irn_deal",
+      "showIf": "iran_deal_broken",
       "effects": {
         "timed": [
           {
