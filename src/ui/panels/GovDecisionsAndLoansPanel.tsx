@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Coins, Crown, Scale } from 'lucide-react';
 import { daysAr, moneyAr, ppAr, U7_AR } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
@@ -18,12 +19,16 @@ export function GovDecisionsAndLoansPanel() {
   const decisions = detail?.govDecisions ?? [];
   const quotes = detail?.loanQuotes ?? [];
   const loanDebtB = detail?.loanDebtB ?? 0;
+  const [activeCat, setActiveCat] = useState<'all' | GovDecisionView['category']>('all');
 
-  const grouped = CATEGORY_ORDER.map((cat) => ({
-    cat,
-    label: U7_AR.govCategories[cat],
-    items: decisions.filter((d) => d.category === cat),
-  })).filter((g) => g.items.length > 0);
+  const availableCats = CATEGORY_ORDER.filter((cat) => decisions.some((d) => d.category === cat));
+  const grouped = CATEGORY_ORDER.filter((cat) => activeCat === 'all' || activeCat === cat)
+    .map((cat) => ({
+      cat,
+      label: U7_AR.govCategories[cat],
+      items: decisions.filter((d) => d.category === cat),
+    }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div className="space-y-3" dir="rtl">
@@ -43,6 +48,36 @@ export function GovDecisionsAndLoansPanel() {
           </div>
         ) : (
           <div className="space-y-2.5">
+            {availableCats.length > 1 && (
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveCat('all')}
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-bold transition ${
+                    activeCat === 'all'
+                      ? 'border-gold/70 bg-gold/20 text-amber-100'
+                      : 'border-border bg-surface text-slate-300 hover:border-gold/50'
+                  }`}
+                >
+                  الكل ({decisions.length})
+                </button>
+                {availableCats.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCat(cat)}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-bold transition ${
+                      activeCat === cat
+                        ? 'border-gold/70 bg-gold/20 text-amber-100'
+                        : 'border-border bg-surface text-slate-300 hover:border-gold/50'
+                    }`}
+                  >
+                    {U7_AR.govCategories[cat]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="max-h-80 space-y-2.5 overflow-y-auto pl-0.5">
             {grouped.map((g) => (
               <div key={g.cat} className="space-y-1.5">
                 <div className="text-[11px] font-bold text-sky-300">{g.label}</div>
@@ -68,7 +103,10 @@ export function GovDecisionsAndLoansPanel() {
                         type="button"
                         disabled={!d.available}
                         onClick={() =>
-                          sendCommand({ type: 'enactGovDecision', country: playerCountry, decisionId: d.id })
+                          sendCommand(
+                            { type: 'enactGovDecision', country: playerCountry, decisionId: d.id },
+                            `بدأ تنفيذ: ${d.nameAr}`,
+                          )
                         }
                         className="flex shrink-0 flex-col items-center rounded-lg border border-violet-500/45 bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-200 transition hover:bg-violet-500/30 disabled:cursor-not-allowed disabled:opacity-45"
                       >
@@ -83,6 +121,7 @@ export function GovDecisionsAndLoansPanel() {
                 ))}
               </div>
             ))}
+            </div>
           </div>
         )}
       </section>
@@ -126,7 +165,12 @@ export function GovDecisionsAndLoansPanel() {
                 <button
                   type="button"
                   disabled={!q.available}
-                  onClick={() => sendCommand({ type: 'takeLoan', country: playerCountry, amountB: q.amountB })}
+                  onClick={() =>
+                    sendCommand(
+                      { type: 'takeLoan', country: playerCountry, amountB: q.amountB },
+                      `تم أخذ قرض بقيمة ${moneyAr(q.amountB, 1)}`,
+                    )
+                  }
                   className="shrink-0 rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {U7_AR.takeLoan}
@@ -140,11 +184,14 @@ export function GovDecisionsAndLoansPanel() {
           <button
             type="button"
             onClick={() =>
-              sendCommand({
-                type: 'repayLoan',
-                country: playerCountry,
-                amountB: Math.min(loanDebtB, Math.max(1, Math.round(loanDebtB * 0.25 * 10) / 10)),
-              })
+              sendCommand(
+                {
+                  type: 'repayLoan',
+                  country: playerCountry,
+                  amountB: Math.min(loanDebtB, Math.max(1, Math.round(loanDebtB * 0.25 * 10) / 10)),
+                },
+                'تم سداد دفعة من القروض',
+              )
             }
             className="w-full rounded-lg border border-sky-500/45 bg-sky-500/15 py-1.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/30"
           >
