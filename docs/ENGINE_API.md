@@ -204,7 +204,7 @@ Off in every new campaign. `country` is always the player who gives the order. A
 | `devReveal` | `{ "type": "devReveal", "country": 5, "on": true }` | Lifts the fog of the player's view only. |
 | `devLoadScenario` | `{ "type": "devLoadScenario", "country": 5, "scenarioId": "big_battle" }` | Replaces the campaign; answered with a full SNAPSHOT. A long one goes on as a time jump. |
 
-Scenario ids (`DEV_SCENARIO_IDS`): `iraq_2003`, `player_loses_war`, `player_is_subject`, `stability_20`, `near_collapse`, `near_victory`, `big_battle`, `encirclement`, `peace_as_winner`, `landing` ⏳ (E5), `bankrupt`, `news_with_decision`.
+Scenario ids (`DEV_SCENARIO_IDS`): `iraq_2003`, `player_loses_war`, `player_is_subject`, `stability_20`, `near_collapse`, `near_victory`, `big_battle`, `encirclement`, `peace_as_winner`, `landing`, `bankrupt`, `news_with_decision`.
 
 ### `playerDetail.dev`
 Absent in a campaign that never used the mode. `scenario` is set while a scenario is still being built. The jump runs in slices of 30 ms, also while the game is paused, and the game is paused when it ends. Progress is `(day - fromDay) / (untilDay - fromDay)`. `choices` lists what was answered for the player (always the first option), and stays after the jump.
