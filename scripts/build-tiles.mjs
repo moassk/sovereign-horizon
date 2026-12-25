@@ -2,14 +2,16 @@
  * Offline, deterministic split of the Middle East strategic zones into small land tiles.
  * Run: npx tsx scripts/build-tiles.mjs   (writes src/data/generated/tiles.json)
  *
- * Each country's land is divided by Voronoi cells around seed points. A zone's main tile is seeded
- * on the zone's city and keeps the zone's id; its other tiles are `<zoneId>.2`, `.3`, ...
+ * Each country's land grows into tiles around seed points (scripts/tile-shapes.mjs), with borders that
+ * follow mountains, rivers and coasts. A zone's main tile is seeded on the zone's city, is the smaller
+ * one, and keeps the zone's id; its other tiles are `<zoneId>.2`, `.3`, ...
  * Neighbours are found on a fine raster, so borders between countries need no special case.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { feature } from 'topojson-client';
 import { COUNTRIES } from '../src/data/countries';
 import { getStrategicZoneGraph } from '../src/sim-core/theater';
+import { buildPolygons, growTiles, relief, tileLines } from './tile-shapes.mjs';
 
 const SPLIT = ['SAU', 'IRQ', 'IRN', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'YEM', 'JOR', 'SYR', 'ISR', 'PSE', 'LBN', 'EGY', 'TUR'].filter((id) => COUNTRIES.some((c) => c.countryId === id));
 const ARID = new Set(['SAU', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'YEM', 'JOR', 'EGY']);
@@ -19,7 +21,7 @@ const KM_PER_DEG = 111;
 const TILE_AREA_KM2 = 45_000;
 const MAX_TILES = 8;
 /** Shared border (in raster cell edges, ~4 km each) below which two tiles do not touch. */
-const MIN_CONTACT_CELLS = 18;
+const MIN_CONTACT_CELLS = 11;
 /** Zone cities further apart than this get waypoint tiles on the road between them. */
 const WAYPOINT_KM = 280;
 
@@ -81,50 +83,10 @@ const nearest = (point, list, pos) => {
   return best;
 };
 
-/** Sutherland–Hodgman: keeps the side of `ring` closer to `a` than to `b` (scaled plane). */
-function clipRing(ring, a, b, cos) {
-  const side = (p) => {
-    const ax = (p[0] - a[0]) * cos;
-    const ay = p[1] - a[1];
-    const bx = (p[0] - b[0]) * cos;
-    const by = p[1] - b[1];
-    return bx * bx + by * by - (ax * ax + ay * ay);
-  };
-  const out = [];
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const p = ring[j];
-    const q = ring[i];
-    const sp = side(p);
-    const sq = side(q);
-    if (sp >= 0) out.push(p);
-    if (sp >= 0 !== sq >= 0) {
-      const t = sp / (sp - sq);
-      out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
-    }
-  }
-  return out;
-}
-
-function tilePolygons(polygons, seeds, index) {
-  const me = seeds[index];
-  const cos = Math.cos((me.point[1] * Math.PI) / 180);
-  const out = [];
-  for (const rings of polygons) {
-    let clipped = rings.map((ring) => ring.slice(0, -1));
-    for (let i = 0; i < seeds.length && clipped[0].length > 0; i++) {
-      if (i === index) continue;
-      clipped = clipped.map((ring) => clipRing(ring, me.point, seeds[i].point, cos));
-    }
-    const kept = clipped
-      .filter((ring) => ring.length >= 3)
-      .map((ring) => [...ring, ring[0]].map(([x, y]) => [r3(x), r3(y)]));
-    if (clipped[0].length >= 3) out.push(kept);
-  }
-  return out;
-}
-
 const tiles = [];
 const cellTile = new Map(); // "x,y" -> tile index
+const land3d = await relief(rivers, STEP);
+const shapes = []; // per country, for buildPolygons
 
 for (const id of SPLIT) {
   const c = COUNTRIES.findIndex((x) => x.countryId === id);
@@ -146,7 +108,7 @@ for (const id of SPLIT) {
         const point = [a.lng + (b.lng - a.lng) * t, a.lat + (b.lat - a.lat) * t];
         const inside = cells.length > 0 && km(point, at(cells[nearest(point, cells, at)])) < 8;
         if (inside && seeds.every((s) => km(point, s.point) > 60)) {
-          seeds.push({ zone: t < 0.5 ? a : b, point, main: false });
+          seeds.push({ zone: t < 0.5 ? a : b, point, main: false, road: true });
         }
       }
     }
@@ -172,7 +134,9 @@ for (const id of SPLIT) {
   const first = tiles.length;
   const serial = new Map();
   const members = seeds.map(() => []);
-  for (const cell of cells) members[nearest(at(cell), seeds, (s) => s.point)].push(cell);
+  const grown = growTiles(cells, seeds, land3d, STEP);
+  cells.forEach((cell, i) => members[grown[i]].push(cell));
+  const labels = new Map();
   seeds.forEach((s, i) => {
     if (members[i].length === 0 && !s.main) return;
     const n = s.main ? 1 : (serial.get(s.zone.id) ?? 1) + 1;
@@ -186,7 +150,10 @@ for (const id of SPLIT) {
     }
     const terrain =
       s.main || s.zone.terrain !== 'urban' ? s.zone.terrain : ARID.has(id) ? 'desert' : 'plains';
-    for (const cell of mine) cellTile.set(`${cell[0]},${cell[1]}`, tiles.length);
+    for (const cell of mine) {
+      labels.set(`${cell[0]},${cell[1]}`, tiles.length);
+      cellTile.set(`${cell[0]},${cell[1]}`, tiles.length);
+    }
     tiles.push({
       id: s.main ? s.zone.id : `${s.zone.id}.${n}`,
       zoneId: s.zone.id,
@@ -194,13 +161,21 @@ for (const id of SPLIT) {
       main: s.main,
       terrain,
       center: [r3(center[0]), r3(center[1])],
-      polygon: tilePolygons(polygons, seeds, i),
+      polygon: [],
       neighbors: new Set(),
       riverNeighbors: [],
     });
   });
+  const keys = [...labels.keys()].map((k) => k.split(',').map(Number));
+  shapes.push({
+    polygons,
+    lines: tileLines(labels, STEP),
+    tileAt: (p) => labels.get(`${keys[nearest(p, keys, at)]}`),
+  });
   console.log(id, `${tiles.length - first} tiles`, zones.map((z) => `${z.id.slice(4)}:${tiles.filter((t) => t.zoneId === z.id).length}`).join(' '));
 }
+
+for (const [i, polygon] of buildPolygons(shapes)) tiles[i].polygon = polygon;
 
 const link = (a, b) => {
   if (a === b) return;

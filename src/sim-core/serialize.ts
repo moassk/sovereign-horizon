@@ -58,6 +58,7 @@ import type {
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
 import { SUBJECT } from './subjectRules';
+import { repairTiles } from './mapUpgrade';
 import { exportPlainState, importPlainState, type PlainState } from './plainState';
 import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
@@ -937,6 +938,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     recomputeStrategicResources(w);
   }
   importPlainState(w, data);
+  repairTiles(w);
   // Saves from before version 37 do not say which news waits for a decision.
   for (const news of [w.activeNewspaper, ...w.newspaperQueue]) {
     if (news) news.needsDecision ??= newsNeedsDecision(w, news);
