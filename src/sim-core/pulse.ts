@@ -100,8 +100,10 @@ export function newsNeedsDecision(
   w: WorldState,
   ev: Pick<NewspaperEvent, 'category' | 'countryIndex' | 'targetIndex' | 'choices'>,
 ): boolean {
-  if (w.player < 0 || new Set(ev.choices.map((c) => c.effectsSummaryAr)).size < 2) return false;
+  if (w.player < 0 || ev.choices.length < 2) return false;
+  // A question of the player's own is always a question, also when its effects are not written out.
   if (ev.choices.some((c) => ADDRESSED_CHOICE.test(c.id))) return true;
+  if (new Set(ev.choices.map((c) => c.effectsSummaryAr)).size < 2) return false;
   const sides = [ev.countryIndex, ev.targetIndex].filter((c) => c >= 0);
   if (sides.includes(w.player) || sides.some((c) => isAllied(w, w.player, c))) return true;
   return ev.category === 'war' && sides.some((c) => w.adjacency[w.player].includes(c));
