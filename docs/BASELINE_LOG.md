@@ -875,3 +875,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[22.2,39.8,33.7,48.6,41.8,29.6,35.2,29.5,32.6,27.2]` → `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]`
 - **Reason:** Every AI nation plans, budgets and races its rivals; free AI-only boosts and random stability are gone.
+
+## F1 — starting research
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `239.85` → `242.35`
+  - `avgSanctionsImposed`: `19.5` → `19.15`
+  - `avgFocusesCompleted`: `194.15` → `194.8`
+  - `avgWorldGdpT`: `48.01` → `49.03`
+  - `avgStability`: `79.1` → `79.7`
+  - `avgOilPriceUsd`: `37.9` → `37.4`
+  - `avgMaxInflationPct`: `7.7` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]` → `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]`
+- **Reason:** GBR, FRA, DEU, JPN, ISR and PSE start with a few items.
