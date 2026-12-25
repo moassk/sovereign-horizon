@@ -893,3 +893,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]` → `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]`
 - **Reason:** GBR, FRA, DEU, JPN, ISR and PSE start with a few items.
+
+## F2 — defense balance
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `242.35` → `241`
+  - `avgSanctionsImposed`: `19.15` → `19.3`
+  - `avgFocusesCompleted`: `194.8` → `194.9`
+  - `avgWorldGdpT`: `49.03` → `49.02`
+  - `avgStability`: `79.7` → `80`
+  - `avgOilPriceUsd`: `37.4` → `35.9`
+  - `avgMaxInflationPct`: `7.7` → `7.6`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]` → `[21.9,38.5,48.8,67.8,47.4,34.5,33.3,22.9,19.1,13.8]`
+- **Reason:** Equal armies win 40-55% of their attacks on open ground; terrain, trenches and equipment decide the rest.
