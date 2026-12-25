@@ -31,7 +31,7 @@ import {
   type ArmsCategory,
   type InvestmentProjectType,
 } from '../sim-core';
-import { WideModal } from './components/WideModal';
+import { SidePanel } from './components/SidePanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -160,7 +160,13 @@ export function InfluenceMarketModal() {
   const canListL3 = industryLevel >= 3 && customTank !== null && !exportRefusal;
 
   return (
-    <WideModal open title={TRADE_UI_AR.title} onClose={() => setOpen(false)}>
+    <SidePanel
+      open
+      title={TRADE_UI_AR.title}
+      subtitle={COUNTRIES[playerCountry]?.nameAr}
+      icon={<Package size={16} className="text-amber-300" />}
+      onClose={() => setOpen(false)}
+    >
       <div className="sticky -top-5 z-20 mb-4 flex flex-wrap gap-1 rounded-lg border border-border bg-panel p-1 text-xs font-bold">
         {TABS.map(({ id, label, Icon }) => (
           <button
@@ -595,7 +601,7 @@ export function InfluenceMarketModal() {
               </div>
             </div>
           )}
-    </WideModal>
+    </SidePanel>
   );
 }
 

@@ -10,7 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { TREE_AR } from '../i18n/ar';
+import { TREE_AR, MAP_CONTROLS_AR } from '../i18n/ar';
 import { GRAPHICS_AR, HUD_AR, SHORTCUTS_AR } from '../i18n/ar';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
@@ -25,6 +25,7 @@ export function SettingsModal() {
   const autoPauseNewspaper = useSimStore((s) => s.autoPauseNewspaper);
   const portraitMode = useSimStore((s) => s.portraitMode);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
+  const legacyMapControls = useSimStore((s) => s.legacyMapControls);
   const campaignMode = useSimStore((s) => s.campaignMode);
   const seed = useSimStore((s) => s.seed);
 
@@ -33,6 +34,7 @@ export function SettingsModal() {
   const setAutoPauseNewspaper = useSimStore((s) => s.setAutoPauseNewspaper);
   const setPortraitMode = useSimStore((s) => s.setPortraitMode);
   const setReducedEffects = useSimStore((s) => s.setReducedEffects);
+  const setLegacyMapControls = useSimStore((s) => s.setLegacyMapControls);
   const resetSettings = useSimStore((s) => s.resetSettings);
   const setConfirmDialogOpen = useSimStore((s) => s.setConfirmDialogOpen);
 
@@ -144,6 +146,32 @@ export function SettingsModal() {
                 className="shrink-0 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
               >
                 اختبار الصوت
+              </button>
+            </div>
+          </section>
+
+          {/* Map Controls Setting */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-100">
+                  <Sliders size={15} className="text-sky-300" />
+                  <span>{MAP_CONTROLS_AR.settingTitle}</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">{MAP_CONTROLS_AR.settingDesc}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={legacyMapControls}
+                onClick={() => setLegacyMapControls(!legacyMapControls)}
+                className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  legacyMapControls
+                    ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+                    : 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                }`}
+              >
+                {legacyMapControls ? MAP_CONTROLS_AR.modeLegacy : MAP_CONTROLS_AR.modeNew}
               </button>
             </div>
           </section>

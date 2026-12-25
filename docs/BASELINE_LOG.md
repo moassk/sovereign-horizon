@@ -731,3 +731,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]` → `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]`
 - **Reason:** Crises weaken troubled states and cost help; run on top of the five new decision trees.
+
+## E1 — fixed rules
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.8` → `7.1`
+  - `avgWarsActive`: `0` → `0.05`
+  - `avgAlliancesFormed`: `47.45` → `45.35`
+  - `avgSanctionsImposed`: `23.9` → `23.65`
+  - `avgFocusesCompleted`: `181.6` → `181.65`
+  - `avgWorldGdpT`: `47.5` → `47.5`
+  - `avgStability`: `74.9` → `75.3`
+  - `avgOilPriceUsd`: `38.3` → `37.4`
+  - `avgMaxInflationPct`: `10` → `10`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]` → `[13.9,31.5,25.5,44.2,24.7,19.5,31.2,24.1,23.4,15.4]`
+- **Reason:** Nations across a strait no longer share a land front, annexed land is the owner's own, and peace offers and friendship have a 30-day pause.
