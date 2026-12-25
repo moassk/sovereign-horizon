@@ -160,6 +160,8 @@ function causalEventText(ev: CausalEvent): string {
       return `اشتباك على الحدود بين ${actor} و${target} يعيد خلافهما القديم`;
     case 'foreign_troops_left':
       return `قوات ${actor} تغادر أراضي ${target}`;
+    case 'access_granted':
+      return `${actor} تسمح لقوات ${target} بالمرور في أرضها`;
     case 'war_aid_sent':
       return `${actor} ترسل ${ev.label === 'cash' ? 'مالًا' : 'ذخيرة'} إلى حليفتها ${target} في الحرب`;
     case 'war_call_refused':
@@ -366,6 +368,11 @@ export const CONFIRM_AR = {
     'تبدأ الحرب فوراً ولا يمكن التراجع: +18 توتر عالمي، −15 استقرار، وعقوبات من القوى العظمى.',
   surpriseWarConfirm: 'أعلن الحرب',
   surpriseWarDone: (name: string) => `تم إعلان حرب مفاجئة على ${name} (عقوبات دولية!)`,
+  joinWarTitle: (enemy: string) => `ندخل الحرب ضد ${enemy}؟`,
+  joinWarBody: (side: string, enemy: string) =>
+    `تصير دولتك في حرب رسمية مع ${enemy} إلى جانب ${side}، ولا تنتهي إلا بصلح. لا تُحسب حربًا مفاجئة، وعلاقتك مع ${side} ترتفع 15.`,
+  joinWarConfirm: 'ندخل الحرب',
+  joinWarDone: (side: string) => `دخلت دولتك الحرب إلى جانب ${side}`,
   signalTitle: (name: string) => `إشارة ردع نحو ${name}؟`,
   signalBody: 'ترفع التوتر العالمي ومستوى التصعيد مع هذه الدولة، وتسوء العلاقة معها.',
   signalConfirm: 'أرسل الإشارة',
@@ -380,7 +387,39 @@ export const CONFIRM_AR = {
   scorchDone: (name: string) => `تم تطبيق الأرض المحروقة في ${name}`,
 } as const;
 
+/** Requests between nations in the diplomacy tab (src/ui/DiplomacyRequests.tsx). */
+export const REQUESTS_AR = {
+  title: 'المساعدة والطلبات',
+  favors: (owedToMe: number, owedByMe: number) => `فضلك عليها: ${owedToMe} من 3 · فضلها عليك: ${owedByMe}`,
+  costsFavor: 'فضل واحد',
+  free: 'مجانًا',
+  sendCash: 'مساعدة مالية',
+  sendAmmo: 'مساعدة ذخيرة',
+  cash: (billions: number) => moneyAr(billions, 2),
+  ammo: (missiles: number, interceptors: number) => `${missiles} صاروخًا و${interceptors} اعتراضيًا`,
+  aidExplain: 'حليفك في حرب. المساعدة تخرج من عندك، وتعطيك فضلًا عليه تطلب به شيئًا لاحقًا.',
+  aidSent: (name: string) => `أُرسلت المساعدة إلى ${name}، وصار لك فضل عليها`,
+  call: (enemy: string) => `ناديها إلى الحرب ضد ${enemy}`,
+  callExplain: (name: string) => `تدخل ${name} حربك فورًا.`,
+  called: (name: string) => `${name} دخلت الحرب معك`,
+  allyNote: 'حليفك: أرضه مفتوحة لقواتك. إذا دخل حربًا تستطيع مساعدته وكسب فضل عليه.',
+  access: 'إذن مرور لقواتك',
+  accessExplain: 'تمر فرقك في أرضها وتقف فيها سنة كاملة. لا تستطيع إعلان الحرب عليها ما دام الإذن ساريًا.',
+  accessGranted: (name: string) => `${name} فتحت أرضها لقواتك سنة كاملة`,
+  endAccess: 'إنهاء إذن المرور',
+  endAccessExplain: 'ترجع فرقك من أرضها إلى بلدك من نفسها.',
+  accessLeft: (days: number) => `باقٍ ${daysAr(days)}`,
+  accessEnded: (name: string) => `انتهى إذن المرور في ${name}`,
+  vote: 'اطلب صوتها',
+  voteExplain: 'تصوّت معك مرة واحدة في تكتل أو في مجلس الأمن خلال 180 يومًا، إلا ضد حليفها.',
+  votePromised: 'وعدتك بصوتها في اقتراحك القادم',
+  join: (side: string, enemy: string) => `ادخل حرب ${side} ضد ${enemy}`,
+  joinCost: 'حرب رسمية',
+  joinExplain: 'تقاتل إلى جانبها. ليست حربًا مفاجئة، فلا عقوبات ولا خسارة استقرار.',
+} as const;
+
 export const DIPLOMACY_DISABLED_AR = {
+  relationsFull: 'العلاقة في أعلى مستوى، ولا يمكن رفعها أكثر',
   needPp: (required: number, available: number) =>
     `تحتاج إلى ${ppAr(required)} (المتوفر: ${Math.floor(available)})`,
   needRelations: (minRel: number, currentRel: number) =>
@@ -391,7 +430,6 @@ export const DIPLOMACY_DISABLED_AR = {
   needWorldTensionOrAggressor: (minTension: number, currentTension: number) =>
     `يتطلب توتراً عالمياً ≥ ${minTension}% (الحالي: ${Math.round(currentTension)}%) أو عدواناً من الهدف`,
   needAdjacency: 'يتطلب حدوداً برية مشتركة مع الدولة الهدف',
-  isAllyBreakFirst: 'حليف حالي — ألغِ التحالف أولاً',
   alreadyAtWar: 'في حالة حرب نشطة بالفعل',
   activeCbExists: 'توجد ذريعة حرب نشطة بالفعل ضد هذه الدولة',
   needUnPariah: 'الهدف ليس دولة منبوذة خاضعة لعقوبات أو تدابير فعّالة من مجلس الأمن',

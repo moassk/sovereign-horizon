@@ -549,7 +549,7 @@ export function declareWarWithCasusBelli(
   options: { allowSurprise?: boolean; casusBelliId?: number; intensity?: number } = {},
 ): DeclareWarResult {
   if (!canDeclareWar(w, attacker, target)) {
-    const reasonAr = 'لا يمكن إعلان الحرب على هذه الدولة حالياً (تحالف أو بعد جغرافي أو حرب قائمة)';
+    const reasonAr = 'لا يمكن إعلان الحرب على هذه الدولة حالياً (تحالف أو إذن مرور أو بعد جغرافي أو حرب قائمة)';
     setCommandError(w, attacker, 'CANNOT_DECLARE_WAR', reasonAr);
     return { ok: false, war: null, isSurprise: false, code: 'CANNOT_DECLARE_WAR', reasonAr };
   }

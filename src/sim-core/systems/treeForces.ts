@@ -1,4 +1,5 @@
 /** What the trees do to soldiers: clashes on a border, foreign troops leaving, and allies who answer. */
+import { endAccess } from '../access';
 import { joinWarOrAsk } from '../callToWar';
 import { emitEvent, getCause, setCause } from '../causality';
 import { sendDivisionHome } from '../homecoming';
@@ -34,6 +35,7 @@ export function foreignTroopsLeave(w: WorldState, host: number, guest: number): 
   for (const g of w.defensiveGuarantees) {
     if (g.guarantorIndex === guest && g.targetIndex === host) g.active = false;
   }
+  endAccess(w, guest, host);
   if (findWar(w, host, guest)) return;
   for (const div of w.divisions[guest]) {
     if (getTileOwner(w, divisionTileId(div)) === host) sendDivisionHome(w, guest, div);

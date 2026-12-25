@@ -92,6 +92,8 @@ import {
 import { PP_COSTS } from './economy';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
+import { endAccess } from './access';
+import { joinRegionalWar, requestAccess } from './diplomacyRequests';
 import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 
@@ -238,6 +240,37 @@ export function applyCommands(w: WorldState): void {
           'VOTE_ASK_REJECTED',
           () => {
             const result = askForVote(w, c, cmd.target);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'requestAccess':
+      {
+        let why = GENERIC;
+        attempt(
+          'ACCESS_REJECTED',
+          () => {
+            const result = requestAccess(w, c, valid(w, cmd.host) ? cmd.host : -1);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'cancelAccess':
+        endAccess(w, c, cmd.host);
+        break;
+      case 'joinRegionalWar':
+      {
+        let why = GENERIC;
+        attempt(
+          'JOIN_WAR_REJECTED',
+          () => {
+            const result = valid(w, cmd.side) && valid(w, cmd.enemy) ? joinRegionalWar(w, c, cmd.side, cmd.enemy) : { ok: false as const, reasonAr: INVALID_TARGET };
             if (!result.ok) why = result.reasonAr;
             return result.ok;
           },

@@ -323,8 +323,8 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         }
       }
     }
-    // The engine refuses neutral ground, so only our own, allied and enemy zones are offered.
-    const open = new Set([playerCountry, ...(playerDetail.allies ?? [])]);
+    // The engine refuses neutral ground, so only our own, friendly and enemy zones are offered.
+    const open = new Set([playerCountry, ...(playerDetail.allies ?? []), ...(playerDetail.accessTo ?? [])]);
     return Array.from(targetMap.values()).filter(
       ({ zone }) =>
         open.has(zoneControl[zone.id] ?? zone.countryIndex) || (playerDetail.hostileZones?.includes(zone.id) ?? false),

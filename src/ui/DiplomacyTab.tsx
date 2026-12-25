@@ -14,6 +14,7 @@ import {
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { surpriseWarAction, type PendingAction } from './confirmActions';
+import { DiplomacyRequests } from './DiplomacyRequests';
 import { ShadowWarPanel } from './ShadowWarPanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -126,7 +127,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
     playerPp >= selectedCbDef.ppCost;
 
   const improveRelationsDisabledReason =
-    playerPp < PP_COSTS.improveRelations
+    rel >= 100 ? DIPLOMACY_DISABLED_AR.relationsFull : playerPp < PP_COSTS.improveRelations
       ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.improveRelations, playerPp)
       : null;
 
@@ -164,9 +165,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
 
   const startCbDisabledReason = activeWarWithPlayer
     ? DIPLOMACY_DISABLED_AR.alreadyAtWar
-    : isAlliedWithPlayer
-      ? DIPLOMACY_DISABLED_AR.isAllyBreakFirst
-      : activeCb
+    : activeCb
         ? DIPLOMACY_DISABLED_AR.activeCbExists
         : !cbAdjOk
           ? DIPLOMACY_DISABLED_AR.needAdjacency
@@ -181,8 +180,6 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   : playerPp < selectedCbDef.ppCost
                     ? DIPLOMACY_DISABLED_AR.needPp(selectedCbDef.ppCost, playerPp)
                     : null;
-
-  const declareWarDisabledReason = isAlliedWithPlayer ? DIPLOMACY_DISABLED_AR.isAllyBreakFirst : null;
 
   return (
     <div className="space-y-3">
@@ -479,8 +476,8 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                           title: 'منح ضمان دفاعي سيادي',
                           subtitle: `حماية ${countryNameAr(countryIndex)} لمدة 3 سنوات`,
                           ppCost: GUARANTEE_PP_COST,
-                          pros: ['تدخل تلقائي إذا تعرضت الدولة لهجوم', '+12 علاقات دبلوماسية'],
-                          cons: [`يتطلب توتراً عالمياً ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`, 'يلزم دولتك بالدفاع عند اندلاع الحرب'],
+                          pros: ['إذا هوجمت الدولة تُسأل: تدخل الحرب معها أم لا', '+12 علاقات دبلوماسية'],
+                          cons: [`يتطلب توتراً عالمياً ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`, 'إذا رفضت وقتها ينتهي الضمان وتسوء العلاقة'],
                         })
                       }
                       onMouseLeave={() => setHoverInfo(null)}
@@ -510,6 +507,13 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   </div>
                 )}
 
+                {selectedDetail?.countryIndex === countryIndex && selectedDetail.dealings && (
+                  <DiplomacyRequests countryIndex={countryIndex} dealings={selectedDetail.dealings} />
+                )}
+
+                {/* An ally cannot be attacked, so the war controls are not offered at all. */}
+                {!isAlliedWithPlayer && (
+                  <>
                 {/* Casus Belli Justification Section */}
                 <div className="space-y-2 rounded-lg border border-slate-700/80 bg-slate-950/70 p-2.5">
                   <div className="flex items-center justify-between text-[11px] font-extrabold text-amber-200">
@@ -631,11 +635,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
 
                 {/* War Declaration: Justified CB vs Surprise War */}
                 {readyCb ? (
-                  <div title={declareWarDisabledReason ?? undefined}>
+                  <div>
                     <button
                       type="button"
-                      disabled={Boolean(declareWarDisabledReason)}
-                      title={declareWarDisabledReason ?? undefined}
                       onMouseEnter={() =>
                         setHoverInfo({
                           title: 'إعلان حرب شرعية (بذريعة)',
@@ -666,18 +668,11 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       </span>
                       <span className="text-[11px] text-emerald-300"><Bidi>+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</Bidi></span>
                     </button>
-                    {declareWarDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
-                        {declareWarDisabledReason}
-                      </div>
-                    )}
                   </div>
                 ) : (
-                  <div title={declareWarDisabledReason ?? undefined}>
+                  <div>
                     <button
                       type="button"
-                      disabled={Boolean(declareWarDisabledReason)}
-                      title={declareWarDisabledReason ?? undefined}
                       onMouseEnter={() =>
                         setHoverInfo({
                           title: 'حرب مفاجئة بدون ذريعة!',
@@ -703,15 +698,12 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         حرب مفاجئة
                       </span>
                       <span className="text-[11px] text-rose-300">
-                        {isAlliedWithPlayer ? 'حليف حالي' : '+18 توتر · -15 استقرار'}
+                        +18 توتر · -15 استقرار
                       </span>
                     </button>
-                    {declareWarDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
-                        {declareWarDisabledReason}
-                      </div>
-                    )}
                   </div>
+                )}
+                  </>
                 )}
               </>
             ) : (

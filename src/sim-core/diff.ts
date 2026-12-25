@@ -1,3 +1,5 @@
+import { votePromised } from './favors';
+import { buildDealings, type DealingsView } from './diplomacyView';
 import type {
   DefenseIndustryLevel,
   TankCalculatedStats,
@@ -200,6 +202,12 @@ export interface CountryDetailView {
   hubTiles?: string[];
   /** Present for a foreign country: what is known of it, each as [low, guess, high]. */
   intel?: IntelEstimate;
+  /** Present for a foreign country: what the player can ask of it. */
+  dealings?: DealingsView;
+  /** Player detail only: countries whose land is open to the player's divisions. */
+  accessTo?: number[];
+  /** Player detail only: countries that promised the player their next vote. */
+  promisedVotes?: number[];
   countryIndex: number;
   /** Filled for the player's detail only. */
   enemyForces?: EnemyForceView[];
@@ -515,6 +523,7 @@ function buildForeignDetail(w: WorldState, c: number | null | undefined): Countr
     organization: range(mean(all.map((d) => d.organization))),
     stockpile,
   };
+  detail.dealings = buildDealings(w, w.player, target);
   detail.militaryPower = detail.intel.militaryPower[1];
   detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d));
   detail.manpowerPool = range(detail.manpowerPool)[1];
@@ -543,6 +552,8 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
     .map((t) => t.id);
   // Terrain readiness of every division, and the national stock behind it.
+  detail.accessTo = w.militaryAccess.filter((a) => a.guest === w.player && a.untilDay > w.day).map((a) => a.host);
+  detail.promisedVotes = w.ids.map((_, o) => o).filter((o) => votePromised(w, w.player, o));
   detail.armyXp = Math.floor(w.armyXp[w.player]);
   detail.terrainKits = TERRAIN_FOCUSES.map((t) => Math.floor(kitStock(w, w.player, t)));
   detail.terrainReadiness = (w.divisions[w.player] ?? []).map((d) => {

@@ -6,6 +6,7 @@
  * - Deterministic training queue consuming manpowerPool & equipmentStockpile.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { mayCross } from './access';
 import { dailyTerrainPrepTick } from './terrainPrep';
 import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
@@ -835,7 +836,7 @@ export function disbandDivision(w: WorldState, c: number, divisionId: number): b
  * no supply source (own or allied capital, or a friendly port).
  */
 export function isDivisionEncircled(w: WorldState, c: number, div: Pick<DivisionUnit, 'zoneId'>): boolean {
-  const isFriendly = (owner: number) => owner === c || (owner >= 0 && w.alliances[c * w.n + owner] === 1);
+  const isFriendly = (owner: number) => mayCross(w, c, owner);
   const seen = new Set<string>([div.zoneId]);
   const open = [div.zoneId];
   let touchesEnemy = false;

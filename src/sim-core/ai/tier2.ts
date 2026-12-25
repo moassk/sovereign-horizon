@@ -4,6 +4,7 @@
 import * as act from '../actions';
 import { getCause } from '../causality';
 import { canAiDeclareWar, executeAiWarStep } from '../diplomacyWar';
+import { offerAllianceToPlayer } from '../offers';
 import { chance } from '../rng';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { hasSanctions, rel } from '../util';
@@ -49,7 +50,8 @@ export function tier2Decide(w: WorldState, c: number): void {
   for (const nb of w.adjacency[c]) {
     const r = rel(w, c, nb);
     if (r >= (sandbox ? 46 : 58) && act.canFormAlliance(w, c, nb) && chance(w.rng, sandbox ? 0.2 : 0.12)) {
-      act.formAlliance(w, c, nb);
+      if (nb === w.player) offerAllianceToPlayer(w, c);
+      else act.formAlliance(w, c, nb);
       break;
     }
     if (r < (sandbox ? -55 : -68) && !hasSanctions(w, c, nb) && chance(w.rng, sandbox ? 0.1 : 0.06)) {

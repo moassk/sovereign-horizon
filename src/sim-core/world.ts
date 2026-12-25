@@ -252,6 +252,8 @@ export function createWorld(
     treeState: { flags: [], fired: {}, mods: [] },
     truces: [],
     favors: [],
+    militaryAccess: [],
+    lastOfferDay: 0,
     leases: [],
     licenses: [],
     antiShipMissiles: new Uint8Array(n),

@@ -59,7 +59,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 34;
+export const SAVE_VERSION = 35;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -173,6 +173,8 @@ export interface SerializedWorldState {
   treeState?: TreeState;
   truces?: WorldState['truces'];
   favors?: WorldState['favors'];
+  militaryAccess?: WorldState['militaryAccess'];
+  lastOfferDay?: number;
   licenses?: ProductionLicense[];
   antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
@@ -382,6 +384,8 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     treeState: structuredClone(w.treeState),
     truces: structuredClone(w.truces),
     favors: structuredClone(w.favors),
+    militaryAccess: structuredClone(w.militaryAccess),
+    lastOfferDay: w.lastOfferDay,
     licenses: w.licenses.map((l) => ({ ...l })),
     antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
@@ -684,6 +688,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.treeState) w.treeState = structuredClone(data.treeState);
   if (data.truces) w.truces = structuredClone(data.truces);
   if (data.favors) w.favors = structuredClone(data.favors);
+  if (data.militaryAccess) w.militaryAccess = structuredClone(data.militaryAccess);
+  if (data.lastOfferDay !== undefined) w.lastOfferDay = data.lastOfferDay;
   if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
   if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
   if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));

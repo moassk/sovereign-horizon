@@ -2,6 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
+import { accessUntil, endAccess } from './access';
 import { treeNames } from './systems/treeValues';
 import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
@@ -347,6 +348,8 @@ export function imposeSanctions(w: WorldState, a: number, b: number, causes: Arr
     w.alliances[b * w.n + a] = 0;
   }
   w.sanctions[a * w.n + b] = 1;
+  endAccess(w, a, b);
+  endAccess(w, b, a);
   addRelation(w, a, b, -24);
   w.stats.sanctionsImposed++;
   const id = emitEvent(
@@ -377,6 +380,8 @@ export function canDeclareWar(w: WorldState, a: number, d: number): boolean {
   if (a === d || a < 0 || d < 0) return false;
   if (findWar(w, a, d)) return false;
   if (isAllied(w, a, d)) return false;
+  // An army let in as a guest may not turn on its host: it gives up the permission first.
+  if (accessUntil(w, a, d) !== null) return false;
   return isAdjacent(w, a, d) || projectionScore(w, a) > 0.3;
 }
 
@@ -435,6 +440,8 @@ export function startWar(
     },
   };
   w.wars.push(war);
+  endAccess(w, a, d);
+  endAccess(w, d, a);
   w.warExposure[a] += war.intensity;
   w.warExposure[d] += war.intensity;
   setCause(w, a, CAUSE_SLOT.war, eventId);

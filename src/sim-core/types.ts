@@ -332,6 +332,7 @@ export type CausalEventKind =
   | 'border_incident'
   | 'foreign_troops_left'
   | 'war_aid_sent'
+  | 'access_granted'
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'
@@ -1195,6 +1196,9 @@ export type PlayerCommand =
   | { type: 'sendWarAid'; country: number; target: number; kind: AidKind }
   | { type: 'callAllyToWar'; country: number; ally: number; enemy: number }
   | { type: 'askForVote'; country: number; target: number }
+  | { type: 'requestAccess'; country: number; host: number }
+  | { type: 'cancelAccess'; country: number; host: number }
+  | { type: 'joinRegionalWar'; country: number; side: number; enemy: number }
   | { type: 'imposeSanctions'; country: number; target: number }
   | { type: 'liftSanctions'; country: number; target: number }
   | { type: 'declareWar'; country: number; target: number; allowSurprise?: boolean; casusBelliId?: number }
@@ -1489,6 +1493,10 @@ export interface WorldState {
   treeState: TreeState;
   /** Who owes whom for war aid (see favors.ts). */
   favors: Favor[];
+  /** Rights to march through a friend's land (see access.ts). */
+  militaryAccess: Array<{ guest: number; host: number; untilDay: number }>;
+  /** The day an AI nation last brought the player an offer. */
+  lastOfferDay: number;
   /** Fresh peaces an AI respects: it does not attack the other side again before the day given. */
   truces: Array<{ a: number; b: number; untilDay: number }>;
   /** Foreign factories and companies rented by the month. */

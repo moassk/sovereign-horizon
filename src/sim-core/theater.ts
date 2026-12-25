@@ -8,6 +8,7 @@
  * - Manual `moveDivision` and automated `assignFrontline` distribution along borders.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { mayCross } from './access';
 import { ADJACENCY } from '../data/adjacency';
 import { COUNTRIES } from '../data/countries';
 import type { CountryMetadata, GeoRegion } from '../data/types';
@@ -449,7 +450,7 @@ export function findTilePath(w: WorldState, c: number, from: string, to: string)
       const zoneId = getTile(next)!.zoneId;
       if (!zones.has(zoneId)) {
         const owner = getZoneOwner(w, zoneId);
-        if (owner !== c && w.alliances[c * w.n + owner] !== 1) continue;
+        if (!mayCross(w, c, owner)) continue;
       }
       came.set(next, open[i]);
       if (next === to) {
@@ -563,8 +564,8 @@ export function moveDivision(
 
   const targetOwner = getZoneOwner(w, targetZoneId);
   const isHostileZone = targetOwner !== c && findWar(w, c, targetOwner) !== undefined;
-  if (targetOwner !== c && !isHostileZone && w.alliances[c * w.n + targetOwner] !== 1) {
-    const reasonAr = 'لا يمكن مهاجمة أو دخول أراضي دولة أخرى بدون إعلان حرب رسمي أو تحالف';
+  if (targetOwner !== c && !isHostileZone && !mayCross(w, c, targetOwner)) {
+    const reasonAr = 'لا يمكن مهاجمة أو دخول أراضي دولة أخرى بدون إعلان حرب رسمي أو تحالف أو إذن مرور';
     setCommandError(w, c, 'NO_OFFICIAL_WAR', reasonAr);
     return { ok: false, code: 'NO_OFFICIAL_WAR', reasonAr };
   }

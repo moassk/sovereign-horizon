@@ -1,14 +1,15 @@
 /**
  * After a peace, soldiers go home by themselves: a division may stand only on its own nation's
- * ground (occupied land it guards included), on an ally's, or on the ground of a war it is fighting.
+ * ground (occupied land it guards included), on an ally's or a host's, or on the ground of a war it is fighting.
  */
+import { mayCross } from './access';
 import { getTile } from '../data/tiles';
 import { isCoastalCountry } from './construction';
 import { primarySeaZoneForCountry } from './naval';
 import { divisionTileId, getCountryStrategicZones, getTileOwner, getZoneOwner } from './theater';
 import { COUNTRIES } from '../data/countries';
 import type { DivisionUnit, WorldState } from './types';
-import { findWar, isAllied } from './util';
+import { findWar } from './util';
 
 /** Two nations fighting the same enemy may cross each other's lines. */
 function fightsBeside(w: WorldState, a: number, b: number): boolean {
@@ -19,7 +20,7 @@ function fightsBeside(w: WorldState, a: number, b: number): boolean {
 }
 
 function mayStandIn(w: WorldState, c: number, owner: number): boolean {
-  return owner === c || isAllied(w, c, owner) || findWar(w, c, owner) !== undefined || fightsBeside(w, c, owner);
+  return mayCross(w, c, owner) || findWar(w, c, owner) !== undefined || fightsBeside(w, c, owner);
 }
 
 /** The way over `c`'s, its allies' and the host's ground to the nearest tile of the homeland. */
@@ -31,7 +32,7 @@ function wayHome(w: WorldState, c: number, from: string): string[] | null {
     for (const next of getTile(open[i])?.neighbors ?? []) {
       if (came.has(next)) continue;
       const owner = getTileOwner(w, next);
-      if (owner !== c && owner !== host && !isAllied(w, c, owner)) continue;
+      if (owner !== host && !mayCross(w, c, owner)) continue;
       came.set(next, open[i]);
       const zoneId = getTile(next)!.zoneId;
       if (owner === c && getCountryStrategicZones(c).some((z) => z.id === zoneId)) {

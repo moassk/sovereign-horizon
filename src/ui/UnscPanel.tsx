@@ -139,6 +139,7 @@ export function UnscPanel() {
     targetAllies: targetDetailMatch?.allies ?? null,
     blocs,
     unscActiveMeasures,
+    promisedVotes: playerDetail?.promisedVotes,
   });
 
   const targetCandidates = COUNTRIES.map((c, idx) => ({ idx, c }))

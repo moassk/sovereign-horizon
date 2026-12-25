@@ -677,3 +677,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.8,24.5,18.3,55.7,29.1,21.1,39.8,29.6,17.4,19.7]` → `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]`
 - **Reason:** Major AI powers send war aid to allies at war and call in the favor when losing.
+
+## P5.17 — diplomacy options
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.6` → `7.6`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `63.25` → `63.25`
+  - `avgSanctionsImposed`: `23.9` → `23.9`
+  - `avgFocusesCompleted`: `198.1` → `198.1`
+  - `avgWorldGdpT`: `48.44` → `48.44`
+  - `avgStability`: `75.3` → `75.3`
+  - `avgOilPriceUsd`: `30.4` → `30.4`
+  - `avgMaxInflationPct`: `9.6` → `9.6`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]` → `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]`
+- **Reason:** Military access ends with wars and sanctions; offers need a player, so AI-only runs barely move.

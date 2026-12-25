@@ -7,6 +7,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { resolveOffer } from './offers';
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
 import { resolveWarCall } from './callToWar';
@@ -143,6 +144,16 @@ export function enqueueWarCall(
   payload: Omit<Parameters<typeof enqueueNewspaper>[1], 'category' | 'allowRepeat'>,
 ): void {
   if (enqueueNewspaper(w, { ...payload, category: 'war' })) bringQuestionForward(w, payload.key);
+}
+
+/** Brings the player an offer to accept or decline (see offers.ts). */
+export function enqueueOffer(
+  w: WorldState,
+  payload: Omit<Parameters<typeof enqueueNewspaper>[1], 'category' | 'allowRepeat'>,
+): boolean {
+  const shown = enqueueNewspaper(w, { ...payload, category: 'geopolitics', allowRepeat: true });
+  if (shown) bringQuestionForward(w, payload.key);
+  return shown;
 }
 
 export function shiftEconomicCycle(
@@ -808,6 +819,8 @@ export function resolveNewspaperChoice(
         resolveTreeEventChoice(w, choiceId);
       } else if (choiceId.startsWith('warcall:')) {
         resolveWarCall(w, c, choiceId);
+      } else if (choiceId.startsWith('offer:')) {
+        resolveOffer(w, c, choiceId);
       } else if (choiceId.startsWith('deterrence_')) {
         const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
         applyDeterrenceNewspaperChoice(w, c, opp, choiceId);

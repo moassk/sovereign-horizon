@@ -13,6 +13,7 @@ import {
   pickBestCasusBelliTypeForAi,
 } from '../diplomacyWar';
 import { decideSeizedNations } from '../occupation';
+import { offerAllianceToPlayer } from '../offers';
 import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
@@ -155,7 +156,7 @@ export function tier1Decide(w: WorldState, c: number): void {
   }
   if (bestAlly >= 0) {
     const t = bestAlly;
-    options.push({ score: bestAllyScore + noise(), run: () => act.formAlliance(w, c, t) });
+    options.push({ score: bestAllyScore + noise(), run: () => (t === w.player ? offerAllianceToPlayer(w, c) : act.formAlliance(w, c, t)) });
   }
   if (bestSanction >= 0) {
     const t = bestSanction;

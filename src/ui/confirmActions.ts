@@ -21,6 +21,17 @@ export function surpriseWarAction(country: number, target: number): PendingActio
   };
 }
 
+export function joinWarAction(country: number, side: number, enemy: number): PendingAction {
+  const [sideAr, enemyAr] = [countryNameAr(side), countryNameAr(enemy)];
+  return {
+    title: CONFIRM_AR.joinWarTitle(enemyAr),
+    body: CONFIRM_AR.joinWarBody(sideAr, enemyAr),
+    confirmLabel: CONFIRM_AR.joinWarConfirm,
+    command: { type: 'joinRegionalWar', country, side, enemy },
+    successToast: CONFIRM_AR.joinWarDone(sideAr),
+  };
+}
+
 export function deterrenceSignalAction(country: number, target: number): PendingAction {
   const name = countryNameAr(target);
   return {

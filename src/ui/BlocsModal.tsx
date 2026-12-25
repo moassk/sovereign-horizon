@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  CheckCircle2,
   Droplets,
   Flame,
   Gavel,
@@ -408,7 +407,7 @@ export function BlocsModal() {
                   </div>
 
                   {isOpecMember ? (
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <button
                         type="button"
                         disabled={oilCooldownLeft > 0}
@@ -420,20 +419,6 @@ export function BlocsModal() {
                         <span className="mt-1.5 text-xs font-extrabold text-emerald-200">خفض الإنتاج</span>
                         <span className="mt-0.5 text-[11px] text-slate-300">
                           يرفع السعر وعوائد المصدّرين ويضغط على تضخم وعلاقات المستوردين.
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={oilCooldownLeft > 0}
-                        title={oilCooldownLeft > 0 ? `يمكنك الدعوة إلى تصويت جديد بعد ${daysAr(oilCooldownLeft)}` : undefined}
-                        onClick={() => handlePropose('opec_plus', 'OIL_HOLD')}
-                        className="flex flex-col items-start rounded-xl border border-sky-500/40 bg-sky-500/12 p-3 text-right transition hover:bg-sky-500/20 disabled:opacity-40"
-                      >
-                        <CheckCircle2 size={15} className="text-sky-300" />
-                        <span className="mt-1.5 text-xs font-extrabold text-sky-200">تثبيت الإنتاج</span>
-                        <span className="mt-0.5 text-[11px] text-slate-300">
-                          يحافظ على استقرار السوق والتوازن الدبلوماسي العالمي.
                         </span>
                       </button>
 
