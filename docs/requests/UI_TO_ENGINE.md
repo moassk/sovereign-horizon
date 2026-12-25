@@ -1,8 +1,8 @@
 # طلبات الواجهة من المحرك
 
 ## الحالة الحالية
-- **لا توجد طلبات عاجلة أو عوائق من جهة الواجهة حاليًا.** جميع حقول وأوامر `E0`–`E11` و`E13` (بما فيها `surpriseWarTension`، `seaTransport`، `govDecisions`، `loanQuotes`، `forceUpkeep`، `moneyTrouble`، `research`، `setScholarships`، `ceasefireOffers`، `subjectStates`، `frontPlans`، و`dev`) مربوطة ومختبرة في الواجهة.
-- **بانتظار `E12` فقط:** حقل `selectedDetail.aiInsight.plan` (الذي يعرض حاليًا «قريبًا») سيعرض تلقائيًا خطة الذكاء الاصطناعي داخل لوحة المطور فور تفعيله في المحرك.
+- **صور قرارات `E1` الـ6 جاهزة الآن في `public/assets/focus/`:** أُضيفت الصور المخصّصة `sau_women.webp`، `sau_social.webp`، `irn_shahed.webp`، `tur_tb2.webp`، `egy_gerd_press.webp`، `usa_tariffs.webp`. يمكن للمحرك ربطها الآن في `src/data/trees/*.json` بدل الصور المقرّبة السابقة.
+- **بانتظار اعتماد المستخدم لخطة التعديلات القادمة على المحرك** (التوتر العالمي والحرب العالمية، أفضلية المدافع في القتال، وأبحاث البداية لبريطانيا وفرنسا وألمانيا واليابان وفلسطين).
 
 ## طلبات سابقة تم حلّها ✅
 - ~~تباين التوتر العالمي في الحرب المفاجئة~~ ← تم استخدام `selectedDetail.surpriseWarTension` (رد E5).
