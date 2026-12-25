@@ -785,3 +785,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[13.9,32.6,24.6,41.6,23.8,17.9,30.1,20.7,23.1,15.4]` → `[13.7,19.9,13.1,26.8,14,12.2,16.7,12.1,14.2,12]`
 - **Reason:** The AI weighs every war before it starts one (E11), so only the two wars of 2003 from the decision trees are left. No nation collapses.
+
+## E5 and E6 — new map, sea transport, worn-out divisions leave battles
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `49.35` → `49`
+  - `avgSanctionsImposed`: `23.05` → `23.55`
+  - `avgFocusesCompleted`: `181.9` → `181.65`
+  - `avgWorldGdpT`: `47.19` → `47.63`
+  - `avgStability`: `74.8` → `75.4`
+  - `avgOilPriceUsd`: `33.5` → `36.7`
+  - `avgMaxInflationPct`: `9.6` → `9.8`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.7,19.9,13.1,26.8,14,12.2,16.7,12.1,14.2,12]` → `[13.7,19.9,13.1,25.6,13.7,12.2,16.3,12.3,13.8,12.3]`
+- **Reason:** New tile shapes and capitals; far wars are fought on the ground after a sea voyage; divisions worn out in a battle now leave it; the AI weighs attacks by the measures of the battle.
