@@ -165,3 +165,50 @@ City shapes (Polygon and MultiPolygon, WGS84), under 1.5 MB, made by `scripts/bu
 ```json
 { "type": "Feature", "properties": { "km2": 1412 }, "geometry": { "type": "Polygon", "coordinates": [[[46.61, 24.58], [46.63, 24.57], [46.64, 24.6], [46.61, 24.58]]] } }
 ```
+
+## Developer mode ✅ (E13)
+
+Off in every new campaign. `country` is always the player who gives the order. All go through the normal `COMMAND` path: `COMMAND_RESULT` says ok or not, and the Arabic reason is in `lastCommandError`. A bad value changes nothing. The first order that works sets `used` for good, and such a campaign never records a victory; the progress bars go on.
+
+| Command | Example | Notes |
+|---|---|---|
+| `setDevMode` | `{ "type": "setDevMode", "country": 5, "on": true }` | The only one accepted while the mode is off. Off also cancels a jump and brings the fog back. |
+| `devAdvance` | `{ "type": "devAdvance", "country": 5, "days": 90 }` | Runs real days; see `dev.job`. |
+| `devAdvanceTo` | `{ "type": "devAdvanceTo", "country": 5, "date": "2003-03-20" }` | YYYY-MM-DD, after today, up to the end of 2040. |
+| `devCancel` | `{ "type": "devCancel", "country": 5 }` | Stops the jump, or the scenario being built, where it is. |
+| `devSetNation` | `{ "type": "devSetNation", "country": 5, "nation": 9, "values": { "treasury": 50, "stability": 20, "relations": { "with": 5, "value": -80 } } }` | Any of: treasury (-500..100000, USD billions), debt (0..300, % of GDP), stability (0..100), politicalPower (0..2000), manpower, inflation (-2..120), warWeariness (0..100), relations (-100..100), worldTension (0..100). `DEV_NATION_RANGES` exports the ranges. |
+| `devSwitchPlayer` | `{ "type": "devSwitchPlayer", "country": 5, "nation": 9 }` | Answered with a full SNAPSHOT. Later commands carry the new `country`. |
+| `devAddDivision` | `{ "type": "devAddDivision", "country": 5, "nation": 9, "templateId": "infantry_div", "zoneId": "IRQ_baghdad", "count": 3 }` | `tileId` in place of `zoneId` for one tile; neither: the capital. 1 to 50. On own or allied ground. |
+| `devSetDivision` | `{ "type": "devSetDivision", "country": 5, "divisionId": 412, "organization": 10, "strength": 40 }` | Any division of any nation. |
+| `devRemoveDivision` | `{ "type": "devRemoveDivision", "country": 5, "divisionId": 412 }` | Disbands it. |
+| `devAddEquipment` | `{ "type": "devAddEquipment", "country": 5, "nation": 5, "equipmentType": "armor", "amount": 200 }` |  |
+| `devAddShips` | `{ "type": "devAddShips", "country": 5, "nation": 5, "seaZoneId": "red_sea", "count": 12 }` | A new fleet of warships. |
+| `devStartWar` | `{ "type": "devStartWar", "country": 5, "a": 9, "b": 5 }` | `a` attacks `b`. `"allies": true` calls the alliances in. |
+| `devEndWar` | `{ "type": "devEndWar", "country": 5, "a": 9, "b": 5 }` | A ceasefire on the lines as they are. |
+| `devSetZoneOwner` | `{ "type": "devSetZoneOwner", "country": 5, "zoneId": "IRQ_basra", "nation": 5, "mode": "occupied" }` | `occupied` needs a war with the holder; giving a zone back to its own nation does not. `annexed` never works on a capital. |
+| `devOpenPeace` | `{ "type": "devOpenPeace", "country": 5, "loser": 9 }` | The loser must be at war. |
+| `devFinish` | `{ "type": "devFinish", "country": 5, "kind": "construction" }` | `decision`, `construction`, `training`; `research` answers «قريبًا» until E9. Optional `nation`. |
+| `devFireEvent` | `{ "type": "devFireEvent", "country": 5, "eventId": "sau_ev_riyadh" }` | An event of the decision trees, or `crisis:` with insurgency, unrest, debt, succession, border, terror or refugees. |
+| `devReveal` | `{ "type": "devReveal", "country": 5, "on": true }` | Lifts the fog of the player's view only. |
+| `devLoadScenario` | `{ "type": "devLoadScenario", "country": 5, "scenarioId": "big_battle" }` | Replaces the campaign; answered with a full SNAPSHOT. A long one goes on as a time jump. |
+
+Scenario ids (`DEV_SCENARIO_IDS`): `iraq_2003`, `player_loses_war`, `player_is_subject`, `stability_20`, `near_collapse`, `near_victory`, `big_battle`, `encirclement`, `peace_as_winner`, `landing` ⏳ (E5), `bankrupt`, `news_with_decision`.
+
+### `playerDetail.dev`
+Absent in a campaign that never used the mode. `scenario` is set while a scenario is still being built. The jump runs in slices of 30 ms, also while the game is paused, and the game is paused when it ends. Progress is `(day - fromDay) / (untilDay - fromDay)`. `choices` lists what was answered for the player (always the first option), and stays after the jump.
+
+```json
+{ "mode": true, "used": true, "reveal": false, "scenario": null,
+  "job": { "running": false, "fromDay": 0, "untilDay": 213, "choices": [{ "day": 95, "headlineAr": "ضغوط أوبك", "choiceAr": "قيادة استقرار السوق وتهدئة الأسعار" }] } }
+```
+
+### `selectedDetail.aiInsight`
+Only while the mode is on, for a foreign country. `plan` is «قريبًا» until E12. `decisions` are its last 12 events with what caused each. `wars` weighs a war against its three worst rivals today; `gains` and `costs` are percent of its yearly GDP.
+
+```json
+{ "plan": { "available": false, "textAr": "قريبًا" },
+  "decisions": [{ "day": 120, "kind": "sanctions_imposed", "target": 9, "becauseOf": [{ "day": 90, "kind": "relations_change" }] }],
+  "wars": [{ "target": 9, "go": false, "winChance": 0.41, "net": -6.2, "reasonAr": "فرصة النصر ضعيفة أمام جيشها", "gains": [], "costs": [] }] }
+```
+
+For tests and agents: `npx tsx scripts/dev-scenario.ts big_battle --days=30` prints the key numbers as JSON (`--list`, `--save=<file>`, `--out=<file>`).

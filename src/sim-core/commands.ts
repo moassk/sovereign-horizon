@@ -99,6 +99,7 @@ import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
 import { answerCeasefireOffer } from './pulse';
+import { isDevCommand, runDevCommand } from './devCommands';
 import { deleteFrontPlan, pauseFrontPlan, releaseFromPlan, setFrontPlan, startFrontPlan } from './frontPlans';
 import { occupyZone } from './occupyOrders';
 import {
@@ -159,6 +160,11 @@ export function applyCommands(w: WorldState): void {
     }
     if (w.player >= 0 && cmd.country !== w.player) continue;
     const c = cmd.country;
+    if (isDevCommand(cmd)) {
+      const result = runDevCommand(w, cmd);
+      if (!result.ok) refuse(w, w.player >= 0 ? w.player : c, 'DEV_REFUSED', result.reasonAr ?? GENERIC);
+      continue;
+    }
 
     /**
      * Runs one order. A refusal always leaves a fresh `lastCommandError`: the one the engine set

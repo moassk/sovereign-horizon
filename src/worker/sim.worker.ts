@@ -2,6 +2,7 @@
 import {
   createDiffTracker,
   createWorld,
+  devBusy,
   enqueueCommand,
   evaluateNemesis,
   exportWorldState,
@@ -9,7 +10,9 @@ import {
   importWorldState,
   commandRefused,
   isCampaignOver,
+  runDevWork,
   stepDay,
+  stopDevWork,
   type DiffTracker,
   type WorldState,
 } from '../sim-core';
@@ -176,7 +179,37 @@ function flush(force = false): void {
   post({ type: 'DELTA', delta });
 }
 
+/** Real time one slice of a developer time jump may take before the worker listens again. */
+const DEV_SLICE_MS = 30;
+
+/** Carries on with a developer time jump. Pausing does not hold it: it has its own cancel. */
+function devLoop(w: WorldState): void {
+  const until = performance.now() + DEV_SLICE_MS;
+  try {
+    do runDevWork(w, 1);
+    while (devBusy(w) && performance.now() < until);
+    dirty = true;
+    lastLoopTs = performance.now();
+    if (devBusy(w)) {
+      flush(false);
+      return;
+    }
+    paused = true;
+    dayAccumulator = 0;
+    syncWorldPauseLocks();
+    postStatus();
+    flush(true);
+  } catch (err) {
+    stopDevWork(w);
+    reportSimError(err);
+  }
+}
+
 function loop(): void {
+  if (world && devBusy(world)) {
+    devLoop(world);
+    return;
+  }
   const now = performance.now();
   if (!world || paused || speed === 0 || isCampaignOver(world)) {
     lastLoopTs = now;
@@ -307,9 +340,19 @@ function handleWorkerMessage(ev: MessageEvent<WorkerCommand>): void {
         if (syncWorldPauseLocks()) {
           postStatus();
         }
+        const rejected = commandRefused(prevErr, world, world.player >= 0 ? world.player : c);
         dirty = true;
-        flush(true);
-        const rejected = commandRefused(prevErr, world, c);
+        if (!rejected && (cmd.command.type === 'devLoadScenario' || cmd.command.type === 'devSwitchPlayer')) {
+          // Another campaign, or the same one from another chair: the whole picture is new.
+          selectedCountry = world.player;
+          tracker = createDiffTracker();
+          if (cmd.command.type === 'devLoadScenario') {
+            clearPauseLocks();
+            paused = true;
+            dayAccumulator = 0;
+          }
+          post({ type: 'SNAPSHOT', snapshot: tracker.snapshot(world, selectedCountry), paused, speed, pauseLocked: pauseLocks.size > 0 });
+        } else flush(true);
         if (rejected) {
           post({ type: 'COMMAND_RESULT', id: cmd.id, ok: false, reason: 'cmd.error.commandRejected' });
         } else {
@@ -393,6 +436,8 @@ function handleWorkerMessage(ev: MessageEvent<WorkerCommand>): void {
       }
       case 'LOAD_SAVE': {
         world = importWorldState(cmd.save);
+        // A jump that was running when the game was saved is not picked up again.
+        stopDevWork(world);
         selectedCountry = world.player >= 0 ? world.player : 0;
         tracker = createDiffTracker();
         clearPauseLocks();

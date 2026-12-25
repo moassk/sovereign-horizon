@@ -997,6 +997,49 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
   }
 }
 
+/** A trained division takes the field: at `zoneId`, or at the capital while it is held. */
+export function deployTrainedDivision(
+  w: WorldState,
+  c: number,
+  template: DivisionTemplate | string,
+  nameAr: string,
+  zoneId?: string,
+): DivisionUnit {
+  const templateId = typeof template === 'string' ? template : template.id;
+  const tpl =
+    typeof template === 'string'
+      ? (w.divisionTemplates[c].find((t) => t.id === template) ?? createDefaultDivisionTemplates()[0])
+      : template;
+  const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+  // New units muster at the capital while it is held.
+  const capital = getCountryStrategicZones(c)[0];
+  const homeZone =
+    zoneId ??
+    (capital && getZoneOwner(w, capital.id) === c ? capital.id : (w.divisions[c][0]?.zoneId ?? `${w.ids[c]}_capital`));
+  const unit: DivisionUnit = {
+    id: w.nextDivisionId++,
+    countryIndex: c,
+    templateId,
+    nameAr,
+    generalId: null,
+    strength: 100,
+    organization: stats.organization,
+    experience: 10,
+    stats,
+    createdDay: w.day,
+    zoneId: homeZone,
+    targetZoneId: null,
+    moveProgress: 0,
+    moveSeaZoneId: null,
+    supplyStatus: 100,
+  };
+  w.divisions[c].push(unit);
+  w.stats.divisionsDeployed++;
+  const id = emitEvent(w, 'division_deployed', c, -1, [getCause(w, c, CAUSE_SLOT.war)], stats.totalBattalions, unit.nameAr);
+  setCause(w, c, CAUSE_SLOT.war, id);
+  return unit;
+}
+
 /** Daily deterministic training queue tick (O(n) fast-skip for empty queues). */
 export function dailyDivisionTrainingTick(w: WorldState): void {
   dailyDivisionLifecycleTick(w);
@@ -1012,45 +1055,7 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
       order.daysDone++;
       if (order.daysDone >= order.totalDays) {
         q.splice(i, 1);
-        const tpl =
-          order.template ??
-          w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
-        const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
-        // New units muster at the capital while it is held.
-        const capital = getCountryStrategicZones(c)[0];
-        const homeZone =
-          capital && getZoneOwner(w, capital.id) === c
-            ? capital.id
-            : (w.divisions[c][0]?.zoneId ?? `${w.ids[c]}_capital`);
-        const unit: DivisionUnit = {
-          id: w.nextDivisionId++,
-          countryIndex: c,
-          templateId: order.templateId,
-          nameAr: order.nameAr,
-          generalId: null,
-          strength: 100,
-          organization: stats.organization,
-          experience: 10,
-          stats,
-          createdDay: w.day,
-          zoneId: homeZone,
-          targetZoneId: null,
-          moveProgress: 0,
-          moveSeaZoneId: null,
-          supplyStatus: 100,
-        };
-        w.divisions[c].push(unit);
-        w.stats.divisionsDeployed++;
-        const id = emitEvent(
-          w,
-          'division_deployed',
-          c,
-          -1,
-          [getCause(w, c, CAUSE_SLOT.war)],
-          stats.totalBattalions,
-          unit.nameAr,
-        );
-        setCause(w, c, CAUSE_SLOT.war, id);
+        deployTrainedDivision(w, c, order.template ?? order.templateId, order.nameAr);
       }
     }
   }

@@ -195,6 +195,20 @@ function fireDue(w: WorldState, tensionBefore: number, onlyWaiting = false): voi
   }
 }
 
+/** Developer mode: the event happens today, whatever its date and condition. False when it already did. */
+export function fireTreeEventNow(w: WorldState, eventId: string): boolean {
+  const before = w.treeState.fired[eventId];
+  if (before !== undefined && before !== SKIPPED) return false;
+  for (const tree of Object.values(NATION_TREES)) {
+    const event = tree.events.find((e) => e.id === eventId);
+    const c = w.index[tree.nation];
+    if (!event || c === undefined) continue;
+    fire(w, c, event, 0);
+    return true;
+  }
+  return false;
+}
+
 export function treeEventsDailyTick(w: WorldState, tensionBefore = 0): void {
   fireDue(w, tensionBefore);
   // The American choice may have been made in this very pass, after Iran's file was read.

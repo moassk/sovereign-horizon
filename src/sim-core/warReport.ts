@@ -4,7 +4,7 @@
  */
 import { getTile } from '../data/tiles';
 import { computeSideCombatPower, divisionTerrainPenalties, entrenchmentScale } from './combat';
-import { estimate, isFriendly } from './fogOfWar';
+import { isFriendly, playerEstimate } from './fogOfWar';
 import { capitulationProgress } from './peaceConference';
 import type { TerrainObstacle } from './terrainPenalty';
 import { getAirSuperiority } from './air';
@@ -63,7 +63,7 @@ export interface BattleReport {
 
 function figure(w: WorldState, c: number, value: number): Figure {
   if (w.player < 0 || isFriendly(w, w.player, c)) return [Math.round(value), Math.round(value), Math.round(value)];
-  const e = estimate(w, w.player, c, value);
+  const e = playerEstimate(w, c, value);
   return [Math.round(e.low), Math.round(e.guess), Math.round(e.high)];
 }
 

@@ -33,7 +33,9 @@ import {
   buildVictoryProgress,
   buildZoneProgress,
 } from './engineViews';
-import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
+import { playerEstimate, playerIntelLevel, playerViewer, watchedTiles } from './fogOfWar';
+import { buildAiInsight, buildDevView } from './devView';
+import type { DevAiInsight, DevView } from './devTypes';
 import { getLandTiles } from '../data/tiles';
 import { getTileOwner } from './theater';
 import { previewCyberOp, type CyberPreview } from './shadowWar';
@@ -244,6 +246,10 @@ export interface CountryDetailView {
   hubTiles?: string[];
   /** Present for a foreign country: what is known of it, each as [low, guess, high]. */
   intel?: IntelEstimate;
+  /** Developer mode, player detail only: its state and the time jump (E13). */
+  dev?: DevView;
+  /** Developer mode, foreign country only: what moves its AI (E13). */
+  aiInsight?: DevAiInsight;
   /** Present for a foreign country: what the player can ask of it. */
   dealings?: DealingsView;
   /** Player detail only: countries whose land is open to the player's divisions. */
@@ -536,14 +542,14 @@ export function buildCountryDetail(w: WorldState, c: number | null | undefined):
 
 /** The fleets the player knows about (all of them in a headless world). */
 function visibleFleets(w: WorldState): NavalFleet[] {
-  const viewer = w.player >= 0 ? createViewer(w, w.player) : undefined;
+  const viewer = w.player >= 0 ? playerViewer(w) : undefined;
   return (w.fleets ?? []).filter((f) => viewer?.seesFleet(f) ?? true).map((f) => ({ ...f }));
 }
 
 /** A foreign division with the strength and organization the player believes it has. */
 function estimatedDivision(w: WorldState, d: DivisionUnit): DivisionUnit {
   const guess = (value: number, max: number) =>
-    Math.round(Math.min(max, estimate(w, w.player, d.countryIndex, value).guess) * 10) / 10;
+    Math.round(Math.min(max, playerEstimate(w, d.countryIndex, value).guess) * 10) / 10;
   return {
     ...d,
     strength: guess(d.strength, 100),
@@ -557,9 +563,9 @@ function buildForeignDetail(w: WorldState, c: number | null | undefined): Countr
   const detail = buildCountryDetail(w, c);
   if (!detail || w.player < 0 || detail.countryIndex === w.player) return detail;
   const target = detail.countryIndex;
-  const viewer = createViewer(w, w.player);
+  const viewer = playerViewer(w);
   const range = (value: number): [number, number, number] => {
-    const e = estimate(w, w.player, target, value);
+    const e = playerEstimate(w, target, value);
     return [Math.round(e.low), Math.round(e.guess), Math.round(e.high)];
   };
   const all = w.divisions[target] ?? [];
@@ -570,13 +576,14 @@ function buildForeignDetail(w: WorldState, c: number | null | undefined): Countr
     detail.equipmentStockpile[type] = stockpile[type][1];
   }
   detail.intel = {
-    level: intelLevel(w, w.player, target),
+    level: playerIntelLevel(w, target),
     militaryPower: range(detail.militaryPower),
     divisions: range(all.length),
     strength: range(mean(all.map((d) => d.strength))),
     organization: range(mean(all.map((d) => d.organization))),
     stockpile,
   };
+  detail.aiInsight = buildAiInsight(w, target);
   detail.dealings = buildDealings(w, w.player, target);
   detail.militaryPower = detail.intel.militaryPower[1];
   detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d));
@@ -594,7 +601,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
     else if (war.defender === w.player) enemies.add(war.attacker);
   }
   // Fog of war: only what the player can see leaves the engine.
-  const viewer = createViewer(w, w.player);
+  const viewer = playerViewer(w);
   detail.enemyForces = [...enemies].map((c) => ({
     countryIndex: c,
     divisions: (w.divisions?.[c] ?? []).filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d)),
@@ -602,7 +609,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   }));
   // Enemy ground nobody of ours is watching: drawn under fog on the map.
   const watched = watchedTiles(w, w.player);
-  detail.foggedTiles = enemies.size === 0 ? [] : getLandTiles()
+  detail.foggedTiles = enemies.size === 0 || w.devReveal ? [] : getLandTiles()
     .filter((t) => enemies.has(getTileOwner(w, t.id)) && !watched.has(t.id))
     .map((t) => t.id);
   // Terrain readiness of every division, and the national stock behind it.
@@ -651,6 +658,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.hostileZones = enemies.size === 0 ? [] : [
     ...new Set(getLandTiles().filter((t) => t.id === t.zoneId && enemies.has(getTileOwner(w, t.id))).map((t) => t.id)),
   ];
+  detail.dev = buildDevView(w);
   detail.frontPlans = structuredClone(plansOf(w, w.player));
   detail.divisionStatus = buildDivisionStatus(w, w.player);
   detail.govDecisions = [];

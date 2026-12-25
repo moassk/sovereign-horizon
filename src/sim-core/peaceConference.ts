@@ -840,7 +840,7 @@ function runAiPeaceDemands(w: WorldState, conf: PeaceConference): void {
 }
 
 /** By treaty the zone is the winner's own land at once: no occupation, no resistance, no split tiles. */
-function annexZone(w: WorldState, zoneId: string, owner: number, from: number): void {
+export function annexZone(w: WorldState, zoneId: string, owner: number, from: number): void {
   if (getStrategicZoneById(zoneId)?.countryIndex === owner) {
     // Land it had lost by an earlier treaty comes home.
     delete w.annexedZones[zoneId];

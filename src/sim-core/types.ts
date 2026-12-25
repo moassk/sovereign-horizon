@@ -3,6 +3,7 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
+import type { DevCommand, DevJob, DevScenarioId } from './devTypes';
 import type { RngState } from './rng';
 
 export const BLOCS = ['west', 'gcc', 'arab', 'cis', 'china', 'nonaligned', 'iran', 'none'] as const;
@@ -1549,7 +1550,8 @@ export type PlayerCommand =
   /** A rival of the overlord backs a subject. */
   | { type: 'supportIndependence'; country: number; subject: number }
   | { type: 'startResearch'; country: number; itemId: string }
-  | { type: 'cancelResearch'; country: number; itemId: string };
+  | { type: 'cancelResearch'; country: number; itemId: string }
+  | DevCommand;
 
 /** What the three victory paths measure for one nation. Yes/no values are 0 or 1. */
 export interface VictoryNumbers {
@@ -1877,6 +1879,14 @@ export interface WorldState {
   victoryStart: VictoryStart[];
   frontPlans: FrontPlan[];
   nextFrontPlanId: number;
+  /** Developer mode (E13): whether it is on, and whether any of its orders was ever used. */
+  devMode: boolean;
+  devUsed: boolean;
+  /** The player's own view is without fog. */
+  devReveal: boolean;
+  /** The time jump under way, or the last one. */
+  devJob: DevJob | null;
+  devScenario: { id: DevScenarioId; step: number } | null;
   /** How long the player has held each victory path. */
   victoryHold: VictoryHold;
   actionCooldowns: Record<string, number>;

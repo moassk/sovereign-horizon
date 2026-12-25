@@ -129,6 +129,9 @@ const closeBorder: Option = {
   },
 };
 
+/** Every kind of crisis the game knows. */
+export const CRISIS_KINDS: readonly CrisisKind[] = ['insurgency', 'unrest', 'debt', 'succession', 'border', 'terror', 'refugees'];
+
 const DEFS: Record<CrisisKind, CrisisDef> = {
   insurgency: {
     titleAr: 'تمرد مسلح',

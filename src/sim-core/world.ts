@@ -389,6 +389,11 @@ export function createWorld(
     victoryStart: [],
     frontPlans: [],
     nextFrontPlanId: 1,
+    devMode: false,
+    devUsed: false,
+    devReveal: false,
+    devJob: null,
+    devScenario: null,
     victoryHold: { days: { economic: 0, bloc: 0, military: 0 }, month: { fromDay: 0, samples: 0, sum: {} } },
     commands: [],
     stats: {

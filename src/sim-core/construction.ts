@@ -586,6 +586,18 @@ export function getAvailableCivilianFactories(w: WorldState, c: number): number 
   return Math.max(1, totalCiv - allocated);
 }
 
+/** The first project of the queue is finished and stands. */
+export function completeQueuedBuilding(w: WorldState, c: number): void {
+  const head = w.buildQueue[c].shift();
+  if (!head) return;
+  const bIdx = c * BUILDING_TYPE_COUNT + BUILDING_INDEX[head.type];
+  const def = BUILDING_DEFS[head.type];
+  if (w.buildings[bIdx] < def.maxCount) w.buildings[bIdx]++;
+  w.stats.buildingsCompleted++;
+  const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], def.nameAr);
+  setCause(w, c, CAUSE_SLOT.gdp, id);
+}
+
 /** Daily deterministic construction tick powered by available Civilian Factories. */
 export function dailyConstructionTick(w: WorldState): void {
   dailyZoneWorksTick(w);
@@ -617,23 +629,7 @@ export function dailyConstructionTick(w: WorldState): void {
       const needed = head.cost - head.progress;
       if (budgetPts >= needed) {
         budgetPts -= needed;
-        q.shift();
-        const bIdx = c * BUILDING_TYPE_COUNT + BUILDING_INDEX[head.type];
-        const def = BUILDING_DEFS[head.type];
-        if (w.buildings[bIdx] < def.maxCount) {
-          w.buildings[bIdx]++;
-        }
-        w.stats.buildingsCompleted++;
-        const id = emitEvent(
-          w,
-          'building_completed',
-          c,
-          -1,
-          [getCause(w, c, CAUSE_SLOT.gdp)],
-          w.buildings[bIdx],
-          def.nameAr,
-        );
-        setCause(w, c, CAUSE_SLOT.gdp, id);
+        completeQueuedBuilding(w, c);
       } else {
         head.progress = Math.round((head.progress + budgetPts) * 100) / 100;
         budgetPts = 0;
