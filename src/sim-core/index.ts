@@ -40,6 +40,8 @@ export { createWorld } from './world';
 export { commandRefused } from './commands';
 export { CAMPAIGN_DAYS, enqueueCommand, flushCommands, isCampaignOver, runDays, stepDay } from './engine';
 export * from './diff';
+export * from './devTypes';
+export { devBusy, DEV_NATION_RANGES, runDevWork, stopDevWork } from './devCommands';
 export { hashWorld } from './hash';
 export * from './serialize';
 export * from './headless';

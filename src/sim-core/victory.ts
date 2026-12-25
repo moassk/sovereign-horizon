@@ -342,7 +342,8 @@ export function monthlyVictoryHoldTick(w: WorldState): void {
 
 /** The path the player has held long enough, if any. */
 export function heldPath(w: WorldState): VictoryPath {
-  if (w.player < 0 || w.day < VICTORY.minDay) return 'none';
+  // A campaign that used the developer mode never records a victory.
+  if (w.player < 0 || w.devUsed || w.day < VICTORY.minDay) return 'none';
   const required = holdDaysRequired(w, w.player);
   return WIN_PATHS.find((path) => w.victoryHold.days[path] >= required) ?? 'none';
 }

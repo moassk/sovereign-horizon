@@ -67,6 +67,16 @@ export function watchedTiles(w: WorldState, viewer: number): Set<string> {
   return out;
 }
 
+/** The player's own view: the developer mode can lift its fog. Orders and the AI never read these. */
+export const playerEstimate = (w: WorldState, target: number, value: number) =>
+  w.devReveal ? { guess: value, low: value, high: value } : estimate(w, w.player, target, value);
+
+export const playerIntelLevel = (w: WorldState, target: number): number =>
+  w.devReveal ? 3 : intelLevel(w, w.player, target);
+
+export const playerViewer = (w: WorldState): Pick<ReturnType<typeof createViewer>, 'seesDivision' | 'seesFleet'> =>
+  w.devReveal ? { seesDivision: () => true, seesFleet: () => true } : createViewer(w, w.player);
+
 /** A test of visibility for many units at once: build it once per viewer. */
 export function createViewer(w: WorldState, viewer: number) {
   const sigint = hasSigint(w, viewer);
