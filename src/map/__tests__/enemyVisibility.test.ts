@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildCountryDetail, createDiffTracker } from '../../sim-core/diff';
 import { createWorld } from '../../sim-core';
+import { getLandTiles } from '../../data/tiles';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 
 vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: () => {} }));
@@ -16,6 +17,10 @@ describe('enemy divisions on the map', () => {
       id: 1, attacker: SAU, defender: YEM, startDay: 0, front: 0, intensity: 1, expeditionary: false,
       lastMilestone: 0, attackerLosses: 0, defenderLosses: 0, eventId: -1,
     });
+    const borderTile = getLandTiles().find((t) => t.id.startsWith('YEM_') && t.neighbors.some((n) => n.startsWith('SAU_')));
+    if (borderTile) {
+      for (const d of w.divisions[YEM]) d.tileId = borderTile.id;
+    }
 
     const snap = createDiffTracker().snapshot(w, SAU);
     const enemy = snap.playerDetail!.enemyForces!;

@@ -199,6 +199,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
   const [drawnPoints, setDrawnPoints] = useState<LngLatPoint[]>([]);
   const [pointerRefusal, setPointerRefusal] = useState<{ x: number; y: number; text: string } | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number }>({ x: 320, y: 240 });
+  const lastShownErrKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -210,12 +211,15 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
 
   useEffect(() => {
     if (!lastCommandError || lastCommandError.countryIndex !== playerCountry) return;
+    const errKey = `${lastCommandError.day}:${lastCommandError.code}:${lastCommandError.messageAr}`;
+    if (lastShownErrKeyRef.current === errKey) return;
+    lastShownErrKeyRef.current = errKey;
     setPointerRefusal({
       x: lastPointerRef.current.x,
       y: lastPointerRef.current.y,
       text: lastCommandError.messageAr,
     });
-    const timer = setTimeout(() => setPointerRefusal(null), 3200);
+    const timer = setTimeout(() => setPointerRefusal(null), 2400);
     return () => clearTimeout(timer);
   }, [lastCommandError, playerCountry]);
 
@@ -496,16 +500,34 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         const onUp = (u: MouseEvent) => {
           window.removeEventListener('mousemove', onMove);
           if (e.button === 2 && classifyPointerGesture(start, at(u)) === 'click') {
-            const { selectedDivisionIds: ids } = useSimStore.getState();
+            const st = useSimStore.getState();
+            const ids = st.selectedDivisionIds;
             if (ids.length === 0) return;
             const lngLat = map.unproject([at(u).x, at(u).y]);
             const tile = findTileAt(lngLat.lng, lngLat.lat);
             if (!tile) return;
-            for (const divisionId of ids) {
-              sendCommand(
-                { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
-                MAP_UI_AR.marchOrdered(getStrategicZoneById(tile.zoneId)?.nameAr ?? ''),
+            const tz = getStrategicZoneById(tile.zoneId);
+            const zoneOwner = st.annexedZones[tile.zoneId]?.owner ?? tz?.countryIndex;
+            const isEnemyZone =
+              zoneOwner !== undefined &&
+              zoneOwner !== playerCountry &&
+              st.wars.some(
+                (w) =>
+                  (w.attacker === playerCountry && w.defender === zoneOwner) ||
+                  (w.defender === playerCountry && w.attacker === zoneOwner),
               );
+            if (isEnemyZone) {
+              sendCommand(
+                { type: 'occupyZone', country: playerCountry, divisionIds: ids, zoneId: tile.zoneId },
+                MAP_UI_AR.marchOrdered(tz?.nameAr ?? ''),
+              );
+            } else {
+              for (const divisionId of ids) {
+                sendCommand(
+                  { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
+                  MAP_UI_AR.marchOrdered(tz?.nameAr ?? ''),
+                );
+              }
             }
           }
         };
@@ -824,7 +846,29 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       setRailMode(false);
       return;
     }
+    const st = useSimStore.getState();
+    const zoneOwner = st.annexedZones[targetZoneId]?.owner ?? tz?.countryIndex;
+    const isEnemyZone =
+      zoneOwner !== undefined &&
+      zoneOwner !== playerCountry &&
+      st.wars.some(
+        (w) =>
+          (w.attacker === playerCountry && w.defender === zoneOwner) ||
+          (w.defender === playerCountry && w.attacker === zoneOwner),
+      );
     const toast = tz ? `تم إصدار أمر تحريك إلى ${tz.nameAr}` : undefined;
+    if (isEnemyZone && selectedDivisionIds.length > 0) {
+      sendCommand(
+        {
+          type: 'occupyZone',
+          country: playerCountry,
+          divisionIds: selectedDivisionIds,
+          zoneId: targetZoneId,
+        },
+        toast,
+      );
+      return;
+    }
     for (const divId of selectedDivisionIds) {
       sendCommand(
         {
@@ -1098,7 +1142,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         })()}
 
         {/* Dashed Movement Arrows: green for move, red for attack, sky for sea */}
-        {showUnits && movementArrows.map((arr) => {
+        {showUnits && movementArrows.map((arr, idx) => {
           const points = arr.way.map(([lng, lat]) => project(map, lng, lat));
           if (points.some((p) => !p)) return null;
           const way = points as Array<{ x: number; y: number }>;
@@ -1106,7 +1150,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
           const done = Math.min(1, arr.progress / 100);
           const strokeColor = arr.isSea ? '#38bdf8' : arr.isAttack ? '#ef4444' : arr.isPlayer ? '#22c55e' : '#94a3b8';
           return (
-            <g key={`mv-${arr.id}`}>
+            <g key={`mv-${arr.id}-${idx}`}>
               <polyline points={line} fill="none" stroke="#0f172a" strokeWidth="4.2" strokeOpacity="0.65" />
               <polyline
                 points={line}

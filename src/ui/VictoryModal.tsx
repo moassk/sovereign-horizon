@@ -16,6 +16,8 @@ export function VictoryModal() {
   const startNewCampaign = useSimStore((s) => s.startNewCampaign);
 
   if (victory.outcome === 'ongoing' || victoryDismissed) return null;
+  // E2B: military defeat makes the player a subject state and never ends the campaign.
+  if (victory.outcome === 'defeat' && victory.defeatReason === 'military_collapse') return null;
 
   const isVictory = victory.outcome === 'victory';
   const country = COUNTRIES[playerCountry];

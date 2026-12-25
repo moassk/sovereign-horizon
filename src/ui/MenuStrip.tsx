@@ -51,13 +51,14 @@ export function menuStripAlerts(
     .filter((d) => d.generalId === null && !d.targetZoneId)
     .map((d) => d.id);
   const lowSupplyCount = detail.divisions.filter((d) => d.supplyStatus < 60).length;
+  const supplyPct = detail.supplyThroughput <= 1.5 ? detail.supplyThroughput * 100 : detail.supplyThroughput;
   return {
     noFocus: !detail.activeFocus,
     idleFactories:
       detail.buildQueue.length === 0 && detail.buildingSlotsUsed < detail.buildingSlotsMax,
     idleDivisionIds,
     lowSupplyCount,
-    lowSupply: lowSupplyCount > 0 || detail.supplyThroughput < 60,
+    lowSupply: lowSupplyCount > 0 || supplyPct < 60,
     unreadNewsCount: newsInbox.length,
   };
 }

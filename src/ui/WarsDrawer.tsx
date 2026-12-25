@@ -1,7 +1,7 @@
 import { Swords, X } from 'lucide-react';
 import { TankMapIcon } from '../assets/units/TankSvg';
-import { BATTLE_AR, countryNameAr, formatSimDateAr, U6_AR, UI_AR } from '../i18n/ar';
-import { getStrategicZoneById, type ZoneProgressView } from '../sim-core';
+import { BATTLE_AR, countryNameAr, formatSimDateAr, U6_AR, U9_AR, UI_AR } from '../i18n/ar';
+import { getStrategicZoneById, type CeasefireOffer, type ZoneProgressView } from '../sim-core';
 import type { WarReport, WarSideReport } from '../sim-core/warReport';
 import { formatRange } from './IntelSection';
 import { OccupationPanel } from './OccupationPanel';
@@ -75,10 +75,53 @@ function WarSummary({ report, contested }: { report: WarReport | undefined; cont
   );
 }
 
+export function CeasefireOfferCard({
+  offer,
+  onAccept,
+  onRefuse,
+}: {
+  offer: CeasefireOffer;
+  onAccept: () => void;
+  onRefuse: () => void;
+}) {
+  return (
+    <div className="mt-2 rounded-lg border border-amber-400/60 bg-amber-950/35 p-2 text-[11px]">
+      <div className="font-bold text-amber-200">{U9_AR.ceasefireOfferTitle}</div>
+      <p className="mt-0.5 text-slate-200">
+        {offer.reason === 'max_duration'
+          ? U9_AR.ceasefireMaxDuration
+          : U9_AR.ceasefireNegotiated}
+      </p>
+      <p className="mt-0.5 text-rose-300">
+        <Bidi>{U9_AR.ceasefireRefuseCost(offer.refusalStabilityCost, offer.refusalTensionCost)}</Bidi>
+      </p>
+      <div className="mt-1.5 flex gap-1.5">
+        <button
+          type="button"
+          onClick={onAccept}
+          className="flex-1 rounded-md border border-emerald-500/50 bg-emerald-500/20 px-2 py-1 font-bold text-emerald-200 hover:bg-emerald-500/35"
+        >
+          {U9_AR.ceasefireAccept}
+        </button>
+        <button
+          type="button"
+          onClick={onRefuse}
+          className="flex-1 rounded-md border border-rose-500/50 bg-rose-500/20 px-2 py-1 font-bold text-rose-200 hover:bg-rose-500/35"
+        >
+          {U9_AR.ceasefireRefuse}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function WarsDrawer() {
   const warsOpen = useSimStore((s) => s.warsOpen);
   const wars = useSimStore((s) => s.wars);
   const reports = useSimStore((s) => s.playerDetail?.warReports);
+  const ceasefireOffers = useSimStore((s) => s.playerDetail?.ceasefireOffers) ?? [];
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const sendCommand = useSimStore((s) => s.sendCommand);
   const zoneProgress = useSimStore((s) => s.zoneProgress);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
@@ -164,6 +207,27 @@ export function WarsDrawer() {
                     (zp) => zp.countryIndex === w.attacker || zp.countryIndex === w.defender,
                   )}
                 />
+                {(() => {
+                  const offer = ceasefireOffers.find((o) => o.warId === w.id);
+                  if (!offer) return null;
+                  return (
+                    <CeasefireOfferCard
+                      offer={offer}
+                      onAccept={() =>
+                        sendCommand(
+                          { type: 'acceptCeasefire', country: playerCountry, warId: offer.warId },
+                          U9_AR.ceasefireAccept,
+                        )
+                      }
+                      onRefuse={() =>
+                        sendCommand(
+                          { type: 'refuseCeasefire', country: playerCountry, warId: offer.warId },
+                          U9_AR.ceasefireRefuse,
+                        )
+                      }
+                    />
+                  );
+                })()}
               </div>
             );
           })
