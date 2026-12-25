@@ -7,6 +7,7 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, setCause } from './causality';
+import { useVotePromise, votePromised } from './favors';
 import { getSatelliteBonuses } from './industry';
 import { triggerOilShockNewspaper } from './pulse';
 import { getInfluence } from './tradeInfluence';
@@ -183,9 +184,13 @@ export function evaluateBlocMemberVote(
   proposer: number,
   motion: BlocMotionType,
   target = -1,
+  countPromises = true,
 ): BlocVoteChoice {
   if (voter === proposer) return 'YES';
   if (findWar(w, voter, proposer)) return 'NO';
+  // A promised vote is kept, but no member is made to invite its enemy.
+  const targetIsEnemy = target >= 0 && target < w.n && (findWar(w, voter, target) !== undefined || hasSanctions(w, voter, target));
+  if (countPromises && !targetIsEnemy && votePromised(w, proposer, voter)) return 'YES';
 
   const rProp = rel(w, voter, proposer);
   const infWeight = getInfluence(w, proposer, voter) * 0.45;
@@ -323,6 +328,10 @@ export function proposeBlocMotion(
   if (!check.ok) return null;
   const bloc = getBlocById(w, blocId)!;
   const tally = previewBlocVotes(w, blocId, proposer, motion, target);
+  for (const voter of getVotingMembers(bloc)) {
+    if (tally.votes[w.ids[voter]] !== 'YES' || !votePromised(w, proposer, voter)) continue;
+    if (evaluateBlocMemberVote(w, bloc, voter, proposer, motion, target, false) !== 'YES') useVotePromise(w, proposer, voter);
+  }
 
   bloc.lastVoteDay = w.day;
   if (bloc.kind === 'economic') {

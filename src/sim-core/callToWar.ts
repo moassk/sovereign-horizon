@@ -5,6 +5,7 @@
 import { COUNTRIES } from '../data/countries';
 import { canDeclareWar, startWar } from './actions';
 import { emitEvent, getCause, setCause } from './causality';
+import { favorsOwed, spendFavor } from './favors';
 import { enqueueWarCall } from './pulse';
 import { coalitionWarIsOn } from './systems/iraq';
 import { treeNames } from './systems/treeValues';
@@ -34,6 +35,10 @@ const REASON_AR: Record<WarCallReason, string> = {
 /** Relations lost with the caller when the player stays out. Nobody is owed a coalition. */
 export const REFUSAL_COST: Record<WarCallReason, number> = { bloc: 25, guarantee: 35, coalition: 0, ally: 12 };
 
+function refusalCost(w: WorldState, member: number, caller: number, reason: WarCallReason): number {
+  return REFUSAL_COST[reason] * (reason === 'ally' && favorsOwed(w, caller, member) > 0 ? 2 : 1);
+}
+
 function join(w: WorldState, call: WarCall): boolean {
   const { member, caller, enemy, reason } = call;
   return (
@@ -60,7 +65,7 @@ export function joinWarOrAsk(w: WorldState, call: WarCall): boolean {
   if (!war) return false;
   const callerAr = COUNTRIES[caller].nameAr;
   const enemyAr = COUNTRIES[enemy].nameAr;
-  const cost = REFUSAL_COST[reason];
+  const cost = refusalCost(w, member, caller, reason);
   const tail = `${reason}:${caller}:${enemy}`;
   const choices: NewspaperChoice[] = [
     {
@@ -100,6 +105,8 @@ export function resolveWarCall(w: WorldState, c: number, choiceId: string): void
   if (!findWar(w, caller, enemy)) return;
   if (answer === 'join') {
     const causeId = getCause(w, caller, CAUSE_SLOT.war) ?? undefined;
+    const owed = reason === 'ally' && spendFavor(w, caller, c);
+    if (owed) addRelation(w, c, caller, 8);
     if (join(w, { member: c, caller, enemy, reason, intensity: 0.7, causeId }) && reason === 'bloc') {
       w.sanctions[c * w.n + enemy] = 1;
       w.interceptors[caller] += 18;
@@ -107,12 +114,15 @@ export function resolveWarCall(w: WorldState, c: number, choiceId: string): void
     }
     return;
   }
-  if (REFUSAL_COST[reason] > 0) addRelation(w, c, caller, -REFUSAL_COST[reason]);
+  // Refusing the nation that helped you settles the debt at a higher price.
+  const cost = refusalCost(w, c, caller, reason);
+  if (reason === 'ally') spendFavor(w, caller, c);
+  if (cost > 0) addRelation(w, c, caller, -cost);
   if (reason === 'guarantee') {
     for (const g of w.defensiveGuarantees) {
       if (g.guarantorIndex === c && g.targetIndex === caller) g.active = false;
     }
   }
-  const id = emitEvent(w, 'war_call_refused', c, caller, [getCause(w, caller, CAUSE_SLOT.war)], REFUSAL_COST[reason]);
+  const id = emitEvent(w, 'war_call_refused', c, caller, [getCause(w, caller, CAUSE_SLOT.war)], cost);
   setCause(w, c, CAUSE_SLOT.diplomacy, id);
 }

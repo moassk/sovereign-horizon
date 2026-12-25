@@ -92,6 +92,7 @@ import {
 import { PP_COSTS } from './economy';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
+import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
@@ -201,6 +202,48 @@ export function applyCommands(w: WorldState): void {
           () => valid(w, cmd.target) && act.breakAlliance(w, c, cmd.target),
           () => (valid(w, cmd.target) ? act.boundToStayAllied(w, c, cmd.target) ? 'قرارك في الشجرة يبقي هذا التحالف قائمًا.' : isAllied(w, c, cmd.target) ? (shortPp(w, c, PP_COSTS.breakAlliance) ?? GENERIC) : 'لا يوجد تحالف قائم لإلغائه.' : INVALID_TARGET),
         );
+        break;
+      case 'sendWarAid':
+      {
+        let why = GENERIC;
+        attempt(
+          'WAR_AID_REJECTED',
+          () => {
+            const result = sendWarAid(w, c, valid(w, cmd.target) ? cmd.target : -1, cmd.kind);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'callAllyToWar':
+      {
+        let why = GENERIC;
+        attempt(
+          'ALLY_CALL_REJECTED',
+          () => {
+            const result = valid(w, cmd.ally) && valid(w, cmd.enemy) ? callAllyToWar(w, c, cmd.ally, cmd.enemy) : { ok: false as const, reasonAr: INVALID_TARGET };
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
+        break;
+      case 'askForVote':
+      {
+        let why = GENERIC;
+        attempt(
+          'VOTE_ASK_REJECTED',
+          () => {
+            const result = askForVote(w, c, cmd.target);
+            if (!result.ok) why = result.reasonAr;
+            return result.ok;
+          },
+          () => why,
+        );
+      }
         break;
       case 'imposeSanctions':
         attempt(

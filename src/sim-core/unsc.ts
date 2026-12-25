@@ -3,6 +3,7 @@
  * & Arms Supplier Leverage Engine.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { useVotePromise, votePromised } from './favors';
 import {
   BLOC_RELATIONS,
   COUNTRIES,
@@ -163,12 +164,15 @@ export function evaluateP5Vote(
   proposer: number,
   target: number,
   type: UnscResolutionType,
+  countPromises = true,
 ): P5Vote {
   const shield = w.vetoProtection[target];
   const hasVetoShield = Boolean(shield && shield.p5Index === p5Index && shield.expiresDay > w.day);
   const rTarget = rel(w, p5Index, target);
   const rProp = p5Index === proposer ? 60 : rel(w, p5Index, proposer);
   const alliedToTarget = isAllied(w, p5Index, target);
+  // A promised vote is kept, but never against itself, its own ally or a nation it shields.
+  if (countPromises && p5Index !== target && !alliedToTarget && !hasVetoShield && votePromised(w, proposer, p5Index)) return 'YES';
   const targetIsAttacker = w.wars.some((war) => war.attacker === target);
   const targetInWar = isAtWar(w, target);
   const infOverP5 =
@@ -222,6 +226,8 @@ export interface UnscUiVotePreviewInput {
   blocs?: readonly BlocState[];
   unscActiveMeasures?: readonly UnscActiveMeasure[];
   proposerDiplomacyBonus?: number;
+  /** P5 members that owe the proposer their vote. */
+  promisedVotes?: readonly number[];
 }
 
 export interface UnscVotePreviewSummary {
@@ -285,6 +291,7 @@ export function estimateUnscVotesForUi(input: UnscUiVotePreviewInput): UnscVoteP
     blocs = [],
     unscActiveMeasures = [],
     proposerDiplomacyBonus = 0,
+    promisedVotes = [],
   } = input;
 
   const targetIsAttacker = wars.some((war) => war.attacker === target);
@@ -331,7 +338,8 @@ export function estimateUnscVotesForUi(input: UnscUiVotePreviewInput): UnscVoteP
     );
     const infOverP5 = (playerInfluence[p5Index] ?? 0) * 0.45;
 
-    const vote = scoreP5Vote({
+    const keepsPromise = promisedVotes.includes(p5Index) && p5Index !== target && !alliedToTarget && !hasVetoShield;
+    const vote = keepsPromise ? 'YES' : scoreP5Vote({
       p5Index,
       target,
       type,
@@ -449,6 +457,10 @@ export function proposeUnscResolution(
 
   for (const p5Id of P5_IDS) {
     const v = votes[p5Id];
+    const p5 = w.index[p5Id];
+    if (v === 'YES' && votePromised(w, proposer, p5) && evaluateP5Vote(w, p5, proposer, target, type, false) !== 'YES') {
+      useVotePromise(w, proposer, p5);
+    }
     if (v === 'VETO' && vetoedById === null) vetoedById = p5Id;
     if (v === 'YES') yesCount++;
   }

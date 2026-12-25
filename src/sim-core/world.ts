@@ -251,6 +251,7 @@ export function createWorld(
     pledges: [],
     treeState: { flags: [], fired: {}, mods: [] },
     truces: [],
+    favors: [],
     leases: [],
     licenses: [],
     antiShipMissiles: new Uint8Array(n),

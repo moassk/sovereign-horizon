@@ -331,6 +331,7 @@ export type CausalEventKind =
   | 'war_call_refused'
   | 'border_incident'
   | 'foreign_troops_left'
+  | 'war_aid_sent'
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'
@@ -1191,6 +1192,9 @@ export type PlayerCommand =
   | { type: 'improveRelations'; country: number; target: number }
   | { type: 'formAlliance'; country: number; target: number }
   | { type: 'breakAlliance'; country: number; target: number }
+  | { type: 'sendWarAid'; country: number; target: number; kind: AidKind }
+  | { type: 'callAllyToWar'; country: number; ally: number; enemy: number }
+  | { type: 'askForVote'; country: number; target: number }
   | { type: 'imposeSanctions'; country: number; target: number }
   | { type: 'liftSanctions'; country: number; target: number }
   | { type: 'declareWar'; country: number; target: number; allowSurprise?: boolean; casusBelliId?: number }
@@ -1339,6 +1343,18 @@ export interface SimStats {
   mercenariesDisbanded: number;
 }
 
+export type AidKind = 'cash' | 'ammo';
+
+/** One shipment of war aid and what became of the debt. */
+export interface Favor {
+  creditor: number;
+  debtor: number;
+  /** The day the state last changed. */
+  day: number;
+  aidDay: number;
+  state: 'owed' | 'promisedVote' | 'spent';
+}
+
 export interface MonthlyCashflowBreakdown {
   income: number;
   expenses: number;
@@ -1471,6 +1487,8 @@ export interface WorldState {
   zoneWorks: ZoneWork[];
   /** What the decision tree files and their events have changed. */
   treeState: TreeState;
+  /** Who owes whom for war aid (see favors.ts). */
+  favors: Favor[];
   /** Fresh peaces an AI respects: it does not attack the other side again before the day given. */
   truces: Array<{ a: number; b: number; untilDay: number }>;
   /** Foreign factories and companies rented by the month. */

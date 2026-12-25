@@ -16,6 +16,7 @@ import { decideSeizedNations } from '../occupation';
 import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
+import { aiAllies } from './allyAi';
 import { deterrence, enemiesAtWar, myFront, powerRatio, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
 import { aiWarMakesSense } from './warSense';
@@ -51,6 +52,7 @@ export function tier1Decide(w: WorldState, c: number): void {
   const nemSelf = getNemesisAiModifiers(w, c, w.player);
   const noise = () => nextGaussian(w.rng) * 0.06;
   const enemies = enemiesAtWar(w, c);
+  aiAllies(w, c, enemies);
 
   // 1. Rearm / defense spending adjustment
   options.push({
