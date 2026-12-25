@@ -19,7 +19,10 @@ describe('enemy divisions on the map', () => {
     });
     const borderTile = getLandTiles().find((t) => t.id.startsWith('YEM_') && t.neighbors.some((n) => n.startsWith('SAU_')));
     if (borderTile) {
-      for (const d of w.divisions[YEM]) d.tileId = borderTile.id;
+      for (const d of w.divisions[YEM]) {
+        d.tileId = borderTile.id;
+        d.zoneId = borderTile.zoneId;
+      }
     }
 
     const snap = createDiffTracker().snapshot(w, SAU);
