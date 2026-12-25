@@ -64,9 +64,13 @@ export const voyageDays = (fromZoneId: string, toZoneId: string): number =>
 
 const isCoast = (zone: StrategicZoneDef) => zone.hasPort || zone.terrain === 'coastal';
 
+/** A few raiders close no sea to a great navy: the convoy gets an escort. Share of its warships needed. */
+const BLOCKADE_SHARE = 0.1;
+
 /** The first sea on the way that an enemy's fleet closes to `c`, or null. */
 export function closedSea(w: WorldState, c: number, fromZoneId: string, toZoneId: string): SeaZoneId | null {
   const seas = new Set(seaRoute(fromZoneId, toZoneId).map((t) => getSeaTile(t)!.zoneId));
+  const escort = getEquipmentCount(w, c, 'warships') * BLOCKADE_SHARE;
   for (const sea of seas) {
     let ours = 0;
     let theirs = 0;
@@ -75,7 +79,7 @@ export function closedSea(w: WorldState, c: number, fromZoneId: string, toZoneId
       if (f.countryIndex === c || isAllied(w, c, f.countryIndex)) ours += f.warships;
       else if (findWar(w, c, f.countryIndex)) theirs += f.warships;
     }
-    if (theirs > ours && getAirSuperiority(w, c, sea) < 0.5) return sea;
+    if (theirs > ours && theirs > escort && getAirSuperiority(w, c, sea) < 0.5) return sea;
   }
   return null;
 }

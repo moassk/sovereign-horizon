@@ -11,6 +11,9 @@ import { findWar } from '../util';
 import { treeNames } from './treeValues';
 
 export const COALITION = ['USA', 'GBR'];
+/** What the new government of Iraq begins with, at least and at most. */
+const NEW_REGIME_STABILITY = 32;
+const NEW_REGIME_WEARINESS = 30;
 
 /** The two powers that launch the war, and any nation that chose to stand with them in it. */
 export function coalitionNations(w: WorldState): string[] {
@@ -45,6 +48,10 @@ export function changeIraqRegime(w: WorldState): void {
     liberateNation(w, irq, enemy);
   }
   makeSubject(w, irq, w.index['USA']);
+  // A new government starts with the relief of the war's end.
+  w.stability[irq] = Math.max(w.stability[irq], NEW_REGIME_STABILITY);
+  w.warWeariness[irq] = Math.min(w.warWeariness[irq], NEW_REGIME_WEARINESS);
+  w.lowStabilityDays[irq] = 0;
 }
 
 /** Baghdad in coalition hands brings the old regime down. */
