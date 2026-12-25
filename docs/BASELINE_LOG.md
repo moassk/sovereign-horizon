@@ -821,3 +821,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[13.7,19.9,13.1,25.6,13.7,12.2,16.3,12.3,13.8,12.3]` → `[22.2,43.8,31.6,41.2,28.2,24.4,31.1,26.1,25.3,19.6]`
 - **Reason:** The AI now takes repeatable government decisions and loans by its most urgent need.
+
+## E8 — falling resource prices, upkeep, bankruptcy steps
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `199.4` → `193.9`
+  - `avgSanctionsImposed`: `19.2` → `20.4`
+  - `avgFocusesCompleted`: `181.4` → `182`
+  - `avgWorldGdpT`: `47.82` → `48.24`
+  - `avgStability`: `74.9` → `73.8`
+  - `avgOilPriceUsd`: `36.8` → `40.9`
+  - `avgMaxInflationPct`: `9` → `9.9`
+  - `collapses`: `0` → `1`
+  - `worldTensionPerYear`: `[22.2,43.8,31.6,41.2,28.2,24.4,31.1,26.1,25.3,19.6]` → `[22.2,40.2,34.3,48,40.7,32,35.1,30,30.9,25.2]`
+- **Reason:** Resource sales bring less, large armies cost the treasury, and every AI nation covers its overdraft with loans.
