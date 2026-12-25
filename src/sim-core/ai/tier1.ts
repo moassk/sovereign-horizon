@@ -18,6 +18,10 @@ import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
 import { deterrence, enemiesAtWar, myFront, powerRatio, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
+import { aiWarMakesSense } from './warSense';
+
+/** Beyond this, being stronger makes a war no more tempting. */
+const MAX_ADVANTAGE_COUNTED = 7;
 
 interface Option {
   score: number;
@@ -164,7 +168,7 @@ export function tier1Decide(w: WorldState, c: number): void {
       !w.casusBellis.some((cb) => cb.attackerIndex === c && cb.status === 'justifying');
 
     for (const t of warTargets(w, c, relCutoff)) {
-      if (!act.canDeclareWar(w, c, t)) continue;
+      if (!act.canDeclareWar(w, c, t) || !aiWarMakesSense(w, c, t)) continue;
       const readyToDeclare = canAiDeclareWar(w, c, t);
       const canStartJustify = !readyToDeclare && canJustifyNow && pickBestCasusBelliTypeForAi(w, c, t) !== null;
       if (!readyToDeclare && !canStartJustify) continue;
@@ -174,7 +178,7 @@ export function tier1Decide(w: WorldState, c: number): void {
         -0.98 +
         (sandbox ? 0.22 : 0) +
         (readyToDeclare ? 0.18 : -0.06) +
-        (powerRatio(w, c, t) - 1.85) * 0.28 +
+        (Math.min(MAX_ADVANTAGE_COUNTED, powerRatio(w, c, t)) - 1.85) * 0.28 +
         (-rel(w, c, t) - Math.abs(relCutoff)) / 100 +
         w.tension / 260 -
         w.warWeariness[c] / 75 -

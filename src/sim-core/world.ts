@@ -250,6 +250,7 @@ export function createWorld(
     zoneWorks: [],
     pledges: [],
     treeState: { flags: [], fired: {}, mods: [] },
+    truces: [],
     leases: [],
     licenses: [],
     antiShipMissiles: new Uint8Array(n),

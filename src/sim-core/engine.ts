@@ -9,6 +9,7 @@ import { monthlyLeaseTick } from './leases';
 import { monthlyPledgeTick } from './pledges';
 import { dailyAiWarTick } from './ai/warAi';
 import { runMonthlyAiTick } from './ai';
+import { monthlyOldQuarrelsTick } from './ai/warSense';
 import { monthlyNemesisTick } from './ai/nemesis';
 import { weeklyAirTick } from './air';
 import { monthlyBlocsTick, weeklyOilPriceSync } from './blocs';
@@ -119,6 +120,7 @@ export function stepDay(w: WorldState): void {
     monthlyStrategicResourcesTick(w);
     monthlyPoliticsTick(w);
     monthlyDiplomacyWarTick(w);
+    monthlyOldQuarrelsTick(w);
     monthlyMercenaryDiplomacyTick(w);
     monthlyUnscTick(w);
     monthlyTradeInfluenceTick(w);

@@ -5,6 +5,7 @@
 import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
 import { COUNTRIES } from '../data/countries';
+import { recordTruce } from './ai/warSense';
 import { triggerCollectiveDefense } from './blocs';
 import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
@@ -489,6 +490,7 @@ export function endWar(
   w.relations[a * w.n + d] = -55;
   w.relations[d * w.n + a] = -55;
   w.stats.warsEnded++;
+  recordTruce(w, a, d);
   return eventId;
 }
 

@@ -69,7 +69,19 @@ function launchInvasion(w: WorldState, irq: number, event: TreeEvent): void {
   }
 }
 
-function fire(w: WorldState, c: number, event: TreeEvent): void {
+/**
+ * One happening can stand in several nations' files. The world is shaken by it once, as hard as the
+ * strongest entry says: `shaken` holds the tension already added today for each event date.
+ */
+function sharedTension(event: TreeEvent, effects: TreeEffects, shaken: Map<string, number>): TreeEffects {
+  const tension = effects.worldTension;
+  if (typeof tension !== 'number' || tension <= 0) return effects;
+  const already = shaken.get(event.date) ?? 0;
+  shaken.set(event.date, Math.max(already, tension));
+  return { ...effects, worldTension: Math.max(0, tension - already) };
+}
+
+function fire(w: WorldState, c: number, event: TreeEvent, shaken: Map<string, number>): void {
   const { factor } = eventStrength(w, c, event);
   if (event.options) {
     if (c === w.player) {
@@ -77,7 +89,7 @@ function fire(w: WorldState, c: number, event: TreeEvent): void {
       announce(w, event, c, event.options.map((o, i) => choice(event, i, o.name)));
     } else {
       w.treeState.fired[event.id] = 0;
-      applyTreeEffects(w, c, strengthened(w, c, event, event.options[0].effects));
+      applyTreeEffects(w, c, sharedTension(event, strengthened(w, c, event, event.options[0].effects), shaken));
     }
     return;
   }
@@ -92,7 +104,7 @@ function fire(w: WorldState, c: number, event: TreeEvent): void {
     }
     launchInvasion(w, c, event);
   } else {
-    applyTreeEffects(w, c, strengthened(w, c, event, event.effects ?? {}));
+    applyTreeEffects(w, c, sharedTension(event, strengthened(w, c, event, event.effects ?? {}), shaken));
   }
   if (c === w.player) announce(w, event, c, [choice(event, 0, 'علمنا')]);
 }
@@ -118,13 +130,14 @@ export function resolveTreeEventChoice(w: WorldState, choiceId: string): void {
 
 export function treeEventsDailyTick(w: WorldState): void {
   const today = isoDate(w.day);
+  const shaken = new Map<string, number>();
   for (const tree of Object.values(NATION_TREES)) {
     const c = w.index[tree.nation];
     if (c === undefined) continue;
     for (const event of tree.events) {
       if (w.treeState.fired[event.id] !== undefined || today < event.date) continue;
       // The crisis lasts through the invasion's own day.
-      if (conditionHolds(w, c, event.showIf)) fire(w, c, event);
+      if (conditionHolds(w, c, event.showIf)) fire(w, c, event, shaken);
       else if (event.id !== WAITS_FOR_CONDITION) w.treeState.fired[event.id] = SKIPPED;
     }
   }

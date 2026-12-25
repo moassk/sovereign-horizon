@@ -605,3 +605,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.2,28.1,82.4,57.3,34.3,25.4,19.7,18.4,16.4,19.7]` → `[12.2,28.1,82.4,58.7,33.8,25.3,21.7,20.5,20.6,20.3]`
 - **Reason:** Divisions left on foreign ground go home after a peace, so the next war starts from its own lines; AI calls to war are unchanged. No collapses.
+
+## NIGHT.2 — AI wars that make sense
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `14.9` → `7`
+  - `avgWarsActive`: `0.05` → `0`
+  - `avgAlliancesFormed`: `59.55` → `61.9`
+  - `avgSanctionsImposed`: `23.6` → `23.9`
+  - `avgFocusesCompleted`: `198.2` → `197.75`
+  - `avgWorldGdpT`: `46.9` → `48.86`
+  - `avgStability`: `73.8` → `75.5`
+  - `avgOilPriceUsd`: `37.5` → `33.6`
+  - `avgMaxInflationPct`: `9.8` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.2,28.1,82.4,58.7,33.8,25.3,21.7,20.5,20.6,20.3]` → `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]`
+- **Reason:** Truces after a war, frozen conflicts held back by a guarantor, coalition and claim rules that fit the case, and a cap on how much a power gap adds to the wish for war. Average wars per run fall from 14.9 to 7; combat numbers are unchanged.

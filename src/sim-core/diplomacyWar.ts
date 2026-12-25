@@ -9,6 +9,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { canDeclareWar, startWar } from './actions';
+import { powerRatio } from './ai/assess';
 import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { isUnSanctionedPariah } from './unsc';
@@ -387,7 +388,10 @@ export function pickBestCasusBelliTypeForAi(
   attacker: number,
   target: number,
 ): CasusBelliType | null {
-  const targetIsAggressor = w.wars.some((war) => war.attacker === target);
+  // Whoever came to a victim's help, or enforces a UN verdict, is on the attacking side but no aggressor.
+  const targetIsAggressor = w.wars.some(
+    (war) => war.attacker === target && war.casusBelliType !== 'defensiveCoalition' && war.casusBelliType !== 'unPariah',
+  );
   const preferred: CasusBelliType[] = [];
   if (isUnSanctionedPariah(w, target)) {
     preferred.push('unPariah');
@@ -398,13 +402,15 @@ export function pickBestCasusBelliTypeForAi(
   if (hasUnpaidLoansClaim(w, attacker, target)) {
     preferred.push('unpaidLoans');
   }
-  if (targetIsAggressor || w.worldTension >= WORLD_TENSION_THRESHOLDS.defensiveCoalitionCb) {
+  // "Deterring aggression" needs an aggressor, not merely a tense world.
+  if (targetIsAggressor) {
     preferred.push('defensiveCoalition');
   }
   if (isAdjacent(w, attacker, target)) {
     preferred.push('borderDispute');
   }
-  preferred.push('resourceClaim', 'regimeChange');
+  // Far from home a claim on resources or a regime convinces nobody outside a sandbox.
+  if (isAdjacent(w, attacker, target) || w.campaignMode === 'sandbox') preferred.push('resourceClaim', 'regimeChange');
 
   for (const type of preferred) {
     if (getCasusBelliQuote(w, attacker, target, type).canStart) {
@@ -669,6 +675,8 @@ export function triggerGuaranteesAndCoalitions(
       const hostileToAtt = rel(w, c, attacker) <= 5 || isSurpriseWar;
       if (!friendlyToDef || !hostileToAtt) continue;
       if (!canDeclareWar(w, c, attacker)) continue;
+      // A power weaker than the attacker does not volunteer.
+      if (c !== w.player && powerRatio(w, c, attacker) < 1) continue;
       // The player is invited, never enlisted; a power that joins at once is still looked for.
       if (c === w.player) {
         joinWarOrAsk(w, { member: c, caller: defender, enemy: attacker, reason: 'coalition', intensity: 0.7, causeId: warEventId });

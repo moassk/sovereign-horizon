@@ -329,6 +329,7 @@ export type CausalEventKind =
   | 'ammo_stockpiled'
   | 'war_declared'
   | 'war_call_refused'
+  | 'border_incident'
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'
@@ -1469,6 +1470,8 @@ export interface WorldState {
   zoneWorks: ZoneWork[];
   /** What the decision tree files and their events have changed. */
   treeState: TreeState;
+  /** Fresh peaces an AI respects: it does not attack the other side again before the day given. */
+  truces: Array<{ a: number; b: number; untilDay: number }>;
   /** Foreign factories and companies rented by the month. */
   leases: Lease[];
   /** Weapons a nation may build under licence. */
