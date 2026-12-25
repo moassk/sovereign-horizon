@@ -16,7 +16,7 @@ import type { CountryMetadata } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCount, isCoastalCountry } from './construction';
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { getEquipmentCount } from './equipment';
 import {
   CAUSE_SLOT,
@@ -386,6 +386,7 @@ export function purchaseMerchantConvoys(w: WorldState, c: number, amount: number
   const costB = Math.round(cleanAmount * CONVOY_UNIT_COST_B * 100) / 100;
   const fallbackDebtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 6);
   if (w.treasury[c] < costB && w.debtToGdp[c] + fallbackDebtPct > 285) return false;
+  if (creditBlockReason(w, c, costB)) return false;
 
   spendTreasuryOrDebt(w, c, costB, fallbackDebtPct);
   w.merchantConvoys[c] = Math.round((w.merchantConvoys[c] + cleanAmount) * 10) / 10;

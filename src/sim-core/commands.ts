@@ -141,15 +141,7 @@ export function applyCommands(w: WorldState): void {
      */
     const attempt = (code: string, action: () => unknown, reason: () => string): void => {
       const before = w.lastCommandError;
-      if (!action()) {
-        if (w.lastCommandError === before) refuse(w, c, code, reason());
-        return;
-      }
-      // With credit refused and too little cash the engine still delivers without charging; say so.
-      const after = w.lastCommandError;
-      if (after && after !== before && after.code === 'CREDIT_REFUSED') {
-        refuse(w, c, after.code, `نُفّذ الطلب دون خصم ثمنه كاملاً. ${after.messageAr}`);
-      }
+      if (!action() && w.lastCommandError === before) refuse(w, c, code, reason());
     };
 
     switch (cmd.type) {

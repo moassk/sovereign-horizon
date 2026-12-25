@@ -16,6 +16,7 @@ import {
   PILLAR_LEVEL_LABELS_AR,
   PP_COSTS,
   spendTreasuryOrDebt,
+  creditBlockReason,
   syncCashflow,
 } from './economy';
 import { evaluatePlayerMilitaryDefeat } from './occupation';
@@ -237,6 +238,7 @@ export function stockpileAmmo(
   const debtHit = 1.2 * (1 - leader.defenseEfficiency);
   const costBillions = Math.round(clamp((debtHit / 100) * w.gdpBillions[c] * 0.45, 0.15, 20) * 100) / 100;
   if (w.treasury[c] < costBillions && w.debtToGdp[c] + debtHit > 290) return false;
+  if (creditBlockReason(w, c, costBillions)) return false;
 
   const scale = clamp(Math.pow(w.gdpBillions[c] / 120, 0.45), 0.7, 3.0);
   let added = 0;

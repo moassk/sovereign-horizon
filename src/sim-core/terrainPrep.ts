@@ -3,7 +3,7 @@
  * experience and time, and may carry one kit drawn from the national stock.
  */
 import { getBuildingCount } from './construction';
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import type { DivisionUnit, WorldState } from './types';
 import { clamp } from './util';
 
@@ -73,6 +73,8 @@ export function purchaseTerrainKit(w: WorldState, c: number, terrain: TerrainFoc
   const costB = Math.round(sets * KIT_PRICE_B * 100) / 100;
   const debtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
   if (w.treasury[c] < costB && w.debtToGdp[c] + debtPct > 285) return fail('الخزينة لا تكفي');
+  const blocked = creditBlockReason(w, c, costB);
+  if (blocked) return fail(blocked);
   spendTreasuryOrDebt(w, c, costB, debtPct);
   w.terrainKits[c * 3 + KIT_INDEX[terrain]] += sets;
   return { ok: true };

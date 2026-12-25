@@ -284,6 +284,15 @@ export function settleMonthlyTreasuryTick(w: WorldState): void {
 }
 
 /**
+ * Why an order of this price cannot be paid for: the treasury does not cover it and markets
+ * will not lend. Every paid order checks this before delivering anything; null means payable.
+ */
+export function creditBlockReason(w: WorldState, c: number, costBillions: number): string | null {
+  if (Math.max(0, w.treasury[c]) >= costBillions || !isCreditRefused(w, c)) return null;
+  return `الخزينة لا تكفي (المطلوب ${r2(costBillions)} مليار $) والأسواق ترفض الإقراض لأن الدين بلغ ${Math.round(w.debtToGdp[c])}% (الحد ${CREDIT_REFUSAL_DEBT_THRESHOLD}%).`;
+}
+
+/**
  * Pays a strategic cost from liquid treasury first; any shortfall falls back proportionally to sovereign debt
  * unless the nation is shut out of credit markets (>= CREDIT_REFUSAL_DEBT_THRESHOLD).
  */

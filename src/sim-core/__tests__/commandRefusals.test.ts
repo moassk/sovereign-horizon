@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandRefused, createWorld, enqueueCommand, flushCommands, type PlayerCommand, type WorldState } from '..';
+import { ARMS_MARKET_CATALOG, commandRefused, createWorld, enqueueCommand, flushCommands, type PlayerCommand, type WorldState } from '..';
 
 /** Runs one order the way the worker does and returns the Arabic refusal reason, or null on success. */
 function run(w: WorldState, command: PlayerCommand): string | null {
@@ -67,11 +67,49 @@ describe('refused orders are reported', () => {
     }
   });
 
-  it('says that an order was delivered without payment when credit is refused', () => {
+  it('refuses every paid order when credit is refused and cash is short, delivering nothing', () => {
     const w = world();
     const c = w.player;
     w.debtToGdp[c] = 200;
     w.treasury[c] = 0;
-    expect(run(w, { type: 'purchaseConvoys', country: c, amount: 5 })).toContain('دون خصم ثمنه');
+    const holdings = () =>
+      JSON.stringify([
+        Array.from(w.equipmentStockpile),
+        w.importContracts,
+        w.merchantConvoys[c],
+        w.missiles[c],
+        w.drones[c],
+        w.interceptors[c],
+        Array.from(w.terrainKits),
+        w.zoneWorks,
+        w.foreignInvestments,
+        w.armsDeals,
+        w.debtToGdp[c],
+        w.treasury[c],
+      ]);
+    const before = holdings();
+    const orders: PlayerCommand[] = [
+      { type: 'purchaseConvoys', country: c, amount: 5 },
+      { type: 'purchaseEquipment', country: c, equipmentType: 'armor', amount: 50 },
+      { type: 'stockpileAmmo', country: c, kind: 'missiles' },
+      { type: 'purchaseTerrainKit', country: c, terrain: 'desert', amount: 5 },
+      { type: 'buyArmsPackage', country: c, packageId: ARMS_MARKET_CATALOG[0].id },
+      { type: 'investForeign', country: c, target: w.index['ARE'], projectType: 'power_infra' },
+    ];
+    for (const order of orders) {
+      expect(run(w, order), order.type).toMatch(/يمنع الاقتراض|ترفض الإقراض/);
+    }
+    expect(holdings()).toBe(before);
+  });
+
+  it('still lets a country with refused credit pay in cash', () => {
+    const w = world();
+    const c = w.player;
+    w.debtToGdp[c] = 200;
+    w.treasury[c] = 50;
+    const convoys = w.merchantConvoys[c];
+    expect(run(w, { type: 'purchaseConvoys', country: c, amount: 5 })).toBeNull();
+    expect(w.merchantConvoys[c]).toBeGreaterThan(convoys);
+    expect(w.treasury[c]).toBeLessThan(50);
   });
 });

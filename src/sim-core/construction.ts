@@ -8,7 +8,7 @@ import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
 import { pledgedFactories } from './pledges';
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { getTile, getZoneTiles } from '../data/tiles';
 import { getStrategicZoneById, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
@@ -678,6 +678,8 @@ export function buildZoneWork(
   const def = ZONE_WORK_DEFS[type];
   const debtPct = clamp((def.costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
   if (w.treasury[c] < def.costB && w.debtToGdp[c] + debtPct > 285) return fail('الخزينة لا تكفي');
+  const blocked = creditBlockReason(w, c, def.costB);
+  if (blocked) return fail(blocked);
   spendTreasuryOrDebt(w, c, def.costB, debtPct);
   w.zoneWorks.push({ zoneId, type, builder: c, daysLeft: def.days });
   return { ok: true };
