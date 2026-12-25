@@ -27,4 +27,26 @@ describe('live occupation recolour', () => {
     const areas = buildOccupationAreas({ JOR_capital: COUNTRY_INDEX_BY_ID.SAU, JOR_frontier: COUNTRY_INDEX_BY_ID.SAU });
     expect(areas.features).toHaveLength(2);
   });
+
+  it('U4: annexed zones get solid areas with no occupation stripes and grow the owner label', async () => {
+    const { buildOccupationAreas, buildAnnexedAreas } = await import('../WorldMap');
+    const { expandAnchorsForAnnexations, countryLabelAlpha } = await import('../MapLabelsCanvas');
+    const SAU = COUNTRY_INDEX_BY_ID.SAU;
+    const IRQ = COUNTRY_INDEX_BY_ID.IRQ;
+    const annexed = { IRQ_basra: { owner: SAU, from: IRQ, day: 120 } };
+
+    // Annexed zone must NOT appear in striped occupation layer
+    expect(buildOccupationAreas({ IRQ_basra: SAU }, {}, annexed).features).toHaveLength(0);
+    // Annexed zone appears in solid annexed layer with player gold border flag
+    const solid = buildAnnexedAreas(annexed, SAU);
+    expect(solid.features).toHaveLength(1);
+    expect(solid.features[0]!.properties.isPlayer).toBe(true);
+
+    // Label anchor grows after annexation and fades at near zoom
+    const base = [{ countryIndex: SAU, countryId: 'SAU', nameAr: 'السعودية', lon: 45, lat: 24, spanDeg: 6, aiTier: 2, regionId: 'me' }];
+    const grown = expandAnchorsForAnnexations(base, annexed);
+    expect(grown[0]!.spanDeg).toBeGreaterThan(base[0]!.spanDeg);
+    expect(countryLabelAlpha(3)).toBe(1);
+    expect(countryLabelAlpha(6.5)).toBeLessThan(0.3);
+  });
 });

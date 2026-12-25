@@ -19,8 +19,8 @@ const CATEGORY_TONE: Record<NewspaperCategory, string> = {
 };
 
 /** News that asks the player to choose; only this opens by itself and pauses. */
-export function newsNeedsDecision(news: Pick<NewspaperEvent, 'choices'>): boolean {
-  return news.choices.length > 1;
+export function newsNeedsDecision(news: Pick<NewspaperEvent, 'choices'> & { needsDecision?: boolean }): boolean {
+  return typeof news.needsDecision === 'boolean' ? news.needsDecision : news.choices.length > 1;
 }
 
 /** Plain-language notes for the terms a choice mentions. */

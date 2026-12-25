@@ -11,6 +11,7 @@ import {
   SYNC_FIELDS,
   type ActiveBattle,
   type AirZoneAssignment,
+  type AnnexedZone,
   type ArmsMarketDeal,
   type BlocState,
   type BlocVoteRecord,
@@ -38,6 +39,7 @@ import {
   type ResourceTradeContract,
   type SerializedWorldState,
   type ShadowWarOperation,
+  type SubjectStateView,
   type SyncField,
   type UnscActiveMeasure,
   type UnscResolution,
@@ -45,6 +47,7 @@ import {
   type War,
   type WarReparationTreaty,
   type ZoneOccupationState,
+  type ZoneProgressView,
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { SimClient } from '../worker/simClient';
@@ -191,6 +194,9 @@ interface SimStore {
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
   tileControl: Record<string, number>;
+  annexedZones: Record<string, AnnexedZone>;
+  zoneProgress: ZoneProgressView[];
+  subjectStates: SubjectStateView[];
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crises: CrisisView[];
@@ -367,6 +373,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
   airAssignments: [],
   zoneControl: {},
   tileControl: {},
+  annexedZones: {},
+  zoneProgress: [],
+  subjectStates: [],
   lastCommandError: null,
   nemesis: createInitialNemesisState(),
   crises: [],
@@ -432,6 +441,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
             airAssignments: snap.airAssignments,
             zoneControl: snap.zoneControl,
             tileControl: snap.tileControl,
+            annexedZones: snap.annexedZones ?? {},
+            zoneProgress: snap.zoneProgress ?? [],
+            subjectStates: snap.subjectStates ?? [],
             lastCommandError: snap.lastCommandError,
             nemesis: snap.nemesis,
             crises: snap.crises,
@@ -532,6 +544,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
             airAssignments: msg.delta.airAssignments,
             zoneControl: msg.delta.zoneControl,
             tileControl: msg.delta.tileControl,
+            annexedZones: msg.delta.annexedZones ?? st.annexedZones,
+            zoneProgress: msg.delta.zoneProgress ?? st.zoneProgress,
+            subjectStates: msg.delta.subjectStates ?? st.subjectStates,
             lastCommandError: msg.delta.lastCommandError,
             nemesis: msg.delta.nemesis,
             crises: msg.delta.crises,

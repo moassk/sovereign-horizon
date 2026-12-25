@@ -72,3 +72,19 @@
   - إضافة اختبار U8 في `src/ui/__tests__/divisionDesigner.test.ts` للتحقق من المجموعات الثلاث والفوارق المباشرة ومعدّلات التضاريس.
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U4 — المدن والقطع والأراضي بعد السلام
+- **ما تغير:**
+  - **المناطق الحضرية والمدن ([WorldMap.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/WorldMap.tsx) و [MapLabelsCanvas.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/MapLabelsCanvas.tsx)):**
+    - تحميل `public/data/urban_areas.geojson` ورسمه بنقش عمراني داكن بشوارع دقيقة مولّد برمجيًا (`buildUrbanGridPattern`) يظهر من مستوى التقريب المتوسط.
+    - إزالة النقاط البيضاء للمدن، واستبدالها بنجمة خماسية ذهبية للعاصمة ومربع صغير واضح للمدن الكبرى مع أسمائها.
+  - **الحدود والقطع:** جعل حدود القطع (`tile-borders`) خطوطًا متقطعة رفيعة (`line-dasharray: [3, 3]`)، وحدود المناطق (`zone-borders`) أسمك، والحدود الوطنية الأسمك، مع زيادة وضوح القطع تلقائيًا عند تحديد أي وحدة.
+  - **الأراضي المضمومة بعد السلام (`annexedZones`):**
+    - استثناء المناطق المضمومة من طبقة الخطوط المائلة للاحتلال (`buildOccupationAreas`) ورسمها كأرض صلبة بلون المالك الجديد وإطار ذهبي للاعب (`buildAnnexedAreas`).
+    - عند النقر على أرض مضمومة تُفتح لوحة مالكها الجديد (ولا تظهر أبدًا إجراءات معادية ضد أرضك).
+  - **أسماء الدول وكاميرا البداية:** تكبير أسماء الدول وتوسيع نطاقها تلقائيًا عند ضم أراضٍ جديدة (`expandAnchorsForAnnexations`) مع تلاشي تدريجي عند التقريب القريب (`countryLabelAlpha`)، وتوجيه كاميرا البداية تلقائيًا على دولة اللاعب بحيث لا يغطيها شريط الاختيار السفلي.
+  - **تلبية طلب المحرك (`ENGINE_TO_UI.md`):** اعتماد `news.needsDecision` في [NewspaperModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/NewspaperModal.tsx).
+- **الاختبارات والبوابة (GATE):**
+  - إضافة اختبار U4 في `src/map/__tests__/occupationAreas.test.ts` للتحقق من فصل الأراضي المضمومة عن المحتلة وتمدد اسم الدولة وتلاشيه في التقريب القريب.
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
