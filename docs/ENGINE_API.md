@@ -155,11 +155,11 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 [{ "path": "economic", "labelAr": "القطب الاقتصادي", "met": false, "conditions": [{ "labelAr": "الحصة من الناتج العالمي", "value2000": 0.6, "now": 0.7, "target": 0.9, "unit": "pct", "met": false }], "daysHeld": 120, "daysRequired": 365 }]
 ```
 
-### `research` ⏳ (E9)
-`{ slots, slotsUsed, pointsPerMonth, sources, items }`, empty until E9. `category`: `artillery`, `tanks`, `air`, `helicopters`, `navy`, `industry`. `timing`: `early`, `onTime`, `late`. `state`: `done`, `active`, `open`, `locked`.
+### `research` ✅ (E9)
+`{ slots, slotsUsed, pointsPerMonth, sources, items, nextSlotAr?, scholarships }`. 49 items. `category`: `artillery`, `tanks`, `air`, `helicopters`, `navy`, `industry`. `timing`: `early`, `onTime`, `late`. `state`: `done`, `active`, `open`, `locked`. `daysNow` and `daysLeft` are real days at the current speed. `noteAr` says what the effect changes when the game has no such system. A `sources` entry can be negative («ضعف الاستقرار»).
 
 ```json
-{ "slots": 2, "slotsUsed": 1, "pointsPerMonth": 14, "sources": [{ "labelAr": "الناتج المحلي", "points": 9 }], "items": [{ "id": "at_fire_forget", "nameAr": "صواريخ أطلق وانسَ", "category": "artillery", "lineAr": "مضاد دروع", "year": 2005, "daysNow": 780, "timing": "early", "effectAr": "ضد الدبابات +15%", "state": "locked", "reasonAr": "يحتاج: صواريخ موجهة بالسلك" }] }
+{ "slots": 2, "slotsUsed": 1, "pointsPerMonth": 7.2, "sources": [{ "labelAr": "حصة ثابتة من الناتج", "points": 5.2 }, { "labelAr": "الجامعات (ميزانية التعليم)", "points": 2 }], "nextSlotAr": "الخانة التالية: أكمل 4 أبحاث (أكملت 0) وارفع النقاط إلى 10", "scholarships": { "level": 0, "maxLevel": 2, "yearlyCostB": 0.09, "abroad": 0, "textAr": "لكل مستوى تدفع 0.05% من الناتج كل أول يناير…" }, "items": [{ "id": "at_fire_forget", "nameAr": "صواريخ أطلق وانسَ", "category": "artillery", "lineAr": "مضاد دروع", "year": 2005, "daysNow": 2500, "timing": "early", "effectAr": "ضد الدبابات +15%", "state": "locked", "reasonAr": "يحتاج: صواريخ موجهة بالسلك" }] }
 ```
 
 ## Commands (`PlayerCommand`)
@@ -181,8 +181,9 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `declareIndependence` | ✅ E2B | `{ "type": "declareIndependence", "country": 71 }` |
 | `releaseSubject` | ✅ E2B | `{ "type": "releaseSubject", "country": 157, "subject": 71 }` |
 | `supportIndependence` | ✅ E2B | `{ "type": "supportIndependence", "country": 72, "subject": 71 }` |
-| `startResearch` | ⏳ E9 | `{ "type": "startResearch", "country": 137, "itemId": "at_fire_forget" }` |
-| `cancelResearch` | ⏳ E9 | `{ "type": "cancelResearch", "country": 137, "itemId": "at_fire_forget" }` |
+| `startResearch` | ✅ E9 | `{ "type": "startResearch", "country": 137, "itemId": "at_fire_forget" }` |
+| `cancelResearch` | ✅ E9 | `{ "type": "cancelResearch", "country": 137, "itemId": "at_fire_forget" }` |
+| `setScholarships` | ✅ E9 | `{ "type": "setScholarships", "country": 137, "level": 1 }` (0 to 2; paid each 1 January) |
 
 `setFrontPlan`: `frontTiles` and `goalTiles` may be left out (every own tile touching the target, and the enemy zones behind them). `planId` changes an existing plan.
 
@@ -216,7 +217,7 @@ Off in every new campaign. `country` is always the player who gives the order. A
 | `devEndWar` | `{ "type": "devEndWar", "country": 5, "a": 9, "b": 5 }` | A ceasefire on the lines as they are. |
 | `devSetZoneOwner` | `{ "type": "devSetZoneOwner", "country": 5, "zoneId": "IRQ_basra", "nation": 5, "mode": "occupied" }` | `occupied` needs a war with the holder; giving a zone back to its own nation does not. `annexed` never works on a capital. |
 | `devOpenPeace` | `{ "type": "devOpenPeace", "country": 5, "loser": 9 }` | The loser must be at war. |
-| `devFinish` | `{ "type": "devFinish", "country": 5, "kind": "construction" }` | `decision`, `construction`, `training`; `research` answers «قريبًا» until E9. Optional `nation`. |
+| `devFinish` | `{ "type": "devFinish", "country": 5, "kind": "construction" }` | `decision`, `construction`, `training`, `research`. Optional `nation`. |
 | `devFireEvent` | `{ "type": "devFireEvent", "country": 5, "eventId": "sau_ev_riyadh" }` | An event of the decision trees, or `crisis:` with insurgency, unrest, debt, succession, border, terror or refugees. |
 | `devReveal` | `{ "type": "devReveal", "country": 5, "on": true }` | Lifts the fog of the player's view only. |
 | `devLoadScenario` | `{ "type": "devLoadScenario", "country": 5, "scenarioId": "big_battle" }` | Replaces the campaign; answered with a full SNAPSHOT. A long one goes on as a time jump. |
