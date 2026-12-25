@@ -66,6 +66,14 @@ describe('top bar', () => {
     expect(alerts.unreadNewsCount).toBe(1);
   });
 
+  it('treats fractional supplyThroughput (e.g. 1.0 = 100%) as normal supply, not 1%', () => {
+    const d = detail({
+      divisions: [{ id: 1, generalId: 10, targetZoneId: null, supplyStatus: 100 } as never],
+      supplyThroughput: 1.0,
+    });
+    expect(menuStripAlerts(d, []).lowSupply).toBe(false);
+  });
+
   it('formats signed deltas with explicit plus or minus', () => {
     expect(formatSignedDelta(2.45, '%', 1)).toBe('+2.5%');
     expect(formatSignedDelta(-3, '', 0)).toBe('-3');
