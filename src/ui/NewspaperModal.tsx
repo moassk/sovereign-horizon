@@ -114,16 +114,27 @@ export function NewspaperModal() {
   const current = reading ? inbox[0] : undefined;
 
   // Ordinary news goes behind the icon at once (plus a brief non-pausing corner notice).
+  // E1 sends decision_done_ and stability_warning_ as single-button news; those already have
+  // dedicated UI cards (FocusCompleteCard & StabilityWarningModal), so skip the duplicate corner notice.
   useEffect(() => {
     if (!active || newsNeedsDecision(active) || phase !== 'playing') return;
-    fileNews(active);
-    setCornerNotice(active);
-    const timer = setTimeout(() => setCornerNotice((cur) => (cur?.id === active.id ? null : cur)), 5000);
+    const key = active.key ?? '';
+    const hasDedicatedCard = key.startsWith('decision_done_') || key.startsWith('stability_warning_');
+    if (!key.startsWith('stability_warning_')) {
+      fileNews(active);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!hasDedicatedCard) {
+      setCornerNotice(active);
+      timer = setTimeout(() => setCornerNotice((cur) => (cur?.id === active.id ? null : cur)), 5000);
+    }
     const only = active.choices[0];
     if (only) {
       sendCommand({ type: 'resolveNewspaperChoice', country: playerCountry, eventId: active.id, choiceId: only.id });
     }
-    return () => clearTimeout(timer);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [active?.id, phase]);
 
   useEffect(() => {
