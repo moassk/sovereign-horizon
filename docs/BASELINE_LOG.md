@@ -803,3 +803,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[13.7,19.9,13.1,26.8,14,12.2,16.7,12.1,14.2,12]` → `[13.7,19.9,13.1,25.6,13.7,12.2,16.3,12.3,13.8,12.3]`
 - **Reason:** New tile shapes and capitals; far wars are fought on the ground after a sea voyage; divisions worn out in a battle now leave it; the AI weighs attacks by the measures of the battle.
+
+## E7 — government decisions and loans
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `49` → `199.4`
+  - `avgSanctionsImposed`: `23.55` → `19.2`
+  - `avgFocusesCompleted`: `181.65` → `181.4`
+  - `avgWorldGdpT`: `47.63` → `47.82`
+  - `avgStability`: `75.4` → `74.9`
+  - `avgOilPriceUsd`: `36.7` → `36.8`
+  - `avgMaxInflationPct`: `9.8` → `9`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.7,19.9,13.1,25.6,13.7,12.2,16.3,12.3,13.8,12.3]` → `[22.2,43.8,31.6,41.2,28.2,24.4,31.1,26.1,25.3,19.6]`
+- **Reason:** The AI now takes repeatable government decisions and loans by its most urgent need.
