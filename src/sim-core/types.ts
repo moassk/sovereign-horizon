@@ -1197,6 +1197,8 @@ export interface DivisionTrainingOrder {
   manpowerCommitted: number;
   equipmentCommitted: DivisionEquipmentCost;
   startedDay: number;
+  /** The template as it stood when the order was given; later edits do not reach units in training. */
+  template: DivisionTemplate;
 }
 
 export const GENERAL_TRAITS = [
@@ -1713,6 +1715,12 @@ export interface WorldState {
   lastOfferDay: number;
   /** The day the player turned an offer down, by "kind:nation". */
   declinedOffers: Record<string, number>;
+  /** Day of the last peace offer or friendly approach, by `kind:from:to` (see cooldowns.ts). */
+  approaches: Record<string, number>;
+  /** The stability warning was given and stability has not recovered since. */
+  stabilityWarned: boolean;
+  /** Price of the last oil shock the news told of; 0 before the first. */
+  lastOilNewsPrice: number;
   /** Fresh peaces an AI respects: it does not attack the other side again before the day given. */
   truces: Array<{ a: number; b: number; untilDay: number }>;
   /** Foreign factories and companies rented by the month. */

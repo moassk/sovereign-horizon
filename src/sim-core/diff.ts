@@ -5,14 +5,14 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
-import { decisionBlock, nationTree, type TreeBlock } from './systems/treeRules';
+import { decisionBlock, decisionOpensOn, nationTree, type TreeBlock } from './systems/treeRules';
 import type { Lease } from './types';
 import { getResourcePrice } from './strategicResources';
 import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
 import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
-import { getCountryStrategicZones, getZoneOwner } from './theater';
+import { getHomeZones, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
 import { divisionCapabilities } from './combat';
 import { terrainPenalty, type TerrainCapability, type TerrainObstacle } from './terrainPenalty';
@@ -616,12 +616,15 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
   const tree = nationTree(w, w.player);
   if (tree) {
-    detail.treeOpensOn = Object.fromEntries(tree.decisions.flatMap((d) => (d.opens ? [[d.id, d.opens]] : [])));
+    detail.treeOpensOn = Object.fromEntries(tree.decisions.flatMap((d) => {
+        const day = decisionOpensOn(d);
+        return day ? [[d.id, day]] : [];
+      }));
   }
   if (tree) detail.treeBlocks = Object.fromEntries(tree.decisions.map((d) => [d.id, decisionBlock(w, w.player, d)]));
   detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
   // Zones where a bridge or a military road would help, and the state of each.
-  detail.zoneWorks = getCountryStrategicZones(w.player)
+  detail.zoneWorks = getHomeZones(w, w.player)
     .filter((z) => getZoneOwner(w, z.id) === w.player)
     .flatMap((z) =>
       (['bridge', 'militaryRoad'] as const)

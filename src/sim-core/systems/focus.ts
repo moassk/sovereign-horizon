@@ -16,6 +16,7 @@ import { educationResearchSpeedMul } from '../economy';
 import { addEquipment } from '../equipment';
 import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
+import { triggerDecisionDoneNewspaper } from '../pulse';
 import { addRelation, clamp } from '../util';
 
 export interface DecisionCostInfo {
@@ -55,6 +56,7 @@ function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): voi
   const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, node.name);
   setCause(w, c, CAUSE_SLOT.focus, id);
   applyTreeEffects(w, c, node.effects);
+  if (c === w.player) triggerDecisionDoneNewspaper(w, node.id, node.name, node.gives, id);
 }
 
 /** Returns the tension added by choices that lapsed to their default today: part of today's story, not a second one. */

@@ -14,7 +14,7 @@ import {
 import { estimate } from '../fogOfWar';
 import { deployFleet, getDeployedFleetShips, primarySeaZoneForCountry, setFleetMission } from '../naval';
 import { getEquipmentCount } from '../equipment';
-import { getCountryStrategicZones, getZoneOwner } from '../theater';
+import { getHomeZones, getZoneOwner } from '../theater';
 import { MERCENARY_CONTRACT_TYPES, type BuildingType, type NavalFleet, type WorldState } from '../types';
 import { COUNTRIES } from '../../data';
 import { enemiesAtWar, MAX_DEBT_PCT, threat } from './assess';
@@ -72,7 +72,7 @@ function aiAir(w: WorldState, c: number, enemies: number[]): void {
       ? undefined
       : (w.activeBattles.find((b) => b.attackerIndex === c || b.defenderIndex === c)?.zoneId ??
         enemies
-          .flatMap((e) => getCountryStrategicZones(e))
+          .flatMap((e) => getHomeZones(w, e))
           .find(
             (z) => enemies.includes(getZoneOwner(w, z.id)) && z.landNeighbors.some((n) => getZoneOwner(w, n) === c),
           )?.id);
@@ -109,7 +109,7 @@ function aiZoneWorks(w: WorldState, c: number, enemies: number[]): void {
   if (w.zoneWorks.some((z) => z.builder === c && z.daysLeft > 0)) return;
   const rivals = enemies.length > 0 ? enemies : w.adjacency[c].filter((nb) => threat(w, c) > 0.75 && nb !== c);
   if (rivals.length === 0) return;
-  for (const zone of getCountryStrategicZones(c)) {
+  for (const zone of getHomeZones(w, c)) {
     if (getZoneOwner(w, zone.id) !== c) continue;
     if (!zone.landNeighbors.some((n) => rivals.includes(getZoneOwner(w, n)))) continue;
     for (const type of ['bridge', 'militaryRoad'] as const) {

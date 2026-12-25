@@ -97,6 +97,8 @@ import { joinRegionalWar, requestAccess } from './diplomacyRequests';
 import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
+import { approachProblem } from './cooldowns';
+import { focusProblem } from './systems/treeRules';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
 
@@ -178,7 +180,7 @@ export function applyCommands(w: WorldState): void {
             ? 'يوجد قرار آخر قيد التنفيذ.'
             : w.completedFocuses[c].includes(cmd.focusId)
               ? 'هذا القرار منجز بالفعل.'
-              : 'لا يمكن بدء هذا القرار: متطلباته أو كلفته غير متوفرة.');
+              : (focusProblem(w, c, cmd.focusId) ?? 'لا يمكن بدء هذا القرار: متطلباته أو كلفته غير متوفرة.'));
         break;
       case 'stockpileAmmo':
         attempt('STOCKPILE_REJECTED', () => act.stockpileAmmo(w, c, cmd.kind), () => noFunds(w, c));
@@ -187,7 +189,7 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'RELATIONS_REJECTED',
           () => valid(w, cmd.target) && act.improveRelations(w, c, cmd.target),
-          () => (valid(w, cmd.target) ? (shortPp(w, c, PP_COSTS.improveRelations) ?? 'لا يمكن تحسين العلاقات مع دولة في حالة حرب معك.') : INVALID_TARGET),
+          () => (valid(w, cmd.target) ? (approachProblem(w, 'relations', c, cmd.target) ?? shortPp(w, c, PP_COSTS.improveRelations) ?? 'لا يمكن تحسين العلاقات مع دولة في حالة حرب معك.') : INVALID_TARGET),
         );
         break;
       case 'formAlliance':
@@ -357,7 +359,11 @@ export function applyCommands(w: WorldState): void {
       case 'proposePeace':
         attempt(
           'PEACE_REFUSED',
-          () => valid(w, cmd.target) && act.proposePeace(w, c, cmd.target),
+          () => {
+            const wait = valid(w, cmd.target) && findWar(w, c, cmd.target) ? approachProblem(w, 'peace', c, cmd.target) : null;
+            if (wait) refuse(w, c, 'PEACE_COOLDOWN', wait);
+            return !wait && valid(w, cmd.target) && act.proposePeace(w, c, cmd.target);
+          },
           () => (valid(w, cmd.target) ? findWar(w, c, cmd.target) ? 'رفض الطرف الآخر عرض السلام.' : 'لا توجد حرب قائمة مع هذه الدولة.' : INVALID_TARGET),
         );
         break;

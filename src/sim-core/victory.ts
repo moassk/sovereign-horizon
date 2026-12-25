@@ -28,6 +28,8 @@ import {
   type VictoryStatus,
   type WorldState,
 } from './types';
+import { stabilityWarningTick } from './stabilityWarning';
+import { getCountryStrategicZones, getStrategicZoneById } from './theater';
 import { clamp, countAlliances, militaryPower } from './util';
 
 export const INTERNAL_COLLAPSE_DAYS = 180;
@@ -84,7 +86,7 @@ export const VICTORY_PATH_LABELS_AR: Record<Exclude<VictoryPath, 'none'>, string
 export const DEFEAT_REASON_LABELS_AR: Record<Exclude<DefeatReason, 'none'>, string> = {
   internal_collapse: 'الانهيار الداخلي',
   military_collapse: 'السقوط العسكري',
-  ai_victory: 'تفوق منافس دولي في سباق السيادة',
+  ai_victory: 'تقدم دولة أخرى في مؤشر التطور',
 };
 
 export function createEmptyVictoryStatus(): VictoryStatus {
@@ -355,9 +357,9 @@ export function evaluateTier1VictoryRace(w: WorldState): Tier1VictoryRaceSnapsho
 export function dailyVictoryLossTick(w: WorldState): void {
   // A capital that ever falls is remembered: the security path needs one never lost.
   for (const zoneId in w.zoneControl) {
-    if (!zoneId.endsWith('_capital')) continue;
-    const nation = w.index[zoneId.slice(0, -'_capital'.length)];
-    if (nation !== undefined && w.zoneControl[zoneId] !== nation) w.capitalLost[nation] = 1;
+    const nation = getStrategicZoneById(zoneId)?.countryIndex;
+    if (nation === undefined || w.zoneControl[zoneId] === nation) continue;
+    if (getCountryStrategicZones(nation)[0].id === zoneId) w.capitalLost[nation] = 1;
   }
   const p = w.player;
   if (p < 0 || p >= w.n) return;
@@ -370,6 +372,7 @@ export function dailyVictoryLossTick(w: WorldState): void {
   } else {
     w.lowStabilityDays[p] = 0;
   }
+  stabilityWarningTick(w);
 }
 
 export function computeVictoryStatus(w: WorldState): VictoryStatus {

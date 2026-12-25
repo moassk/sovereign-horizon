@@ -502,33 +502,55 @@ function applyDefenseBlocVoteOutcome(
   }
 }
 
-function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
-  if (w.day - w.lastOilNewsDay < 365) return;
-  if (w.oilPrice >= 44) {
-    w.lastOilNewsDay = w.day;
-    const shockEvId = emitEvent(
-      w,
-      'oil_price_shock',
-      -1,
-      -1,
-      causeId ? [causeId] : [],
-      w.oilPrice,
-      `قفزة حادة في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
-    );
-    triggerOilShockNewspaper(w, w.oilPrice, 'spike', shockEvId);
-  } else if (w.oilPrice <= 17) {
-    w.lastOilNewsDay = w.day;
-    const shockEvId = emitEvent(
-      w,
-      'oil_price_shock',
-      -1,
-      -1,
-      causeId ? [causeId] : [],
-      w.oilPrice,
-      `هبوط حاد في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
-    );
-    triggerOilShockNewspaper(w, w.oilPrice, 'crash', shockEvId);
+/** Outside this band the price is a shock; inside it, the price is what the next shock is measured from. */
+const OIL_SHOCK_HIGH = 46;
+const OIL_SHOCK_LOW = 16.5;
+const OIL_NORMAL: readonly [number, number] = [20, 40];
+const OIL_SHOCK_MIN_CHANGE = 0.15;
+const OIL_NEWS_INTERVAL_DAYS = 365;
+
+/** What moved the price, in one plain phrase. */
+function oilShockCauseAr(w: WorldState, spike: boolean): string {
+  if (spike) {
+    const exporter = w.wars
+      .flatMap((war) => [war.attacker, war.defender])
+      .filter((c) => w.energyBalance[c] >= 40)
+      .sort((a, b) => w.gdpBillions[b] - w.gdpBillions[a] || a - b)[0];
+    if (exporter !== undefined) return `الحرب في ${COUNTRIES[exporter].nameAr} تقلل المعروض من النفط`;
+    if (w.opecOilModifier > 0.03) return 'أوبك خفضت الإنتاج';
+    return w.economicCycle === 'BOOM' ? 'نمو الاقتصاد العالمي يرفع الطلب على النفط' : 'الطلب على النفط أكبر من المعروض';
   }
+  if (w.opecOilModifier < -0.03) return 'أوبك زادت الإنتاج';
+  return w.economicCycle === 'RECESSION' || w.economicCycle === 'SLOWDOWN'
+    ? 'تباطؤ الاقتصاد العالمي يقلل الطلب على النفط'
+    : 'المعروض من النفط أكبر من الطلب';
+}
+
+/** Tells of an oil shock once: again only after the price was normal, or moved well past the last shock. */
+function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
+  const price = w.oilPrice;
+  if (w.lastOilNewsPrice === 0 || (price >= OIL_NORMAL[0] && price <= OIL_NORMAL[1])) {
+    w.lastOilNewsPrice = price;
+    return;
+  }
+  if (price < OIL_SHOCK_HIGH && price > OIL_SHOCK_LOW) return;
+  const before = w.lastOilNewsPrice;
+  const spike = price >= OIL_SHOCK_HIGH;
+  // The same shock going on, or easing, is not news.
+  if (spike ? price < before * (1 + OIL_SHOCK_MIN_CHANGE) : price > before * (1 - OIL_SHOCK_MIN_CHANGE)) return;
+  if (w.day - w.lastOilNewsDay < OIL_NEWS_INTERVAL_DAYS) return;
+  w.lastOilNewsDay = w.day;
+  w.lastOilNewsPrice = price;
+  const id = emitEvent(
+    w,
+    'oil_price_shock',
+    -1,
+    -1,
+    causeId ? [causeId] : [],
+    price,
+    `${spike ? 'قفزة' : 'هبوط'} في سعر النفط من $${before.toFixed(1)} إلى $${price.toFixed(1)} للبرميل`,
+  );
+  triggerOilShockNewspaper(w, price, before, oilShockCauseAr(w, spike), id);
 }
 
 /**
@@ -556,9 +578,7 @@ export function weeklyOilPriceSync(w: WorldState): void {
   w.oilPrice = Math.round(blended * 10) / 10;
   w.market.price[0] = w.oilPrice;
 
-  if (w.oilPrice >= 46 || w.oilPrice <= 16.5) {
-    checkExtremeOilShock(w, w.lastGlobalEnergyEventId > 0 ? w.lastGlobalEnergyEventId : null);
-  }
+  checkExtremeOilShock(w, w.lastGlobalEnergyEventId > 0 ? w.lastGlobalEnergyEventId : null);
 }
 
 /** Monthly periodic OPEC+ summit scheduler & defense bloc maintenance. */

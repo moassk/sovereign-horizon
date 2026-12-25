@@ -88,6 +88,14 @@ export function computeGdpRanks(w: WorldState): Int16Array {
   return ranks;
 }
 
+/** The one button of news that is only to be read. */
+const PLAIN_CHOICE: NewspaperChoice = {
+  id: 'ack_neutral',
+  labelAr: 'علمنا',
+  descAr: 'خبر للعلم فقط.',
+  effectsSummaryAr: 'لا يتغير شيء',
+};
+
 /** Choices put to the player's own nation: its tree, a crisis at home, an offer or a call to war. */
 const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|dilemma|recession)[:_]/;
 
@@ -99,8 +107,10 @@ export function newsNeedsDecision(
   w: WorldState,
   ev: Pick<NewspaperEvent, 'category' | 'countryIndex' | 'targetIndex' | 'choices'>,
 ): boolean {
-  if (w.player < 0 || new Set(ev.choices.map((c) => c.effectsSummaryAr)).size < 2) return false;
+  if (w.player < 0 || ev.choices.length < 2) return false;
+  // Tree options carry the same text (the event's own); what differs is the option.
   if (ev.choices.some((c) => ADDRESSED_CHOICE.test(c.id))) return true;
+  if (new Set(ev.choices.map((c) => c.effectsSummaryAr)).size < 2) return false;
   const sides = [ev.countryIndex, ev.targetIndex].filter((c) => c >= 0);
   if (sides.includes(w.player) || sides.some((c) => isAllied(w, w.player, c))) return true;
   return ev.category === 'war' && sides.some((c) => w.adjacency[w.player].includes(c));
@@ -142,6 +152,8 @@ function enqueueNewspaper(
     choices: payload.choices,
   };
   ev.needsDecision = newsNeedsDecision(w, ev);
+  // News that asks nothing of the player has one plain button, not a menu of free bonuses.
+  if (!ev.needsDecision && ev.choices.length > 1) ev.choices = [PLAIN_CHOICE];
   if (w.activeNewspaper === null) w.activeNewspaper = ev;
   else w.newspaperQueue.push(ev);
   return true;
@@ -441,26 +453,77 @@ export function triggerIndustryL3Newspaper(
   });
 }
 
+/** News for the player when a war it fought is over, whatever ended it. */
+export function triggerWarEndedNewspaper(w: WorldState, a: number, d: number, winner: number, eventId: number): void {
+  if (w.player < 0 || (a !== w.player && d !== w.player)) return;
+  const enemy = COUNTRIES[a === w.player ? d : a].nameAr;
+  const headlineAr =
+    winner < 0 ? `انتهت الحرب مع ${enemy} بوقف القتال` : winner === w.player ? `انتصرنا في الحرب ضد ${enemy}` : `خسرنا الحرب ضد ${enemy}`;
+  enqueueNewspaper(w, {
+    key: `war_end_${Math.min(a, d)}_${Math.max(a, d)}_d${w.day}`,
+    category: 'war',
+    headlineAr,
+    subheadlineAr: 'توقف القتال وعادت القوات إلى مواقعها',
+    bodyAr:
+      winner < 0
+        ? `اتفق الطرفان على وقف القتال. تبقى خطوط الجبهة كما هي حتى توقيع أي معاهدة.`
+        : `انتهى القتال بين ${COUNTRIES[a].nameAr} و${COUNTRIES[d].nameAr}. شروط السلام تُحدَّد في مؤتمر السلام.`,
+    countryIndex: a,
+    targetIndex: d,
+    triggerEventId: eventId,
+    choices: [PLAIN_CHOICE],
+  });
+}
+
+/** Notice that one of the player's own tree decisions is finished. */
+export function triggerDecisionDoneNewspaper(w: WorldState, id: string, nameAr: string, givesAr: string, eventId: number): void {
+  enqueueNewspaper(w, {
+    key: `decision_done_${id}`,
+    category: 'geopolitics',
+    headlineAr: `اكتمل قرار «${nameAr}»`,
+    subheadlineAr: givesAr,
+    bodyAr: `أنهت الدولة تنفيذ قرار «${nameAr}». النتيجة: ${givesAr}. تستطيع الآن اختيار قرار جديد.`,
+    countryIndex: w.player,
+    triggerEventId: eventId,
+    choices: [PLAIN_CHOICE],
+  });
+}
+
+/** One warning when stability falls low: what drags it down, and the rule that ends the campaign. */
+export function triggerStabilityWarningNewspaper(w: WorldState, draggersAr: string[], collapseDays: number, eventId: number): void {
+  const now = Math.round(w.stability[w.player]);
+  enqueueNewspaper(w, {
+    key: 'stability_warning',
+    category: 'crisis',
+    headlineAr: `تحذير: الاستقرار نزل إلى ${now}%`,
+    subheadlineAr: `أكثر ما يخفضه: ${draggersAr.join('، ')}`,
+    bodyAr: `إذا بقي الاستقرار تحت 10% لمدة ${collapseDays} يومًا متتالية تنهار الدولة وتنتهي الحملة. الأسباب الآن: ${draggersAr.join('، ')}.`,
+    countryIndex: w.player,
+    triggerEventId: eventId,
+    choices: [PLAIN_CHOICE],
+    allowRepeat: true,
+  });
+}
+
 export function triggerOilShockNewspaper(
   w: WorldState,
   oilPrice: number,
-  direction: 'spike' | 'crash',
+  previousPrice: number,
+  causeAr: string,
   triggerEventId?: number,
 ): void {
   if (w.player < 0) return;
-  const isSpike = direction === 'spike';
+  const isSpike = oilPrice > previousPrice;
+  const price = oilPrice.toFixed(1);
+  const before = previousPrice.toFixed(1);
+  const sells = w.energyBalance[w.player] > 0;
+  const effectAr = isSpike === sells ? 'هذا في صالح ميزانيتك.' : 'هذا يضغط على ميزانيتك.';
   enqueueNewspaper(w, {
-    key: `oil_${direction}_${Math.floor(w.day / 365)}`,
+    key: `oil_${isSpike ? 'spike' : 'crash'}_d${w.day}`,
     category: 'economy',
-    headlineAr: isSpike
-      ? `صدمة طاقة عالمية: برميل النفط يقفز إلى $${oilPrice.toFixed(1)}!`
-      : `انهيار في سوق الطاقة: برميل النفط يهبط إلى $${oilPrice.toFixed(1)}!`,
-    subheadlineAr: isSpike
-      ? 'قرارات أوبك وتوترات الإمداد تشعل التضخم لدى المستوردين وتنعش خزائن المصدّرين'
-      : 'فائض المعروض يضغط على ميزانيات الدول النفطية ويخفف كلفة الطاقة على الاقتصادات الصناعية',
-    bodyAr: isSpike
-      ? `تجاوز سعر النفط العالمي حاجز $${oilPrice.toFixed(1)} للبرميل، ما يرفع إيرادات مصدّري الطاقة ويضغط بشدة على معدلات التضخم والنمو في الدول المستوردة.`
-      : `تراجع سعر النفط العالمي إلى $${oilPrice.toFixed(1)} للبرميل، مما يقلص عوائد الطاقة للدول المنتجة ويمنح الاقتصادات المستوردة متنفساً ضد التضخم.`,
+    headlineAr: isSpike ? `النفط يقفز من $${before} إلى $${price}` : `النفط يهبط من $${before} إلى $${price}`,
+    subheadlineAr: causeAr,
+    bodyAr: `${causeAr}. صار سعر البرميل $${price} بعد أن كان $${before}. بلدك ${sells ? 'يبيع' : 'يشتري'} الطاقة، و${effectAr}`,
     countryIndex: w.player,
     triggerEventId,
     choices: [
@@ -658,7 +721,7 @@ export function dailyPulseTick(w: WorldState): void {
         category: 'geopolitics',
         headlineAr: `تحوّل تاريخي في الاقتصاد العالمي: ${leaderName} تتصدر الناتج المحلي عالمياً!`,
         subheadlineAr: 'إعادة رسم خريطة القوى العظمى والنفوذ التجاري الدولي',
-        bodyAr: `تجاوزت ${leaderName} كافة الاقتصادات الكبرى لتصبح أكبر اقتصاد في العالم، في لحظة مفصلية تعيد تشكيل التحالفات وموازين سباق القطب الاقتصادي.`,
+        bodyAr: `تجاوزت ${leaderName} كافة الاقتصادات الكبرى لتصبح أكبر اقتصاد في العالم، في لحظة مفصلية تعيد تشكيل التحالفات، وترفع مؤشر التطور لديها.`,
         countryIndex: topIdx,
         choices: [
           {

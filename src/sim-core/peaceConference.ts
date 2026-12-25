@@ -17,7 +17,15 @@ import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
-import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
+import {
+  annexZone,
+  getCountryStrategicZones,
+  getHomeZones,
+  getStrategicZoneById,
+  getZoneOwner,
+  heldTileShare,
+  returnZoneHome,
+} from './theater';
 import {
   CAUSE_SLOT,
   STRATEGIC_RESOURCE_COUNT,
@@ -107,7 +115,7 @@ export function hasReachedZoneCapitulation(w: WorldState, loserIndex: number): b
 
 /** How close a nation is to surrender: the share of the zones that must fall (65% with the capital, else 75%). */
 export function capitulationProgress(w: WorldState, loserIndex: number): number {
-  const zones = getCountryStrategicZones(loserIndex);
+  const zones = getHomeZones(w, loserIndex);
   if (zones.length === 0) return 0;
   let occupied = 0;
   let capitalOccupied = false;
@@ -143,7 +151,7 @@ export function openPeaceConference(
   if (existing) return existing;
 
   const relatedWars = w.wars.filter((war) => war.attacker === loserIndex || war.defender === loserIndex);
-  const loserZones = getCountryStrategicZones(loserIndex);
+  const loserZones = getHomeZones(w, loserIndex);
 
   // Snapshot physical occupation of every strategic zone of the capitulated nation
   const zoneOccupiers: Record<string, number> = {};
@@ -199,7 +207,8 @@ export function openPeaceConference(
 
     const scoreFromBattles = battlesWon * 25;
     const scoreFromCasualties = Math.min(180, Math.round(casualtiesInflicted / 250));
-    const scoreFromZones = zonesOccupied * 45;
+    // Every tile held counts, for its share of its zone.
+    const scoreFromZones = Math.round(loserZones.reduce((sum, z) => sum + heldTileShare(w, z.id, vIdx), 0) * 45);
     const isPrimary = primaryVictorIndex === vIdx || (primaryWar && (primaryWar.attacker === vIdx || primaryWar.defender === vIdx));
     const minFloor = isPrimary ? 110 : 65;
     const totalWarScore = Math.max(minFloor, scoreFromBattles + scoreFromCasualties + scoreFromZones);
@@ -296,8 +305,8 @@ export function imposeCeasefire(
   if (a < 0 || a >= w.n || d < 0 || d >= w.n) return null;
 
   // Count occupied strategic zones on each side before freezing
-  const dZones = getCountryStrategicZones(d);
-  const aZones = getCountryStrategicZones(a);
+  const dZones = getHomeZones(w, d);
+  const aZones = getHomeZones(w, a);
   let aOccD = 0;
   for (const z of dZones) {
     if (getZoneOwner(w, z.id) === a) aOccD++;
@@ -325,12 +334,8 @@ export function imposeCeasefire(
   }
   const leadVictorIndex = loserIndex === a ? d : a;
 
-  // 1. Stop fighting & freeze frontlines immediately
-  freezeWarFrontlines(w, a, d);
-  endWar(w, war, 'peace', [war.eventId]);
-
-  // 2. Snapshot physical zone control of the concession-making side (lines frozen as-is)
-  const loserZones = getCountryStrategicZones(loserIndex);
+  // 1. Snapshot physical zone control of the concession-making side (lines frozen as-is)
+  const loserZones = getHomeZones(w, loserIndex);
   const zoneOccupiers: Record<string, number> = {};
   const occZones: string[] = [];
   for (const z of loserZones) {
@@ -345,7 +350,7 @@ export function imposeCeasefire(
   const loserPkgLosses = war.attacker === loserIndex ? war.attackerLosses : war.defenderLosses;
   const casualtiesInflicted = (contrib?.casualtiesInflicted ?? 0) + Math.round(loserPkgLosses * 400);
   const leadFront = leadVictorIndex === a ? war.front : -war.front;
-  const scoreFromZones = occZones.length * 40;
+  const scoreFromZones = Math.round(loserZones.reduce((sum, z) => sum + heldTileShare(w, z.id, leadVictorIndex), 0) * 40);
   const scoreFromFront = Math.max(0, Math.round(leadFront * 0.45));
   const scoreFromBattles = Math.min(30, battlesWon * 10);
   const totalWarScore = clamp(
@@ -353,6 +358,10 @@ export function imposeCeasefire(
     occZones.length > 0 ? 45 : 40,
     Math.max(80, occZones.length * 45 + 45),
   );
+
+  // 2. Stop fighting & freeze frontlines; the tiles were counted above, before peace clears them
+  freezeWarFrontlines(w, a, d);
+  endWar(w, war, 'peace', [war.eventId]);
 
   // If an open conference already exists for loserIndex, add leadVictor if missing and return it
   const existing = w.peaceConferences.find((pc) => pc.status === 'open' && pc.loserIndex === loserIndex);
@@ -823,10 +832,14 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   for (const d of conf.demands) {
     if (d.type === 'annexZone' && d.zoneId) {
       annexedZoneIds.add(d.zoneId);
-      w.zoneControl[d.zoneId] = d.claimantIndex;
-      w.annexedZones[d.zoneId] = { owner: d.claimantIndex, from: loser, day: w.day };
       // Transfer proportional GDP & strategic resource share
-      const loserZonesCount = Math.max(1, getCountryStrategicZones(loser).length);
+      const loserZonesCount = Math.max(1, getHomeZones(w, loser).length);
+      for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+        const moved = r2(w.resourceBaseProd[loser * STRATEGIC_RESOURCE_COUNT + ri] / loserZonesCount);
+        w.resourceBaseProd[loser * STRATEGIC_RESOURCE_COUNT + ri] -= moved;
+        w.resourceBaseProd[d.claimantIndex * STRATEGIC_RESOURCE_COUNT + ri] += moved;
+      }
+      annexZone(w, d.zoneId, d.claimantIndex);
       const gdpTransfer = r2(Math.min(w.gdpBillions[loser] * 0.25, w.gdpBillions[loser] / (loserZonesCount * 2.5)));
       if (gdpTransfer > 0.1) {
         w.gdpBillions[loser] = Math.max(0.5, r2(w.gdpBillions[loser] - gdpTransfer));
@@ -884,8 +897,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   // Return all un-annexed occupied zones back to loser
   for (const zoneId of Object.keys(conf.zoneOccupiers)) {
     if (!annexedZoneIds.has(zoneId)) {
-      delete w.zoneControl[zoneId];
-      delete w.annexedZones[zoneId];
+      returnZoneHome(w, zoneId);
       if (w.zoneOccupation[zoneId] && !w.zoneOccupation[zoneId].scorched) {
         delete w.zoneOccupation[zoneId];
       }
@@ -895,7 +907,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   // The victors leave the land they gave back, a new puppet's included.
   for (const { countryIndex } of conf.victors) {
     for (const div of w.divisions[countryIndex]) {
-      if (getStrategicZoneById(div.zoneId)?.countryIndex === loser && getZoneOwner(w, div.zoneId) === loser) {
+      if (getZoneOwner(w, div.zoneId) === loser) {
         sendDivisionHome(w, countryIndex, div);
       }
     }

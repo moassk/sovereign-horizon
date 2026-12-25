@@ -234,6 +234,9 @@ export function hashWorld(w: WorldState): string {
     textSum(JSON.stringify(w.favors)),
     textSum(JSON.stringify(w.militaryAccess)) + w.lastOfferDay,
     textSum(JSON.stringify(w.declinedOffers)),
+    textSum(JSON.stringify(w.approaches)),
+    w.stabilityWarned ? 1 : 0,
+    w.lastOilNewsPrice,
     w.leases.reduce((acc, l, i) => acc + (l.tenant * 3 + l.lessor * 5 + textSum(l.asset) * 7 + l.monthsLeft * 11) * (i + 1), 0),
     w.licenses.reduce((acc, l, i) => acc + (l.country * 3 + textSum(l.item) * 5) * (i + 1), 0),
     w.pledges.reduce(

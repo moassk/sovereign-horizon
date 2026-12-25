@@ -8,7 +8,7 @@ import { cancelDivisionTraining, computeDivisionStats, disbandDivision, queueDiv
 import { createViewer } from '../fogOfWar';
 import { liberateNation } from '../occupation';
 import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision } from '../systems/military';
-import { divisionTileId, getBorderTiles, getCountryStrategicZones, getStrategicZoneById, getTileOwner, moveDivision } from '../theater';
+import { divisionTileId, getBorderTiles, getHomeZones, getStrategicZoneById, getTileOwner, moveDivision } from '../theater';
 import type { DivisionUnit, WorldState } from '../types';
 import { findWar } from '../util';
 import { enemiesAtWar } from './assess';
@@ -75,7 +75,7 @@ export function aiWarOrders(w: WorldState, c: number): void {
     w.activeBattles.filter((b) => b.defenderIndex === c).map((b) => b.tileId ?? b.zoneId),
   );
   // Own ground in enemy hands: a breakthrough to close.
-  const lost = getCountryStrategicZones(c)
+  const lost = getHomeZones(w, c)
     .flatMap((z) => getZoneTiles(z.id))
     .filter((t) => enemies.includes(getTileOwner(w, t.id)))
     .map((t) => t.id);

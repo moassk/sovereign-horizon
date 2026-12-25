@@ -79,6 +79,20 @@ export type TreeBlock =
   | { kind: 'early' | 'late'; date: string }
   | { kind: 'condition'; condition: string };
 
+/** The first day a decision may be taken. `opensOn` is the later of the two spellings a file may use. */
+export function decisionOpensOn(node: TreeDecision): string | undefined {
+  return node.opens && node.opensOn && node.opens > node.opensOn ? node.opens : (node.opensOn ?? node.opens);
+}
+
+/** Why a tree decision may not start, for the reasons a date explains; null otherwise. */
+export function focusProblem(w: WorldState, c: number, id: string): string | null {
+  const node = treeDecision(w, c, id);
+  const block = node && decisionBlock(w, c, node);
+  if (block?.kind === 'early') return `«${node!.name}» يفتح في ${block.date}. انتظر هذا التاريخ.`;
+  if (block?.kind === 'late') return `انتهى وقت «${node!.name}» في ${block.date}.`;
+  return null;
+}
+
 /** The state of a decision, ignoring whether something else is being worked on. */
 export function decisionBlock(w: WorldState, c: number, node: TreeDecision): TreeBlock {
   const done = w.completedFocuses[c];
@@ -97,7 +111,8 @@ export function decisionBlock(w: WorldState, c: number, node: TreeDecision): Tre
     return { kind: 'needs', ids: node.requiresAny };
   }
   const today = isoDate(w.day);
-  if (node.opens && today < node.opens) return { kind: 'early', date: node.opens };
+  const opens = decisionOpensOn(node);
+  if (opens && today < opens) return { kind: 'early', date: opens };
   if (node.closes && today > node.closes) return { kind: 'late', date: node.closes };
   if (!conditionHolds(w, c, node.showIf)) return { kind: 'condition', condition: node.showIf! };
   return { kind: 'open' };

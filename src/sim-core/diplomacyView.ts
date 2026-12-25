@@ -1,5 +1,6 @@
 /** What the player can ask of one country, and why not, worked out by the same rules that decide it. */
 import { accessUntil } from './access';
+import { approachProblem } from './cooldowns';
 import { favorsOwed, votePromised } from './favors';
 import type { WorldState } from './types';
 import { accessProblem, joinWarProblem } from './diplomacyRequests';
@@ -19,6 +20,9 @@ export interface DealingsView {
   /** Present while an ally is at war. */
   aid: { cashB: number; cashProblem: string | null; ammoProblem: string | null } | null;
   accessUntilDay: number | null;
+  /** Why friendly approaches (`improveRelations`) or peace offers must wait, or null. */
+  relationsWaitAr: string | null;
+  peaceWaitAr: string | null;
   access: RequestView;
   /** The player's wars this ally could be called into. */
   calls: (RequestView & { enemy: number })[];
@@ -44,6 +48,8 @@ export function buildDealings(w: WorldState, c: number, other: number): Dealings
       ? { cashB: warAidCashB(w, other), cashProblem: warAidProblem(w, c, other, 'cash'), ammoProblem: warAidProblem(w, c, other, 'ammo') }
       : null,
     accessUntilDay: accessUntil(w, c, other),
+    relationsWaitAr: approachProblem(w, 'relations', c, other),
+    peaceWaitAr: approachProblem(w, 'peace', c, other),
     access: view(accessProblem(w, c, other)),
     calls: ally ? enemiesOf(w, c).filter((e) => e !== other).map((enemy) => ({ enemy, ...view(callAllyProblem(w, c, other, enemy)) })) : [],
     joins: theirEnemies.map((enemy) => ({ enemy, problem: joinWarProblem(w, c, other, enemy) })),

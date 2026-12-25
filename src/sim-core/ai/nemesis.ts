@@ -122,10 +122,10 @@ export function evaluateNemesis(w: WorldState): NemesisState {
       reasons.push('تنافس أقطاب دولي');
     }
 
-    // Victory race proximity
+    // The most developed great power
     if (w.victory.topAiRival && w.victory.topAiRival.countryIndex === c && w.victory.topAiRival.pct >= 45) {
       score += 12;
-      reasons.push('سباق السيادة العالمي');
+      reasons.push('مؤشر التطور المرتفع');
     }
 
     // Slight persistence bonus to prevent erratic flipping between closely tied rivals

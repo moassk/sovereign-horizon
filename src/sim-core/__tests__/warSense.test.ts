@@ -86,6 +86,7 @@ describe('AI wars that make sense', () => {
     stepDay(w);
     expect(findWar(w, usa, irq)).toBeDefined();
     // Strongest entry (8) + two declarations (at most 8 each), not 8 + 5 as well.
-    expect(w.worldTension - before).toBeLessThanOrEqual(24);
+    // Tension is kept in hundredths; the subtraction alone can add a 1e-15 tail.
+    expect(Math.round((w.worldTension - before) * 100) / 100).toBeLessThanOrEqual(24);
   }, 60_000);
 });

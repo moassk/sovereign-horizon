@@ -61,7 +61,7 @@ import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -178,6 +178,9 @@ export interface SerializedWorldState {
   militaryAccess?: WorldState['militaryAccess'];
   lastOfferDay?: number;
   declinedOffers?: Record<string, number>;
+  approaches?: Record<string, number>;
+  stabilityWarned?: boolean;
+  lastOilNewsPrice?: number;
   licenses?: ProductionLicense[];
   antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
@@ -390,6 +393,9 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     militaryAccess: structuredClone(w.militaryAccess),
     lastOfferDay: w.lastOfferDay,
     declinedOffers: { ...w.declinedOffers },
+    approaches: { ...w.approaches },
+    stabilityWarned: w.stabilityWarned,
+    lastOilNewsPrice: w.lastOilNewsPrice,
     licenses: w.licenses.map((l) => ({ ...l })),
     antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
@@ -418,6 +424,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
       q.map((o) => ({
         ...o,
         equipmentCommitted: { ...o.equipmentCommitted },
+        template: structuredClone(o.template),
       })),
     ),
     nextDivisionId: w.nextDivisionId,
@@ -695,6 +702,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.militaryAccess) w.militaryAccess = structuredClone(data.militaryAccess);
   if (data.lastOfferDay !== undefined) w.lastOfferDay = data.lastOfferDay;
   if (data.declinedOffers) w.declinedOffers = { ...data.declinedOffers };
+  if (data.approaches) w.approaches = { ...data.approaches };
+  w.stabilityWarned = Boolean(data.stabilityWarned);
+  w.lastOilNewsPrice = data.lastOilNewsPrice ?? 0;
   if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
   if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
   if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));
@@ -739,6 +749,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
         ? q.map((o) => ({
             ...o,
             equipmentCommitted: { ...o.equipmentCommitted },
+            // Orders saved before version 38 did not keep their own template.
+            template: structuredClone(o.template ?? w.divisionTemplates[o.countryIndex].find((t) => t.id === o.templateId) ?? w.divisionTemplates[o.countryIndex][0]),
           }))
         : [],
     );

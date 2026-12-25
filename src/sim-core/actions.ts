@@ -28,7 +28,8 @@ import {
 } from './economy';
 import { evaluatePlayerMilitaryDefeat } from './occupation';
 import { DEMILITARIZE_MAX_MIL_SPEND } from './peaceConference';
-import { triggerWarNewspaper } from './pulse';
+import { approachDaysLeft, recordApproach } from './cooldowns';
+import { triggerWarEndedNewspaper, triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
 import { getContentPackDecisionNode, getDecisionCost } from './systems/focus';
 import { CAUSE_SLOT, type BudgetPillarLevel, type CasusBelliType, type War, type WorldState } from './types';
@@ -270,7 +271,9 @@ export function stockpileAmmo(
 
 export function improveRelations(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
   if (a === b || a < 0 || b < 0 || findWar(w, a, b)) return false;
+  if (approachDaysLeft(w, 'relations', a, b) > 0) return false;
   if (a === w.player && w.politicalPower[a] < PP_COSTS.improveRelations) return false;
+  recordApproach(w, 'relations', a, b);
   w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.improveRelations) * 100) / 100;
   const dipMod = leaderBonuses(w, a).diplomacyBonus;
   const bonus = clamp(1 + dipMod, 0.5, 1.8);
@@ -507,6 +510,7 @@ export function endWar(
   w.relations[d * w.n + a] = -55;
   w.stats.warsEnded++;
   recordTruce(w, a, d);
+  triggerWarEndedNewspaper(w, a, d, winner, eventId);
   return eventId;
 }
 
@@ -518,7 +522,8 @@ export function proposePeace(
   causes: Array<number | null> = [],
 ): boolean {
   const war = findWar(w, from, to);
-  if (!war) return false;
+  if (!war || approachDaysLeft(w, 'peace', from, to) > 0) return false;
+  recordApproach(w, 'peace', from, to);
   const other = war.attacker === from ? war.defender : war.attacker;
   const fromFront = war.attacker === from ? war.front : -war.front;
   const otherWinning = -fromFront > 25;

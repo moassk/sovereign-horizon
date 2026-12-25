@@ -12,7 +12,7 @@ import { lossesAreToCoalition } from './systems/iraq';
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { addEquipment } from './equipment';
-import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
+import { getCountryStrategicZones, getHomeZones, getStrategicZoneById, getZoneHome, getZoneOwner, returnZoneHome } from './theater';
 import {
   BUILDING_INDEX,
   BUILDING_TYPE_COUNT,
@@ -74,8 +74,7 @@ export function countOccupiedZonesByCountry(w: WorldState, countryIndex: number)
   let count = 0;
   for (const zoneId in zc) {
     if (zc[zoneId] !== countryIndex) continue;
-    const zone = getStrategicZoneById(zoneId);
-    if (zone && zone.countryIndex !== countryIndex) count++;
+    if (getStrategicZoneById(zoneId) && getZoneHome(w, zoneId) !== countryIndex) count++;
   }
   return count;
 }
@@ -88,8 +87,7 @@ export function getOccupiedZonesByCountry(w: WorldState, countryIndex: number): 
   const zones: string[] = [];
   for (const zoneId in zc) {
     if (zc[zoneId] !== countryIndex) continue;
-    const zone = getStrategicZoneById(zoneId);
-    if (zone && zone.countryIndex !== countryIndex) {
+    if (getStrategicZoneById(zoneId) && getZoneHome(w, zoneId) !== countryIndex) {
       zones.push(zoneId);
     }
   }
@@ -152,22 +150,23 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
   const zone = getStrategicZoneById(zoneId);
   if (!zone) return null;
   const occupier = getZoneOwner(w, zoneId);
+  const home = getZoneHome(w, zoneId);
   const existing = w.zoneOccupation[zoneId];
   if (existing) {
-    if (occupier === zone.countryIndex) delete existing.heldSinceDay;
+    if (occupier === home) delete existing.heldSinceDay;
     else existing.heldSinceDay ??= w.day;
     // If occupation changed hands, reset looted flag and adjust occupier
     if (existing.occupierIndex !== occupier) {
       const previous = existing.occupierIndex;
       delete existing.seizedFromIndex;
       // Taken by force from another foreign occupier (a treaty transfer happens at peace).
-      if (occupier !== zone.countryIndex && previous !== zone.countryIndex && findWar(w, occupier, previous)) {
+      if (occupier !== home && previous !== home && findWar(w, occupier, previous)) {
         existing.seizedFromIndex = previous;
       }
       existing.occupierIndex = occupier;
       existing.looted = false;
       existing.lootedDay = null;
-      if (occupier !== zone.countryIndex) {
+      if (occupier !== home) {
         existing.resistance = clamp(Math.max(existing.resistance, 25), 0, 100);
         existing.compliance = Math.min(existing.compliance, 10);
       }
@@ -177,17 +176,17 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
 
   const state: ZoneOccupationState = {
     zoneId,
-    originalOwnerIndex: zone.countryIndex,
+    originalOwnerIndex: home,
     occupierIndex: occupier,
-    resistance: occupier !== zone.countryIndex ? 25 : 0,
-    compliance: occupier !== zone.countryIndex ? 5 : 100,
+    resistance: occupier !== home ? 25 : 0,
+    compliance: occupier !== home ? 5 : 100,
     looted: false,
     lootedDay: null,
     scorched: false,
     scorchedDay: null,
     infraDamage: 0,
   };
-  if (occupier !== zone.countryIndex) state.heldSinceDay = w.day;
+  if (occupier !== home) state.heldSinceDay = w.day;
   w.zoneOccupation[zoneId] = state;
   return state;
 }
@@ -198,8 +197,8 @@ export function ensureZoneOccupation(w: WorldState, zoneId: string): ZoneOccupat
  */
 export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean {
   if (c < 0 || c >= w.n) return false;
-  const zones = getCountryStrategicZones(c);
-  if (!zones || zones.length === 0) return false;
+  const zones = getHomeZones(w, c);
+  if (zones.length === 0) return false;
   if (lossesAreToCoalition(w, c)) return false;
   const capital = zones[0];
   if (getZoneOwner(w, capital.id) !== c) return true;
@@ -217,9 +216,9 @@ export function evaluatePlayerMilitaryDefeat(w: WorldState, c: number): boolean 
 export function liberateNation(w: WorldState, nation: number, occupier: number): number {
   let freed = 0;
   const home = getCountryStrategicZones(occupier)[0]?.id;
-  for (const zone of getCountryStrategicZones(nation)) {
+  for (const zone of getHomeZones(w, nation)) {
     if (getZoneOwner(w, zone.id) !== occupier) continue;
-    delete w.zoneControl[zone.id];
+    returnZoneHome(w, zone.id);
     delete w.zoneOccupation[zone.id];
     freed++;
     for (const d of w.divisions[occupier] ?? []) {
@@ -365,7 +364,7 @@ export function lootZone(w: WorldState, actor: number, zoneId: string): LootZone
     setCommandError(w, actor, 'NOT_ZONE_CONTROLLER', reasonAr);
     return { ok: false, treasuryGainB: 0, resistanceAfter: 0, code: 'NOT_ZONE_CONTROLLER', reasonAr };
   }
-  if (zone.countryIndex === actor) {
+  if (getZoneHome(w, zoneId) === actor) {
     const reasonAr = 'لا يمكن نهب أراضيك الوطنية — النهب مخصص للمناطق المعادية المحتلة فقط';
     setCommandError(w, actor, 'CANNOT_LOOT_OWN_ZONE', reasonAr);
     return { ok: false, treasuryGainB: 0, resistanceAfter: 0, code: 'CANNOT_LOOT_OWN_ZONE', reasonAr };
@@ -384,7 +383,7 @@ export function lootZone(w: WorldState, actor: number, zoneId: string): LootZone
     };
   }
 
-  const victim = zone.countryIndex;
+  const victim = getZoneHome(w, zoneId);
   const urbanBonus = zone.terrain === 'urban' ? 1.35 : zone.hasPort ? 1.15 : 1.0;
   const treasuryGainB = r2(clamp(w.gdpBillions[victim] * 0.012 * urbanBonus, 1.5, 22));
 
@@ -560,7 +559,7 @@ export function weeklyOccupationTick(w: WorldState): void {
     const zone = getStrategicZoneById(zoneId);
     if (!zone) continue;
     const owner = w.zoneControl[zoneId];
-    if (owner !== zone.countryIndex) {
+    if (owner !== getZoneHome(w, zoneId)) {
       ensureZoneOccupation(w, zoneId);
       occupiedCountByCountry.set(owner, (occupiedCountByCountry.get(owner) ?? 0) + 1);
     }
@@ -575,10 +574,11 @@ export function weeklyOccupationTick(w: WorldState): void {
     }
 
     const currentOwner = getZoneOwner(w, zoneId);
+    const home = getZoneHome(w, zoneId);
     state.occupierIndex = currentOwner;
 
     // Home-controlled scorched zone: slowly recovers postwar infraDamage after 60 days
-    if (currentOwner === zone.countryIndex) {
+    if (currentOwner === home) {
       state.resistance = 0;
       state.compliance = 100;
       delete state.heldSinceDay;
@@ -599,7 +599,7 @@ export function weeklyOccupationTick(w: WorldState): void {
     const garrisonNeed = 1 + (occCount - 1) * 0.35;
     const garrisonCount = countGarrisonDivisionsInZone(w, occupier, zoneId);
     const garrisonRatio = clamp(garrisonCount / garrisonNeed, 0, 1.5);
-    const atWarWithOrigin = findWar(w, occupier, zone.countryIndex) !== undefined;
+    const atWarWithOrigin = findWar(w, occupier, home) !== undefined;
 
     if (garrisonCount > 0) {
       const overextResFloor = (overextMul - 1) * 14;
@@ -638,8 +638,8 @@ export function weeklyOccupationTick(w: WorldState): void {
 
     state.heldSinceDay ??= w.day;
     // National revival: a long-occupied nation pushes back harder unless well garrisoned.
-    const capitalId = getCountryStrategicZones(zone.countryIndex)[0]?.id;
-    const nationOccupied = capitalId !== undefined && getZoneOwner(w, capitalId) !== zone.countryIndex;
+    const capitalId = getCountryStrategicZones(home)[0]?.id;
+    const nationOccupied = capitalId !== undefined && getZoneOwner(w, capitalId) !== home;
     if (nationOccupied && w.day - state.heldSinceDay >= DORMANT_REVIVAL_DAYS) {
       state.resistance = r1(clamp(state.resistance + REVIVAL_RESISTANCE_PER_WEEK, 0, 100));
     }
@@ -664,7 +664,7 @@ export function weeklyOccupationTick(w: WorldState): void {
       w.zoneLogisticsDamage[zoneId] = r2(clamp((w.zoneLogisticsDamage[zoneId] ?? 0) + 0.035 * severity, 0, 0.75));
 
       if (state.resistance >= 65 && w.weeklyTicks % 2 === 0) {
-        const bBase = zone.countryIndex * BUILDING_TYPE_COUNT;
+        const bBase = home * BUILDING_TYPE_COUNT;
         let sabotagedAr = 'شبكة الإمداد';
         if (w.buildings[bBase + BUILDING_INDEX.railwayLevel] > 0) {
           w.buildings[bBase + BUILDING_INDEX.railwayLevel]--;
@@ -680,7 +680,7 @@ export function weeklyOccupationTick(w: WorldState): void {
         emitEvent(
           w,
           'occupation_sabotage',
-          zone.countryIndex,
+          home,
           occupier,
           [getCause(w, occupier, CAUSE_SLOT.war)],
           Math.round(state.resistance),

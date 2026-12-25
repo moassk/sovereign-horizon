@@ -12,6 +12,29 @@ function setFlag(w: WorldState, c: number, bit: number, on: boolean): void {
   w.flags[c] = on ? w.flags[c] | bit : w.flags[c] & ~bit;
 }
 
+/**
+ * What pushes stability this month: growth, energy, infrastructure, intelligence, security and welfare
+ * add (or take, when negative); the others are what they cost.
+ */
+export function stabilityFactors(w: WorldState, i: number) {
+  const secLevel = Math.round(clamp(w.secBudget[i], 0, 2));
+  const welLevel = Math.round(clamp(w.welfareBudget[i], 0, 2));
+  const inflPainMul = welLevel === 2 ? 0.65 : welLevel === 0 ? 1.2 : 1.0;
+  return {
+    growth: clamp(w.gdpTrendPct[i] - 1.5, -5, 5) * 2.2,
+    energy: (w.energyBalance[i] / 100) * 3.5,
+    infrastructure: w.infraInvestment[i] * 1.15,
+    intelligence: leaderBonuses(w, i).intelBonus * 14,
+    security: secLevel === 2 ? 2.0 : secLevel === 0 ? -1.5 : 0,
+    welfare: welLevel === 2 ? 3.5 : welLevel === 0 ? -2.5 : 0,
+    inflation: Math.max(0, w.inflation[i] - 4.5) * 0.8 * inflPainMul,
+    debt: Math.max(0, w.debtToGdp[i] - 105) * 0.13,
+    taxes: Math.max(0, w.taxLevel[i] - 26) * 0.9,
+    war: w.warWeariness[i] * 0.35 + w.warExposure[i] * 4.0 + sanctionsWeightOn(w, i) * 2.5,
+    conscription: getConscriptionModifiers(w, i).stabilityPenalty,
+  };
+}
+
 export function monthlyPoliticsTick(w: WorldState): void {
   w.monthlyTicks++;
 
@@ -24,7 +47,6 @@ export function monthlyPoliticsTick(w: WorldState): void {
 
   for (let i = 0; i < w.n; i++) {
     const leader = leaderBonuses(w, i);
-    const sanctionWeight = sanctionsWeightOn(w, i);
 
     const cyberPol = getCyberPoliticsModifiers(w, i);
 
@@ -43,33 +65,22 @@ export function monthlyPoliticsTick(w: WorldState): void {
     w.corruption[i] = clamp(w.corruption[i] + corruptionDelta, 0, 100);
 
     const prevStab = w.stability[i];
-    const inflPainMul = welLevel === 2 ? 0.65 : welLevel === 0 ? 1.2 : 1.0;
-    const inflPenalty = Math.max(0, w.inflation[i] - 4.5) * 0.8 * inflPainMul;
-    const debtPenalty = Math.max(0, w.debtToGdp[i] - 105) * 0.13;
-    const taxPenalty = Math.max(0, w.taxLevel[i] - 26) * 0.9;
-    const infraBonus = w.infraInvestment[i] * 1.15;
-    const growthBonus = clamp(w.gdpTrendPct[i] - 1.5, -5, 5) * 2.2;
-    const energyBonus = (w.energyBalance[i] / 100) * 3.5;
-    const warPenalty = w.warWeariness[i] * 0.35 + w.warExposure[i] * 4.0 + sanctionWeight * 2.5;
-    const secStabBonus = secLevel === 2 ? 2.0 : secLevel === 0 ? -1.5 : 0;
-    const welStabBonus = welLevel === 2 ? 3.5 : welLevel === 0 ? -2.5 : 0;
     const welMonthlyBoost = welLevel === 2 ? 0.4 : welLevel === 0 ? -0.35 : 0;
 
-    const intelStabBoost = leader.intelBonus * 14;
-    const conscriptionStabPenalty = getConscriptionModifiers(w, i).stabilityPenalty;
+    const f = stabilityFactors(w, i);
     const targetStab = clamp(
       68 +
-        growthBonus +
-        energyBonus +
-        infraBonus +
-        intelStabBoost +
-        secStabBonus +
-        welStabBonus -
-        inflPenalty -
-        debtPenalty -
-        taxPenalty -
-        warPenalty -
-        conscriptionStabPenalty,
+        f.growth +
+        f.energy +
+        f.infrastructure +
+        f.intelligence +
+        f.security +
+        f.welfare -
+        f.inflation -
+        f.debt -
+        f.taxes -
+        f.war -
+        f.conscription,
       0,
       95,
     );

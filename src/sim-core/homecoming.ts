@@ -8,7 +8,7 @@ import { mayCross } from './access';
 import { getTile } from '../data/tiles';
 import { isCoastalCountry } from './construction';
 import { primarySeaZoneForCountry } from './naval';
-import { divisionTileId, getCountryStrategicZones, getTileOwner, getZoneOwner } from './theater';
+import { divisionTileId, getHomeZones, getTileOwner, getZoneOwner } from './theater';
 import { COUNTRIES } from '../data/countries';
 import type { DivisionUnit, WorldState } from './types';
 import { findWar } from './util';
@@ -37,7 +37,7 @@ function wayHome(w: WorldState, c: number, from: string): string[] | null {
       if (owner !== host && !mayCross(w, c, owner)) continue;
       came.set(next, open[i]);
       const zoneId = getTile(next)!.zoneId;
-      if (owner === c && getCountryStrategicZones(c).some((z) => z.id === zoneId)) {
+      if (owner === c && getHomeZones(w, c).some((z) => z.id === zoneId)) {
         const path = [next];
         for (let step = open[i]; step !== from; step = came.get(step)!) path.unshift(step);
         return path;
@@ -51,7 +51,7 @@ function wayHome(w: WorldState, c: number, from: string): string[] | null {
 /** Orders a division home by land, or by transport when no land way is open. */
 export function sendDivisionHome(w: WorldState, c: number, div: DivisionUnit): void {
   const path = wayHome(w, c, divisionTileId(div));
-  const homes = getCountryStrategicZones(c).filter((z) => getZoneOwner(w, z.id) === c);
+  const homes = getHomeZones(w, c).filter((z) => getZoneOwner(w, z.id) === c);
   const landing = homes.find((z) => z.hasPort) ?? homes[0];
   if (!path && !landing) return;
   if (!getTile(divisionTileId(div))) {

@@ -9,7 +9,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { mayCross } from './access';
-import { ADJACENCY } from '../data/adjacency';
+import { LAND_ADJACENCY, SEA_LINKS } from '../data/adjacency';
 import { COUNTRIES } from '../data/countries';
 import type { CountryMetadata, GeoRegion } from '../data/types';
 import { getAirSuperiority } from './air';
@@ -282,7 +282,20 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
     }
   });
 
-  // Connect cross-border land neighbors from ADJACENCY (closest pair of zones between adjacent nations)
+  /** Pairs of zones of two nations, closest first; longitudes are compared around the globe. */
+  const closestPairs = (mine: StrategicZoneDef[], theirs: StrategicZoneDef[]) => {
+    const pairs: Array<{ a: StrategicZoneDef; b: StrategicZoneDef; dist: number }> = [];
+    for (const a of mine) {
+      for (const b of theirs) {
+        const across = Math.abs(a.lng - b.lng);
+        const dLng = Math.min(across, 360 - across);
+        pairs.push({ a, b, dist: dLng * dLng + (a.lat - b.lat) * (a.lat - b.lat) });
+      }
+    }
+    return pairs.sort((x, y) => x.dist - y.dist);
+  };
+
+  // Connect cross-border land neighbors (closest pair of zones between nations whose land touches)
   const addLandLink = (a: StrategicZoneDef, b: StrategicZoneDef) => {
     if (!a.landNeighbors.includes(b.id)) a.landNeighbors.push(b.id);
     if (!b.landNeighbors.includes(a.id)) b.landNeighbors.push(a.id);
@@ -290,7 +303,7 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
 
   for (let c = 0; c < n; c++) {
     const cid = defs[c].countryId;
-    const neighbors = ADJACENCY[cid] ?? [];
+    const neighbors = LAND_ADJACENCY[cid] ?? [];
     const myZones = byCountry[c];
     for (const nCid of neighbors) {
       const nc = indexById[nCid];
@@ -299,14 +312,7 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
       if (myZones.length === 0 || theirZones.length === 0) continue;
 
       // Pick closest pair of zones (and second closest if both have >= 4 zones)
-      const pairs: Array<{ a: StrategicZoneDef; b: StrategicZoneDef; dist: number }> = [];
-      for (const a of myZones) {
-        for (const b of theirZones) {
-          const dist = (a.lng - b.lng) * (a.lng - b.lng) + (a.lat - b.lat) * (a.lat - b.lat);
-          pairs.push({ a, b, dist });
-        }
-      }
-      pairs.sort((x, y) => x.dist - y.dist);
+      const pairs = closestPairs(myZones, theirZones);
       addLandLink(pairs[0].a, pairs[0].b);
       if (myZones.length >= 4 && theirZones.length >= 4 && pairs.length > 1) {
         const second = pairs.find((p) => p.a.id !== pairs[0].a.id && p.b.id !== pairs[0].b.id);
@@ -331,6 +337,16 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
   };
   for (const [aId, bId, sz] of CORE_SEA_CROSSINGS) {
     addSeaLink(aId, bId, sz);
+  }
+  // Short crossings between neighbours with no common border run port to port where both have one.
+  for (const [aCid, bCid, sz] of SEA_LINKS) {
+    const [mine, theirs] = [aCid, bCid].map((id) => {
+      const all = byCountry[indexById[id]] ?? [];
+      const ports = all.filter((z) => z.hasPort);
+      return ports.length > 0 ? ports : all;
+    });
+    const nearest = closestPairs(mine, theirs)[0];
+    if (nearest) addSeaLink(nearest.a.id, nearest.b.id, sz);
   }
 
   // Also connect non-core coastal nations sharing a primary sea zone to major regional ports
@@ -391,6 +407,50 @@ export function getZoneOwner(w: WorldState, zoneId: string): number {
   const override = w.zoneControl?.[zoneId];
   if (override !== undefined) return override;
   return getStrategicZoneById(zoneId)?.countryIndex ?? -1;
+}
+
+/** The nation whose land a zone is by right: its nation of 2000, or whoever a treaty gave it to. */
+export function getZoneHome(w: WorldState, zoneId: string): number {
+  return w.annexedZones[zoneId]?.owner ?? getStrategicZoneById(zoneId)?.countryIndex ?? -1;
+}
+
+/** A nation's own land, capital first: its zones of 2000 less those signed away, and those it annexed. */
+export function getHomeZones(w: WorldState, c: number): StrategicZoneDef[] {
+  const own = getCountryStrategicZones(c);
+  const annexed = Object.keys(w.annexedZones);
+  if (annexed.length === 0) return own;
+  const gained = annexed.filter((id) => w.annexedZones[id].owner === c && getStrategicZoneById(id)?.countryIndex !== c).sort();
+  return [
+    ...own.filter((z) => getZoneHome(w, z.id) === c),
+    ...gained.map((id) => getStrategicZoneById(id)!),
+  ];
+}
+
+/** Gives a zone back to the nation it belongs to, whole. */
+export function returnZoneHome(w: WorldState, zoneId: string): void {
+  const home = getZoneHome(w, zoneId);
+  if (home === getStrategicZoneById(zoneId)?.countryIndex) delete w.zoneControl[zoneId];
+  else w.zoneControl[zoneId] = home;
+  for (const t of getZoneTiles(zoneId)) delete w.tileControl[t.id];
+}
+
+/**
+ * A treaty makes a zone the land of `c` at once: nothing of the occupation is left behind. A nation
+ * that gets back land it held in 2000 simply owns it again.
+ */
+export function annexZone(w: WorldState, zoneId: string, c: number): void {
+  const from = getZoneHome(w, zoneId);
+  if (getStrategicZoneById(zoneId)?.countryIndex === c) delete w.annexedZones[zoneId];
+  else w.annexedZones[zoneId] = { owner: c, from, day: w.day };
+  returnZoneHome(w, zoneId);
+  delete w.zoneOccupation[zoneId];
+}
+
+/** The share of a zone's tiles `c` holds, from 0 to 1. */
+export function heldTileShare(w: WorldState, zoneId: string, c: number): number {
+  const tiles = getZoneTiles(zoneId);
+  if (tiles.length === 0) return getZoneOwner(w, zoneId) === c ? 1 : 0;
+  return tiles.filter((t) => getTileOwner(w, t.id) === c).length / tiles.length;
 }
 
 /** The tile a division stands on; a stale tile id (the zone changed under it) falls back to the city. */
@@ -467,7 +527,7 @@ export function findTilePath(w: WorldState, c: number, from: string, to: string)
 /** Tiles of `c` that touch tiles held by `enemy`, in zone order. */
 export function getBorderTiles(w: WorldState, c: number, enemy: number): string[] {
   const out: string[] = [];
-  for (const zone of [...getCountryStrategicZones(c), ...getCountryStrategicZones(enemy)]) {
+  for (const zone of [...getHomeZones(w, c), ...getHomeZones(w, enemy)]) {
     for (const tile of getZoneTiles(zone.id)) {
       if (getTileOwner(w, tile.id) === c && tile.neighbors.some((n) => getTileOwner(w, n) === enemy)) {
         out.push(tile.id);
@@ -521,7 +581,7 @@ export function assignInitialDivisionZones(
 export function computeDivisionSupplyStatus(w: WorldState, c: number, zoneId: string): number {
   const throughput = getSupplyThroughput(w, c); // 0.75..1.45
   const zone = getStrategicZoneById(zoneId);
-  const isOverseas = zone ? zone.countryIndex !== c && !w.adjacency[c]?.includes(zone.countryIndex) : false;
+  const isOverseas = zone ? getZoneHome(w, zone.id) !== c && !w.adjacency[c]?.includes(zone.countryIndex) : false;
   const convoyEff = isOverseas ? getOverseasConvoyEfficiency(w, c) : 1.0;
   const logisticsDmg = getZoneTotalLogisticsDamage(w, zoneId);
   const raw = 78 * throughput * convoyEff * (1 - logisticsDmg);
@@ -742,8 +802,8 @@ export function assignFrontline(
   if (c < 0 || c >= w.n || targetCountry < 0 || targetCountry >= w.n || c === targetCountry) return 0;
 
   const isAtWar = findWar(w, c, targetCountry) !== undefined;
-  const myZones = getCountryStrategicZones(c).filter((z) => getZoneOwner(w, z.id) === c);
-  const targetZoneIds = new Set(getCountryStrategicZones(targetCountry).map((z) => z.id));
+  const myZones = getHomeZones(w, c).filter((z) => getZoneOwner(w, z.id) === c);
+  const targetZoneIds = new Set(getHomeZones(w, targetCountry).map((z) => z.id));
 
   // Prefer friendly land border zones directly facing targetCountry
   let borderZones = myZones.filter((z) =>

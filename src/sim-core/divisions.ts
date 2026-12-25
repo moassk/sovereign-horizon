@@ -778,6 +778,7 @@ export function queueDivisionTraining(
     manpowerCommitted: stats.manpowerCost,
     equipmentCommitted: { ...eq },
     startedDay: w.day,
+    template: { ...tpl, battalions: tpl.battalions.slice(), supportCompanies: tpl.supportCompanies.slice() },
   };
   w.divisionTrainingQueue[c].push(order);
   return order;
@@ -965,9 +966,7 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
       order.daysDone++;
       if (order.daysDone >= order.totalDays) {
         q.splice(i, 1);
-        const tpl =
-          w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
-        const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
+        const stats = computeDivisionStats(order.template, w.customTankStats[c], w.industryLevel[c]);
         // New units muster at the capital while it is held.
         const capital = getCountryStrategicZones(c)[0];
         const homeZone =
