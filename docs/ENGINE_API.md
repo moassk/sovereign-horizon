@@ -12,6 +12,10 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 { "code": "COMING_SOON", "messageAr": "قريبًا", "day": 12, "countryIndex": 137 }
 ```
 
+## News keys worth knowing ✅ (E1)
+
+News that asks nothing has one plain button (`choices.length === 1`, id `ack_neutral`). New kinds, all plain: `war_end_*` (a war of the player is over, whatever ended it), `decision_done_*` (a tree decision of the player is finished), `stability_warning`. The oil shock (`oil_*`) comes only for a new shock and names the price before, the price now and the cause.
+
 ## Fields in SNAPSHOT and DELTA
 
 ### `activeNewspaper.needsDecision` ✅ (E0)
@@ -43,6 +47,13 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 ```
 
 ## Fields in `playerDetail`
+
+### `dealings.relationsWaitAr` and `dealings.peaceWaitAr` ✅ (E1)
+`string | null`: why the player may not improve relations with this country, or offer it peace, yet. Each waits 30 days per country. Disable the button and show the text. The commands refuse with the same text.
+
+```json
+{ "relationsWaitAr": "حسّنت علاقتك مع مصر قبل أقل من 30 يومًا. انتظر 12 يومًا.", "peaceWaitAr": null }
+```
 
 ### `divisionStatus` ✅ (E0)
 `{ divisionId, status, daysToFull }[]`. `status`: `ready`, `moving`, `fighting`, `retreating`, `recovering`. `daysToFull` counts organization and strength at today's pace; 0 is whole, `null` means the nation lacks the men or equipment (or the division is a mercenary one).
@@ -80,7 +91,7 @@ Three sizes, in USD billions. `available` is false with `قريبًا` until E7.
 ```
 
 ### `stabilityWarning` ✅ (E0)
-`{ active, daysUnder10, daysLeft }`. `active` at stability 20 or less. `daysLeft` counts down to the internal collapse and is `null` while stability is 10 or more. The warning news itself arrives in E1.
+`{ active, daysUnder10, daysLeft }`. `active` at stability 20 or less. `daysLeft` counts down to the internal collapse and is `null` while stability is 10 or more. The warning news (`key: "stability_warning"`, plain) comes once at 20 and can come again only after stability passed 25.
 
 ```json
 { "active": true, "daysUnder10": 30, "daysLeft": 150 }

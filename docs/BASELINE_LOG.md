@@ -731,3 +731,20 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]` → `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]`
 - **Reason:** Crises weaken troubled states and cost help; run on top of the five new decision trees.
+
+## E1 — broken rules
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.8` → `7.15`
+  - `avgWarsActive`: `0` → `0.05`
+  - `avgAlliancesFormed`: `47.45` → `45.05`
+  - `avgSanctionsImposed`: `23.9` → `23.6`
+  - `avgFocusesCompleted`: `181.6` → `182.25`
+  - `avgWorldGdpT`: `47.5` → `47.15`
+  - `avgStability`: `74.9` → `75.6`
+  - `avgOilPriceUsd`: `38.3` → `33.7`
+  - `avgMaxInflationPct`: `10` → `9.8`
+  - `worldTensionPerYear`: `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]` → `[13.9,31.4,23.9,43.9,25,20,31.8,22.2,19.7,17.1]`
+- **Reason:** Sea neighbours no longer fight as if they shared a land border (USA–RUS, BRA–FRA and others), approaches wait 30 days, annexed land becomes home land, and the fall of a core capital is remembered.
