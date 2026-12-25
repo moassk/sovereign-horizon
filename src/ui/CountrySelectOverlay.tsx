@@ -88,7 +88,7 @@ export function CountrySelectOverlay() {
                     <span className="text-xs font-bold text-slate-100">{c.nameAr}</span>
                     {cid === 'SAU' && <Sparkles size={12} className="text-amber-300" />}
                   </div>
-                  <div className="mt-1 flex w-full items-center justify-between text-[10px] text-slate-400">
+                  <div className="mt-1 flex w-full items-center justify-between text-[11px] text-slate-400">
                     <span><Bidi>{formatGdpAr(c.gdpBillions)}</Bidi></span>
                     <span><Bidi>استقرار {c.stability}%</Bidi></span>
                   </div>
@@ -112,7 +112,7 @@ export function CountrySelectOverlay() {
               <History size={15} className="mt-0.5 shrink-0 text-sky-300" />
               <div className="min-w-0">
                 <div className="text-xs font-extrabold">الحملة التاريخية (2000–2026+)</div>
-                <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
                   توازنات عام 2000، تعاقب القادة التاريخيين، وفصول الأزمات الكبرى الثلاثة.
                 </div>
               </div>
@@ -131,7 +131,7 @@ export function CountrySelectOverlay() {
               <Flame size={15} className="mt-0.5 shrink-0 text-fuchsia-300" />
               <div className="min-w-0">
                 <div className="text-xs font-extrabold">فوضى مفتوحة / ساندبوكس</div>
-                <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
                   علاقات متقلبة وذكاء اصطناعي أكثر جرأة بلا قيود للأزمات التاريخية (حتمي بالبذرة).
                 </div>
               </div>
@@ -144,7 +144,7 @@ export function CountrySelectOverlay() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-slate-50">{country.nameAr}</h2>
-              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+              <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300">
                 {TIER_LABEL_AR[country.aiTier]}
               </span>
             </div>
@@ -156,19 +156,19 @@ export function CountrySelectOverlay() {
             {/* Key 2000 Stats */}
             <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center">
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
-                <div className="text-[9px] text-slate-400">الناتج 2000</div>
+                <div className="text-[11px] text-slate-400">الناتج 2000</div>
                 <div className="text-[11px] font-bold text-sky-300"><Bidi>{formatGdpAr(country.gdpBillions)}</Bidi></div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
-                <div className="text-[9px] text-slate-400">الدين</div>
+                <div className="text-[11px] text-slate-400">الدين</div>
                 <div className="text-[11px] font-bold text-amber-300"><Bidi>{country.debtToGdp}%</Bidi></div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
-                <div className="text-[9px] text-slate-400">الاستقرار</div>
+                <div className="text-[11px] text-slate-400">الاستقرار</div>
                 <div className="text-[11px] font-bold text-emerald-300">{country.stability}</div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
-                <div className="text-[9px] text-slate-400">الطاقة</div>
+                <div className="text-[11px] text-slate-400">الطاقة</div>
                 <div className="text-[11px] font-bold text-cyan-300"><Bidi>
                   {country.energyBalance > 0 ? `+${country.energyBalance}` : country.energyBalance}
                 </Bidi></div>
@@ -188,7 +188,7 @@ export function CountrySelectOverlay() {
                     <Crown size={11} className="shrink-0 text-amber-300" />
                     <span className="truncate">{profile.politicalLeaders[0].nameAr}</span>
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     صناعة {PLAIN_LABEL_AR.level(profile.initialIndustryLevel)} · {profile.focusTree.length} قراراً استراتيجياً
                   </div>
                 </div>

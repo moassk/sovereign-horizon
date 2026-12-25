@@ -500,7 +500,7 @@ export function TopBar() {
             <div className="absolute left-0 mt-2 w-76 rounded-xl border border-border bg-surface/98 p-3 text-right shadow-2xl backdrop-blur-md">
               <div className="mb-2 flex items-center justify-between text-xs font-extrabold text-amber-200">
                 <span>مسارات النصر الاستراتيجي (3)</span>
-                <span className="text-[10px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
+                <span className="text-[11px] font-semibold text-slate-400">#{victory.gdpRank} عالمياً</span>
               </div>
               <div className="space-y-2 text-[11px]">
                 <div>
@@ -511,7 +511,7 @@ export function TopBar() {
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-emerald-400" style={{ width: `${victory.economicPct}%` }} />
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-400"><Bidi>
+                  <div className="mt-0.5 text-[11px] text-slate-400"><Bidi>
                     حصة الناتج: {victory.gdpSharePct}%/{victory.targetGdpSharePct}% · دين ≤ 60% · استقرار ≥ 70
                   </Bidi></div>
                 </div>
@@ -523,7 +523,7 @@ export function TopBar() {
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-sky-400" style={{ width: `${victory.blocPct}%` }} />
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
+                  <div className="mt-0.5 text-[11px] text-slate-400">
                     أقوى تحالف: {victory.inStrongestAlliance ? 'نعم' : 'لا'} · نفوذ ≥75: {victory.highRelKeyNations}/{victory.targetKeyNations}
                   </div>
                 </div>
@@ -535,20 +535,20 @@ export function TopBar() {
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full bg-amber-400" style={{ width: `${victory.militaryPct}%` }} />
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
+                  <div className="mt-0.5 text-[11px] text-slate-400">
                     صناعة المستوى 3 + دبابة وطنية ({victory.hasCustomTank ? 'نعم' : 'لا'}) · ترتيب عسكري #{victory.milRank}
                   </div>
                 </div>
               </div>
 
               {victory.topAiRival && topRivalName && (
-                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10px] text-rose-200"><Bidi>
+                <div className="mt-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"><Bidi>
                   أقرب منافس دولي: <strong>{topRivalName}</strong> — {VICTORY_PATH_LABELS_AR[victory.topAiRival.path]} ({victory.topAiRival.pct}%)
                 </Bidi></div>
               )}
 
               {victory.lowStabilityDays > 0 && (
-                <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2.5 py-1.5 text-[10px] font-bold text-rose-200">
+                <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-bold text-rose-200">
                   تحذير انهيار داخلي: الاستقرار أقل من 10 منذ {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً!
                 </div>
               )}
@@ -615,7 +615,7 @@ export function TopBar() {
                       >
                         <div className="min-w-0">
                           <div className="font-bold text-slate-200">خانة {slot}</div>
-                          <div className="truncate text-[10px] text-slate-400">
+                          <div className="truncate text-[11px] text-slate-400">
                             {meta ? `${meta.countryNameAr} · ${meta.dateAr}` : 'فارغة'}
                           </div>
                         </div>
@@ -623,7 +623,7 @@ export function TopBar() {
                           <button
                             type="button"
                             onClick={() => handleSlotSave(slot)}
-                            className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                            className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
                           >
                             حفظ
                           </button>
@@ -634,7 +634,7 @@ export function TopBar() {
                                 const s = loadFromSlot(slot);
                                 if (s) loadSave(s);
                               }}
-                              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25"
+                              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25"
                             >
                               تحميل
                             </button>

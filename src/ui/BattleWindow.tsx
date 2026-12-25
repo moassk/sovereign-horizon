@@ -4,13 +4,19 @@ import { Bidi } from '../i18n/numberFormat';
 import { getStrategicZoneById, type ActiveBattle } from '../sim-core';
 import { TERRAIN_OBSTACLE_AR } from '../sim-core/terrainPenalty';
 import type { BattleSideReport } from '../sim-core/warReport';
+import { officerName } from './commanderCard';
 import { formatRange } from './IntelSection';
 import { useSimStore } from './store';
 
 /** The battle under the pointer in brief, and in full once clicked. */
 export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBattle; detailed: boolean; onClose: () => void }) {
   const report = useSimStore((s) => s.playerDetail?.battleReports?.find((r) => r.battleId === battle.id));
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
   if (!report) return null;
+  const defending = battle.defenderIndex === playerCountry;
+  const involved = defending || battle.attackerIndex === playerCountry;
+  const attackerPct = Math.round(battle.progress);
   const [attacker, defender] = report.sides;
   const zone = getStrategicZoneById(battle.zoneId);
   const rows: [string, (side: BattleSideReport) => string][] = [
@@ -21,7 +27,7 @@ export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBatt
       ? ([
           [BATTLE_AR.power, (s) => formatRange(s.power)],
           [BATTLE_AR.air, (s) => `${s.airPct}%`],
-          [BATTLE_AR.generals, (s) => s.generals.join('، ') || BATTLE_AR.noGeneral],
+          [BATTLE_AR.generals, (s) => s.generals.map(officerName).join('، ') || BATTLE_AR.noGeneral],
         ] as [string, (side: BattleSideReport) => string][])
       : []),
   ];
@@ -30,7 +36,7 @@ export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBatt
     <div
       dir="rtl"
       data-panel="battle"
-      className={`pointer-events-auto fixed right-4 bottom-4 z-30 rounded-xl border border-contested-red/60 bg-surface/96 p-3 shadow-2xl backdrop-blur-md ${detailed ? 'w-80' : 'w-64'}`}
+      className={`pointer-events-auto fixed z-30 ${drawerOpen ? 'right-[396px] bottom-32' : 'right-4 bottom-4'} rounded-xl border border-contested-red/60 bg-surface/96 p-3 shadow-2xl backdrop-blur-md ${detailed ? 'w-80' : 'w-64'}`}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
@@ -44,22 +50,30 @@ export function BattleWindow({ battle, detailed, onClose }: { battle: ActiveBatt
         )}
       </div>
 
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-900/70">
-        <div className="h-full bg-emerald-400 transition-all" style={{ width: `${Math.round(battle.progress)}%` }} />
+      <div className="mt-2 text-[11px] font-bold text-slate-100" title={BATTLE_AR.progressHint}>
+        <Bidi>{involved ? BATTLE_AR.ourProgress : BATTLE_AR.attackerProgress} {defending ? 100 - attackerPct : attackerPct}%</Bidi>
       </div>
+      {/* The attacker's share is on the right, under its column; our own share is always green. */}
+      <div className={`mt-1 h-2 w-full overflow-hidden rounded-full ${defending ? 'bg-emerald-400' : 'bg-rose-900/70'}`}>
+        <div
+          className={`h-full transition-all ${defending ? 'border-l-2 border-surface bg-rose-700' : 'bg-emerald-400'}`}
+          style={{ width: `${attackerPct}%` }}
+        />
+      </div>
+      {detailed && <div className="mt-1 text-[11px] leading-snug text-slate-400"><Bidi>{BATTLE_AR.progressHint}</Bidi></div>}
 
       <table className="mt-2 w-full text-[11px]">
         <thead>
           <tr className="font-bold">
             <th />
-            <th className="text-emerald-300">{countryNameAr(attacker.country)}</th>
-            <th className="text-rose-300">{countryNameAr(defender.country)}</th>
+            <th className={defending ? 'text-rose-300' : 'text-emerald-300'}>{countryNameAr(attacker.country)} ({BATTLE_AR.attacker})</th>
+            <th className={defending ? 'text-emerald-300' : 'text-rose-300'}>{countryNameAr(defender.country)} ({BATTLE_AR.defender})</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([label, value]) => (
             <tr key={label} className="border-t border-slate-800/70">
-              <td className="py-0.5 text-slate-400">{label}</td>
+              <td className="whitespace-nowrap py-0.5 pl-2 text-slate-400" title={label === BATTLE_AR.power ? BATTLE_AR.powerHint : undefined}>{label}</td>
               <td className="text-center tabular-nums text-slate-100">
                 <Bidi>{value(attacker)}</Bidi>
               </td>

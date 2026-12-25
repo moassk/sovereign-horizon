@@ -19,7 +19,7 @@ function WarSummary({ report }: { report: WarReport | undefined }) {
     [BATTLE_AR.infantryGear, (s) => formatRange(s.infantryGear)],
   ];
   return (
-    <table className="mt-1.5 w-full text-[10px]" dir="rtl">
+    <table className="mt-1.5 w-full text-[11px]" dir="rtl">
       <tbody>
         {rows.map(([label, value]) => (
           <tr key={label} className="border-t border-slate-800/70">
@@ -86,7 +86,7 @@ export function WarsDrawer() {
                     <TankMapIcon color="#fb7185" size={16} />
                     <span>{countryNameAr(w.attacker)}</span>
                   </button>
-                  <span className="text-[10px] text-slate-500">ضد</span>
+                  <span className="text-[11px] text-slate-500">ضد</span>
                   <button
                     type="button"
                     onClick={() => selectCountry(w.defender)}
@@ -106,7 +106,7 @@ export function WarsDrawer() {
                   <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-slate-200/70" />
                 </div>
 
-                <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
                   <span>بدأت: {formatSimDateAr(w.startDay)}</span>
                   <span>
                     الجبهة:{' '}

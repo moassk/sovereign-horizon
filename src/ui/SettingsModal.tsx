@@ -239,7 +239,7 @@ export function SettingsModal() {
                     }`}
                   >
                     <div className="text-xs font-bold"><Bidi>{opt.label}</Bidi></div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">{opt.desc}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{opt.desc}</div>
                   </button>
                 );
               })}
@@ -251,7 +251,7 @@ export function SettingsModal() {
                   <Sparkles size={14} className="text-cyan-400" />
                   <span>وضع الأداء الخفيف (تقليل المؤثرات البصرية)</span>
                 </div>
-                <p className="mt-0.5 text-[10px] text-slate-400">
+                <p className="mt-0.5 text-[11px] text-slate-400">
                   يخفي خطوط الشبكة الجغرافية ويقلّل الشفافية البصرية لتحسين السلاسة على الأجهزة المتوسطة.
                 </p>
               </div>

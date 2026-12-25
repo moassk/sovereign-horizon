@@ -24,8 +24,7 @@ import { BUILDING_TYPES, type BuildingType, type PlayerCommand } from '../sim-co
 import { formatGdpAr, type MapLens, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
-import { useUnitLens } from '../ui/LensBar';
-import { counterBoxes, labelClearOf, MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
+import { MapLabelsCanvas, MAP_CITIES } from './MapLabelsCanvas';
 import { TacticalMapOverlay } from './TacticalMapOverlay';
 import { buildGraticule, getWorldGeoJson, type CountryFeatureProps } from './worldGeoJson';
 import { Bidi } from '../i18n/numberFormat';
@@ -275,43 +274,6 @@ function stripePattern(color: string): ImageData | null {
   return ctx.getImageData(0, 0, size, size);
 }
 
-/** The player's country name, drawn above unit badges so they never hide it. */
-function PlayerNameLabel({ map, lon, lat, nameAr }: { map: MapLibreMap | null; lon: number; lat: number; nameAr: string }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!map) return;
-    const place = () => {
-      const el = ref.current;
-      if (!el) return;
-      const pt = map.project([lon, lat]);
-      const half = [el.offsetWidth / 2, el.offsetHeight / 2 + 2] as const;
-      const frame = el.parentElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
-      const y = labelClearOf(
-        [pt.x - half[0], pt.y - half[1], pt.x + half[0], pt.y + half[1]],
-        counterBoxes(el.parentElement, frame),
-      );
-      el.style.transform = `translate(${pt.x}px, ${y}px) translate(-50%, -50%)`;
-    };
-    place();
-    map.on('render', place);
-    map.on('idle', place); // the counters have settled by now
-    return () => {
-      map.off('render', place);
-      map.off('idle', place);
-    };
-  }, [map, lon, lat]);
-
-  return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-0 z-[16] whitespace-nowrap rounded border border-gold/70 bg-[#0b1120]/80 px-1.5 text-[13px] font-bold leading-5 text-amber-100"
-    >
-      {nameAr}
-    </div>
-  );
-}
-
 interface HoverState {
   x: number;
   y: number;
@@ -364,11 +326,6 @@ export const RIVER_FILTER: FilterSpecification = [
   4,
   true,
 ];
-
-/** Below this zoom fleet badges are hidden, unless the navy lens is on. */
-export const FLEET_BADGE_MIN_ZOOM = 3;
-/** Matches the fleet badge title written by TacticalMapOverlay. */
-export const FLEET_BADGE_SELECTOR = 'button[title*="· حربيات "]';
 
 const HOVER: ExpressionSpecification = ['boolean', ['feature-state', 'hover'], false];
 
@@ -605,16 +562,6 @@ export function WorldMap() {
     else map.once('load', apply);
     return () => void map.off('load', apply);
   }, [tier, mapInstance]);
-  const unitLens = useUnitLens((s) => s.lens);
-  const [zoomedOut, setZoomedOut] = useState(true);
-
-  useEffect(() => {
-    if (!mapInstance) return;
-    const sync = () => setZoomedOut(mapInstance.getZoom() < FLEET_BADGE_MIN_ZOOM);
-    sync();
-    mapInstance.on('zoom', sync);
-    return () => void mapInstance.off('zoom', sync);
-  }, [mapInstance]);
 
   // A new war against the player clears the screen: close the side panel and fold the guide.
   const knownEnemiesRef = useRef<Set<number>>(new Set());
@@ -914,8 +861,8 @@ export function WorldMap() {
       if (hoveredIdRef.current !== null && hoveredIdRef.current !== fid) {
         map.setFeatureState({ source: 'countries', id: hoveredIdRef.current }, { hover: false });
       }
+      if (hoveredIdRef.current !== fid) map.setFeatureState({ source: 'countries', id: fid }, { hover: true });
       hoveredIdRef.current = fid;
-      map.setFeatureState({ source: 'countries', id: fid }, { hover: true });
       setHover({
         x: e.point.x,
         y: e.point.y,
@@ -1066,11 +1013,13 @@ export function WorldMap() {
         atWar,
         c === playerCountry,
       );
-      for (const fid of fids) {
-        map.setFeatureState(
-          { source: 'countries', id: fid },
-          { atWar, playerEnemy: enemies.has(c), econColor, conflictColor },
-        );
+      const next = { atWar, playerEnemy: enemies.has(c), econColor, conflictColor };
+      for (const id of fids) {
+        // Each write repaints the whole map, so only real changes are written.
+        const now = map.getFeatureState({ source: 'countries', id });
+        if ((Object.keys(next) as Array<keyof typeof next>).some((k) => now[k] !== next[k])) {
+          map.setFeatureState({ source: 'countries', id }, next);
+        }
       }
     }
   }, [dataVersion, lens, warCountries, playerRelations, playerDetail, playerCountry, countryToFeatures, enemies]);
@@ -1090,9 +1039,7 @@ export function WorldMap() {
   return (
     <div
       className="absolute inset-0 h-full w-full"
-      data-gfx={tier}
-      data-map-far={zoomedOut && unitLens !== 'navy' ? '' : undefined}>
-      <style>{`[data-map-far] ${FLEET_BADGE_SELECTOR} { display: none; }`}</style>
+      data-gfx={tier}>
       {!GRAPHICS_TIERS[tier].animations && <style>{`[data-gfx] .animate-pulse { animation: none; }`}</style>}
       <div ref={containerRef} className="h-full w-full" />
       <MapLabelsCanvas
@@ -1103,10 +1050,7 @@ export function WorldMap() {
         warCountries={warCountries}
         namedCountry={phase === 'playing' && playerAnchor ? playerCountry : -1}
       />
-      <TacticalMapOverlay map={mapInstance} />
-      {phase === 'playing' && playerAnchor && (
-        <PlayerNameLabel map={mapInstance} lon={playerAnchor.lon} lat={playerAnchor.lat} nameAr={playerAnchor.nameAr} />
-      )}
+      <TacticalMapOverlay map={mapInstance} playerName={playerAnchor} />
       {phase === 'playing' && (
         <div className="absolute bottom-4 left-4 z-20 flex gap-1.5">
           <button
@@ -1142,23 +1086,23 @@ export function WorldMap() {
           className="pointer-events-none fixed z-40 min-w-[215px] rounded-lg border border-sky-400/40 bg-[#0b1120]/94 px-3 py-2 shadow-2xl backdrop-blur-md"
           style={{
             left: Math.min(hover.x + 14, window.innerWidth - 245),
-            top: Math.max(hover.y - 12, 74),
+            top: Math.min(Math.max(hover.y - 12, 74), window.innerHeight - 260),
           }}
         >
           <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-100">
             <span>{hover.props.nameAr}</span>
             <div className="flex items-center gap-1">
               {hoverLive.atWar && (
-                <span className="rounded-full border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                <span className="rounded-full border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-bold text-rose-300">
                   في حرب
                 </span>
               )}
-              <span className="rounded-full border border-slate-700 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+              <span className="rounded-full border border-slate-700 bg-slate-800/90 px-1.5 py-0.5 text-[11px] font-semibold text-sky-300">
                 {PLAIN_LABEL_AR.tierShort(hover.props.aiTier)}
               </span>
             </div>
           </div>
-          <div className="mt-0.5 text-[10px] text-slate-400">
+          <div className="mt-0.5 text-[11px] text-slate-400">
             {TIER_LABEL_AR[hover.props.aiTier]}
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
@@ -1166,7 +1110,7 @@ export function WorldMap() {
             <span><Bidi>الاستقرار: {hoverLive.stability}%</Bidi></span>
           </div>
           {hover.props.countryIndex !== playerCountry && (
-            <div className="mt-1 text-[10px] text-slate-400">
+            <div className="mt-1 text-[11px] text-slate-400">
               العلاقة معنا:{' '}
               <strong
                 className={

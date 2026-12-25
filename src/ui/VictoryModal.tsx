@@ -63,27 +63,27 @@ export function VictoryModal() {
         {/* Campaign Stats */}
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-xs">
           <div>
-            <div className="text-[10px] text-slate-400">الناتج المحلي</div>
+            <div className="text-[11px] text-slate-400">الناتج المحلي</div>
             <div className="font-bold text-sky-300"><Bidi>{formatGdpAr(fields.gdpBillions[playerCountry])}</Bidi></div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">الترتيب العالمي</div>
+            <div className="text-[11px] text-slate-400">الترتيب العالمي</div>
             <div className="font-bold text-amber-300">#{victory.gdpRank}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">الاستقرار</div>
+            <div className="text-[11px] text-slate-400">الاستقرار</div>
             <div className="font-bold text-emerald-300"><Bidi>{Math.round(fields.stability[playerCountry])}%</Bidi></div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">الصناعة الدفاعية</div>
+            <div className="text-[11px] text-slate-400">الصناعة الدفاعية</div>
             <div className="font-bold text-emerald-300">{PLAIN_LABEL_AR.level(playerDetail?.industryLevel ?? 0)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">القرارات المنجزة</div>
+            <div className="text-[11px] text-slate-400">القرارات المنجزة</div>
             <div className="font-bold text-sky-200">{victory.completedFocusCount}</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">الحروب المكتسبة</div>
+            <div className="text-[11px] text-slate-400">الحروب المكتسبة</div>
             <div className="font-bold text-rose-300">{victory.warsWon}</div>
           </div>
         </div>

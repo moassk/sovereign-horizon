@@ -119,12 +119,12 @@ export function OccupationPanel() {
           <ShieldAlert size={13} className="text-amber-400" />
           <span>الاحتلال والمقاومة والأرض المحروقة</span>
         </span>
-        <span className="text-[10px] font-normal text-slate-400">{relevantZones.length} مناطق</span>
+        <span className="text-[11px] font-normal text-slate-400">{relevantZones.length} مناطق</span>
       </div>
 
       <div className="space-y-2">
         {relevantZones.map((z) => (
-          <div key={z.zoneId} className="rounded-lg border border-slate-800 bg-slate-900/80 p-2 text-[10px]">
+          <div key={z.zoneId} className="rounded-lg border border-slate-800 bg-slate-900/80 p-2 text-[11px]">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-[11px] font-bold text-slate-100">{z.nameAr}</div>
@@ -136,7 +136,7 @@ export function OccupationPanel() {
                 </div>
               </div>
               {z.infraDamage > 0 && (
-                <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-300"><Bidi>
+                <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-bold text-rose-300"><Bidi>
                   ضرر {z.infraDamage}%
                 </Bidi></span>
               )}
@@ -145,7 +145,7 @@ export function OccupationPanel() {
             {z.isForeignOccupied && (
               <div className="mt-1.5 grid grid-cols-2 gap-2">
                 <div>
-                  <div className="flex justify-between text-[9px]">
+                  <div className="flex justify-between text-[11px]">
                     <span className="text-rose-300">المقاومة</span>
                     <strong><Bidi>{z.resistance}%</Bidi></strong>
                   </div>
@@ -157,7 +157,7 @@ export function OccupationPanel() {
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between text-[9px]">
+                  <div className="flex justify-between text-[11px]">
                     <span className="text-emerald-300">الامتثال</span>
                     <strong><Bidi>{z.compliance}%</Bidi></strong>
                   </div>
@@ -202,7 +202,7 @@ export function OccupationPanel() {
                       `تم تنفيذ نهب موارد ${z.nameAr}`,
                     );
                   }}
-                  className="flex items-center justify-center gap-1 rounded-md border border-amber-500/45 bg-amber-500/12 px-2 py-1 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center justify-center gap-1 rounded-md border border-amber-500/45 bg-amber-500/12 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Skull size={11} />
                   <span>{z.looted ? 'تم النهب' : 'نهب المنطقة'}</span>
@@ -235,7 +235,7 @@ export function OccupationPanel() {
                     `تم تطبيق الأرض المحروقة في ${z.nameAr}`,
                   );
                 }}
-                className={`flex items-center justify-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[10px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`flex items-center justify-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                   !z.isForeignOccupied ? 'col-span-2' : ''
                 }`}
               >

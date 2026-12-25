@@ -226,7 +226,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   <Crosshair size={13} className="text-rose-400" />
                   <span>الخصم الرئيسي المتكيّف</span>
                 </div>
-                <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200"><Bidi>
+                <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-200"><Bidi>
                   تهديد {nemesis.threatScore}%
                 </Bidi></span>
               </div>
@@ -238,13 +238,13 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                 >
                   {countryNameAr(nemesis.rivalIndex)}
                 </button>
-                <span className="text-[10px] text-rose-300">
+                <span className="text-[11px] text-rose-300">
                   مستوى الرد {nemesis.retaliationLevel}/3 · تحركات {nemesis.counterMovesCount}
                 </span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-300"><Bidi>{nemesis.reasonAr}</Bidi></div>
+              <div className="mt-1 text-[11px] text-slate-300"><Bidi>{nemesis.reasonAr}</Bidi></div>
               {nemesis.lastActionAr && (
-                <div className="mt-1 rounded border border-rose-500/25 bg-slate-950/60 px-2 py-1 text-[10px] text-amber-200">
+                <div className="mt-1 rounded border border-rose-500/25 bg-slate-950/60 px-2 py-1 text-[11px] text-amber-200">
                   آخر تحرّك مضاد: {nemesis.lastActionAr}
                 </div>
               )}
@@ -279,7 +279,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                 />
               )}
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
               {isAlliedWithPlayer && (
                 <span className="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-bold text-cyan-300">
                   حليف عسكري
@@ -331,10 +331,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <HeartHandshake size={15} />
                       تحسين العلاقات
                     </span>
-                    <span className="text-[10px] text-emerald-300"><Bidi>+10 علاقات · {PP_COSTS.improveRelations} ن.س</Bidi></span>
+                    <span className="text-[11px] text-emerald-300"><Bidi>+10 علاقات · {PP_COSTS.improveRelations} ن.س</Bidi></span>
                   </button>
                   {improveRelationsDisabledReason && (
-                    <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                    <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                       {improveRelationsDisabledReason}
                     </div>
                   )}
@@ -358,10 +358,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Handshake size={15} />
                         إلغاء التحالف العسكري
                       </span>
-                      <span className="text-[10px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
+                      <span className="text-[11px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
                     </button>
                     {breakAllianceDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {breakAllianceDisabledReason}
                       </div>
                     )}
@@ -384,12 +384,12 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <ShieldCheck size={15} />
                         تحالف عسكري
                       </span>
-                      <span className="text-[10px] text-cyan-300">
+                      <span className="text-[11px] text-cyan-300">
                         {rel < 35 ? 'يتطلب +35' : `${PP_COSTS.formAlliance} ن.س`}
                       </span>
                     </button>
                     {formAllianceDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {formAllianceDisabledReason}
                       </div>
                     )}
@@ -414,10 +414,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Ban size={15} />
                         رفع العقوبات الاقتصادية
                       </span>
-                      <span className="text-[10px]"><Bidi>+12 علاقات · {PP_COSTS.liftSanctions} ن.س</Bidi></span>
+                      <span className="text-[11px]"><Bidi>+12 علاقات · {PP_COSTS.liftSanctions} ن.س</Bidi></span>
                     </button>
                     {liftSanctionsDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {liftSanctionsDisabledReason}
                       </div>
                     )}
@@ -440,10 +440,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Ban size={15} />
                         عقوبات اقتصادية
                       </span>
-                      <span className="text-[10px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
+                      <span className="text-[11px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
                     </button>
                     {imposeSanctionsDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {imposeSanctionsDisabledReason}
                       </div>
                     )}
@@ -466,7 +466,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <ShieldCheck size={15} />
                       إلغاء الضمان الدفاعي
                     </span>
-                    <span className="text-[10px] text-rose-300">-10 علاقات</span>
+                    <span className="text-[11px] text-rose-300">-10 علاقات</span>
                   </button>
                 ) : (
                   <div title={guaranteeDisabledReason ?? undefined}>
@@ -496,14 +496,14 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <ShieldCheck size={15} />
                         ضمان دفاعي
                       </span>
-                      <span className="text-[10px] text-sky-300"><Bidi>
+                      <span className="text-[11px] text-sky-300"><Bidi>
                         {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
                           ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
                           : `${GUARANTEE_PP_COST} ن.س`}
                       </Bidi></span>
                     </button>
                     {guaranteeDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {guaranteeDisabledReason}
                       </div>
                     )}
@@ -518,7 +518,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <span>تبرير ذريعة حرب</span>
                     </span>
                     {readyCb && (
-                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-300">
                         ذريعة جاهزة
                       </span>
                     )}
@@ -528,7 +528,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-slate-100">{CASUS_BELLI_DEFS[justifyingCb.type].nameAr}</span>
-                        <span className="font-mono text-[10px] text-amber-300">
+                        <span className="font-mono text-[11px] text-amber-300">
                           {justifyingCb.daysDone}/{justifyingCb.durationDays} يوم
                         </span>
                       </div>
@@ -546,14 +546,14 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                             'تم إلغاء تبرير ذريعة الحرب',
                           );
                         }}
-                        className="flex w-full items-center justify-center gap-1 rounded border border-slate-700 bg-slate-900 py-1 text-[10px] text-slate-300 hover:border-rose-400/50 hover:text-rose-300"
+                        className="flex w-full items-center justify-center gap-1 rounded border border-slate-700 bg-slate-900 py-1 text-[11px] text-slate-300 hover:border-rose-400/50 hover:text-rose-300"
                       >
                         <X size={11} />
                         إلغاء التبرير
                       </button>
                     </div>
                   ) : readyCb ? (
-                    <div className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[10px] text-emerald-200">
+                    <div className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[11px] text-emerald-200">
                       ذريعة <strong>{CASUS_BELLI_DEFS[readyCb.type].nameAr}</strong> مكتملة وجاهزة لإعلان حرب شرعية بدون عقوبات الحرب المفاجئة.
                     </div>
                   ) : (
@@ -585,7 +585,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                               }
                               onMouseLeave={() => setHoverInfo(null)}
                               onClick={() => setSelectedCbType(type)}
-                              className={`rounded-md border px-2 py-1.5 text-[10px] font-bold transition ${
+                              className={`rounded-md border px-2 py-1.5 text-[11px] font-bold transition ${
                                 active
                                   ? 'border-amber-400/60 bg-amber-500/20 text-amber-100'
                                   : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600'
@@ -615,12 +615,12 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                           className="flex w-full items-center justify-between rounded-md border border-amber-500/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <span>بدء تبرير الذريعة</span>
-                          <span className="text-[10px]">
+                          <span className="text-[11px]">
                             {selectedCbDef.ppCost} ن.س · {selectedCbDef.durationDays} يوم
                           </span>
                         </button>
                         {startCbDisabledReason && (
-                          <div className="mt-1 px-0.5 text-[10px] text-amber-300/90" role="note">
+                          <div className="mt-1 px-0.5 text-[11px] text-amber-300/90" role="note">
                             {startCbDisabledReason}
                           </div>
                         )}
@@ -664,10 +664,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Swords size={15} />
                         إعلان حرب (بذريعة جاهزة)
                       </span>
-                      <span className="text-[10px] text-emerald-300"><Bidi>+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</Bidi></span>
+                      <span className="text-[11px] text-emerald-300"><Bidi>+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</Bidi></span>
                     </button>
                     {declareWarDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {declareWarDisabledReason}
                       </div>
                     )}
@@ -702,12 +702,12 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Swords size={15} />
                         حرب مفاجئة
                       </span>
-                      <span className="text-[10px] text-rose-300">
+                      <span className="text-[11px] text-rose-300">
                         {isAlliedWithPlayer ? 'حليف حالي' : '+18 توتر · -15 استقرار'}
                       </span>
                     </button>
                     {declareWarDisabledReason && (
-                      <div className="mt-0.5 px-1 text-[10px] text-amber-300/90" role="note">
+                      <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
                         {declareWarDisabledReason}
                       </div>
                     )}
@@ -729,7 +729,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   <Scale size={15} />
                   مفاوضات سلام
                 </span>
-                <span className="text-[10px] text-sky-200">
+                <span className="text-[11px] text-sky-200">
                   الجبهة: {activeWarWithPlayer.front.toFixed(0)}
                 </span>
               </button>

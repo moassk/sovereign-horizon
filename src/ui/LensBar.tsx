@@ -69,7 +69,7 @@ export function LensBar() {
           className={buttonClass(unitLens === id)}
         >
           <Icon size={14} />
-          <span className="font-mono text-[9px] leading-none text-slate-400" dir="ltr">
+          <span className="font-mono text-[11px] leading-none text-slate-400" dir="ltr">
             {key}
           </span>
         </button>
@@ -102,7 +102,7 @@ export function LensBar() {
         className={`${buttonClass(warsOpen)} ${warsCount > 0 ? 'text-rose-300' : ''}`}
       >
         <Swords size={14} />
-        <span className="font-mono text-[10px] leading-none tabular-nums">{warsCount}</span>
+        <span className="font-mono text-[11px] leading-none tabular-nums">{warsCount}</span>
       </button>
     </nav>
   );

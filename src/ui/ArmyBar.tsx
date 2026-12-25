@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { Crosshair, Shield, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { COMMANDER_AR, MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
+import { COMMANDER_AR, divisionsAr, MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
 import { getBorderingCountries } from '../sim-core/theater';
-import { commanderStatus, type CommanderStatus } from './commanderCard';
+import { commanderStatus, officerName, splitRank, type CommanderStatus } from './commanderCard';
 import { useUnitLens } from './LensBar';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
+
+/** The strip sits between the lens buttons on the left and whatever is open on the right. */
+function stripPlace(drawerOpen: boolean, battleOpen: boolean): string {
+  return `left-[320px] ${drawerOpen ? 'right-[396px]' : battleOpen ? 'right-[348px]' : 'right-4'}`;
+}
 
 /** Read-only list of the player's fleets, air wings or division supply (lenses F2–F4). */
 function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
@@ -16,6 +21,8 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
   const airAssignments = useSimStore((s) => s.airAssignments);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectDivisions = useSimStore((s) => s.selectDivisions);
+  const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
+  const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
 
   let empty: string = LENS_STRIP_AR.noDivisions;
   let items: Array<{ key: string; title: string; detail: string; warn?: boolean; onClick?: () => void }> = [];
@@ -55,9 +62,10 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
 
   return (
     <div
-      className="fixed bottom-4 left-1/2 z-25 flex max-w-[34vw] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md"
+      className={`pointer-events-none fixed bottom-4 z-25 flex justify-center ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
+      <div className="pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md">
       <span className="shrink-0 text-[11px] font-bold text-amber-200">{UNIT_LENS_AR[lens]}</span>
       {items.length === 0 ? (
         <span className="shrink-0 text-[11px] text-slate-400">{empty}</span>
@@ -77,20 +85,37 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
           </button>
         ))
       )}
+      </div>
     </div>
   );
 }
 
-/** Division count, front, order, readiness and supply. */
-function CommanderLines({ status }: { status: CommanderStatus }) {
+/** Whole name, rank and level, then division count, front, order, readiness and supply. */
+function CommanderText({
+  title,
+  fallbackRank,
+  level,
+  status,
+  onFront,
+}: {
+  title: string;
+  fallbackRank: string;
+  level: number;
+  status: CommanderStatus;
+  onFront: () => void;
+}) {
+  const { rank, name } = splitRank(title);
   return (
-    <span data-commander="status" className="flex flex-col text-[11px] leading-tight text-slate-300">
-      <span className="max-w-[120px] truncate" title={status.front}>
-        {status.divisions} {COMMANDER_AR.divisions} · {COMMANDER_AR.front}: {status.front}
+    <span data-commander="status" className="flex max-w-[190px] flex-col text-[11px] leading-[15px] text-slate-300">
+      <span className={`font-bold ${fallbackRank === COMMANDER_AR.marshal ? 'text-amber-200' : 'text-slate-100'}`}>{name}</span>
+      <span className="text-slate-400"><Bidi>{rank || fallbackRank} · {PLAIN_LABEL_AR.level(level)}</Bidi></span>
+      <span><Bidi>{divisionsAr(status.divisions)} · {status.order}</Bidi></span>
+      <span title={COMMANDER_AR.statusTitle}>
+        <Bidi>{COMMANDER_AR.readiness} {status.readiness}% · {COMMANDER_AR.supply} {status.supply}%</Bidi>
       </span>
-      <span>
-        {status.order} · <Bidi>{COMMANDER_AR.readiness} {status.readiness}%</Bidi> ·{' '}
-        <Bidi>{COMMANDER_AR.supply} {status.supply}%</Bidi>
+      <span className="flex items-center gap-1">
+        <span>{COMMANDER_AR.front}: {status.front}</span>
+        <FrontButton onClick={onFront} />
       </span>
     </span>
   );
@@ -102,7 +127,7 @@ function FrontButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       className="flex w-fit items-center gap-0.5 rounded border border-slate-600/80 bg-slate-800/80 px-1 py-[1px] text-[11px] font-bold text-rose-300 hover:border-rose-400/70 hover:bg-rose-500/20"
-      title="تعيين خط الجبهة"
+      title={COMMANDER_AR.frontTitle}
     >
       <Shield size={9} />
       <span>{COMMANDER_AR.frontButton}</span>
@@ -116,6 +141,8 @@ function FrontButton({ onClick }: { onClick: () => void }) {
  * assigned division counts, and quick buttons to select divisions or assign a frontline (`assignFrontline`).
  */
 export function ArmyBar() {
+  const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
+  const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
   const [frontlinePickerOfficerId, setFrontlinePickerOfficerId] = useState<number | null>(null);
 
   const playerCountry = useSimStore((s) => s.playerCountry);
@@ -183,14 +210,14 @@ export function ArmyBar() {
 
   return (
     <div
-      className="fixed bottom-4 left-1/2 z-25 flex -translate-x-1/2 flex-col items-center gap-1.5"
+      className={`pointer-events-none fixed bottom-4 z-25 flex flex-col items-center gap-1.5 *:pointer-events-auto ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
       {/* Selected divisions quick banner */}
       {selectedDivisionIds.length > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-gold/65 bg-surface/96 px-2.5 py-1 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-md">
           <Crosshair size={12} className="text-gold" />
-          <span>محدد: <span className="font-mono tabular-nums">{selectedDivisionIds.length}</span> فرق</span>
+          <span className="whitespace-nowrap"><Bidi>{COMMANDER_AR.selected}: {divisionsAr(selectedDivisionIds.length)}</Bidi></span>
           <span className="text-[11px] font-normal text-slate-300">
             {MAP_UI_AR.moveHint}
           </span>
@@ -278,10 +305,10 @@ export function ArmyBar() {
       )}
 
       {/* Officers Bar: Field Marshal + Generals */}
-      <div className="flex max-w-[92vw] items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+      <div className={`flex max-w-full ${generals.length > 3 ? 'flex-wrap' : ''} items-stretch justify-center gap-1.5 rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md`}>
         {fieldMarshal && (
           <div
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
+            className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
               selectedGeneralId === null && selectedDivisionIds.length === allDivisions.length && allDivisions.length > 0
                 ? 'border-gold/80 bg-gold/18'
                 : 'border-gold/40 bg-panel/90'
@@ -293,12 +320,12 @@ export function ArmyBar() {
                 const ids = allDivisions.map((d) => d.id);
                 if (ids.length > 0) selectDivisions(ids, null);
               }}
-              title={`${fieldMarshal.nameAr} (مشير) — اختيار جميع الفرق (${allDivisions.length})`}
-              className="relative h-9 w-9 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
+              title={`${officerName(fieldMarshal.nameAr)} — ${COMMANDER_AR.selectAll}`}
+              className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
             >
               <UnitSprite
                 src={getGeneralPortraitSrc(true, fieldMarshal.id, fieldMarshal.traits, playerCountryId)}
-                alt={fieldMarshal.nameAr}
+                alt={officerName(fieldMarshal.nameAr)}
                 className="h-full w-full object-cover"
                 fallback={<OfficerPortraitSvg isMarshal />}
               />
@@ -306,16 +333,13 @@ export function ArmyBar() {
                 {allDivisions.length}
               </span>
             </button>
-            <div className="flex flex-col leading-tight">
-              <span className="max-w-[78px] truncate text-[11px] font-bold text-amber-200">
-                {fieldMarshal.nameAr}
-              </span>
-              <span className="text-[11px] text-slate-400"><Bidi>مشير · {PLAIN_LABEL_AR.level(fieldMarshal.level)}</Bidi></span>
-              <CommanderLines
+            <div className="flex flex-col gap-0.5">
+              <CommanderText
+                title={fieldMarshal.nameAr}
+                fallbackRank={COMMANDER_AR.marshal}
+                level={fieldMarshal.level}
                 status={statusOf(null, generals.flatMap((g) => (g.planTargetIndex === undefined ? [] : [g.planTargetIndex])))}
-              />
-              <FrontButton
-                onClick={() => {
+                onFront={() => {
                   if (warTargets.length === 1 && peaceNeighborTargets.length === 0) handleAssignFrontline(warTargets[0]);
                   else setFrontlinePickerOfficerId(frontlinePickerOfficerId === -1 ? null : -1);
                 }}
@@ -324,15 +348,13 @@ export function ArmyBar() {
           </div>
         )}
 
-        {fieldMarshal && generals.length > 0 && <div className="h-8 w-px bg-slate-700/80" />}
-
         {generals.map((gen) => {
           const isSelected = selectedGeneralId === gen.id;
           const divCount = gen.assignedDivisionIds.length;
           return (
             <div
               key={gen.id}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
+              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
                 isSelected
                   ? 'border-sky-400 bg-sky-500/20'
                   : 'border-slate-700/80 bg-slate-900/75 hover:border-slate-500'
@@ -342,18 +364,18 @@ export function ArmyBar() {
                 type="button"
                 onClick={() => {
                   if (divCount === 0) {
-                    showToast(`${gen.nameAr}: لا توجد فرق مسندة بعد`);
+                    showToast(`${officerName(gen.nameAr)}: ${COMMANDER_AR.noDivisions}`);
                     return;
                   }
                   if (isSelected) clearDivisionSelection();
                   else selectDivisions(gen.assignedDivisionIds.slice(), gen.id);
                 }}
-                title={`${gen.nameAr} — ${divCount} فرق`}
-                className="relative h-9 w-9 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
+                title={`${officerName(gen.nameAr)} — ${divCount === 0 ? COMMANDER_AR.noDivisions : COMMANDER_AR.selectOwn}`}
+                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
               >
                 <UnitSprite
                   src={getGeneralPortraitSrc(false, gen.id, gen.traits, playerCountryId)}
-                  alt={gen.nameAr}
+                  alt={officerName(gen.nameAr)}
                   className="h-full w-full object-cover"
                   fallback={<OfficerPortraitSvg />}
                 />
@@ -361,22 +383,13 @@ export function ArmyBar() {
                   {divCount}
                 </span>
               </button>
-              <div className="flex flex-col gap-0.5 leading-tight">
-                <span className="max-w-[74px] truncate text-[11px] font-bold text-slate-100">
-                  {gen.nameAr}
-                </span>
-                {gen.planTargetIndex !== undefined && (
-                  <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
-                    <Bidi>
-                      {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
-                    </Bidi>
-                  </span>
-                )}
-                <CommanderLines
+              <div className="flex flex-col gap-0.5">
+                <CommanderText
+                  title={gen.nameAr}
+                  fallbackRank={COMMANDER_AR.general}
+                  level={gen.level}
                   status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
-                />
-                <FrontButton
-                  onClick={() => {
+                  onFront={() => {
                     if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
                       handleAssignFrontline(warTargets[0], gen.id);
                     } else {
@@ -384,6 +397,13 @@ export function ArmyBar() {
                     }
                   }}
                 />
+                {gen.planTargetIndex !== undefined && (
+                  <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
+                    <Bidi>
+                      {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
+                    </Bidi>
+                  </span>
+                )}
               </div>
             </div>
           );

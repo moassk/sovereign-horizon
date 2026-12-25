@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: () => {} }));
 
-import { countryLabelSize, labelClearOf } from '../MapLabelsCanvas';
-import { FLEET_BADGE_SELECTOR } from '../WorldMap';
+import { countryLabelSize } from '../MapLabelsCanvas';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -16,18 +15,8 @@ describe('map clutter', () => {
     expect(countryLabelSize(200, 7)).toBeLessThanOrEqual(19);
   });
 
-  it('moves a country name off a division counter', () => {
-    const name: [number, number, number, number] = [0, 90, 60, 110];
-    expect(labelClearOf(name, [])).toBe(100);
-    expect(labelClearOf(name, [[200, 90, 260, 130]])).toBe(100);
-    const y = labelClearOf(name, [[10, 80, 50, 104]]);
-    expect(y - 10 >= 104 || y + 10 <= 80).toBe(true);
-  });
-
-  // WorldMap reaches into two components by these strings; fail loudly if they change.
-  it('still matches the fleet badge title and the guide fold button', () => {
-    const marker = /title\*="(.+)"/.exec(FLEET_BADGE_SELECTOR)![1]!;
-    expect(source('../TacticalMapOverlay.tsx')).toContain(marker);
+  // WorldMap folds the guide by this label; fail loudly if it changes.
+  it('still matches the guide fold button', () => {
     expect(source('../../ui/QuickGuideCard.tsx')).toContain("'طي الدليل'");
   });
 });

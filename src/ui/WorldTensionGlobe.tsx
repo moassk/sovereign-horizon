@@ -117,7 +117,7 @@ export function WorldTensionGlobe() {
           className={`${palette.text} ${pct >= WORLD_TENSION_THRESHOLDS.coalitionIntervention ? 'animate-pulse' : ''}`}
         />
         <span className={`text-xs font-extrabold leading-none ${palette.text}`}><Bidi>{pct}%</Bidi></span>
-        <span className="mt-0.5 text-[7px] font-bold text-slate-400">التوتر</span>
+        <span className="mt-0.5 text-[11px] font-bold text-slate-400">التوتر</span>
       </button>
 
       {/* Expandable Drivers & Thresholds Popover */}
@@ -133,7 +133,7 @@ export function WorldTensionGlobe() {
                 <div className="text-xs font-extrabold text-slate-100">
                   التوتر العالمي: <span className={palette.text}><Bidi>{pct}%</Bidi></span>
                 </div>
-                <div className="text-[10px] text-slate-400"><Bidi>
+                <div className="text-[11px] text-slate-400"><Bidi>
                   {palette.label} · {warsCount} حروب نشطة · {guaranteesCount} ضمانات
                 </Bidi></div>
               </div>
@@ -150,7 +150,7 @@ export function WorldTensionGlobe() {
           </div>
 
           {/* Threshold Unlocks */}
-          <div className="mt-2 space-y-1 text-[10px]">
+          <div className="mt-2 space-y-1 text-[11px]">
             <div className="font-bold text-slate-300">عتبات التصعيد والتحالفات</div>
             <div
               className={`flex items-center justify-between rounded-md border px-2 py-1 ${
@@ -195,17 +195,17 @@ export function WorldTensionGlobe() {
 
           {/* Recent Drivers */}
           <div className="mt-2.5 border-t border-slate-800 pt-2">
-            <div className="mb-1 text-[10px] font-bold text-slate-300">أحدث مسببات التوتر</div>
+            <div className="mb-1 text-[11px] font-bold text-slate-300">أحدث مسببات التوتر</div>
             {recentDrivers.length === 0 ? (
-              <div className="text-[10px] text-slate-500">لا توجد أحداث تصعيد حديثة مسجّلة.</div>
+              <div className="text-[11px] text-slate-500">لا توجد أحداث تصعيد حديثة مسجّلة.</div>
             ) : (
               <div className="max-h-36 space-y-1 overflow-y-auto">
                 {recentDrivers.map((ev) => (
                   <div
                     key={ev.id}
-                    className="rounded border border-slate-800/80 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-200"
+                    className="rounded border border-slate-800/80 bg-slate-900/70 px-2 py-1 text-[11px] text-slate-200"
                   >
-                    <div className="text-[9px] text-slate-400">{formatSimDateAr(ev.day)}</div>
+                    <div className="text-[11px] text-slate-400">{formatSimDateAr(ev.day)}</div>
                     <div className="leading-snug">{formatCausalEventAr(ev)}</div>
                   </div>
                 ))}

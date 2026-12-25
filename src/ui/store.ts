@@ -736,6 +736,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       });
     } else {
       set({
+        selectedBattleId: null,
         selectedCountry: countryIndex,
         selectedRegionId: regionId ?? COUNTRIES[countryIndex].regionId,
       });
@@ -778,7 +779,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   selectBattle(battleId) {
-    set({ selectedBattleId: battleId });
+    // The battle window needs the corner that the country and war panels use.
+    if (battleId !== null) get().selectCountry(null);
+    set({ selectedBattleId: battleId, ...(battleId === null ? {} : { warsOpen: false }) });
   },
 
   setFocusTreeOpen(open) {
@@ -786,7 +789,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   setWarsOpen(open) {
-    set({ warsOpen: open });
+    set({ warsOpen: open, ...(open ? { selectedBattleId: null } : {}) });
   },
 
   setCausalityOpen(open) {

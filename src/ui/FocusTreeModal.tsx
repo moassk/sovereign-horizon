@@ -508,7 +508,7 @@ function ClassicTreeModal() {
               return (
                 <span
                   key={sat}
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                     ready
                       ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                       : 'border-slate-700 bg-slate-900/70 text-slate-400'
@@ -652,7 +652,7 @@ function ClassicTreeModal() {
                     {isDone ? (
                       <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
                     ) : isActive ? (
-                      <span className="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-sky-200"><Bidi>
+                      <span className="shrink-0 rounded bg-sky-500/30 px-1.5 py-0.5 text-[11px] font-extrabold text-sky-200"><Bidi>
                         {pct}%
                       </Bidi></span>
                     ) : isAvailable ? (
@@ -660,7 +660,7 @@ function ClassicTreeModal() {
                         type="button"
                         onClick={() => handleStart(node)}
                         title="بدء التنفيذ"
-                        className="flex shrink-0 items-center gap-0.5 rounded-md bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200 transition hover:bg-amber-500/40"
+                        className="flex shrink-0 items-center gap-0.5 rounded-md bg-amber-500/25 px-1.5 py-0.5 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/40"
                       >
                         <Play size={10} />
                         بدء
@@ -675,7 +675,7 @@ function ClassicTreeModal() {
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                         <div className="h-full rounded-full bg-sky-400 transition-all" style={{ width: `${pct}%` }} />
                       </div>
-                      <div className="mt-0.5 flex justify-between text-[9px] font-bold text-sky-300">
+                      <div className="mt-0.5 flex justify-between text-[11px] font-bold text-sky-300">
                         <span>قيد التنفيذ</span>
                         <span>
                           {Math.floor(active.daysDone)} / {active.durationDays} يوم
@@ -683,7 +683,7 @@ function ClassicTreeModal() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-1 border-t border-slate-800/80 pt-1.5 text-[10px] font-bold">
+                    <div className="flex items-center justify-between gap-1 border-t border-slate-800/80 pt-1.5 text-[11px] font-bold">
                       <span className={treasuryOk || isDone ? 'text-emerald-300' : 'text-rose-400'}>
                         ${node.costTreasuryB.toFixed(1)}B
                       </span>
@@ -722,12 +722,12 @@ function ClassicTreeModal() {
                 />
                 <div>
                   <div className="text-xs font-extrabold text-slate-100">{hoveredNode.nameAr}</div>
-                  <div className={`text-[10px] font-bold ${BRANCH_META[hoveredNode.branch].headerText}`}>
+                  <div className={`text-[11px] font-bold ${BRANCH_META[hoveredNode.branch].headerText}`}>
                     {BRANCH_META[hoveredNode.branch].titleAr} · الحقبة {hoveredNode.era}
                   </div>
                 </div>
               </div>
-              <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+              <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-200">
                 {getNodeState(hoveredNode) === 'completed'
                   ? 'مكتمل'
                   : getNodeState(hoveredNode) === 'active'
@@ -741,7 +741,7 @@ function ClassicTreeModal() {
             <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{hoveredNode.descriptionAr}</p>
 
             {/* Cost Row */}
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 p-2 text-center text-[10px]">
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 p-2 text-center text-[11px]">
               <div>
                 <div className="text-slate-400">الخزينة</div>
                 <strong className={treasury >= hoveredNode.costTreasuryB ? 'text-emerald-300' : 'text-rose-400'}>
@@ -765,12 +765,12 @@ function ClassicTreeModal() {
             {/* Exact Effects */}
             {hoveredNode.effectsAr.length > 0 && (
               <div className="mt-2.5 space-y-1">
-                <div className="text-[10px] font-extrabold text-slate-300">التأثيرات المباشرة</div>
+                <div className="text-[11px] font-extrabold text-slate-300">التأثيرات المباشرة</div>
                 <div className="flex flex-wrap gap-1">
                   {hoveredNode.effectsAr.map((ef, idx) => (
                     <span
                       key={idx}
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
                         ef.positive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
                       }`}
                     ><Bidi>
@@ -783,14 +783,14 @@ function ClassicTreeModal() {
 
             {/* Trade-off */}
             {hoveredNode.tradeOffAr && (
-              <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-200/90">
+              <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200/90">
                 {hoveredNode.tradeOffAr}
               </div>
             )}
 
             {/* Prerequisites */}
             {hoveredNode.prerequisites.length > 0 && !prereqsMet(hoveredNode) && (
-              <div className="mt-2 text-[10px] font-bold text-rose-300">
+              <div className="mt-2 text-[11px] font-bold text-rose-300">
                 يتطلب إنجاز:{' '}
                 {hoveredNode.prerequisites
                   .map((pid) => layout.byId.get(pid)?.nameAr ?? pid)

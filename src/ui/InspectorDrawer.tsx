@@ -274,7 +274,7 @@ export function InspectorDrawer() {
                   </span>
                   <TrendBadge delta={stabilityTrend} positiveIsGood />
                 </div>
-                <div className="mt-0.5 text-base font-bold text-slate-100">{Math.round(stability)} / 100</div>
+                <div className="mt-0.5 text-base font-bold text-slate-100"><Bidi>{Math.round(stability)}%</Bidi></div>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                   <div
                     className={`h-full rounded-full ${stabilityBarColor}`}

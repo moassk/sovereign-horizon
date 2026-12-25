@@ -84,6 +84,7 @@ import {
 } from './DivisionDesignerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { deterrenceSignalAction, type PendingAction } from './confirmActions';
+import { officerName } from './commanderCard';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -565,7 +566,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                       officerId: officer.id,
                       trait: tid,
                     },
-                    `تم تفعيل سمة ${GENERAL_TRAIT_DEFS[tid].nameAr} لـ ${officer.nameAr}`,
+                    `تم تفعيل سمة ${GENERAL_TRAIT_DEFS[tid].nameAr} لـ ${officerName(officer.nameAr)}`,
                   );
                 }}
                 className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
@@ -1555,7 +1556,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
               <div className="flex items-start gap-2.5">
                 <GeneralPortrait
                   generalId={fieldMarshal.id}
-                  nameAr={fieldMarshal.nameAr}
+                  nameAr={officerName(fieldMarshal.nameAr)}
                   traits={fieldMarshal.traits}
                   countryId={def.countryId}
                   isFieldMarshal
@@ -1563,7 +1564,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-bold text-slate-100">{fieldMarshal.nameAr}</span>
+                    <span className="truncate text-xs font-bold text-slate-100">{officerName(fieldMarshal.nameAr)}</span>
                     <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-200">
                       م{fieldMarshal.level}
                     </span>
@@ -1649,10 +1650,10 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                   className="rounded-xl border border-slate-800 bg-slate-900/85 p-2.5"
                 >
                   <div className="flex items-start gap-2.5">
-                    <GeneralPortrait generalId={gen.id} nameAr={gen.nameAr} traits={gen.traits} countryId={def.countryId} size="md" />
+                    <GeneralPortrait generalId={gen.id} nameAr={officerName(gen.nameAr)} traits={gen.traits} countryId={def.countryId} size="md" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-bold text-slate-100">{gen.nameAr}</span>
+                        <span className="truncate text-xs font-bold text-slate-100">{officerName(gen.nameAr)}</span>
                         <div className="flex shrink-0 items-center gap-1">
                           <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-200">
                             م{gen.level}
@@ -1757,7 +1758,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
                               divisionId: divId,
                               generalId: gen.id,
                             },
-                            `تم إسناد الفرقة إلى ${gen.nameAr}`,
+                            `تم إسناد الفرقة إلى ${officerName(gen.nameAr)}`,
                           );
                           e.target.value = '';
                         }}
@@ -1789,7 +1790,7 @@ export function MilitaryTab({ countryIndex, isPlayer }: MilitaryTabProps) {
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-2.5 text-[11px] text-amber-200">
               <div className="flex items-center justify-between font-extrabold">
                 <span>عقود الشركات العسكرية الخاصة</span>
-                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px]">
+                <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[11px]">
                   {activeMercs.length}/{MAX_ACTIVE_MERCENARY_CONTRACTS}
                 </span>
               </div>

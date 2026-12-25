@@ -202,7 +202,7 @@ export function UnscPanel() {
                   الأعضاء الخمسة الدائمون (حق النقض)
                 </span>
                 {vetoShield && (
-                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
                     حماية فيتو: {countryIdNameAr(vetoShield.p5Id)}
                   </span>
                 )}
@@ -224,7 +224,7 @@ export function UnscPanel() {
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-100">{countryNameAr(p5Idx)}</span>
                         <span
-                          className={`text-[10px] font-semibold ${
+                          className={`text-[11px] font-semibold ${
                             relation >= 25
                               ? 'text-emerald-400'
                               : relation <= -25
@@ -237,11 +237,11 @@ export function UnscPanel() {
                       </div>
 
                       {isSelf ? (
-                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                           دولتك (فيتو دائم)
                         </span>
                       ) : isShielding ? (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
                           <ShieldCheck size={12} />
                           فيتو نشط
                         </span>
@@ -250,7 +250,7 @@ export function UnscPanel() {
                           type="button"
                           disabled={relation < -20}
                           onClick={() => handleLobby(p5Idx, countryNameAr(p5Idx))}
-                          className="rounded-md border border-indigo-400/45 bg-indigo-500/15 px-2.5 py-1 text-[10px] font-bold text-indigo-200 transition hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded-md border border-indigo-400/45 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-bold text-indigo-200 transition hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                           title="يتطلب علاقات أعلى من -20 (+1% دين عام مقابل حماية فيتو لعامين)"
                         >
                           حشد حماية فيتو
@@ -269,7 +269,7 @@ export function UnscPanel() {
                   <AlertTriangle size={14} />
                   مؤشر اعتماد السلاح ونفوذ المورّدين ({countryNameAr(playerCountry)})
                 </span>
-                <span className="text-[10px] text-slate-400"><Bidi>عتبة الخطر: 40%</Bidi></span>
+                <span className="text-[11px] text-slate-400"><Bidi>عتبة الخطر: 40%</Bidi></span>
               </div>
 
               {leverage ? (
@@ -357,7 +357,7 @@ export function UnscPanel() {
                     >
                       {countryNameAr(m.targetIndex)} — {UNSC_RESOLUTION_LABELS_AR[m.type]}
                     </button>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[11px] text-slate-400">
                       متبقي {Math.max(0, Math.round((m.expiresDay - day) / 30))} شهراً
                     </span>
                   </div>
@@ -414,7 +414,7 @@ export function UnscPanel() {
                         <Icon size={13} className="text-indigo-300" />
                         <span>{labelAr}</span>
                       </div>
-                      <div className="mt-1 text-[10px] text-slate-400"><Bidi>{descAr}</Bidi></div>
+                      <div className="mt-1 text-[11px] text-slate-400"><Bidi>{descAr}</Bidi></div>
                     </button>
                   );
                 })}
@@ -422,7 +422,7 @@ export function UnscPanel() {
 
               {/* P5 Vote Preview Before Submitting */}
               <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/75 p-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
                   <span className="font-bold text-indigo-200">{UNSC_UI_AR.votePreviewTitle}</span>
                   <span className="font-mono text-slate-400"><Bidi>
                     {UNSC_UI_AR.costAndCooldown(UNSC_RESOLUTION_PP_COST, UNSC_RESOLUTION_COOLDOWN_DAYS)}
@@ -437,10 +437,10 @@ export function UnscPanel() {
                         key={p5Id}
                         className="flex flex-col items-center gap-1 rounded-md border border-slate-800 bg-slate-900/70 px-1 py-1.5 text-center"
                       >
-                        <span className="truncate text-[9px] text-slate-400">
+                        <span className="truncate text-[11px] text-slate-400">
                           {countryIdNameAr(p5Id)}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}><Bidi>
+                        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${badge.cls}`}><Bidi>
                           {badge.label}
                         </Bidi></span>
                       </div>
@@ -448,7 +448,7 @@ export function UnscPanel() {
                   })}
                 </div>
                 <div
-                  className={`mt-2 rounded-md border px-2 py-1 text-[10px] font-bold ${
+                  className={`mt-2 rounded-md border px-2 py-1 text-[11px] font-bold ${
                     votePreview.projectedOutcome === 'passed'
                       ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-200'
                       : votePreview.projectedOutcome === 'vetoed'
@@ -465,7 +465,7 @@ export function UnscPanel() {
               </div>
 
               {proposalDisabledReason && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/12 px-2.5 py-1.5 text-[10px] font-bold text-amber-200">
+                <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/12 px-2.5 py-1.5 text-[11px] font-bold text-amber-200">
                   <AlertTriangle size={12} className="mt-0.5 shrink-0 text-amber-400" />
                   <span>{proposalDisabledReason}</span>
                 </div>
@@ -509,7 +509,7 @@ export function UnscPanel() {
                             {UNSC_RESOLUTION_LABELS_AR[r.type]} ← {countryNameAr(r.targetIndex)}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                               r.status === 'passed'
                                 ? 'bg-emerald-500/20 text-emerald-300'
                                 : r.status === 'vetoed'
@@ -524,7 +524,7 @@ export function UnscPanel() {
                                 : 'لم يُمرر'}
                           </span>
                         </div>
-                        <div className="mt-1 text-[10px] text-slate-400">
+                        <div className="mt-1 text-[11px] text-slate-400">
                           المُقترِح: {countryNameAr(r.proposerIndex)} · {formatSimDateAr(r.day)}
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1">
@@ -534,7 +534,7 @@ export function UnscPanel() {
                             return (
                               <span
                                 key={p5Id}
-                                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${badge.cls}`}
+                                className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${badge.cls}`}
                               ><Bidi>
                                 {countryIdNameAr(p5Id)}: {badge.label}
                               </Bidi></span>

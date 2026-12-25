@@ -127,7 +127,7 @@ export function WorldLedgerModal() {
   const renderDelta = (delta: number) => {
     if (delta > 0) {
       return (
-        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
           <ArrowUp size={10} />
           {delta}
         </span>
@@ -135,14 +135,14 @@ export function WorldLedgerModal() {
     }
     if (delta < 0) {
       return (
-        <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+        <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-bold text-rose-300">
           <ArrowDown size={10} />
           {Math.abs(delta)}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center text-[10px] text-slate-500">
+      <span className="inline-flex items-center text-[11px] text-slate-500">
         <Minus size={10} />
       </span>
     );
@@ -198,7 +198,7 @@ export function WorldLedgerModal() {
         {playerRow && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400/25 bg-amber-500/10 px-5 py-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-amber-500/25 px-2 py-0.5 text-[10px] font-extrabold text-amber-200">
+              <span className="rounded bg-amber-500/25 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">
                 مركزك الحالي
               </span>
               <strong className="text-amber-100">{playerRow.row.nameAr}</strong>
@@ -256,11 +256,11 @@ export function WorldLedgerModal() {
                           {r.nameAr}
                         </span>
                         {isPlayer && (
-                          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[11px] font-bold text-amber-200">
                             أنت
                           </span>
                         )}
-                        <span className="text-[10px] text-slate-500">{PLAIN_LABEL_AR.tierShort(r.aiTier)}</span>
+                        <span className="text-[11px] text-slate-500">{PLAIN_LABEL_AR.tierShort(r.aiTier)}</span>
                       </div>
                     </td>
                     <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(r.gdp)}</Bidi></td>
@@ -279,7 +279,7 @@ export function WorldLedgerModal() {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
                         {PLAIN_LABEL_AR.level(r.industry)}
                       </span>
                     </td>
@@ -312,7 +312,7 @@ export function WorldLedgerModal() {
                   <td className="px-3 py-2 font-semibold text-rose-300">{playerRow.row.military.toFixed(1)}</td>
                   <td className="px-3 py-2 font-bold text-emerald-300">{Math.round(playerRow.row.stability)}/100</td>
                   <td className="px-3 py-2">
-                    <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
                       {PLAIN_LABEL_AR.level(playerRow.row.industry)}
                     </span>
                   </td>

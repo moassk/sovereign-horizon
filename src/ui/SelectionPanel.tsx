@@ -23,7 +23,7 @@ export function SelectionPanel({
     <div
       dir="rtl"
       data-panel="selection"
-      className="pointer-events-auto fixed bottom-24 left-3 z-40 w-60 space-y-2 rounded-xl border border-slate-700 bg-slate-950/95 p-2.5 text-[11px] text-slate-200 shadow-xl"
+      className="pointer-events-auto fixed bottom-28 left-3 z-40 w-60 space-y-2 rounded-xl border border-slate-700 bg-slate-950/95 p-2.5 text-[11px] text-slate-200 shadow-xl"
     >
       <div className="flex items-center justify-between font-bold text-amber-200">
         <span>{SELECTION_AR.title(divisions.length)}</span>
@@ -69,7 +69,7 @@ export function SelectionPanel({
           {SELECTION_AR.rail}
         </button>
       </div>
-      {railMode && <p className="text-[10px] text-sky-300">{SELECTION_AR.railHint}</p>}
+      {railMode && <p className="text-[11px] text-sky-300">{SELECTION_AR.railHint}</p>}
     </div>,
     document.body,
   );

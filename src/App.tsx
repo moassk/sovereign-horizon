@@ -71,7 +71,7 @@ export function App() {
       <CommandWindows />
 
       {toast && (
-        <div className="fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
           {toast}
         </div>
       )}
@@ -91,10 +91,10 @@ export function App() {
                 </div>
                 {simError?.stack && (
                   <details className="mt-1.5">
-                    <summary className="cursor-pointer text-[10px] font-semibold text-rose-300/80 hover:text-rose-200">
+                    <summary className="cursor-pointer text-[11px] font-semibold text-rose-300/80 hover:text-rose-200">
                       {UI_AR.simErrorDetails}
                     </summary>
-                    <pre className="mt-1 max-h-32 overflow-auto rounded bg-slate-950/80 p-2 text-left text-[10px] text-slate-300" dir="ltr">
+                    <pre className="mt-1 max-h-32 overflow-auto rounded bg-slate-950/80 p-2 text-left text-[11px] text-slate-300" dir="ltr">
                       {simError.stack}
                     </pre>
                   </details>

@@ -485,8 +485,14 @@ export const FRONTLINE_UI_AR = {
 export const MAP_UI_AR = {
   marchOrdered: (place: string) => `تم إصدار أمر تحريك إلى ${place}`,
   railOrdered: (place: string) => `تم إصدار أمر نقل بالقطار إلى ${place}`,
-  arrivesIn: (days: number) => (days === 1 ? 'يصل غدًا' : days === 2 ? 'يصل بعد يومين' : `يصل بعد ${days} ${days <= 10 ? 'أيام' : 'يومًا'}`),
+arrivesIn: (days: number) => (days <= 1 ? 'يصل غدًا' : days === 2 ? 'يصل بعد يومين' : `يصل بعد ${daysAr(days)}`),
+  arrivesBetween: (first: number, last: number): string =>
+    first === last ? MAP_UI_AR.arrivesIn(first) : `يصل خلال \u2066${first}–${last}\u2069 ${daysAr(last).split(' ').pop()}`,
   attackOn: (place: string) => `هجوم على ${place}`,
+  warships: (n: number) => `${n} حربية`,
+  transports: (n: number) => `${n} نقل`,
+  battleTitle: (attacker: string, defender: string, pct: number, involved: boolean) =>
+    `معركة: ${attacker} تهاجم ${defender} · ${involved ? 'تقدّمنا' : 'تقدّم المهاجم'} ${pct}% (النصر عند 100% والهزيمة عند 0%) · انقر للتفاصيل`,
   moveHint: 'انقر علامة للتحريك، أو انقر بالزر الأيمن أي مكان تصل إليه فرقك',
   clouds: 'الغيوم',
   cloudsOn: 'ظاهرة',
@@ -754,7 +760,13 @@ export const BATTLE_AR = {
   divisions: 'الفرق',
   men: 'الجنود',
   casualties: 'الخسائر',
-  power: 'الهجوم / الدفاع',
+  attacker: 'مهاجم',
+  defender: 'مدافع',
+  ourProgress: 'تقدّمنا:',
+  attackerProgress: 'تقدّم المهاجم:',
+  progressHint: 'من يبلغ 100% يكسب المعركة. القوة والتنظيم والإمداد والتضاريس والتفوق الجوي تحدد السرعة.',
+  power: 'قوة القتال',
+  powerHint: 'قوة هجوم الطرف المهاجم وقوة دفاع الطرف المدافع بعد أثر القائد والتضاريس والجو',
   air: 'التفوق الجوي',
   generals: 'القادة',
   noGeneral: 'بلا قائد',
@@ -769,13 +781,31 @@ export const BATTLE_AR = {
   infantryGear: 'العتاد المفقود',
 };
 
+/** A counted noun in the form Arabic needs: «فرقة واحدة», «فرقتان», «5 فرق», «12 فرقة». */
+export function countAr(n: number, one: string, two: string, few: string, many: string, hundred = many): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const rest = Math.abs(n) % 100;
+  return `${n} ${rest >= 3 && rest <= 10 ? few : rest >= 11 ? many : hundred}`;
+}
+
+export const divisionsAr = (n: number) => countAr(n, 'فرقة واحدة', 'فرقتان', 'فرق', 'فرقة');
+export const daysAr = (n: number) => countAr(n, 'يوم واحد', 'يومان', 'أيام', 'يومًا', 'يوم');
+
 export const COMMANDER_AR = {
-  divisions: 'فرق',
+  marshal: 'مشير',
+  general: 'لواء',
+  selectAll: 'انقر الصورة لاختيار كل الفرق',
+  selectOwn: 'انقر الصورة لاختيار فرقه',
+  noDivisions: 'لا توجد فرق مسندة إليه بعد',
+  frontTitle: 'حدّد دولة تنتشر الفرق على حدودها، أو تهاجمها إن كنا في حرب معها',
+  statusTitle: 'الجاهزية: متوسط القوة × التنظيم. الإمداد: متوسط ما يصل الفرق من تموين؛ تحت 50% تضعف في القتال.',
+  selected: 'محدد',
   front: 'الجبهة',
-  noFront: 'بلا جبهة',
+  noFront: 'غير معيّنة',
   readiness: 'جاهزية',
   supply: 'إمداد',
-  frontButton: 'جبهة',
+  frontButton: 'تعيين',
   orders: { none: 'بلا فرق', fighting: 'في معركة', moving: 'تتحرك', attacking: 'تهاجم', guarding: 'ترابط', holding: 'تدافع' },
 };
 

@@ -52,7 +52,7 @@ export function PeaceConferenceModal() {
         <Scale size={14} className="text-amber-300" />
         <span>مؤتمر سلام نشط ضد {countryNameAr(activeConf.loserIndex)}</span>
         {playerVictor && (
-          <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px]">
+          <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px]">
             {playerVictor.remainingWarScore} نقطة
           </span>
         )}
@@ -150,7 +150,7 @@ export function PeaceConferenceModal() {
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
                       <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
                       <span>مناطق محتلة: {v.zonesOccupied}</span>
                       <span>معارك: {v.battlesWon}</span>
                       <span>{v.passed ? 'أنهى دوره' : 'نشط'}</span>
@@ -185,7 +185,7 @@ export function PeaceConferenceModal() {
                     <Crown size={13} />
                     دولة تابعة
                   </span>
-                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة</span>
+                  <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة</span>
                 </button>
 
                 <button
@@ -208,7 +208,7 @@ export function PeaceConferenceModal() {
                     <Coins size={13} />
                     تعويضات حرب
                   </span>
-                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.warReparations} نقطة</span>
+                  <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.warReparations} نقطة</span>
                 </button>
 
                 <button
@@ -231,7 +231,7 @@ export function PeaceConferenceModal() {
                     <ShieldOff size={13} />
                     نزع السلاح
                   </span>
-                  <span className="text-[10px]">{PEACE_DEMAND_BASE_COSTS.demilitarize} نقطة</span>
+                  <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.demilitarize} نقطة</span>
                 </button>
               </div>
             )}
@@ -244,7 +244,7 @@ export function PeaceConferenceModal() {
                 <MapPin size={14} className="text-sky-300" />
                 <span>المناطق الاستراتيجية المهزومة ({zoneIds.length})</span>
               </span>
-              <span className="text-[10px] font-normal text-slate-400">
+              <span className="text-[11px] font-normal text-slate-400">
                 افتُتح: {formatSimDateAr(activeConf.openedDay)}
               </span>
             </div>
@@ -283,12 +283,12 @@ export function PeaceConferenceModal() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-bold text-slate-100">{zone?.nameAr ?? zoneId}</div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           المحتل الحالي: {countryNameAr(occupier)}
                         </div>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${
                           isPlayerOccupier
                             ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
                             : isAllyOccupied
@@ -305,7 +305,7 @@ export function PeaceConferenceModal() {
                     </div>
 
                     {existingClaim && (
-                      <div className="mt-1.5 flex items-center gap-1 text-[10px] text-sky-300">
+                      <div className="mt-1.5 flex items-center gap-1 text-[11px] text-sky-300">
                         <CheckCircle2 size={11} />
                         <span>مطالبة مسجلة من {countryNameAr(existingClaim.claimantIndex)}</span>
                       </div>
@@ -366,7 +366,7 @@ export function PeaceConferenceModal() {
                     return (
                       <span
                         key={d.id}
-                        className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] text-slate-200"
+                        className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200"
                       ><Bidi>
                         {countryNameAr(d.claimantIndex)}: {label} ({d.effectiveCost})
                       </Bidi></span>

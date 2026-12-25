@@ -177,7 +177,7 @@ export function CausalityPanel() {
             <button
               type="button"
               onClick={() => selectEvent(null)}
-              className="text-[10px] text-slate-400 hover:text-slate-200"
+              className="text-[11px] text-slate-400 hover:text-slate-200"
             >
               إخفاء
             </button>
@@ -185,7 +185,7 @@ export function CausalityPanel() {
           <div className="space-y-1.5">
             {/* Focus event */}
             <div className="rounded-lg border border-cyan-400/50 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-slate-100">
-              <div className="mb-0.5 flex items-center justify-between text-[10px]">
+              <div className="mb-0.5 flex items-center justify-between text-[11px]">
                 <span className="font-bold text-cyan-300">الحدث المختار</span>
                 <span className="font-mono text-slate-400">
                   {formatSimDateAr(trace.focus.day)} · #{trace.focus.id}
@@ -198,7 +198,7 @@ export function CausalityPanel() {
                     <span
                       key={`${edge.causeId}-${edge.effectId}`}
                       dir="ltr"
-                      className="rounded bg-slate-950/80 px-1.5 py-0.5 font-mono text-[9px] text-cyan-300/90"
+                      className="rounded bg-slate-950/80 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300/90"
                     >
                       #{edge.causeId} → #{edge.effectId}
                     </span>
@@ -218,7 +218,7 @@ export function CausalityPanel() {
                 }}
                 className="w-full rounded-lg border border-slate-700/80 bg-slate-950/75 px-2.5 py-1.5 text-right text-[11px] text-slate-300 transition hover:border-amber-400/50"
               >
-                <div className="mb-0.5 flex items-center justify-between text-[10px]">
+                <div className="mb-0.5 flex items-center justify-between text-[11px]">
                   <span className="font-bold text-amber-300">السبب #{idx + 1}</span>
                   <span className="font-mono text-slate-500">
                     {formatSimDateAr(node.day)} · #{node.id}
@@ -239,7 +239,7 @@ export function CausalityPanel() {
                 }}
                 className="w-full rounded-lg border border-emerald-500/30 bg-emerald-950/25 px-2.5 py-1.5 text-right text-[11px] text-slate-200 transition hover:border-emerald-400/60"
               >
-                <div className="mb-0.5 flex items-center justify-between text-[10px]">
+                <div className="mb-0.5 flex items-center justify-between text-[11px]">
                   <span className="font-bold text-emerald-300">أثر لاحق #{idx + 1}</span>
                   <span className="font-mono text-slate-400">
                     {formatSimDateAr(node.day)} · #{node.id}
@@ -250,7 +250,7 @@ export function CausalityPanel() {
             ))}
 
             {trace.ancestors.length === 0 && (
-              <div className="text-[10px] text-slate-400">{UI_AR.rootCause}</div>
+              <div className="text-[11px] text-slate-400">{UI_AR.rootCause}</div>
             )}
           </div>
         </div>
@@ -279,16 +279,16 @@ export function CausalityPanel() {
                     : 'border-slate-800 bg-slate-900/75 hover:border-slate-700'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span>{formatSimDateAr(ev.day)}</span>
                   <div className="flex items-center gap-1.5">
                     {ev.causes.length > 0 && (
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-300">
                         {ev.causes.length} سبب
                       </span>
                     )}
                     {outCount > 0 && (
-                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
                         {outCount} أثر
                       </span>
                     )}

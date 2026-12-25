@@ -43,3 +43,19 @@ export function commanderStatus(
     supply: mean((d) => d.supplyStatus),
   };
 }
+
+const RANK = '(?:ال)?(?:فريق|لواء|مشير|جنرال|أدميرال|عميد|ماريشال)';
+const DOUBLE_RANK = new RegExp(`^(?:المشير|اللواء)\\s+(?=${RANK}(?:\\s|$))`);
+const RANK_THEN_NAME = new RegExp(`^(${RANK}(?:\\s+أول)?(?:\\s+(?:ال)?ركن)?)\\s+(?!الأعلى|قائد)(.+)$`);
+
+/** Splits an officer's full title, so that the card can show the whole name on its own line. */
+export function splitRank(title: string): { rank: string; name: string } {
+  const single = officerName(title);
+  const m = RANK_THEN_NAME.exec(single);
+  return m ? { rank: m[1]!, name: m[2]! } : { rank: '', name: single };
+}
+
+/** The title without the doubled rank: «الفريق أول ركن صالح بن علي المحيا». */
+export function officerName(title: string): string {
+  return title.replace(DOUBLE_RANK, '');
+}

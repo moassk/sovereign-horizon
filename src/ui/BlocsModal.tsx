@@ -88,7 +88,7 @@ export function BlocsModal() {
             <div className="flex items-center justify-between gap-2">
               <span className="font-extrabold text-slate-100">{rec.summaryAr}</span>
               <span
-                className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded border px-2 py-0.5 text-[11px] font-bold ${
                   rec.status === 'passed'
                     ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
                     : 'border-rose-500/40 bg-rose-500/20 text-rose-200'
@@ -97,14 +97,14 @@ export function BlocsModal() {
                 {rec.status === 'passed' ? 'تم إقراره' : 'مرفوض'} ({rec.yesVotes}/{rec.yesVotes + rec.noVotes + rec.abstainVotes})
               </span>
             </div>
-            <div className="mt-1 text-[10px] text-slate-400">
+            <div className="mt-1 text-[11px] text-slate-400">
               المقترِح: {countryNameAr(rec.proposerIndex)} · {formatSimDateAr(rec.day)}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {Object.entries(rec.votes).map(([cid, ch]) => {
                 const pill = votePill(ch);
                 return (
-                  <span key={cid} className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${pill.cls}`}><Bidi>
+                  <span key={cid} className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${pill.cls}`}><Bidi>
                     {countryIdNameAr(cid)}: {pill.label}
                   </Bidi></span>
                 );
@@ -144,14 +144,14 @@ export function BlocsModal() {
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-extrabold text-slate-100">{bloc.nameAr}</h3>
               {isMember && (
-                <span className="rounded bg-sky-500/25 px-2 py-0.5 text-[10px] font-extrabold text-sky-200">
+                <span className="rounded bg-sky-500/25 px-2 py-0.5 text-[11px] font-extrabold text-sky-200">
                   عضويتك النشطة
                 </span>
               )}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">{bloc.descriptionAr}</p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300">
             <ShieldCheck size={12} />
             دفاع جماعي مفعّل
           </span>
@@ -175,7 +175,7 @@ export function BlocsModal() {
 
         {/* Active Buffs */}
         {(exercisesLeft > 0 || airLinkLeft > 0) && (
-          <div className="mt-2.5 flex flex-wrap gap-2 text-[10px] font-bold">
+          <div className="mt-2.5 flex flex-wrap gap-2 text-[11px] font-bold">
             {exercisesLeft > 0 && (
               <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-amber-200"><Bidi>
                 <Flame size={11} />
@@ -214,7 +214,7 @@ export function BlocsModal() {
                 <span><Bidi>ربط الدفاع الجوي (-10%)</Bidi></span>
               </button>
               {cooldownLeft > 0 && (
-                <span className="text-[10px] text-slate-400">انتظار التصويت التالي: {cooldownLeft} يوماً</span>
+                <span className="text-[11px] text-slate-400">انتظار التصويت التالي: {cooldownLeft} يوماً</span>
               )}
             </div>
 
@@ -343,7 +343,7 @@ export function BlocsModal() {
                             ? 'رفع الإنتاج (تهدئة السوق)'
                             : 'تثبيت الحصص'}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[11px] text-slate-400">
                         القمة الدورية القادمة: {Math.max(0, opec.nextSummitDay - day)} يوماً
                       </div>
                     </div>
@@ -357,7 +357,7 @@ export function BlocsModal() {
                         style={{ width: `${oilGaugePct}%` }}
                       />
                     </div>
-                    <div className="mt-1 flex justify-between text-[10px] text-slate-500">
+                    <div className="mt-1 flex justify-between text-[11px] text-slate-500">
                       <span>$14 (هبوط حاد)</span>
                       <span>$28 (أساس 2000)</span>
                       <span>$45+ (صدمة طاقة)</span>
@@ -415,7 +415,7 @@ export function BlocsModal() {
                       >
                         <TrendingUp size={15} className="text-emerald-300" />
                         <span className="mt-1.5 text-xs font-extrabold text-emerald-200">خفض الإنتاج</span>
-                        <span className="mt-0.5 text-[10px] text-slate-300">
+                        <span className="mt-0.5 text-[11px] text-slate-300">
                           يرفع السعر وعوائد المصدّرين ويضغط على تضخم وعلاقات المستوردين.
                         </span>
                       </button>
@@ -428,7 +428,7 @@ export function BlocsModal() {
                       >
                         <CheckCircle2 size={15} className="text-sky-300" />
                         <span className="mt-1.5 text-xs font-extrabold text-sky-200">تثبيت الإنتاج</span>
-                        <span className="mt-0.5 text-[10px] text-slate-300">
+                        <span className="mt-0.5 text-[11px] text-slate-300">
                           يحافظ على استقرار السوق والتوازن الدبلوماسي العالمي.
                         </span>
                       </button>
@@ -441,7 +441,7 @@ export function BlocsModal() {
                       >
                         <TrendingDown size={15} className="text-amber-300" />
                         <span className="mt-1.5 text-xs font-extrabold text-amber-200">رفع الإنتاج</span>
-                        <span className="mt-0.5 text-[10px] text-slate-300">
+                        <span className="mt-0.5 text-[11px] text-slate-300">
                           يخفض السعر والتضخم العالمي ويحسّن العلاقات مع كبار المستوردين.
                         </span>
                       </button>

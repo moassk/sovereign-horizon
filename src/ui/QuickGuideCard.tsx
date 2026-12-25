@@ -65,7 +65,7 @@ export function QuickGuideCard() {
         <div className="flex items-center gap-1.5">
           <Compass size={14} className="shrink-0 text-sky-400" />
           <span className="text-xs font-extrabold text-slate-100">{UI_AR.quickGuide}</span>
-          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+          <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-bold text-sky-200">
             {doneCount}/4
           </span>
         </div>
@@ -114,7 +114,7 @@ export function QuickGuideCard() {
             </button>
           ))}
           {doneCount === 4 && (
-            <div className="pt-0.5 text-center text-[10px] font-bold text-emerald-300">
+            <div className="pt-0.5 text-center text-[11px] font-bold text-emerald-300">
               أحسنت! أصبحت جاهزاً لقيادة حملتك.
             </div>
           )}
