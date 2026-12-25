@@ -8,7 +8,22 @@ import {
 } from '../sim-core';
 
 const SLOT_PREFIX = 'sh2000_save_slot_';
+const AUTOSAVE_PREFIX = 'sh2000_autosave_slot_';
+const AUTOSAVE_INDEX_KEY = 'sh2000_autosave_next_idx';
+const UI_COMPANION_PREFIX = 'sh2000_ui_meta_';
 export const QUICK_SAVE_SLOT = 3;
+
+export interface UiSaveCompanion {
+  newsInboxIds?: number[];
+  quickGuideDismissed?: boolean;
+  guideProgress?: {
+    pickedFocus: boolean;
+    adjustedBudget: boolean;
+    answeredNews: boolean;
+    checkedLedger: boolean;
+  };
+  speed?: number;
+}
 
 export interface SaveSlotMeta {
   slot: number;
@@ -56,8 +71,9 @@ export function listSaveSlots(): Array<SaveSlotMeta | null> {
   });
 }
 
-export function saveToSlot(slot: number, save: SerializedWorldState): void {
+export function saveToSlot(slot: number, save: SerializedWorldState, ui?: UiSaveCompanion): void {
   localStorage.setItem(`${SLOT_PREFIX}${slot}`, JSON.stringify(save));
+  if (ui) saveUiCompanion(`manual_${slot}`, ui);
 }
 
 export function loadFromSlot(slot: number): SerializedWorldState | null {
@@ -66,6 +82,72 @@ export function loadFromSlot(slot: number): SerializedWorldState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SerializedWorldState;
     // An incompatible version is returned too: loading it shows why (see `saveProblemAr`).
+    if (!parsed || !Number.isInteger(parsed.version)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveUiCompanion(key: string, ui: UiSaveCompanion): void {
+  try {
+    localStorage.setItem(`${UI_COMPANION_PREFIX}${key}`, JSON.stringify(ui));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadUiCompanion(key: string): UiSaveCompanion | null {
+  try {
+    const raw = localStorage.getItem(`${UI_COMPANION_PREFIX}${key}`);
+    return raw ? (JSON.parse(raw) as UiSaveCompanion) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves into 3 rotating autosave slots (1→2→3→1), never touching manual slots. */
+export function saveAutosaveRotating(save: SerializedWorldState, ui?: UiSaveCompanion): number {
+  let slot = 1;
+  try {
+    const prev = Number(localStorage.getItem(AUTOSAVE_INDEX_KEY) ?? '0');
+    slot = (prev % 3) + 1;
+    localStorage.setItem(AUTOSAVE_INDEX_KEY, String(slot));
+    localStorage.setItem(`${AUTOSAVE_PREFIX}${slot}`, JSON.stringify(save));
+    if (ui) saveUiCompanion(`auto_${slot}`, ui);
+  } catch {
+    // ignore storage quota failures
+  }
+  return slot;
+}
+
+export function listAutosaveSlots(): Array<SaveSlotMeta | null> {
+  return [1, 2, 3].map((slot) => {
+    try {
+      const raw = localStorage.getItem(`${AUTOSAVE_PREFIX}${slot}`);
+      if (!raw) return null;
+      const data = JSON.parse(raw) as SerializedWorldState;
+      if (!data || !Number.isInteger(data.version)) return null;
+      if (!isSupportedSaveVersion(data.version)) {
+        return { slot, countryNameAr: 'حفظ تلقائي غير متوافق', dateAr: '—', savedAt: '' };
+      }
+      return {
+        slot,
+        countryNameAr: COUNTRIES[data.player]?.nameAr ?? 'دولة',
+        dateAr: formatSimDateAr(data.day),
+        savedAt: data.savedAtIso ? new Date(data.savedAtIso).toLocaleTimeString('ar-SA') : '',
+      };
+    } catch {
+      return null;
+    }
+  });
+}
+
+export function loadAutosaveSlot(slot: number): SerializedWorldState | null {
+  try {
+    const raw = localStorage.getItem(`${AUTOSAVE_PREFIX}${slot}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SerializedWorldState;
     if (!parsed || !Number.isInteger(parsed.version)) return null;
     return parsed;
   } catch {

@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import { PauseCircle, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Newspaper, PauseCircle, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, NEWS_AR, UI_AR } from '../i18n/ar';
+import { formatSimDateAr, NEWS_AR, U9_AR, UI_AR } from '../i18n/ar';
 import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
 import { ESCAPE_PRIORITY, registerKey } from './keyboard';
 import { useSimStore } from './store';
@@ -19,8 +19,8 @@ const CATEGORY_TONE: Record<NewspaperCategory, string> = {
 };
 
 /** News that asks the player to choose; only this opens by itself and pauses. */
-export function newsNeedsDecision(news: Pick<NewspaperEvent, 'choices'>): boolean {
-  return news.choices.length > 1;
+export function newsNeedsDecision(news: Pick<NewspaperEvent, 'choices'> & { needsDecision?: boolean }): boolean {
+  return typeof news.needsDecision === 'boolean' ? news.needsDecision : news.choices.length > 1;
 }
 
 /** Plain-language notes for the terms a choice mentions. */
@@ -105,18 +105,36 @@ export function NewspaperModal() {
   const dropNews = useSimStore((s) => s.dropNews);
   const reading = useSimStore((s) => s.newsInboxOpen);
   const setReading = useSimStore((s) => s.setNewsInboxOpen);
+  const wars = useSimStore((s) => s.wars);
+  const speed = useSimStore((s) => s.speed);
+  const setSpeed = useSimStore((s) => s.setSpeed);
+  const [cornerNotice, setCornerNotice] = useState<NewspaperEvent | null>(null);
 
   const decision = active && newsNeedsDecision(active) ? active : null;
   const current = reading ? inbox[0] : undefined;
 
-  // Ordinary news goes behind the icon at once, which also frees the game's single news slot.
+  // Ordinary news goes behind the icon at once (plus a brief non-pausing corner notice).
+  // E1 sends decision_done_ and stability_warning_ as single-button news; those already have
+  // dedicated UI cards (FocusCompleteCard & StabilityWarningModal), so skip the duplicate corner notice.
   useEffect(() => {
     if (!active || newsNeedsDecision(active) || phase !== 'playing') return;
-    fileNews(active);
+    const key = active.key ?? '';
+    const hasDedicatedCard = key.startsWith('decision_done_') || key.startsWith('stability_warning_');
+    if (!key.startsWith('stability_warning_')) {
+      fileNews(active);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!hasDedicatedCard) {
+      setCornerNotice(active);
+      timer = setTimeout(() => setCornerNotice((cur) => (cur?.id === active.id ? null : cur)), 5000);
+    }
     const only = active.choices[0];
     if (only) {
       sendCommand({ type: 'resolveNewspaperChoice', country: playerCountry, eventId: active.id, choiceId: only.id });
     }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [active?.id, phase]);
 
   useEffect(() => {
@@ -140,10 +158,33 @@ export function NewspaperModal() {
     );
   }, [open]);
 
+  const atWar = wars.some((w) => w.attacker === playerCountry || w.defender === playerCountry);
+  const capWarSpeed = (category: NewspaperCategory) => {
+    if (category === 'war' && atWar && speed > 2) {
+      setSpeed(2);
+    }
+  };
+
   if (phase !== 'playing') return null;
 
   return (
     <>
+      {cornerNotice && !open && (
+        <button
+          type="button"
+          dir="rtl"
+          onClick={() => {
+            setCornerNotice(null);
+            setReading(true);
+          }}
+          className="fixed top-[104px] left-24 z-30 flex max-w-xs items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3 py-2 text-right text-[11px] shadow-xl backdrop-blur-md transition hover:border-gold"
+        >
+          <Newspaper size={14} className="shrink-0 text-gold" />
+          <span className="truncate font-bold text-slate-100">
+            {U9_AR.newsCornerPrefix} {cornerNotice.headlineAr}
+          </span>
+        </button>
+      )}
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 p-4 backdrop-blur-sm"
@@ -172,7 +213,7 @@ export function NewspaperModal() {
                 <button
                   key={choice.id}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
                     sendCommand(
                       {
                         type: 'resolveNewspaperChoice',
@@ -181,8 +222,9 @@ export function NewspaperModal() {
                         choiceId: choice.id,
                       },
                       NEWS_AR.adopted(choice.labelAr),
-                    )
-                  }
+                    );
+                    capWarSpeed(decision.category);
+                  }}
                   className="block w-full rounded-lg border border-border bg-panel p-3 text-right transition duration-150 hover:border-gold/70"
                 >
                   <span className="block text-sm font-bold text-slate-100">{choice.labelAr}</span>

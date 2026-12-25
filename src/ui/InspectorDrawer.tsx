@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { NATION_TREES } from '../data/trees';
 import { IntelSection } from './IntelSection';
+import { SubjectStateSection } from './panels/SubjectStateSection';
 import { VictoryPanel } from './VictoryPanel';
 import {
   ArrowDownRight,
@@ -433,8 +434,11 @@ export function InspectorDrawer() {
 
             {!isPlayer && detail?.intel && <IntelSection intel={detail.intel} />}
 
-            {/* Victory Progress (3 Paths + rival) */}
+            {/* Victory Progress (3 Paths + development indicator) */}
             {isPlayer && <VictoryPanel />}
+
+            {/* Subject State / Overlord Relations */}
+            <SubjectStateSection countryIndex={selected} />
           </div>
         )}
 

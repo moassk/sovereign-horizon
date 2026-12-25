@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { getStrategicZoneById, type AnnexedZone } from '../sim-core';
 import { cameraKey, currentMarkerBoxes, onMarkerBoxes, overlaps, placeBox, viewSize, type Box } from './markerLayout';
 import type { CountryLabelAnchor } from './worldGeoJson';
 
@@ -103,9 +104,66 @@ export const MAP_CITIES: readonly MapCity[] = [
   city('واشنطن', -77.04, 38.9, true),
 ];
 
-/** Country name size in px: grows with the square root of its width, and gently with zoom. */
+/** Country name size in px: grows with territory span and gently with zoom, capped at 19 px. */
 export function countryLabelSize(spanDeg: number, zoom: number): number {
-  return Math.max(11, Math.min(19, 8.5 + Math.sqrt(spanDeg) * 1.15 + zoom * 0.55));
+  return Math.max(11, Math.min(19, 9.5 + Math.sqrt(spanDeg) * 1.3 + zoom * 0.6));
+}
+
+/** Smooth opacity fade for country names at near zoom so cities, tiles, and units take focus. */
+export function countryLabelAlpha(zoom: number): number {
+  if (zoom <= 4.4) return 1;
+  if (zoom >= 6.4) return 0.22;
+  return 1 - ((zoom - 4.4) / 2.0) * 0.78;
+}
+
+/** Shifts and grows a country's label anchor when it annexes additional zones. */
+export function expandAnchorsForAnnexations(
+  anchors: readonly CountryLabelAnchor[],
+  annexedZones: Record<string, AnnexedZone>,
+): CountryLabelAnchor[] {
+  const byOwner = new Map<number, Array<{ lng: number; lat: number }>>();
+  for (const [zoneId, info] of Object.entries(annexedZones)) {
+    const z = getStrategicZoneById(zoneId);
+    if (!z) continue;
+    const list = byOwner.get(info.owner) ?? [];
+    list.push({ lng: z.lng, lat: z.lat });
+    byOwner.set(info.owner, list);
+  }
+  if (byOwner.size === 0) return anchors as CountryLabelAnchor[];
+  return anchors.map((a) => {
+    const extra = byOwner.get(a.countryIndex);
+    if (!extra || extra.length === 0) return a;
+    let sumLon = a.lon * 2;
+    let sumLat = a.lat * 2;
+    let minLon = a.lon - a.spanDeg / 2;
+    let maxLon = a.lon + a.spanDeg / 2;
+    let minLat = a.lat - a.spanDeg / 2;
+    let maxLat = a.lat + a.spanDeg / 2;
+    for (const pt of extra) {
+      sumLon += pt.lng;
+      sumLat += pt.lat;
+      minLon = Math.min(minLon, pt.lng);
+      maxLon = Math.max(maxLon, pt.lng);
+      minLat = Math.min(minLat, pt.lat);
+      maxLat = Math.max(maxLat, pt.lat);
+    }
+    const denom = 2 + extra.length;
+    const nextSpan = Math.max(a.spanDeg, Math.hypot(maxLon - minLon, maxLat - minLat) * 0.9);
+    return { ...a, lon: sumLon / denom, lat: sumLat / denom, spanDeg: nextSpan };
+  });
+}
+
+function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
 }
 
 const widthPerPx = new Map<string, number>();
@@ -130,6 +188,7 @@ const CITY_FONT = '"IBM Plex Sans Arabic", system-ui, sans-serif';
 interface MapLabelsCanvasProps {
   map: MapLibreMap | null;
   anchors: CountryLabelAnchor[];
+  annexedZones?: Record<string, AnnexedZone>;
   selectedCountry: number | null;
   playerCountry: number;
   warCountries: Set<number>;
@@ -145,6 +204,7 @@ interface MapLabelsCanvasProps {
 export function MapLabelsCanvas({
   map,
   anchors,
+  annexedZones = {},
   selectedCountry: sel,
   playerCountry: plr,
   warCountries: wars,
@@ -153,8 +213,9 @@ export function MapLabelsCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    const expanded = expandAnchorsForAnnexations(anchors, annexedZones);
     // Priority order: selected & player first, then belligerents, then the largest countries
-    const prioritized = anchors.slice().sort((a, b) => {
+    const prioritized = expanded.slice().sort((a, b) => {
       const pa =
         (a.countryIndex === sel ? 100 : 0) +
         (a.countryIndex === plr ? 80 : 0) +
@@ -193,26 +254,28 @@ export function MapLabelsCanvas({
       const counters = currentMarkerBoxes();
       const dots: Box[] = [];
 
-      // Capitals (ring) and cities (dot), drawn under the country names and left out behind counters.
+      // Capitals (5-pointed star) and big cities (small crisp square); no white dots.
       for (const c of MAP_CITIES) {
+        if (!c.capital && !c.big && zoom < ZOOM_NEAR) continue;
         const pt = map.project([c.lng, c.lat]);
         if (pt.x < 0 || pt.x > w || pt.y < 52 || pt.y > h - 52) continue;
         if (counters.some(([x0, y0, x1, y1]) => pt.x > x0 && pt.x < x1 && pt.y > y0 && pt.y < y1)) continue;
-        const reach = c.capital ? 7 : 4;
+        const reach = c.capital ? 7 : 4.5;
         dots.push([pt.x - reach, pt.y - reach, pt.x + reach, pt.y + reach]);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, c.capital ? 3 : 2, 0, Math.PI * 2);
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = 'rgba(7, 13, 25, 0.9)';
-        ctx.lineWidth = 1.5;
-        ctx.fill();
-        ctx.stroke();
         if (c.capital) {
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 5.2, 0, Math.PI * 2);
-          ctx.strokeStyle = '#f8fafc';
-          ctx.lineWidth = 1;
+          drawStar(ctx, pt.x, pt.y, 5.8, 2.5);
+          ctx.fillStyle = '#fde68a';
+          ctx.strokeStyle = 'rgba(7, 13, 25, 0.92)';
+          ctx.lineWidth = 1.4;
+          ctx.fill();
           ctx.stroke();
+        } else {
+          const half = c.big ? 3.0 : 2.2;
+          ctx.fillStyle = c.big ? '#e2e8f0' : '#94a3b8';
+          ctx.strokeStyle = 'rgba(7, 13, 25, 0.9)';
+          ctx.lineWidth = 1.3;
+          ctx.fillRect(pt.x - half, pt.y - half, half * 2, half * 2);
+          ctx.strokeRect(pt.x - half, pt.y - half, half * 2, half * 2);
         }
       }
 
@@ -220,6 +283,7 @@ export function MapLabelsCanvas({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.direction = 'rtl';
+      const labelAlpha = countryLabelAlpha(zoom);
 
       for (const a of prioritized) {
         if (a.countryIndex === named) continue; // drawn among the markers
@@ -255,6 +319,8 @@ export function MapLabelsCanvas({
         const textY = pt.y + spot.dy;
         placed.push([textX - halfW, textY - halfH, textX + halfW, textY + halfH]);
 
+        ctx.save();
+        ctx.globalAlpha = labelAlpha;
         ctx.lineJoin = 'round';
         ctx.lineWidth = isSel || isPlr ? 3.8 : 3.0;
         ctx.strokeStyle = 'rgba(7, 13, 25, 0.88)';
@@ -270,6 +336,7 @@ export function MapLabelsCanvas({
                 ? '#f8fafc'
                 : 'rgba(226, 232, 240, 0.9)';
         ctx.fillText(a.nameAr, textX, textY);
+        ctx.restore();
       }
 
       // City names appear as the player zooms in, and give way to counters.
@@ -333,7 +400,7 @@ export function MapLabelsCanvas({
       map.off('render', onRender);
       map.off('resize', redraw);
     };
-  }, [map, anchors, sel, plr, wars, named]);
+  }, [map, anchors, annexedZones, sel, plr, wars, named]);
 
   return (
     <canvas
