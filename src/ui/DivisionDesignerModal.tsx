@@ -17,7 +17,7 @@ import {
 import { TankSvg } from '../assets/units/TankSvg';
 import { DIVISION_ICON_TONE, DivisionIconSvg, FighterJetSvg, getTechEraYear, UnitSprite } from '../map/unitSprites';
 import { COUNTRIES, getCountryProfile } from '../data';
-import { DIVISION_DESIGNER_AR, ppAr, daysAr, TREE_AR } from '../i18n/ar';
+import { DESIGNER_U8_AR, DIVISION_DESIGNER_AR, ppAr, daysAr, TREE_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
   MAX_BATTALIONS_PER_DIVISION,
@@ -25,8 +25,6 @@ import {
   SPECIAL_FORCES_BATTALIONS,
   SUPPORT_COMPANY_DEFS,
   computeDivisionStats,
-  ARMOR_BREAKTHROUGH,
-  getArmorShare,
   type BattalionType,
   type DivisionTemplate,
   type SupportCompanyType,
@@ -34,6 +32,7 @@ import {
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { WideModal } from './components/WideModal';
 import { disbandAction, type PendingAction } from './confirmActions';
+import { DivisionStatsPanel } from './panels/DivisionStatsPanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -291,6 +290,13 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
 
   const industryLevel = detail?.industryLevel ?? profile.initialIndustryLevel;
   const techEraYear = getTechEraYear(industryLevel);
+  const baseStats = useMemo(
+    () =>
+      activeTemplate
+        ? computeDivisionStats(activeTemplate, detail?.customTankStats ?? null, industryLevel)
+        : null,
+    [activeTemplate, detail?.customTankStats, industryLevel],
+  );
   const draftStats = useMemo(
     () => computeDivisionStats(draftTemplate, detail?.customTankStats ?? null, industryLevel),
     [draftTemplate, detail?.customTankStats, industryLevel],
@@ -496,7 +502,10 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
             </div>
 
             {isPlayer && (
-              <div className="text-[11px] text-slate-400">{DIVISION_DESIGNER_AR.editNoteNewOnly}</div>
+              <div className="space-y-0.5 text-[11px] text-slate-400">
+                <div className="font-semibold text-amber-200/90">{DESIGNER_U8_AR.sizeExplain}</div>
+                <div>{DIVISION_DESIGNER_AR.editNoteNewOnly}</div>
+              </div>
             )}
 
             {isPlayer && (
@@ -509,224 +518,185 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
               />
             )}
 
-            <div className="space-y-1">
-              <div className="text-[11px] font-bold text-slate-400">
-                كتائب القتال (انقر على الخانة ثم اختر كتيبة)
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {draftGrid.map((bType, idx) => {
-                  const selected = activeSlot === idx;
-                  const isSf = bType ? SPECIAL_FORCES_BATTALIONS.has(bType) : false;
-                  return (
-                    <div
-                      key={idx}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setActiveSlot(idx)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') setActiveSlot(idx);
-                      }}
-                      onMouseEnter={() => bType && setHoverInfo(buildBattalionTooltip(bType))}
-                      onMouseLeave={() => setHoverInfo(null)}
-                      className={`relative flex ${wide ? 'h-20' : 'h-12'} cursor-pointer flex-col items-center justify-center rounded-lg border transition ${
-                        selected
-                          ? 'border-sky-400 bg-sky-500/20'
-                          : bType
-                            ? isSf
-                              ? 'border-violet-500/45 bg-violet-500/12'
-                              : 'border-slate-700 bg-slate-950/80'
-                            : 'border-dashed border-slate-700/80 bg-slate-950/40'
-                      }`}
-                    >
-                      {bType ? (
-                        <>
-                          <BattalionIcon type={bType} size={15} />
-                          <span className="mt-0.5 text-[11px] font-bold text-slate-100">
-                            {BATTALION_SHORT_AR[bType]}
-                          </span>
-                          {isPlayer && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleClearSlot(idx);
-                              }}
-                              className="absolute left-1 top-1 rounded bg-slate-900/80 p-0.5 text-slate-400 hover:text-rose-400"
-                              aria-label="إزالة الكتيبة"
-                            >
-                              <X size={10} />
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <Plus size={14} className="text-slate-600" />
-                      )}
+            {/* HOI4-style layout: Support column + Battalion columns on one side, 3-group stats + terrain + showcase on the other */}
+            <div className={wide ? 'grid grid-cols-1 gap-3 md:grid-cols-[1.35fr_1fr]' : 'space-y-3'}>
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-[1fr_2.4fr] gap-2">
+                  {/* Support Companies Column (4 slots) */}
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-bold text-emerald-300">
+                      {DESIGNER_U8_AR.supportCol} ({draftSupport.length}/{MAX_SUPPORT_COMPANIES})
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                    <div className="flex flex-col gap-1.5">
+                      {ALL_SUPPORT.map((sType) => {
+                        const active = draftSupport.includes(sType);
+                        return (
+                          <button
+                            key={sType}
+                            type="button"
+                            disabled={!isPlayer}
+                            onMouseEnter={() => setHoverInfo(buildSupportTooltip(sType))}
+                            onMouseLeave={() => setHoverInfo(null)}
+                            onClick={() => handleToggleSupport(sType)}
+                            className={`flex items-center justify-between gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-bold transition ${
+                              active
+                                ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                                : 'border-dashed border-slate-700 bg-slate-950/60 text-slate-400 hover:border-slate-500'
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-1">
+                              <SupportIcon type={sType} size={12} />
+                              <span className="truncate">{SUPPORT_SHORT_AR[sType]}</span>
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px]"><Bidi>{active ? '✓' : '+'}</Bidi></span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-            {isPlayer && (
-              <div className="space-y-1">
-                <div className="text-[11px] font-bold text-slate-400">إضافة كتيبة إلى الخانة المحددة</div>
-                <div className={`grid gap-1 ${wide ? 'grid-cols-6' : 'grid-cols-3'}`}>
-                  {ALL_BATTALIONS.map((bType) => {
-                    const isSf = SPECIAL_FORCES_BATTALIONS.has(bType);
-                    return (
-                      <button
-                        key={bType}
-                        type="button"
-                        onMouseEnter={() => setHoverInfo(buildBattalionTooltip(bType))}
-                        onMouseLeave={() => setHoverInfo(null)}
-                        onClick={() => handlePlaceBattalion(bType)}
-                        className={`flex items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[11px] font-bold transition ${
-                          isSf
-                            ? 'border-violet-500/40 bg-violet-500/12 text-violet-200 hover:bg-violet-500/25'
-                            : 'border-slate-700 bg-slate-950/75 text-slate-200 hover:border-sky-400/50 hover:bg-slate-800'
+                  {/* 3×3 Battalion Columns with + cells (9 slots) */}
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-bold text-slate-300">
+                      {DESIGNER_U8_AR.battalionCols} ({draftBattalions.length}/{MAX_BATTALIONS_PER_DIVISION})
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {draftGrid.map((bType, idx) => {
+                        const selected = activeSlot === idx;
+                        const isSf = bType ? SPECIAL_FORCES_BATTALIONS.has(bType) : false;
+                        return (
+                          <div
+                            key={idx}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setActiveSlot(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') setActiveSlot(idx);
+                            }}
+                            onMouseEnter={() => bType && setHoverInfo(buildBattalionTooltip(bType))}
+                            onMouseLeave={() => setHoverInfo(null)}
+                            className={`relative flex ${wide ? 'h-16' : 'h-12'} cursor-pointer flex-col items-center justify-center rounded-lg border transition ${
+                              selected
+                                ? 'border-sky-400 bg-sky-500/20'
+                                : bType
+                                  ? isSf
+                                    ? 'border-violet-500/45 bg-violet-500/12'
+                                    : 'border-slate-700 bg-slate-950/80'
+                                  : 'border-dashed border-slate-700/80 bg-slate-950/40'
+                            }`}
+                          >
+                            {bType ? (
+                              <>
+                                <BattalionIcon type={bType} size={15} />
+                                <span className="mt-0.5 text-[11px] font-bold text-slate-100">
+                                  {BATTALION_SHORT_AR[bType]}
+                                </span>
+                                {isPlayer && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleClearSlot(idx);
+                                    }}
+                                    className="absolute left-1 top-1 rounded bg-slate-900/80 p-0.5 text-slate-400 hover:text-rose-400"
+                                    aria-label="إزالة الكتيبة"
+                                  >
+                                    <X size={10} />
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <Plus size={14} className="text-slate-600" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {isPlayer && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-bold text-slate-400">إضافة كتيبة إلى الخانة المحددة</div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {ALL_BATTALIONS.map((bType) => {
+                        const isSf = SPECIAL_FORCES_BATTALIONS.has(bType);
+                        return (
+                          <button
+                            key={bType}
+                            type="button"
+                            onMouseEnter={() => setHoverInfo(buildBattalionTooltip(bType))}
+                            onMouseLeave={() => setHoverInfo(null)}
+                            onClick={() => handlePlaceBattalion(bType)}
+                            className={`flex items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-[11px] font-bold transition ${
+                              isSf
+                                ? 'border-violet-500/40 bg-violet-500/12 text-violet-200 hover:bg-violet-500/25'
+                                : 'border-slate-700 bg-slate-950/75 text-slate-200 hover:border-sky-400/50 hover:bg-slate-800'
+                            }`}
+                          >
+                            <BattalionIcon type={bType} size={12} />
+                            <span>{BATTALION_SHORT_AR[bType]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {wide && (
+                  <div className="grid grid-cols-4 gap-1.5 pt-1">
+                    {(
+                      [
+                        ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`, true],
+                        ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`, true],
+                        ['armor', 'الدبابة الرئيسية', `/assets/tech/tank_${techEraYear}.webp`, false],
+                        ['air', 'المقاتلة الجوية', `/assets/tech/fighter_${techEraYear}.webp`, false],
+                      ] as const
+                    ).map(([kind, label, src, isSupport]) => (
+                      <div
+                        key={kind}
+                        className={`overflow-hidden rounded-lg border bg-slate-950/80 ${
+                          isSupport && draftSupport.includes(kind)
+                            ? 'border-emerald-400/50'
+                            : kind === 'armor' && hasArmorInDraft
+                              ? 'border-amber-400/50'
+                              : 'border-slate-800'
                         }`}
                       >
-                        <BattalionIcon type={bType} size={12} />
-                        <span>{BATTALION_SHORT_AR[bType]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <div className="text-[11px] font-bold text-slate-400">
-                سرايا الدعم والإسناد ({draftSupport.length}/{MAX_SUPPORT_COMPANIES})
-              </div>
-              <div className={`grid gap-1.5 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
-                {ALL_SUPPORT.map((sType) => {
-                  const active = draftSupport.includes(sType);
-                  return (
-                    <button
-                      key={sType}
-                      type="button"
-                      disabled={!isPlayer}
-                      onMouseEnter={() => setHoverInfo(buildSupportTooltip(sType))}
-                      onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => handleToggleSupport(sType)}
-                      className={`flex items-center justify-between gap-1.5 rounded-lg border px-1.5 py-1 text-[11px] font-bold transition ${
-                        active
-                          ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
-                          : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-600'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
                         <UnitSprite
-                          src={`/assets/support/support_${sType}.webp`}
-                          alt={SUPPORT_SHORT_AR[sType]}
-                          className="h-7 w-7 shrink-0 rounded border border-slate-700/80 bg-slate-900 object-cover"
-                          fallback={<SupportIcon type={sType} size={13} />}
+                          src={src}
+                          alt={`${label} ${techEraYear}`}
+                          className="h-12 w-full object-cover"
+                          fallback={
+                            <div className="flex h-12 w-full items-center justify-center bg-slate-900">
+                              {isSupport ? (
+                                <SupportIcon type={kind} size={18} />
+                              ) : kind === 'armor' ? (
+                                <TankSvg config={activeTank} className="h-10 w-16" />
+                              ) : (
+                                <FighterJetSvg className="h-7 w-7" />
+                              )}
+                            </div>
+                          }
                         />
-                        <span className="truncate">{SUPPORT_SHORT_AR[sType]}</span>
-                      </span>
-                      <span className="shrink-0 text-[11px]"><Bidi>{active ? '✓' : '+'}</Bidi></span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className={`grid gap-1.5 pt-1 ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
-                {(
-                  [
-                    ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`, true],
-                    ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`, true],
-                    ['armor', 'الدبابة الرئيسية', `/assets/tech/tank_${techEraYear}.webp`, false],
-                    ['air', 'المقاتلة الجوية', `/assets/tech/fighter_${techEraYear}.webp`, false],
-                  ] as const
-                ).map(([kind, label, src, isSupport]) => (
-                  <div
-                    key={kind}
-                    className={`overflow-hidden rounded-lg border bg-slate-950/80 ${
-                      isSupport && draftSupport.includes(kind)
-                        ? 'border-emerald-400/50'
-                        : kind === 'armor' && hasArmorInDraft
-                          ? 'border-amber-400/50'
-                          : 'border-slate-800'
-                    }`}
-                  >
-                    <UnitSprite
-                      src={src}
-                      alt={`${label} ${techEraYear}`}
-                      className="h-14 w-full object-cover"
-                      fallback={
-                        <div className="flex h-14 w-full items-center justify-center bg-slate-900">
-                          {isSupport ? (
-                            <SupportIcon type={kind} size={20} />
-                          ) : kind === 'armor' ? (
-                            <TankSvg config={activeTank} className="h-12 w-20" />
-                          ) : (
-                            <FighterJetSvg className="h-8 w-8" />
-                          )}
+                        <div className="flex items-center justify-between px-1.5 py-0.5 text-[11px] font-bold">
+                          <span className="truncate text-slate-200"><Bidi>{label}</Bidi></span>
                         </div>
-                      }
-                    />
-                    <div className="flex items-center justify-between px-1.5 py-1 text-[11px] font-bold">
-                      <span className="text-slate-200"><Bidi>{label}</Bidi></span>
-                      <span className="font-mono text-sky-300">{techEraYear}</span>
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            </div>
 
-            {hasArmorInDraft && (
-              <div className="rounded-lg border border-gold/45 bg-surface p-2 text-center">
-                <div className="mb-0.5 text-[11px] font-bold text-gold">
-                  الدبابة الوطنية المعتمدة في هذه الفرقة
-                </div>
-                <TankSvg config={activeTank} className="mx-auto h-20 w-full max-w-[230px]" />
-                <div className="text-[11px] font-bold text-slate-200">{activeTank.nameAr}</div>
-              </div>
-            )}
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-2.5">
-              <div className="mb-1.5 text-[11px] font-bold text-sky-300">الإحصاءات المحسوبة مباشرة</div>
-              <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">على المشاة / المدرعات</div>
-                  <div className="font-mono font-bold text-rose-300" dir="rtl">
-                    <Bidi>{draftStats.softAttack}</Bidi> / <Bidi>{draftStats.hardAttack}</Bidi>
-                  </div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">الدفاع</div>
-                  <div className="font-mono font-bold text-emerald-300">{draftStats.defense}</div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">التنظيم</div>
-                  <div className="font-mono font-bold text-sky-300">{draftStats.organization}</div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5" title={DIVISION_DESIGNER_AR.breakthroughTitle}>
-                  <div className="text-[11px] text-slate-400">{DIVISION_DESIGNER_AR.breakthrough}</div>
-                  <div className="font-mono font-bold text-violet-300">
-                    <Bidi>{Math.round(ARMOR_BREAKTHROUGH * getArmorShare(draftStats) * 100)}%</Bidi>
-                  </div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">السرعة</div>
-                  <div className="font-mono font-bold text-amber-300">{draftStats.speed}</div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">استهلاك الإمداد</div>
-                  <div className="font-mono font-bold text-orange-300">{draftStats.supplyUse}</div>
-                </div>
-                <div className="rounded bg-slate-900/90 p-1.5">
-                  <div className="text-[11px] text-slate-400">التدريب</div>
-                  <div className="font-mono font-bold text-slate-200">{daysAr(draftStats.trainingDays)}</div>
-                </div>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
-                <span>القوة البشرية: <strong>{fmtNum(draftStats.manpowerCost)}</strong></span>
-                <span>
-                  المعدات: مشاة {draftStats.equipmentCost.infantryGear} · مدرعات {draftStats.equipmentCost.armor} ·
-                  مدفعية {draftStats.equipmentCost.artillery} · دعم {draftStats.equipmentCost.supportGear}
-                </span>
-              </div>
+              {/* Other Side: 3-Group Stats (Basic / Combat / Cost), Live Diffs, Terrain Chips & Showcase */}
+              <DivisionStatsPanel
+                draftStats={draftStats}
+                baseStats={baseStats}
+                battalions={draftBattalions}
+                supportCompanies={draftSupport}
+                activeTank={activeTank}
+                countryId={COUNTRIES[countryIndex].countryId}
+              />
             </div>
 
             {isPlayer && draftValidationError && (

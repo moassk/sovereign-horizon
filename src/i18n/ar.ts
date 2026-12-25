@@ -1197,3 +1197,24 @@ export const MAP_CONTROLS_AR = {
   hintDismiss: 'فهمت',
   mergedFleets: (count: number) => `${count} أساطيل`,
 } as const;
+
+export const DESIGNER_U8_AR = {
+  sizeExplain:
+    'كلما كبرت الفرقة زادت قوتها القتالية، لكنها تستغرق وقتًا أطول في التدريب وتكلف جنودًا ومعدات وإمدادًا أكثر.',
+  supportCol: 'سرايا الدعم (4)',
+  battalionCols: 'أعمدة الكتائب القتالية (9)',
+  groupBasic: 'الأساسية',
+  groupCombat: 'القتالية',
+  groupCost: 'الكلفة والتدريب',
+  terrainTitle: 'مكافآت وعقوبات التضاريس',
+  terrainLabels: {
+    mountain: 'الجبال',
+    urban: 'المدن',
+    amphibious: 'الإنزال البحري',
+    airdrop: 'الإنزال الجوي',
+  },
+  unsavedChanges: 'تغييرات غير محفوظة (الفارق بالأخضر والأحمر)',
+  soldierShowcase: 'قوات المشاة والفرقة الميدانية',
+  tankShowcase: 'الدبابة الوطنية المعتمدة في الفرقة',
+  totalEquipment: 'إجمالي المعدات',
+} as const;
