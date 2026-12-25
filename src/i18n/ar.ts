@@ -1351,4 +1351,11 @@ export const U9_AR = {
     'تنفيذ قرارات داخلية داعمة للاستقرار من شجرة القرارات أو القرارات السياسية.',
   ],
   stabilityModalAck: 'فهمت — إبقاء التنبيه في الشريط',
+  ceasefireOfferTitle: 'عرض وقف إطلاق نار قائم',
+  ceasefireMaxDuration: 'مضت 5 سنوات على الحرب — يمكنك قبول وقف إطلاق النار أو مواصلة القتال.',
+  ceasefireNegotiated: 'الخصم يعرض وقف إطلاق نار تفاوضي على خطوط التماس الحالية.',
+  ceasefireAccept: 'نقبل',
+  ceasefireRefuse: 'نرفض',
+  ceasefireRefuseCost: (stab: number, tension: number) =>
+    `كلفة الرفض: -${stab} استقرار، +${tension} توتر عالمي`,
 } as const;
