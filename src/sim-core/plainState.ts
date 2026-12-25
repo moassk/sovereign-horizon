@@ -4,7 +4,7 @@
  */
 import type { WorldState } from './types';
 
-export const PLAIN_STATE_KEYS = ['actionCooldowns', 'lastOilShockPrice', 'stabilityWarned', 'victoryStart', 'victoryHold', 'frontPlans', 'nextFrontPlanId', 'devMode', 'devUsed', 'devReveal', 'devJob', 'devScenario', 'govDecisions', 'govReadyDay', 'loans', 'research', 'aiPlans', 'upkeepWage', 'cashAccrual', 'moneyWarned'] as const;
+export const PLAIN_STATE_KEYS = ['actionCooldowns', 'lastOilShockPrice', 'stabilityWarned', 'victoryStart', 'victoryEnabled', 'victoryHold', 'frontPlans', 'nextFrontPlanId', 'devMode', 'devUsed', 'devReveal', 'devJob', 'devScenario', 'govDecisions', 'govReadyDay', 'loans', 'research', 'aiPlans', 'upkeepWage', 'cashAccrual', 'moneyWarned'] as const;
 
 export type PlainState = Pick<WorldState, (typeof PLAIN_STATE_KEYS)[number]>;
 

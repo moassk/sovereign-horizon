@@ -397,6 +397,7 @@ export function createWorld(
     nextEventId: 1,
     victory: createEmptyVictoryStatus(),
     victoryStart: [],
+    victoryEnabled: true,
     frontPlans: [],
     nextFrontPlanId: 1,
     devMode: false,

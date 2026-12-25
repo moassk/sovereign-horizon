@@ -148,12 +148,18 @@ Diplomatic steps the player must wait for. `kind`: `peace` or `relations`. A com
 { "sau_vision": "2016-04-25" }
 ```
 
-### `victoryProgress` 🟡 (E0, hold and all 2000 values in E10)
-Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value2000` (or `null`), `now`, `target`, `met`. `unit`: `pct`, `count`, `rank` (lower is better), `score` (1 = yes, 0 = no). `daysRequired` is 0 until E10; then draw the hold bar from `daysHeld` and `daysRequired`.
+### `victoryProgress` ✅ (E0, E10)
+Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value2000` (or `null`), `now`, `target`, `met`. `unit`: `pct`, `count`, `rank` (lower is better), `score` (1 = yes, 0 = no). `daysRequired` is 365 or 730: draw the hold bar from `daysHeld` and `daysRequired`.
 
 ```json
 [{ "path": "economic", "labelAr": "القطب الاقتصادي", "met": false, "conditions": [{ "labelAr": "الحصة من الناتج العالمي", "value2000": 0.6, "now": 0.7, "target": 0.9, "unit": "pct", "met": false }], "daysHeld": 120, "daysRequired": 365 }]
 ```
+
+### Free play: `victoryEnabled` ✅ (F1)
+On `snapshot` and on every `delta`, next to `campaignMode`: `true` in a new campaign. The command `setVictoryConditions` changes it at any time, in historical and sandbox. It is saved.
+- `false` is free play: no victory ever ends the campaign, `victoryProgress` and its days go on, and a campaign that was already won goes on (`victory.outcome` is `ongoing` again).
+- `true` again: a hold that was already complete starts over, so the switch itself never ends the campaign.
+- Defeat by internal collapse stays in both.
 
 ### `research` ✅ (E9)
 `{ slots, slotsUsed, pointsPerMonth, sources, items, nextSlotAr?, scholarships }`. 49 items. `category`: `artillery`, `tanks`, `air`, `helicopters`, `navy`, `industry`. `timing`: `early`, `onTime`, `late`. `state`: `done`, `active`, `open`, `locked`. `daysNow` and `daysLeft` are real days at the current speed. `noteAr` says what the effect changes when the game has no such system. A `sources` entry can be negative («ضعف الاستقرار»).
@@ -181,6 +187,7 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `declareIndependence` | ✅ E2B | `{ "type": "declareIndependence", "country": 71 }` |
 | `releaseSubject` | ✅ E2B | `{ "type": "releaseSubject", "country": 157, "subject": 71 }` |
 | `supportIndependence` | ✅ E2B | `{ "type": "supportIndependence", "country": 72, "subject": 71 }` |
+| `setVictoryConditions` | ✅ F1 | `{ "type": "setVictoryConditions", "country": 137, "enabled": false }` |
 | `startResearch` | ✅ E9 | `{ "type": "startResearch", "country": 137, "itemId": "at_fire_forget" }` |
 | `cancelResearch` | ✅ E9 | `{ "type": "cancelResearch", "country": 137, "itemId": "at_fire_forget" }` |
 | `setScholarships` | ✅ E9 | `{ "type": "setScholarships", "country": 137, "level": 1 }` (0 to 2; paid each 1 January) |

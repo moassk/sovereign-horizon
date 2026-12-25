@@ -315,7 +315,7 @@
       "col": 4,
       "row": 7,
       "days": 120,
-      "icon": "focus_30",
+      "icon": "sau_women",
       "requires": [
         "sau_vision",
         "sau_kaust"
@@ -632,7 +632,7 @@
       "col": 3,
       "row": 6,
       "days": 60,
-      "icon": "focus_03",
+      "icon": "sau_social",
       "requires": [],
       "opens": "2011-02-23",
       "gives": "استقرار +8، وتأثير الربيع العربي أضعف",

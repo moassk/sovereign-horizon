@@ -1585,6 +1585,7 @@ export type PlayerCommand =
   | { type: 'startResearch'; country: number; itemId: string }
   | { type: 'cancelResearch'; country: number; itemId: string }
   /** Students sent abroad every year: level 0 to 2. */
+  | { type: 'setVictoryConditions'; country: number; enabled: boolean }
   | { type: 'setScholarships'; country: number; level: number }
   | DevCommand;
 
@@ -1939,6 +1940,8 @@ export interface WorldState {
   /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
   /** Where every nation stood in 2000, by country index. */
   victoryStart: VictoryStart[];
+  /** Free play is false: the paths are still measured, but no victory ends the campaign. */
+  victoryEnabled: boolean;
   frontPlans: FrontPlan[];
   nextFrontPlanId: number;
   /** Developer mode (E13): whether it is on, and whether any of its orders was ever used. */

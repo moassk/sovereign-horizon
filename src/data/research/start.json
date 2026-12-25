@@ -4,6 +4,12 @@
     "TUR": ["tank_upgrade", "art_self_propelled", "air_active_radar", "ship_missiles"],
     "EGY": ["tank_upgrade", "at_wire", "aa_manpads"],
     "IRN": ["tank_upgrade", "at_wire", "aa_manpads"],
-    "IRQ": ["tank_upgrade", "art_self_propelled"]
+    "IRQ": ["tank_upgrade", "art_self_propelled"],
+    "GBR": ["tank_upgrade", "art_self_propelled", "air_active_radar", "strike_guided", "ship_missiles"],
+    "FRA": ["tank_upgrade", "art_self_propelled", "air_active_radar", "strike_guided", "ship_missiles"],
+    "DEU": ["tank_upgrade", "art_self_propelled", "air_active_radar", "strike_guided"],
+    "JPN": ["air_active_radar", "ship_missiles", "aa_manpads"],
+    "ISR": ["tank_upgrade", "art_self_propelled", "air_active_radar", "strike_guided", "aa_manpads"],
+    "PSE": ["at_wire"]
   }
 }

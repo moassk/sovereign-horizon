@@ -331,6 +331,8 @@ export interface WorldSnapshot {
   n: number;
   player: number;
   campaignMode: CampaignMode;
+  /** False in free play: no victory ends the campaign. */
+  victoryEnabled: boolean;
   ids: string[];
   fields: Record<SyncField, Float64Array>;
   wars: War[];
@@ -391,6 +393,8 @@ export interface WorldDelta {
   day: number;
   player: number;
   campaignMode: CampaignMode;
+  /** False in free play: no victory ends the campaign. */
+  victoryEnabled: boolean;
   fields: FieldDelta[];
   wars: War[];
   playerRelations: number[];
@@ -775,6 +779,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         n: w.n,
         player: w.player,
         campaignMode: w.campaignMode,
+        victoryEnabled: w.victoryEnabled,
         ids: w.ids.slice(),
         fields,
         wars: w.wars.map((war) => ({ ...war })),
@@ -877,6 +882,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         day: w.day,
         player: w.player,
         campaignMode: w.campaignMode,
+        victoryEnabled: w.victoryEnabled,
         fields,
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),

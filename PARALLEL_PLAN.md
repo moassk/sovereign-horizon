@@ -378,4 +378,5 @@ Line كهرباء:
 ## Starting research
 - USA, RUS, CHN start with all military items of the year 2000 done.
 - TUR, EGY, IRN, IRQ start with some of them, matching the weapons they build in the game.
+- GBR, FRA, DEU, JPN, ISR and PSE start with a few items each (src/data/research/start.json, decided by the user on 2026-12-25).
 - SAU, ARE start with no weapon research. They catch up by buying licenses, transferred know-how, scholarships and universities.
