@@ -272,6 +272,9 @@ export function createWorld(
 
     zoneControl: {},
     annexedZones: {},
+    actionCooldowns: {},
+    lastOilShockPrice: 0,
+    stabilityWarned: false,
     tileControl: {},
     zoneLogisticsDamage: {},
     activeBattles: [],

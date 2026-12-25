@@ -502,10 +502,17 @@ function applyDefenseBlocVoteOutcome(
   }
 }
 
-function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
+/** Move from the price of the last shock that makes a new one. */
+export const OIL_SHOCK_MIN_MOVE = 0.25;
+
+export function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
+  // A price that simply stays high or low is not a new shock: it has to move well away from the last one.
   if (w.day - w.lastOilNewsDay < 365) return;
+  const previous = w.lastOilShockPrice;
+  if (previous > 0 && Math.abs(w.oilPrice - previous) / previous < OIL_SHOCK_MIN_MOVE) return;
   if (w.oilPrice >= 44) {
     w.lastOilNewsDay = w.day;
+    w.lastOilShockPrice = w.oilPrice;
     const shockEvId = emitEvent(
       w,
       'oil_price_shock',
@@ -515,9 +522,10 @@ function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
       w.oilPrice,
       `قفزة حادة في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
     );
-    triggerOilShockNewspaper(w, w.oilPrice, 'spike', shockEvId);
+    triggerOilShockNewspaper(w, w.oilPrice, 'spike', shockEvId, previous);
   } else if (w.oilPrice <= 17) {
     w.lastOilNewsDay = w.day;
+    w.lastOilShockPrice = w.oilPrice;
     const shockEvId = emitEvent(
       w,
       'oil_price_shock',
@@ -527,7 +535,7 @@ function checkExtremeOilShock(w: WorldState, causeId: number | null): void {
       w.oilPrice,
       `هبوط حاد في أسعار النفط إلى $${w.oilPrice.toFixed(1)}/برميل`,
     );
-    triggerOilShockNewspaper(w, w.oilPrice, 'crash', shockEvId);
+    triggerOilShockNewspaper(w, w.oilPrice, 'crash', shockEvId, previous);
   }
 }
 

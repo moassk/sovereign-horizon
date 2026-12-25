@@ -125,7 +125,7 @@ export function evaluateNemesis(w: WorldState): NemesisState {
     // Victory race proximity
     if (w.victory.topAiRival && w.victory.topAiRival.countryIndex === c && w.victory.topAiRival.pct >= 45) {
       score += 12;
-      reasons.push('سباق السيادة العالمي');
+      reasons.push('تقدم كبير في مؤشر التطور');
     }
 
     // Slight persistence bonus to prevent erratic flipping between closely tied rivals

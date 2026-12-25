@@ -1197,6 +1197,8 @@ export interface DivisionTrainingOrder {
   manpowerCommitted: number;
   equipmentCommitted: DivisionEquipmentCost;
   startedDay: number;
+  /** The template as it stood when the order was given. */
+  template?: DivisionTemplate;
 }
 
 export const GENERAL_TRAITS = [
@@ -1803,6 +1805,12 @@ export interface WorldState {
   zoneOccupation: Record<string, ZoneOccupationState>;
   /** Zones signed over in a peace treaty, by zone id. */
   annexedZones: Record<string, AnnexedZone>;
+  /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
+  actionCooldowns: Record<string, number>;
+  /** Oil price at the last shock in the news; 0 before the first. */
+  lastOilShockPrice: number;
+  /** The low-stability warning was given; it rearms above 25. */
+  stabilityWarned: boolean;
   mercenaryContracts: MercenaryContract[];
   nextMercenaryContractId: number;
 

@@ -97,6 +97,8 @@ import { joinRegionalWar, requestAccess } from './diplomacyRequests';
 import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
+import { cooldownReasonAr } from './cooldowns';
+import { decisionBlock, treeDecision } from './systems/treeRules';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
 
@@ -114,6 +116,14 @@ const shortPp = (w: WorldState, c: number, cost: number): string | undefined =>
 
 const noFunds = (w: WorldState, c: number): string =>
   `الخزينة لا تكفي والدين السيادي (${Math.round(w.debtToGdp[c])}%) يمنع الاقتراض لهذا الطلب.`;
+
+function earlyDecisionAr(w: WorldState, c: number, id: string): string | undefined {
+  const node = treeDecision(w, c, id);
+  const block = node && decisionBlock(w, c, node);
+  if (block?.kind !== 'early') return undefined;
+  const [year, month, day] = block.date.split('-').map(Number);
+  return `لم يحن وقت هذا القرار بعد. يفتح في ${day}/${month}/${year}.`;
+}
 
 /**
  * True when the orders just flushed refused one from `c`. Every refusal writes a new error object,
@@ -178,7 +188,7 @@ export function applyCommands(w: WorldState): void {
             ? 'يوجد قرار آخر قيد التنفيذ.'
             : w.completedFocuses[c].includes(cmd.focusId)
               ? 'هذا القرار منجز بالفعل.'
-              : 'لا يمكن بدء هذا القرار: متطلباته أو كلفته غير متوفرة.');
+              : earlyDecisionAr(w, c, cmd.focusId) ?? 'لا يمكن بدء هذا القرار: متطلباته أو كلفته غير متوفرة.');
         break;
       case 'stockpileAmmo':
         attempt('STOCKPILE_REJECTED', () => act.stockpileAmmo(w, c, cmd.kind), () => noFunds(w, c));
@@ -187,7 +197,7 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'RELATIONS_REJECTED',
           () => valid(w, cmd.target) && act.improveRelations(w, c, cmd.target),
-          () => (valid(w, cmd.target) ? (shortPp(w, c, PP_COSTS.improveRelations) ?? 'لا يمكن تحسين العلاقات مع دولة في حالة حرب معك.') : INVALID_TARGET),
+          () => (valid(w, cmd.target) ? (cooldownReasonAr(w, 'relations', c, cmd.target) ?? shortPp(w, c, PP_COSTS.improveRelations) ?? 'لا يمكن تحسين العلاقات مع دولة في حالة حرب معك.') : INVALID_TARGET),
         );
         break;
       case 'formAlliance':
@@ -354,13 +364,16 @@ export function applyCommands(w: WorldState): void {
       case 'dismissMercenary':
         attempt('MERCENARY_DISMISS_REJECTED', () => dismissMercenaryContract(w, c, cmd.contractId, 'dismissed'), () => 'لا يوجد عقد نشط بهذا الرقم.');
         break;
-      case 'proposePeace':
+      case 'proposePeace': {
+        // Read before the offer: making it starts the next pause.
+        const waiting = valid(w, cmd.target) ? cooldownReasonAr(w, 'peace', c, cmd.target) : undefined;
         attempt(
           'PEACE_REFUSED',
           () => valid(w, cmd.target) && act.proposePeace(w, c, cmd.target),
-          () => (valid(w, cmd.target) ? findWar(w, c, cmd.target) ? 'رفض الطرف الآخر عرض السلام.' : 'لا توجد حرب قائمة مع هذه الدولة.' : INVALID_TARGET),
+          () => (valid(w, cmd.target) ? findWar(w, c, cmd.target) ? (waiting ?? 'رفض الطرف الآخر عرض السلام.') : 'لا توجد حرب قائمة مع هذه الدولة.' : INVALID_TARGET),
         );
         break;
+      }
       case 'upgradeIndustry':
         attempt('INDUSTRY_REJECTED', () => startIndustryUpgrade(w, c), () => getIndustryUpgradeQuote(w, c).reasonAr ?? GENERIC);
         break;

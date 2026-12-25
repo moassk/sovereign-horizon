@@ -6,7 +6,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { treeValue } from './systems/treeValues';
-import { getCountryStrategicZones } from './theater';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
 import { getTile } from '../data/tiles';
 import { getEquipmentCount } from './equipment';
 import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
@@ -159,12 +159,24 @@ export function recomputeStrategicResources(w: WorldState): void {
   // What guarded occupied land yields to its occupier; the home nation loses the whole zone.
   for (const occ of Object.values(w.zoneOccupation ?? {})) {
     const home = occ.originalOwnerIndex;
-    if (occ.occupierIndex === home) continue;
+    if (occ.occupierIndex === home || w.annexedZones[occ.zoneId]) continue;
     const share = 1 / Math.max(1, getCountryStrategicZones(home).length);
     for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
       const whole = w.resourceBaseProd[home * STRATEGIC_RESOURCE_COUNT + ri] * share;
       imported[occ.occupierIndex * STRATEGIC_RESOURCE_COUNT + ri] += r2((whole * (occ.output ?? 0)) / 100);
       exported[home * STRATEGIC_RESOURCE_COUNT + ri] += whole;
+    }
+  }
+
+  // Annexed land is the owner's own: its whole share, at once.
+  for (const [zoneId, { owner }] of Object.entries(w.annexedZones)) {
+    const home = getStrategicZoneById(zoneId)?.countryIndex;
+    if (home === undefined || home === owner || w.zoneOccupation[zoneId]?.occupierIndex === home) continue;
+    const share = 1 / Math.max(1, getCountryStrategicZones(home).length);
+    for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
+      const whole = w.resourceBaseProd[home * STRATEGIC_RESOURCE_COUNT + ri] * share;
+      exported[home * STRATEGIC_RESOURCE_COUNT + ri] += whole;
+      if (getZoneOwner(w, zoneId) === owner) imported[owner * STRATEGIC_RESOURCE_COUNT + ri] += r2(whole);
     }
   }
 

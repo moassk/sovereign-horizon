@@ -14,6 +14,7 @@ import { getCompanyBonuses } from '../companies';
 import { getNationContentPack, type DecisionNode } from '../contentPacks';
 import { educationResearchSpeedMul } from '../economy';
 import { addEquipment } from '../equipment';
+import { triggerDecisionDoneNewspaper } from '../pulse';
 import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, clamp } from '../util';
@@ -54,6 +55,7 @@ export function getDecisionCost(w: WorldState, c: number, focusId: string): Deci
 function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): void {
   const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, node.name);
   setCause(w, c, CAUSE_SLOT.focus, id);
+  triggerDecisionDoneNewspaper(w, c, node.id, node.name, node.gives, id);
   applyTreeEffects(w, c, node.effects);
 }
 

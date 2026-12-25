@@ -8,7 +8,7 @@ import { cancelDivisionTraining, computeDivisionStats, disbandDivision, queueDiv
 import { createViewer } from '../fogOfWar';
 import { liberateNation } from '../occupation';
 import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision } from '../systems/military';
-import { divisionTileId, getBorderTiles, getCountryStrategicZones, getStrategicZoneById, getTileOwner, moveDivision } from '../theater';
+import { divisionTileId, getBorderTiles, getCountryStrategicZones, getTileOwner, getZoneSovereign, moveDivision } from '../theater';
 import type { DivisionUnit, WorldState } from '../types';
 import { findWar } from '../util';
 import { enemiesAtWar } from './assess';
@@ -169,7 +169,7 @@ export function aiReleaseUnaffordableLands(w: WorldState, c: number): void {
   const owners = new Set(
     Object.entries(w.zoneControl)
       .filter(([, holder]) => holder === c)
-      .map(([zoneId]) => getStrategicZoneById(zoneId)!.countryIndex),
+      .map(([zoneId]) => getZoneSovereign(w, zoneId)),
   );
   for (const nation of [...owners].sort((a, b) => a - b)) {
     if (nation !== c && !findWar(w, c, nation)) liberateNation(w, nation, c);
