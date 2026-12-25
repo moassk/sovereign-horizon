@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createWorld } from '../index';
+import { createWorld, exportWorldState, hashWorld, importWorldState } from '../index';
 import { resolveNewspaperChoice } from '../pulse';
 import { treeEventsDailyTick } from '../systems/treeEvents';
 import { isoDate } from '../systems/treeRules';
@@ -67,6 +67,21 @@ describe('5F1.2 — one outcome for the Iran deal', () => {
     expect(growthHits(w, irn)).toBe(1);
     expect(rel(w, usa, irn)).toBe(-30);
     expect(w.worldTension).toBe(25);
+  });
+
+  it('still follows the answer after saving while the question is open', () => {
+    const { w, usa, irn } = eve('USA');
+    treeEventsDailyTick(w);
+    const loaded = importWorldState(exportWorldState(w));
+    expect(hashWorld(loaded)).toBe(hashWorld(w));
+    for (const world of [w, loaded]) {
+      answer(world, 1);
+      treeEventsDailyTick(world);
+      expect(world.treeState.fired['irn_ev_2018']).toBe(-1);
+      expect(growthHits(world, irn)).toBe(0);
+      expect(rel(world, usa, irn)).toBe(0);
+    }
+    expect(hashWorld(loaded)).toBe(hashWorld(w));
   });
 
   it('cannot be left by a player who never made it', () => {
