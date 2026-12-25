@@ -20,7 +20,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { COUNTRIES } from '../data';
 import { getCountryStrategicZones, getStrategicZoneById } from '../sim-core/theater';
 import { BUILDING_DEFS } from '../sim-core/construction';
-import { BUILDING_TYPES, type BuildingType, type PlayerCommand } from '../sim-core/types';
+import { BUILDING_TYPES, type AnnexedZone, type BuildingType, type PlayerCommand } from '../sim-core/types';
 import { formatGdpAr, type MapLens, MAP_UI_AR, QUICK_BUILD_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
 import { ESCAPE_PRIORITY, getClickModifiers, registerKey } from '../ui/keyboard';
 import { useSimStore } from '../ui/store';
@@ -180,13 +180,49 @@ function clipRing(ring: Position[], side: (p: Position) => number): Position[] {
   return out;
 }
 
+/** Dark built-up urban texture with fine street grid (32×32 ImageData for MapLibre fill-pattern). */
+function buildUrbanGridPattern(): ImageData | null {
+  if (typeof document === 'undefined') return null;
+  const size = 32;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  // Dark urban base
+  ctx.fillStyle = '#1b222c';
+  ctx.fillRect(0, 0, size, size);
+  // Subtle city blocks
+  ctx.fillStyle = '#242d3a';
+  for (let y = 2; y < size; y += 8) {
+    for (let x = 2; x < size; x += 8) {
+      ctx.fillRect(x, y, 5, 5);
+    }
+  }
+  // Fine street grid lines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.lineWidth = 1;
+  for (let p = 0; p < size; p += 8) {
+    ctx.beginPath();
+    ctx.moveTo(p + 0.5, 0);
+    ctx.lineTo(p + 0.5, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, p + 0.5);
+    ctx.lineTo(size, p + 0.5);
+    ctx.stroke();
+  }
+  return ctx.getImageData(0, 0, size, size);
+}
+
 /**
- * One area per zone held by a foreign power: the part of the owner's territory that is
- * nearer to that zone than to any other zone of the same country.
+ * One area per zone held by a foreign power (occupied, NOT annexed): the part of the owner's
+ * territory nearer to that zone than to any other zone of the same country.
  */
 export function buildOccupationAreas(
   zoneControl: Record<string, number>,
   tileControl: Record<string, number> = {},
+  annexedZones: Record<string, AnnexedZone> = {},
 ): FeatureCollection<MultiPolygon, { zoneId: string; occupier: number; pattern: string }> {
   const { geo, countryToFeatures } = getWorldGeoJson();
   const features: Array<Feature<MultiPolygon, { zoneId: string; occupier: number; pattern: string }>> = [];
@@ -195,6 +231,9 @@ export function buildOccupationAreas(
     const zone = getStrategicZoneById(zoneId);
     if (!zone) continue;
     const zoneHolder = zoneControl[zoneId] ?? zone.countryIndex;
+    const annexed = annexedZones[zoneId];
+    // Annexed zones are owned land, never striped occupation (unless later re-occupied by a third party).
+    if (annexed && annexed.owner === zoneHolder) continue;
     const tiles = getZoneTiles(zoneId).filter((t) => t.polygon);
     if (tiles.length > 0) {
       // A split zone is coloured tile by tile, one area for each foreign holder.
@@ -202,6 +241,7 @@ export function buildOccupationAreas(
       for (const tile of tiles) {
         const holder = tileControl[tile.id] ?? zoneHolder;
         if (holder === zone.countryIndex || holder < 0) continue;
+        if (annexed && holder === annexed.owner) continue;
         held.set(holder, [...(held.get(holder) ?? []), ...tile.polygon!]);
       }
       for (const [occupier, coordinates] of held) {
@@ -243,6 +283,55 @@ export function buildOccupationAreas(
       type: 'Feature',
       properties: { zoneId, occupier, pattern: `occupied-${occupier}` },
       geometry: { type: 'MultiPolygon', coordinates: polys },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** Solid-fill polygons for treaty-annexed zones so they join the new owner's color and gold border without stripes. */
+export function buildAnnexedAreas(
+  annexedZones: Record<string, AnnexedZone>,
+  playerCountry: number,
+): FeatureCollection<MultiPolygon, { zoneId: string; owner: number; color: string; isPlayer: boolean }> {
+  const { geo, countryToFeatures } = getWorldGeoJson();
+  const features: Array<Feature<MultiPolygon, { zoneId: string; owner: number; color: string; isPlayer: boolean }>> = [];
+  for (const [zoneId, info] of Object.entries(annexedZones)) {
+    const zone = getStrategicZoneById(zoneId);
+    if (!zone) continue;
+    const ownerColor = softenColor(COUNTRIES[info.owner]?.mapColor ?? '#64748b');
+    const tiles = getZoneTiles(zoneId).filter((t) => t.polygon);
+    let coordinates: Position[][][] = [];
+    if (tiles.length > 0) {
+      for (const tile of tiles) coordinates.push(...tile.polygon!);
+    } else {
+      const ids = new Set(countryToFeatures[zone.countryIndex] ?? []);
+      for (const f of geo.features) {
+        if (!ids.has(f.properties.featureId)) continue;
+        if (f.geometry.type === 'Polygon') coordinates.push(f.geometry.coordinates);
+        else if (f.geometry.type === 'MultiPolygon') coordinates.push(...f.geometry.coordinates);
+      }
+      const k = Math.cos((zone.lat * Math.PI) / 180);
+      for (const other of getCountryStrategicZones(zone.countryIndex)) {
+        if (other.id === zone.id) continue;
+        const nx = (other.lng - zone.lng) * k;
+        const ny = other.lat - zone.lat;
+        const mx = ((other.lng + zone.lng) / 2) * k;
+        const my = (other.lat + zone.lat) / 2;
+        const side = (p: Position) => (p[0] * k - mx) * nx + (p[1] - my) * ny;
+        coordinates = coordinates
+          .map((rings) => {
+            const outer = clipRing(rings[0], side);
+            if (outer.length < 4) return [];
+            return [outer, ...rings.slice(1).map((r) => clipRing(r, side)).filter((r) => r.length >= 4)];
+          })
+          .filter((rings) => rings.length > 0);
+      }
+    }
+    if (coordinates.length === 0) continue;
+    features.push({
+      type: 'Feature',
+      properties: { zoneId, owner: info.owner, color: ownerColor, isPlayer: info.owner === playerCountry },
+      geometry: { type: 'MultiPolygon', coordinates },
     });
   }
   return { type: 'FeatureCollection', features };
@@ -506,6 +595,8 @@ export function WorldMap() {
   const phase = useSimStore((s) => s.phase);
   const zoneControl = useSimStore((s) => s.zoneControl);
   const tileControl = useSimStore((s) => s.tileControl);
+  const annexedZones = useSimStore((s) => s.annexedZones);
+  const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
   const occupationSigRef = useRef('');
 
   const playerAnchor = useMemo(
@@ -586,7 +677,8 @@ export function WorldMap() {
             })),
           },
         },
-        cities: { type: 'geojson', data: buildCityClusters() },
+        'urban-areas': { type: 'geojson', data: '/data/urban_areas.geojson' },
+        annexed: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         occupation: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         clouds: {
           type: 'image',
@@ -646,10 +738,34 @@ export function WorldMap() {
           },
         },
         {
+          id: 'annexed-fill',
+          type: 'fill',
+          source: 'annexed',
+          paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.55 },
+        },
+        {
           id: 'occupation-fill',
           type: 'fill',
           source: 'occupation',
           paint: { 'fill-pattern': ['get', 'pattern'], 'fill-opacity': 0.9 },
+        },
+        {
+          // Built-up urban areas with procedural dark street grid, visible from middle zoom.
+          id: 'urban-areas-fill',
+          type: 'fill',
+          source: 'urban-areas',
+          minzoom: ZOOM_MIDDLE,
+          paint: {
+            'fill-color': '#1b222c',
+            'fill-opacity': ['interpolate', ['linear'], ['zoom'], ZOOM_MIDDLE, 0.55, 5.5, 0.85],
+          },
+        },
+        {
+          id: 'urban-areas-outline',
+          type: 'line',
+          source: 'urban-areas',
+          minzoom: ZOOM_MIDDLE,
+          paint: { 'line-color': '#0b1016', 'line-width': 0.7, 'line-opacity': 0.65 },
         },
         {
           id: 'rivers-bank',
@@ -698,13 +814,13 @@ export function WorldMap() {
           },
         },
         {
-          // Thin tile borders and thicker zone borders, from the middle zoom in.
+          // Thin dashed tile borders and thicker zone borders, clearer when a unit is selected.
           id: 'tile-borders',
           type: 'line',
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'tile'],
-          paint: { 'line-color': '#F3ECDA', 'line-width': 0.6, 'line-opacity': 0.24 },
+          paint: { 'line-color': '#F3ECDA', 'line-width': 0.65, 'line-dasharray': [3, 3], 'line-opacity': 0.26 },
         },
         {
           id: 'zone-borders',
@@ -712,7 +828,7 @@ export function WorldMap() {
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'zone'],
-          paint: { 'line-color': '#F3ECDA', 'line-width': 1, 'line-opacity': 0.36 },
+          paint: { 'line-color': '#F3ECDA', 'line-width': 1.35, 'line-opacity': 0.42 },
         },
         {
           // Every border is a thin light line over a wider dark one: readable on sand, forest and sea.
@@ -772,23 +888,15 @@ export function WorldMap() {
           },
         },
         {
-          id: 'city-blocks',
-          type: 'circle',
-          source: 'cities',
-          minzoom: 2.6,
+          id: 'annexed-player-border',
+          type: 'line',
+          source: 'annexed',
+          filter: ['==', ['get', 'isPlayer'], true],
+          layout: { 'line-join': 'round' },
           paint: {
-            'circle-color': '#EBDDB4',
-            'circle-stroke-color': '#3A2F1C',
-            'circle-stroke-width': 0.6,
-            'circle-radius': [
-              'interpolate',
-              ['exponential', 2],
-              ['zoom'],
-              2.6,
-              ['*', ['get', 'size'], 0.55],
-              7,
-              ['*', ['get', 'size'], 2.4],
-            ],
+            'line-color': '#D4A13E',
+            'line-width': borderWidth(1.8, 2.8, 3.6),
+            'line-opacity': 1,
           },
         },
         {
@@ -806,8 +914,8 @@ export function WorldMap() {
     const map = new MapLibreMap({
       container: containerRef.current,
       style: offlineStyle,
-      center: [43, 25], // Centered on Middle East / Arabia in Year 2000
-      zoom: 2.35,
+      center: [45, 21.5], // Centered on Saudi Arabia (shifted slightly south so selection dock never covers it)
+      zoom: 3.4,
       minZoom: 1.2,
       maxZoom: 7,
       attributionControl: false,
@@ -817,6 +925,13 @@ export function WorldMap() {
 
     map.on('load', () => {
       loadedRef.current = true;
+      const urbanImg = buildUrbanGridPattern();
+      if (urbanImg && !map.hasImage('urban-grid')) {
+        map.addImage('urban-grid', urbanImg);
+        if (map.getLayer('urban-areas-fill')) {
+          map.setPaintProperty('urban-areas-fill', 'fill-pattern', 'urban-grid');
+        }
+      }
       const st = useSimStore.getState();
       if (st.selectedCountry !== null) {
         for (const fid of countryToFeatures[st.selectedCountry] ?? []) {
@@ -880,14 +995,19 @@ export function WorldMap() {
         }
         return;
       }
-      if (props.countryIndex >= 0) {
-        selectCountry(props.countryIndex, props.regionId);
+      // Resolve annexed zone owner so clicking annexed land opens its true owner (and never shows hostile actions on own land).
+      const clickedTile = findTileAt(e.lngLat.lng, e.lngLat.lat);
+      const st = useSimStore.getState();
+      const annexedOwner = clickedTile ? st.annexedZones[clickedTile.zoneId]?.owner : undefined;
+      const effectiveOwner = annexedOwner ?? props.countryIndex;
+      if (effectiveOwner >= 0) {
+        selectCountry(effectiveOwner, props.regionId);
       }
       // Own land or city opens quick-build. Division orders go through the zone markers, not this click.
-      const st = useSimStore.getState();
-      const own = props.countryIndex === st.playerCountry && st.phase === 'playing';
+      const own = effectiveOwner === st.playerCountry && st.phase === 'playing';
+      const ownerName = COUNTRIES[effectiveOwner]?.nameAr ?? props.nameAr;
       setQuickBuild(
-        own ? { x: e.point.x, y: e.point.y, placeAr: placeNameAt(e.lngLat.lng, e.lngLat.lat, props.nameAr) } : null,
+        own ? { x: e.point.x, y: e.point.y, placeAr: placeNameAt(e.lngLat.lng, e.lngLat.lat, ownerName) } : null,
       );
     });
 
@@ -957,14 +1077,41 @@ export function WorldMap() {
     map.setLayoutProperty('clouds', 'visibility', cloudsOn ? 'visible' : 'none');
   }, [cloudsOn]);
 
+  // Keep the start camera focused on the previewed player country above the selection dock.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !playerAnchor) return;
+    if (phase === 'select') {
+      map.easeTo({
+        center: [playerAnchor.lon, Math.max(-50, playerAnchor.lat - 4.5)],
+        zoom: Math.max(2.6, Math.min(4.2, 5.2 - Math.sqrt(playerAnchor.spanDeg) * 0.45)),
+        duration: 450,
+      });
+    }
+  }, [phase, playerAnchor]);
+
+  // Make tile & zone borders clearer whenever a division is selected.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    const hasUnit = selectedDivisionIds.length > 0;
+    if (map.getLayer('tile-borders')) {
+      map.setPaintProperty('tile-borders', 'line-opacity', hasUnit ? 0.62 : 0.26);
+      map.setPaintProperty('tile-borders', 'line-width', hasUnit ? 1.0 : 0.65);
+    }
+    if (map.getLayer('zone-borders')) {
+      map.setPaintProperty('zone-borders', 'line-opacity', hasUnit ? 0.68 : 0.42);
+    }
+  }, [selectedDivisionIds.length]);
+
   // Occupied and annexed zones follow the front, in both directions.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loadedRef.current) return;
-    const sig = JSON.stringify([zoneControl, tileControl]);
+    const sig = JSON.stringify([zoneControl, tileControl, annexedZones, playerCountry]);
     if (sig === occupationSigRef.current) return;
     occupationSigRef.current = sig;
-    const areas = buildOccupationAreas(zoneControl, tileControl);
+    const areas = buildOccupationAreas(zoneControl, tileControl, annexedZones);
     for (const f of areas.features) {
       const { pattern, occupier } = f.properties;
       if (map.hasImage(pattern)) continue;
@@ -972,7 +1119,9 @@ export function WorldMap() {
       if (image) map.addImage(pattern, image);
     }
     (map.getSource('occupation') as GeoJSONSource | undefined)?.setData(areas);
-  }, [zoneControl, tileControl, dataVersion]);
+    const annexedAreas = buildAnnexedAreas(annexedZones, playerCountry);
+    (map.getSource('annexed') as GeoJSONSource | undefined)?.setData(annexedAreas);
+  }, [zoneControl, tileControl, annexedZones, playerCountry, dataVersion]);
 
   // Sync live economy/conflict colors & war highlight into MapLibre feature-state
   useEffect(() => {
@@ -1024,6 +1173,7 @@ export function WorldMap() {
       <MapLabelsCanvas
         map={mapInstance}
         anchors={labelAnchors}
+        annexedZones={annexedZones}
         selectedCountry={selectedCountry}
         playerCountry={playerCountry}
         warCountries={warCountries}

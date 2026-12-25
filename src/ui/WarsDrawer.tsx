@@ -1,38 +1,77 @@
 import { Swords, X } from 'lucide-react';
 import { TankMapIcon } from '../assets/units/TankSvg';
-import { BATTLE_AR, countryNameAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { BATTLE_AR, countryNameAr, formatSimDateAr, U6_AR, UI_AR } from '../i18n/ar';
+import { getStrategicZoneById, type ZoneProgressView } from '../sim-core';
 import type { WarReport, WarSideReport } from '../sim-core/warReport';
 import { formatRange } from './IntelSection';
 import { OccupationPanel } from './OccupationPanel';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
-/** Belligerents' divisions, nearness to surrender and real battle losses, one column each. */
-function WarSummary({ report }: { report: WarReport | undefined }) {
+const hasNonZero = (sides: readonly WarSideReport[], pick: (s: WarSideReport) => readonly number[] | undefined) =>
+  sides.some((s) => {
+    const r = pick(s);
+    return Boolean(r && (r[0] > 0 || r[2] > 0));
+  });
+
+/** Belligerents' divisions, nearness to surrender, real battle losses, and contested zones ("X من Y قطع"). */
+function WarSummary({ report, contested }: { report: WarReport | undefined; contested: ZoneProgressView[] }) {
   if (!report) return null;
   const rows: [string, (side: WarSideReport) => string][] = [
     [BATTLE_AR.divisions, (s) => formatRange(s.divisions)],
     [BATTLE_AR.capitulation, (s) => `${s.capitulationPct}%`],
-    [BATTLE_AR.casualties, (s) => formatRange(s.men)],
-    [BATTLE_AR.armor, (s) => formatRange(s.armor)],
-    [BATTLE_AR.artillery, (s) => formatRange(s.artillery)],
-    [BATTLE_AR.infantryGear, (s) => formatRange(s.infantryGear)],
+    [U6_AR.war.killed, (s) => formatRange(s.losses?.killed ?? s.men)],
+    ...(hasNonZero(report.sides, (s) => s.losses?.recovered)
+      ? ([[U6_AR.war.recovered, (s: WarSideReport) => formatRange(s.losses?.recovered)]] as [string, (side: WarSideReport) => string][])
+      : []),
+    [U6_AR.war.equipmentLost, (s) => formatRange(s.losses?.equipmentLost ?? s.infantryGear)],
+    ...(hasNonZero(report.sides, (s) => s.losses?.equipmentCaptured)
+      ? ([[U6_AR.war.equipmentCaptured, (s: WarSideReport) => formatRange(s.losses?.equipmentCaptured)]] as [string, (side: WarSideReport) => string][])
+      : []),
+    ...(hasNonZero(report.sides, (s) => s.losses?.divisionsDestroyed)
+      ? ([[U6_AR.war.divisionsDestroyed, (s: WarSideReport) => formatRange(s.losses?.divisionsDestroyed)]] as [string, (side: WarSideReport) => string][])
+      : []),
   ];
   return (
-    <table className="mt-1.5 w-full text-[11px]" dir="rtl">
-      <tbody>
-        {rows.map(([label, value]) => (
-          <tr key={label} className="border-t border-slate-800/70">
-            <td className="py-0.5 text-slate-500">{label}</td>
-            {report.sides.map((side) => (
-              <td key={side.country} className="text-center tabular-nums text-slate-200">
-                <Bidi>{value(side)}</Bidi>
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="mt-1.5 space-y-1.5" dir="rtl">
+      <table className="w-full text-[11px]">
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label} className="border-t border-slate-800/70">
+              <td className="py-0.5 text-slate-400">{label}</td>
+              {report.sides.map((side) => (
+                <td key={side.country} className="text-center tabular-nums text-slate-100">
+                  <Bidi>{value(side)}</Bidi>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {contested.length > 0 && (
+        <div className="border-t border-slate-800/70 pt-1.5">
+          <div className="mb-1 text-[11px] font-bold text-amber-200">{U6_AR.war.contestedZones}</div>
+          <div className="space-y-1">
+            {contested.map((zp) => {
+              const zone = getStrategicZoneById(zp.zoneId);
+              return (
+                <div
+                  key={`${zp.zoneId}-${zp.countryIndex}`}
+                  className="flex items-center justify-between gap-2 rounded bg-surface/80 px-2 py-0.5 text-[11px]"
+                >
+                  <span className="truncate text-slate-200">
+                    {zone?.nameAr ?? zp.zoneId} ({countryNameAr(zp.countryIndex)})
+                  </span>
+                  <span className="shrink-0 font-mono font-bold text-amber-300">
+                    <Bidi>{U6_AR.war.tilesHeld(zp.heldTiles, zp.totalTiles)}</Bidi>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -40,6 +79,7 @@ export function WarsDrawer() {
   const warsOpen = useSimStore((s) => s.warsOpen);
   const wars = useSimStore((s) => s.wars);
   const reports = useSimStore((s) => s.playerDetail?.warReports);
+  const zoneProgress = useSimStore((s) => s.zoneProgress);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
 
@@ -118,7 +158,12 @@ export function WarsDrawer() {
                     )}
                   </span>
                 </div>
-                <WarSummary report={reports?.find((r) => r.warId === w.id)} />
+                <WarSummary
+                  report={reports?.find((r) => r.warId === w.id)}
+                  contested={zoneProgress.filter(
+                    (zp) => zp.countryIndex === w.attacker || zp.countryIndex === w.defender,
+                  )}
+                />
               </div>
             );
           })

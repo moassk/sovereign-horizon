@@ -72,3 +72,80 @@
   - إضافة اختبار U8 في `src/ui/__tests__/divisionDesigner.test.ts` للتحقق من المجموعات الثلاث والفوارق المباشرة ومعدّلات التضاريس.
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U4 — المدن والقطع والأراضي بعد السلام
+- **ما تغير:**
+  - **المناطق الحضرية والمدن ([WorldMap.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/WorldMap.tsx) و [MapLabelsCanvas.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/MapLabelsCanvas.tsx)):**
+    - تحميل `public/data/urban_areas.geojson` ورسمه بنقش عمراني داكن بشوارع دقيقة مولّد برمجيًا (`buildUrbanGridPattern`) يظهر من مستوى التقريب المتوسط.
+    - إزالة النقاط البيضاء للمدن، واستبدالها بنجمة خماسية ذهبية للعاصمة ومربع صغير واضح للمدن الكبرى مع أسمائها.
+  - **الحدود والقطع:** جعل حدود القطع (`tile-borders`) خطوطًا متقطعة رفيعة (`line-dasharray: [3, 3]`)، وحدود المناطق (`zone-borders`) أسمك، والحدود الوطنية الأسمك، مع زيادة وضوح القطع تلقائيًا عند تحديد أي وحدة.
+  - **الأراضي المضمومة بعد السلام (`annexedZones`):**
+    - استثناء المناطق المضمومة من طبقة الخطوط المائلة للاحتلال (`buildOccupationAreas`) ورسمها كأرض صلبة بلون المالك الجديد وإطار ذهبي للاعب (`buildAnnexedAreas`).
+    - عند النقر على أرض مضمومة تُفتح لوحة مالكها الجديد (ولا تظهر أبدًا إجراءات معادية ضد أرضك).
+  - **أسماء الدول وكاميرا البداية:** تكبير أسماء الدول وتوسيع نطاقها تلقائيًا عند ضم أراضٍ جديدة (`expandAnchorsForAnnexations`) مع تلاشي تدريجي عند التقريب القريب (`countryLabelAlpha`)، وتوجيه كاميرا البداية تلقائيًا على دولة اللاعب بحيث لا يغطيها شريط الاختيار السفلي.
+  - **تلبية طلب المحرك (`ENGINE_TO_UI.md`):** اعتماد `news.needsDecision` في [NewspaperModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/NewspaperModal.tsx).
+- **الاختبارات والبوابة (GATE):**
+  - إضافة اختبار U4 في `src/map/__tests__/occupationAreas.test.ts` للتحقق من فصل الأراضي المضمومة عن المحتلة وتمدد اسم الدولة وتلاشيه في التقريب القريب.
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
+
+## U5 — الجبهات والأسهم وقائمة فرق الجيش
+- **ما تغير:**
+  - **شريط القادة السفلي ([ArmyBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/ArmyBar.tsx)):**
+    - وضع المشير في المنتصف بحجم أكبر وإطار ذهبي وبجانبه الجنرالات مع صورهم وعداد الفرق `X/24`.
+    - دعم السحب والإفلات (Drag & Drop) لإسناد الفرق مباشرة إلى أي جنرال عبر `assignDivisionToGeneral`.
+    - إضافة شريط أدوات الخطط أعلى شريط القادة: رسم جبهة، سهم هجوم، بدء الهجوم، إيقاف مؤقت، حذف الخطة (مرتبطة بأوامر `setFrontPlan` و `startFrontPlan` و `pauseFrontPlan` و `deleteFrontPlan`).
+  - **قائمة فرق الجيش الجانبية ([GeneralArmyListPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/GeneralArmyListPanel.tsx)):**
+    - تفتح داخل `SidePanel` عند اختيار أي جنرال أو المشير، وتعرض بطاقته (الهجوم، الدفاع، التخطيط، الإمداد)، توزيع أنواع الفرق، وصفًّا قابلًا للسحب لكل فرقة مع أيقونتها وشريط تنظيم أخضر وشريط قوة كهرماني وحالتها المباشرة (`divisionStatus`).
+  - **الرسم التكتيكي على الخريطة ([frontPlanDraw.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/frontPlanDraw.ts) و [TacticalMapOverlay.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/TacticalMapOverlay.tsx)):**
+    - رسم خط الجبهة المسنّن على القطع مع التسمية «X فرق · الجيش Y»، وسهم الهجوم العريض المخطط مع اختلاف الشكل واللون بين التجهيز والهجوم والإيقاف المؤقت.
+    - مسار التحرك أخضر مع وقت الوصول، ومسار الهجوم أحمر.
+    - إظهار سبب رفض الأمر مباشرة عند مؤشر الفأرة عند وصول `lastCommandError`.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/map/__tests__/frontPlanDraw.test.ts` (4 اختبارات لتحويل الخط المرسوم إلى معرفات قطع، بناء الخط المسنّن، تمييز حالات الخطة شكلًا ولونًا، وتنسيق حالة الفرقة).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
+
+## U6 — نوافذ الحرب والمعركة والسلام والنصر والدول التابعة
+- **ما تغير:**
+  - **نافذة الحرب ([WarsDrawer.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/WarsDrawer.tsx)):** عرض الطرفين جنبًا إلى جنب مع الفرق، القتلى، العائدين للخدمة، المعدات المفقودة والمغتنمة، الفرق المدمّرة (تُخفى القيم الصفرية حتى E4)، نسبة الاستسلام، والمناطق المتنازع عليها بصيغة «3 من 6 قطع» من `zoneProgress`.
+  - **نافذة المعركة ([BattleWindow.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/BattleWindow.tsx)):** إظهار التطويق الجانبي، التحصين، الحصار الكامل، صدمة الانسحاب، التضاريس، ومكافأة الخطة بأيقونة ورقم لكل منها.
+  - **الاستخبارات ([IntelSection.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/IntelSection.tsx)):** إظهار «؟» عند غياب المعلومات مع تلميح يشرح كيفية كشف المزيد.
+  - **مؤتمر السلام ([PeaceConferenceModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/PeaceConferenceModal.tsx)):** إبقاء الخريطة مرئية بدون خلفية حاجبة، وتوضيح شاشة الخاسر (خسرت الحرب، السبب، مطالب المنتصر، وإشعار التحول إلى دولة تابعة قابلة للتحرر دون عبارة «مناطق يمكن ضمها»).
+  - **مسارات النصر ومؤشر التطور ([VictoryPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/VictoryPanel.tsx) و [TopBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/TopBar.tsx)):** توحيد لوحة النصر في الشريط العلوي مع `VictoryPanel` باستخدام الشروط الحقيقية (`victoryProgress`: قيمة 2000، الآن، الهدف، وشريط الصمود «صمدت X من Y يومًا»)، وعرض «مؤشر التطور» فقط للقوى الكبرى دون أي ذكر لسباق أو فوز للذكاء الاصطناعي.
+  - **الدول التابعة ([SubjectStateSection.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/SubjectStateSection.tsx)):** عرض الدولة المهيمنة، الشروط، شريط الاستقلالية، العوامل الشهرية، وطرق الحرية الثلاث مع سبب القفل، وقائمة الدول التابعة للمهيمن مع زر «منح الاستقلال».
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u6Windows.test.ts` (3 اختبارات).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
+
+## U7 — شجرة القرارات الموحّدة والقرارات السياسية والقروض
+- **ما تغير:**
+  - **شجرة القرارات على لوحة واحدة ([FileTreeModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/FileTreeModal.tsx)):**
+    - جمع كافة الفروع والأقمار الصناعية جنبًا إلى جنب على لوحة واحدة قابلة للسحب والتكبير والتصغير بدون تبويبات.
+    - أزرار قفز للكاميرا لكل فرع (السياسة، الاقتصاد، الجيش، العالم، الأقمار) مع مربع بحث يميّز القرار المطابق ويقفز إليه مباشرة.
+    - عرض سبب القفل الدقيق مع تاريخ الفتح (`treeOpensOn`) للقرارات المؤرّخة.
+  - **بطاقة إنجاز القرار ([FocusCompleteCard.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/FocusCompleteCard.tsx)):** بطاقة زاوية غير موقِفة للعبة تعرض صورة القرار وتأثيراته الحقيقية مع صوت تأكيد وزر «اختر التالي».
+  - **القرارات الحكومية والقروض ([GovDecisionsAndLoansPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/GovDecisionsAndLoansPanel.tsx)):**
+    - لوحة القرارات الحكومية مصنفة حسب الفئة (`داخلي، اقتصاد، جيش، دبلوماسية، مجلس التعاون`) مع التكلفة والمدة والتهدئة والسبب، مربوطة بأمر `enactGovDecision`.
+    - بطاقة القروض السيادية داخل لوحة السياسات (المبلغ، الفائدة، الدين بعد القرض، أخذ قرض وسداد قرض) مربوطة بـ `takeLoan` و `repayLoan`.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u7Decisions.test.ts`.
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
+
+## U9 — الأخبار والحفظ التلقائي وإنذار الاستقرار والصقل
+- **ما تغير:**
+  - **الأخبار ([NewspaperModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/NewspaperModal.tsx)):**
+    - الاقتصار على `needsDecision` لفتح الأخبار في المنتصف؛ وتوجيه الأخبار العادية للأيقونة مع إشعار زاوية اختياري غير موقِف يختفي تلقائيًا خلال 5 ثوانٍ.
+    - تقييد السرعة بحد أقصى `2x` بعد إغلاق خبر حرب إذا كان اللاعب في حالة حرب.
+  - **الحفظ التلقائي واليدوي ([saveLoad.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/saveLoad.ts) و [TopBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/TopBar.tsx) و [App.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/App.tsx)):**
+    - حفظ تلقائي شهري في 3 خانات دوّارة مستقلة تمامًا عن الخانات اليدوية الـ3.
+    - حفظ واستعادة حالة الواجهة المرافقة (تقدم الدليل وإخفائه والسرعة) مع التحميل.
+    - طلب تأكيد قبل استبدال أي خانة حفظ يدوية مستخدمة.
+  - **مفاتيح الأرقام ([storeShortcuts.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/storeShortcuts.ts)):** إغلاق النوافذ الكبرى الحاجبة عند الضغط على مفاتيح الأرقام حتى لا تفتح أي لوحة خلف نافذة أخرى.
+  - **إنذار الاستقرار ([StabilityWarningModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/StabilityWarningModal.tsx)):** يفتح مرة واحدة في المنتصف عند هبوط الاستقرار إلى `<= 20%` موضحًا السبب وما يساعد على رفعه، ثم يبقى كأيقونة إنذار حمراء في الشريط.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u9Autosave.test.ts` (اختبار دوران الخانات الـ3 دون المساس باليدوية، استعادة حالة الواجهة، وإغلاق النوافذ الحاجبة بمفاتيح الأرقام).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **ملاحظة:** بقي بند الاختبار التفاعلي بالماوس (السعودية ضد اليمن لسنة كاملة) للفحص اليدوي أو عند اكتمال E1–E3، أما **U10 (الأبحاث)** فمتوقفة عن قصد حتى يكتمل `E9` حسب الخطة (`أيقونة الأبحاث تبقى مقفلة "قريبًا"`).

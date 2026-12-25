@@ -137,43 +137,60 @@ export function registerStoreShortcuts(manager: KeyboardManager = keyboardManage
   const own = (st: ReturnType<typeof useSimStore.getState>) => {
     if (st.selectedCountry !== st.playerCountry) st.selectCountry(st.playerCountry);
   };
+  /** Number keys close any covering wide modal so the requested screen never opens hidden behind one. */
+  const clearCoveringModals = (st: ReturnType<typeof useSimStore.getState>) => {
+    st.setFocusTreeOpen(false);
+    st.setLedgerOpen(false);
+    st.setCausalityOpen(false);
+    st.setBlocsOpen(false);
+    st.setUnscOpen(false);
+    st.setSettingsOpen(false);
+    st.setCommandWindow(null);
+  };
   const faster = (step: number) => (st: ReturnType<typeof useSimStore.getState>) =>
     st.setSpeed(Math.max(1, Math.min(5, (st.speed || 1) + step)) as 1 | 2 | 3 | 4 | 5, true);
   bind('+', faster(1), true);
   bind('=', faster(1), true);
   bind('-', faster(-1), true);
   bind('1', (st) => {
-    st.setCommandWindow(null);
+    const wasOpen = st.focusTreeOpen;
+    clearCoveringModals(st);
     st.setActiveSidePanel(null);
-    st.setFocusTreeOpen(!st.focusTreeOpen);
+    st.setFocusTreeOpen(!wasOpen);
   });
   bind('2', (st) => {
+    const was = st.activeSidePanel === 'construction';
+    clearCoveringModals(st);
     own(st);
-    st.setCommandWindow(null);
-    st.setActiveSidePanel(st.activeSidePanel === 'construction' ? null : 'construction');
+    st.setActiveSidePanel(was ? null : 'construction');
   });
   bind('3', (st) => {
+    const was = st.activeSidePanel === 'recruitment';
+    clearCoveringModals(st);
     own(st);
-    st.setCommandWindow(null);
-    st.setActiveSidePanel(st.activeSidePanel === 'recruitment' ? null : 'recruitment');
+    st.setActiveSidePanel(was ? null : 'recruitment');
   });
   bind('4', (st) => {
-    st.setCommandWindow(null);
+    const was = st.activeSidePanel === 'diplomacy';
+    clearCoveringModals(st);
     own(st);
     st.setInspectorTab('diplomacy');
-    st.setActiveSidePanel(st.activeSidePanel === 'diplomacy' ? null : 'diplomacy');
+    st.setActiveSidePanel(was ? null : 'diplomacy');
   });
   bind('5', (st) => {
-    st.setCommandWindow(null);
-    st.setLedgerOpen(!st.ledgerOpen);
+    const was = st.ledgerOpen;
+    clearCoveringModals(st);
+    st.setLedgerOpen(!was);
   });
   bind('6', (st) => {
-    st.setCommandWindow(null);
-    st.setCausalityOpen(!st.causalityOpen);
+    const was = st.causalityOpen;
+    clearCoveringModals(st);
+    st.setCausalityOpen(!was);
   });
   bind('p', (st) => {
-    st.setCommandWindow(null);
-    st.setActiveSidePanel(st.activeSidePanel === 'policies' ? null : 'policies');
+    const was = st.activeSidePanel === 'policies';
+    clearCoveringModals(st);
+    st.setActiveSidePanel(was ? null : 'policies');
   });
   bind('i', (st) => st.setInfluenceMarketOpen(!st.influenceMarketOpen));
   bind('k', (st) => st.setBlocsOpen(!st.blocsOpen));

@@ -14,6 +14,7 @@ import {
   divisionCounterTitleAr,
   formatSoldiersApproxAr,
   formatSoldiersAr,
+  FRONT_PLAN_AR,
   MAP_CONTROLS_AR,
   PLAIN_LABEL_AR,
   MAP_UI_AR,
@@ -40,6 +41,7 @@ import { SelectionPanel } from '../ui/SelectionPanel';
 import { BattleWindow } from '../ui/BattleWindow';
 import { findTileAt } from './tileGeoJson';
 import { boxBetween, classifyPointerGesture, divisionsInBox, isDragGesture, type SelectionBox } from './boxSelect';
+import { buildToothedFrontPath, frontPlanStyle, lineToTileIds, type LngLatPoint } from './frontPlanDraw';
 import {
   AirRoleIconSvg,
   CasBomberSvg,
@@ -192,6 +194,82 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
   const legacyMapControls = useSimStore((s) => s.legacyMapControls);
   const mapControlsHintSeen = useSimStore((s) => s.mapControlsHintSeen);
   const dismissMapControlsHint = useSimStore((s) => s.dismissMapControlsHint);
+  const frontDrawMode = useSimStore((s) => s.frontDrawMode);
+  const setFrontDrawMode = useSimStore((s) => s.setFrontDrawMode);
+  const selectedGeneralId = useSimStore((s) => s.selectedGeneralId);
+  const lastCommandError = useSimStore((s) => s.lastCommandError);
+  const [drawnPoints, setDrawnPoints] = useState<LngLatPoint[]>([]);
+  const [pointerRefusal, setPointerRefusal] = useState<{ x: number; y: number; text: string } | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number }>({ x: 320, y: 240 });
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, []);
+
+  useEffect(() => {
+    if (!lastCommandError || lastCommandError.countryIndex !== playerCountry) return;
+    setPointerRefusal({
+      x: lastPointerRef.current.x,
+      y: lastPointerRef.current.y,
+      text: lastCommandError.messageAr,
+    });
+    const timer = setTimeout(() => setPointerRefusal(null), 3200);
+    return () => clearTimeout(timer);
+  }, [lastCommandError, playerCountry]);
+
+  // Interactive front-line / attack-arrow drawing on the map when frontDrawMode is active.
+  useEffect(() => {
+    if (!map || !frontDrawMode) return;
+    const canvas = map.getCanvas();
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const bounds = canvas.getBoundingClientRect();
+      const toLngLat = (m: MouseEvent): LngLatPoint => {
+        const ll = map.unproject([m.clientX - bounds.left, m.clientY - bounds.top]);
+        return { lng: ll.lng, lat: ll.lat };
+      };
+      const pts: LngLatPoint[] = [toLngLat(e)];
+      setDrawnPoints(pts);
+      const onMove = (m: MouseEvent) => {
+        pts.push(toLngLat(m));
+        setDrawnPoints([...pts]);
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        setDrawnPoints([]);
+        const tiles = lineToTileIds(pts);
+        const targetTile = tiles[tiles.length - 1];
+        const targetZone = targetTile ? getStrategicZoneById(getTile(targetTile)?.zoneId ?? '') : undefined;
+        const targetCountry =
+          targetZone && targetZone.countryIndex !== playerCountry
+            ? targetZone.countryIndex
+            : (wars.find((w) => w.attacker === playerCountry || w.defender === playerCountry)?.defender ??
+                playerCountry);
+        const genIds = selectedGeneralId !== null ? [selectedGeneralId] : (playerDetail?.generals.map((g) => g.id) ?? []);
+        sendCommand({
+          type: 'setFrontPlan',
+          country: playerCountry,
+          targetCountry,
+          generalIds: genIds,
+          ...(frontDrawMode === 'front' ? { frontTiles: tiles } : { goalTiles: tiles }),
+        });
+        setFrontDrawMode(null);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp, { once: true });
+    };
+    canvas.addEventListener('mousedown', onDown, { capture: true });
+    return () => {
+      canvas.removeEventListener('mousedown', onDown, { capture: true });
+      setDrawnPoints([]);
+    };
+  }, [map, frontDrawMode, playerCountry, selectedGeneralId, playerDetail, wars, sendCommand, setFrontDrawMode]);
 
   // Sync overlay coordinates synchronously with MapLibre camera movement (pan, wheel zoom, inertia, resize)
   useEffect(() => {
@@ -280,6 +358,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       way: Array<[number, number]>;
       etaDays?: number;
       isSea: boolean;
+      isAttack: boolean;
       progress: number;
       isPlayer: boolean;
     }> = [];
@@ -295,6 +374,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         way,
         etaDays: playerDetail?.marchEta?.[d.id],
         isSea: d.moveSeaZoneId !== null,
+        isAttack: Boolean(d.targetZoneId && playerDetail?.hostileZones?.includes(d.targetZoneId)),
         progress: d.moveProgress,
         isPlayer: d.countryIndex === playerCountry,
       });
@@ -862,7 +942,17 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
             refY="4"
             orient="auto"
           >
-            <path d="M0,1 L7,4 L0,7 Z" fill="#fbbf24" />
+            <path d="M0,1 L7,4 L0,7 Z" fill="#22c55e" />
+          </marker>
+          <marker
+            id="sh-arrow-attack"
+            markerWidth="8"
+            markerHeight="8"
+            refX="6"
+            refY="4"
+            orient="auto"
+          >
+            <path d="M0,1 L7,4 L0,7 Z" fill="#ef4444" />
           </marker>
           <marker
             id="sh-arrow-sea"
@@ -932,14 +1022,91 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
             );
           })}
 
-        {/* Dashed Movement Arrows: along the tile path, with a dot at the division's progress */}
+        {/* U5 Front Plans: toothed front line + wide striped attack arrow */}
+        {(playerDetail?.frontPlans ?? []).map((plan, idx) => {
+          const style = frontPlanStyle(plan.state);
+          const fPts = plan.frontTiles
+            .map((tid) => getTile(tid)?.center)
+            .map((c) => (c ? project(map, c[0], c[1]) : null))
+            .filter((p): p is { x: number; y: number } => p !== null);
+          const toothed = buildToothedFrontPath(fPts);
+          const startC = getTile(plan.arrowStart)?.center;
+          const endC = getTile(plan.arrowEnd)?.center;
+          const pStart = startC ? project(map, startC[0], startC[1]) : null;
+          const pEnd = endC ? project(map, endC[0], endC[1]) : null;
+          const mid = fPts[Math.floor(fPts.length / 2)];
+          const divCount = playerDetail?.divisions.filter((d) =>
+            d.generalId !== null && plan.generalIds.includes(d.generalId),
+          ).length ?? 0;
+          return (
+            <g key={`plan-${plan.id}`}>
+              {toothed && (
+                <path
+                  d={toothed}
+                  fill="none"
+                  stroke={style.stroke}
+                  strokeWidth={style.width}
+                  strokeDasharray={style.dasharray === 'none' ? undefined : style.dasharray}
+                  strokeOpacity={0.9}
+                />
+              )}
+              {pStart && pEnd && (
+                <line
+                  x1={pStart.x}
+                  y1={pStart.y}
+                  x2={pEnd.x}
+                  y2={pEnd.y}
+                  stroke={style.stroke}
+                  strokeWidth={9}
+                  strokeDasharray={plan.state === 'attacking' ? '10 4' : '6 6'}
+                  strokeOpacity={0.75}
+                  markerEnd="url(#sh-arrow-attack)"
+                />
+              )}
+              {mid && (
+                <text
+                  x={mid.x}
+                  y={mid.y - 10}
+                  textAnchor="middle"
+                  fill="#fde68a"
+                  stroke="#0b1120"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                  fontSize="11"
+                  fontWeight="700"
+                >
+                  {FRONT_PLAN_AR.armyLabel(divCount, idx + 1)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Live drawn front/arrow preview */}
+        {drawnPoints.length >= 2 && (() => {
+          const screenPts = drawnPoints
+            .map((p) => project(map, p.lng, p.lat))
+            .filter((p): p is { x: number; y: number } => p !== null);
+          if (screenPts.length < 2) return null;
+          return (
+            <path
+              d={buildToothedFrontPath(screenPts)}
+              fill="none"
+              stroke={frontDrawMode === 'arrow' ? '#ef4444' : '#D4A13E'}
+              strokeWidth={4}
+              strokeDasharray="6 4"
+            />
+          );
+        })()}
+
+        {/* Dashed Movement Arrows: green for move, red for attack, sky for sea */}
         {showUnits && movementArrows.map((arr) => {
           const points = arr.way.map(([lng, lat]) => project(map, lng, lat));
           if (points.some((p) => !p)) return null;
           const way = points as Array<{ x: number; y: number }>;
           const line = way.map((p) => `${p.x},${p.y}`).join(' ');
           const done = Math.min(1, arr.progress / 100);
-          const strokeColor = arr.isSea ? '#38bdf8' : arr.isPlayer ? '#fbbf24' : '#94a3b8';
+          const strokeColor = arr.isSea ? '#38bdf8' : arr.isAttack ? '#ef4444' : arr.isPlayer ? '#22c55e' : '#94a3b8';
           return (
             <g key={`mv-${arr.id}`}>
               <polyline points={line} fill="none" stroke="#0f172a" strokeWidth="4.2" strokeOpacity="0.65" />
@@ -949,7 +1116,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
                 stroke={strokeColor}
                 strokeWidth="2.4"
                 strokeDasharray="6 4"
-                markerEnd={arr.isSea ? 'url(#sh-arrow-sea)' : 'url(#sh-arrow-land)'}
+                markerEnd={arr.isSea ? 'url(#sh-arrow-sea)' : arr.isAttack ? 'url(#sh-arrow-attack)' : 'url(#sh-arrow-land)'}
               />
               <circle
                 cx={way[0].x + (way[1].x - way[0].x) * done}
@@ -1341,6 +1508,21 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
           </div>
         );
       })}
+
+      {/* Pointer refusal badge when an order is rejected */}
+      {pointerRefusal && (
+        <div
+          dir="rtl"
+          role="status"
+          style={{
+            left: Math.max(12, Math.min(pointerRefusal.x + 14, viewWidth - 260)),
+            top: Math.max(108, Math.min(pointerRefusal.y - 16, viewHeight - 60)),
+          }}
+          className="pointer-events-none fixed z-50 max-w-[250px] rounded-lg border border-rose-500/70 bg-[#1c0c10]/95 px-2.5 py-1.5 text-[11px] font-bold text-rose-100 shadow-2xl"
+        >
+          <Bidi>{pointerRefusal.text}</Bidi>
+        </div>
+      )}
 
       {/* One-time map controls hint banner */}
       {!legacyMapControls && !mapControlsHintSeen && (
