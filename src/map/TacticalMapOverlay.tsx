@@ -192,8 +192,6 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
   const sendCommand = useSimStore((s) => s.sendCommand);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const legacyMapControls = useSimStore((s) => s.legacyMapControls);
-  const mapControlsHintSeen = useSimStore((s) => s.mapControlsHintSeen);
-  const dismissMapControlsHint = useSimStore((s) => s.dismissMapControlsHint);
   const frontDrawMode = useSimStore((s) => s.frontDrawMode);
   const setFrontDrawMode = useSimStore((s) => s.setFrontDrawMode);
   const selectedGeneralId = useSimStore((s) => s.selectedGeneralId);
@@ -1521,23 +1519,6 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
           className="pointer-events-none fixed z-50 max-w-[250px] rounded-lg border border-rose-500/70 bg-[#1c0c10]/95 px-2.5 py-1.5 text-[11px] font-bold text-rose-100 shadow-2xl"
         >
           <Bidi>{pointerRefusal.text}</Bidi>
-        </div>
-      )}
-
-      {/* One-time map controls hint banner */}
-      {!legacyMapControls && !mapControlsHintSeen && (
-        <div
-          dir="rtl"
-          className="pointer-events-auto fixed bottom-24 left-1/2 z-30 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3.5 py-2 text-[11px] font-bold text-slate-200 shadow-2xl backdrop-blur-md"
-        >
-          <span>{MAP_CONTROLS_AR.hintText}</span>
-          <button
-            type="button"
-            onClick={dismissMapControlsHint}
-            className="shrink-0 rounded-lg border border-gold/60 bg-gold/20 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-gold/35"
-          >
-            {MAP_CONTROLS_AR.hintDismiss}
-          </button>
         </div>
       )}
 

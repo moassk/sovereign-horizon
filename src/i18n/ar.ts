@@ -1299,13 +1299,20 @@ export const U6_AR = {
   },
 } as const;
 
+export const ECON_CYCLE_SHORT_AR: Record<'BOOM' | 'STABLE' | 'SLOWDOWN' | 'RECESSION', string> = {
+  BOOM: 'ازدهار اقتصادي',
+  STABLE: 'دورة متوازنة',
+  SLOWDOWN: 'تباطؤ اقتصادي',
+  RECESSION: 'ركود اقتصادي',
+};
+
 export const U7_AR = {
   searchPlaceholder: 'ابحث عن قرار في الشجرة...',
   opensOn: (date: string) => `يفتح في: ${date}`,
   finishedTitle: 'أُنجز قرار وطني',
   chooseNext: 'اختر التالي',
   govTitle: 'القرارات السياسية والحكومية',
-  govComingSoon: 'القرارات الحكومية قيد التجهيز (قريبًا — E7).',
+  govComingSoon: 'قريبًا',
   govCategories: {
     internal: 'داخلي',
     economy: 'اقتصاد',
@@ -1321,7 +1328,7 @@ export const U7_AR = {
   newDebtRatio: 'الدين بعد القرض',
   takeLoan: 'أخذ قرض',
   repayLoan: 'سداد قرض',
-  loansComingSoon: 'نظام القروض قريبًا (E7).',
+  loansComingSoon: 'قريبًا',
 } as const;
 
 export const U9_AR = {

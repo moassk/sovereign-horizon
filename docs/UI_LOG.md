@@ -70,7 +70,22 @@
   - إضافة الشرح المختصر في سطر واحد: «كلما كبرت الفرقة زادت قوتها القتالية، لكنها تستغرق وقتًا أطول في التدريب وتكلف جنودًا ومعدات وإمدادًا أكثر».
 - **الاختبارات والبوابة (GATE):**
   - إضافة اختبار U8 في `src/ui/__tests__/divisionDesigner.test.ts` للتحقق من المجموعات الثلاث والفوارق المباشرة ومعدّلات التضاريس.
-  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+  - `npm run typecheck` ✅ | `npm test` (516/516) ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
+
+## فحص لقطات الشاشة والتصحيحات البصرية (U1, U2, U3, U8) + طلب المحرك E0
+- **ما تغير:**
+  - **طلب المحرك (`ENGINE_TO_UI.md` — E0):** تحديث `newsNeedsDecision` في `src/ui/NewspaperModal.tsx` للاعتماد على `news.needsDecision` مع بديل آمن عند غياب الحقل، وإصلاح استيراد `ZoneProgressView` في `src/ui/store.ts`.
+  - **إزاحة شريط الجيش مع اللوحات الجانبية (`src/ui/ArmyBar.tsx`):** تحديث `drawerOpen` ليشمل اللوحات الجانبية (`activeSidePanel` و `influenceMarketOpen`) ورفع الإزاحة اليمنى إلى `432px` حتى لا ينقطع شريط القادة أو أزرار الجبهة خلف اللوحة على دقة `1280x720`.
+  - **تنسيق لوحة التجارة الجانبية (`src/ui/InfluenceMarketModal.tsx`):** تحويل شبكة الموارد إلى عمودين وشبكة الاستيراد السريع إلى عمود واحد داخل العرض `420px` لسهولة القراءة دون تداخل.
+  - **تحسين مصمّم الفرق (`src/ui/DivisionDesignerModal.tsx`):** توسيع الفاصل بين عمود سرايا الدعم وعمود الكتائب القتالية، وإزالة التكرار في العناوين، وتقصير تسميات البطاقات الأربع لمنع القص.
+  - **شريط تلميح التحكم (`src/map/TacticalMapOverlay.tsx`):** نقله إلى `top-[108px]` أسفل شريط القوائم حتى لا يتداخل مع شريط القادة بالأسفل.
+- **لقطات الشاشة (`1280x720` و `1920x1080`):**
+  - `docs/screenshots/u1-main-1280.webp` | `docs/screenshots/u1-main-1920.webp`
+  - `docs/screenshots/u2-recruitment-1280.webp` | `docs/screenshots/u2-trade-1920.webp`
+  - `docs/screenshots/u3-lenses-1280.webp`
+  - `docs/screenshots/u8-designer-1280.webp` | `docs/screenshots/u8-designer-1920.webp`
+- **ما تم اختياره:** حفظ اللقطات بصيغة `webp` خفيفة مثل باقي لقطات المشروع، والتحقق من عدم وجود أخطاء في وحدة التحكم أو نصوص أصغر من `11px`.
 - **غير مكتمل:** لا يوجد.
 
 ## U4 — المدن والقطع والأراضي بعد السلام
