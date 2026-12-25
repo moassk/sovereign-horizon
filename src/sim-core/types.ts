@@ -328,6 +328,7 @@ export type CausalEventKind =
   | 'force_recruited'
   | 'ammo_stockpiled'
   | 'war_declared'
+  | 'war_call_refused'
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'

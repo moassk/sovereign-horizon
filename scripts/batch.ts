@@ -8,7 +8,11 @@
  *   npm run sim:batch -- --10y --out=path/to/snapshot.json
  *   npm run sim:batch -- [runs] [days]   # custom runs & days
  *   npm run sim:batch -- --10y --runs=50
+ * Runs are shared among the processor's cores (--jobs=1 for one process); results are added up in
+ * seed order, so the numbers do not depend on the number of jobs.
  */
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { getTile } from '../src/data/tiles';
 import { divisionTileId } from '../src/sim-core/theater';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -94,6 +98,9 @@ let compareMode = false;
 let comparePath = DEFAULT_BASELINE_PATH;
 let outPath: string | null = null;
 let noWrite = false;
+let jobs = Math.min(4, availableParallelism());
+/** `i/n` when this process is one of the helpers. */
+let shard: string | null = null;
 
 const positional: string[] = [];
 for (const arg of argv) {
@@ -115,6 +122,10 @@ for (const arg of argv) {
     comparePath = resolve(process.cwd(), arg.slice('--compare='.length));
   } else if (arg.startsWith('--out=')) {
     outPath = resolve(process.cwd(), arg.slice('--out='.length));
+  } else if (arg.startsWith('--jobs=')) {
+    jobs = Math.max(1, Number(arg.slice('--jobs='.length)));
+  } else if (arg.startsWith('--shard=')) {
+    shard = arg.slice('--shard='.length);
   } else if (arg === '--no-write') {
     noWrite = true;
   } else if (!arg.startsWith('--')) {
@@ -233,29 +244,28 @@ function countHardBattles(w: WorldState): void {
   }
 }
 
-function runWarLab(): LandBattles {
+function runWarLab(i: number): LandBattles {
   const total: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
-  WAR_LAB.forEach(([attackerId, defenderId], i) => {
-    const w = createWorld(20000000 + i);
-    w.player = -1;
-    const a = w.ids.indexOf(attackerId);
-    const d = w.ids.indexOf(defenderId);
-    startWar(w, a, d, [], 0.8);
-    assignFrontline(w, a, d);
-    let lastId = w.events.length ? w.events[w.events.length - 1].id : 0;
-    for (let day = 0; day < 365; day++) {
-      for (const div of w.divisions[a]) {
-        if (div.targetZoneId || div.organization < div.stats.organization * 0.8) continue;
-        const next = getStrategicZoneById(div.zoneId)?.landNeighbors.find((z) => getZoneOwner(w, z) === d);
-        if (next) moveDivision(w, a, div.id, next, false);
-      }
-      stepDay(w);
-      countHardBattles(w);
-      lastId = countAttackerWins(w, lastId, total);
+  const [attackerId, defenderId] = WAR_LAB[i];
+  const w = createWorld(20000000 + i);
+  w.player = -1;
+  const a = w.ids.indexOf(attackerId);
+  const d = w.ids.indexOf(defenderId);
+  startWar(w, a, d, [], 0.8);
+  assignFrontline(w, a, d);
+  let lastId = w.events.length ? w.events[w.events.length - 1].id : 0;
+  for (let day = 0; day < 365; day++) {
+    for (const div of w.divisions[a]) {
+      if (div.targetZoneId || div.organization < div.stats.organization * 0.8) continue;
+      const next = getStrategicZoneById(div.zoneId)?.landNeighbors.find((z) => getZoneOwner(w, z) === d);
+      if (next) moveDivision(w, a, div.id, next, false);
     }
-    total.started += w.stats.battlesStarted;
-    total.resolved += w.stats.battlesResolved;
-  });
+    stepDay(w);
+    countHardBattles(w);
+    lastId = countAttackerWins(w, lastId, total);
+  }
+  total.started += w.stats.battlesStarted;
+  total.resolved += w.stats.battlesResolved;
   return total;
 }
 
@@ -264,7 +274,7 @@ const seenWars = new WeakSet<object>();
 const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
-for (let i = 0; i < finalRuns; i++) {
+function runSeed(i: number): void {
   const seed = 20000000 + i;
   const w = createWorld(seed);
   const firstBuildItemId = w.nextBuildItemId;
@@ -440,6 +450,113 @@ for (let i = 0; i < finalRuns; i++) {
     onsetDays.sort((a, b) => a - b);
     firstOnsetDays.push(onsetDays[0]);
   }
+}
+
+type Counts = Record<string, number>;
+
+/** Everything the runs since the last call added, with the counters set back to zero. */
+function takeTotals() {
+  const out = {
+    sums: [invalidRuns, wars, warsActive, alliances, sanctions, focuses, gdpSum, stabSum, oilSum, maxInfSum, freeWars,
+      runsWithCollapse, totalCollapseEvents, runsWithNewInflationOnset, totalNationsCrossing12],
+    counts: [collapseCountPerNation, firstWinPathCounts, anyAchievedPathCounts, winnerNationCounts, peakPctSum, hardBattles,
+      aiUse, aiBattles].map((o) => ({ ...o }) as Counts),
+    arrays: [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum].map(
+      (a) => Array.from(a ?? []),
+    ),
+    onsets: structuredClone(nationOnsetAgg),
+    firstOnsetDays: firstOnsetDays.splice(0),
+    firstWinDays: firstWinDays.splice(0),
+    startedHighInflationCount,
+    nationIds,
+  };
+  invalidRuns = wars = warsActive = alliances = sanctions = focuses = gdpSum = stabSum = oilSum = maxInfSum = freeWars = 0;
+  runsWithCollapse = totalCollapseEvents = runsWithNewInflationOnset = totalNationsCrossing12 = 0;
+  for (const o of [collapseCountPerNation, winnerNationCounts, nationOnsetAgg] as object[]) {
+    for (const k of Object.keys(o)) delete (o as Counts)[k];
+  }
+  for (const o of [firstWinPathCounts, anyAchievedPathCounts, peakPctSum, hardBattles, aiUse, aiBattles] as Counts[]) {
+    for (const k of Object.keys(o)) o[k] = 0;
+  }
+  for (const a of [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum]) {
+    a?.fill(0);
+  }
+  return out;
+}
+type Totals = ReturnType<typeof takeTotals>;
+
+function addTotals(t: Totals): void {
+  const v = t.sums;
+  invalidRuns += v[0]; wars += v[1]; warsActive += v[2]; alliances += v[3]; sanctions += v[4]; focuses += v[5];
+  gdpSum += v[6]; stabSum += v[7]; oilSum += v[8]; maxInfSum += v[9]; freeWars += v[10];
+  runsWithCollapse += v[11]; totalCollapseEvents += v[12]; runsWithNewInflationOnset += v[13]; totalNationsCrossing12 += v[14];
+  const counts = [collapseCountPerNation, firstWinPathCounts, anyAchievedPathCounts, winnerNationCounts, peakPctSum, hardBattles,
+    aiUse, aiBattles] as Counts[];
+  counts.forEach((o, i) => {
+    for (const [k, x] of Object.entries(t.counts[i])) o[k] = (o[k] ?? 0) + x;
+  });
+  nationIds = t.nationIds;
+  const n = nationIds.length;
+  nationGdpSum ??= new Float64Array(n);
+  nationInfSum ??= new Float64Array(n);
+  nationDebtSum ??= new Float64Array(n);
+  nationStabSum ??= new Float64Array(n);
+  nationArmySum ??= new Float64Array(n);
+  [tensionYearSum, tensionYearCount, nationGdpSum, nationInfSum, nationDebtSum, nationStabSum, nationArmySum].forEach((a, i) => {
+    t.arrays[i].forEach((x, j) => (a[j] += x));
+  });
+  for (const [id, agg] of Object.entries(t.onsets)) {
+    const cur = (nationOnsetAgg[id] ??= { count: 0, daySum: 0 });
+    cur.count += agg.count;
+    cur.daySum += agg.daySum;
+  }
+  firstOnsetDays.push(...t.firstOnsetDays);
+  firstWinDays.push(...t.firstWinDays);
+  startedHighInflationCount = t.startedHighInflationCount;
+}
+
+interface TaskResult {
+  task: number;
+  totals: Totals;
+  lab?: LandBattles;
+}
+
+/** Tasks 0..finalRuns-1 are the seeded campaigns, the rest are the scripted wars. */
+const TASKS = finalRuns + WAR_LAB.length;
+function runTask(task: number): TaskResult {
+  const lab = task < finalRuns ? undefined : runWarLab(task - finalRuns);
+  if (!lab) runSeed(task);
+  return { task, totals: takeTotals(), lab };
+}
+
+if (shard) {
+  const [me, of] = shard.split('/').map(Number);
+  for (let t = me; t < TASKS; t += of) process.send!(runTask(t));
+  await new Promise<void>((sent) => process.send!('done', () => sent()));
+  process.exit(0);
+}
+
+const results: TaskResult[] = [];
+if (jobs === 1) for (let t = 0; t < TASKS; t++) results.push(runTask(t));
+else {
+  await Promise.all(
+    Array.from({ length: jobs }, (_, i) => {
+      const args = [...process.execArgv, process.argv[1], `--runs=${finalRuns}`, `--days=${finalDays}`, `--shard=${i}/${jobs}`];
+      const child = spawn(process.execPath, args, { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+      child.on('message', (m) => m !== 'done' && results.push(m as TaskResult));
+      return new Promise((done) => child.on('exit', done));
+    }),
+  );
+  if (results.length !== TASKS) throw new Error(`only ${results.length} of ${TASKS} runs came back`);
+}
+results.sort((a, b) => a.task - b.task);
+const labBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
+for (const r of results) {
+  addTotals(r.totals);
+  if (!r.lab) continue;
+  labBattles.started += r.lab.started;
+  labBattles.resolved += r.lab.resolved;
+  labBattles.attackerWins += r.lab.attackerWins;
 }
 
 const pct = (n: number) => +((n / finalRuns) * 100).toFixed(1);
@@ -658,6 +775,6 @@ console.log(`Battles on mountains / across rivers (AI batch + war lab): ${hardBa
 console.log(`AI use over all runs: ${JSON.stringify(aiUse)}`);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));
-console.log(describeLandBattles('Scripted war lab', runWarLab()));
+console.log(describeLandBattles('Scripted war lab', labBattles));
 
 process.exit(invalidRuns > 0 ? 1 : 0);

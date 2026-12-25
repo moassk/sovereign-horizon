@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { dailyHomecomingTick } from './homecoming';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
@@ -440,6 +441,7 @@ export function marchEtaDays(w: WorldState, div: DivisionUnit): number | null {
 export function dailyTheaterAndCombatTick(w: WorldState): void {
   // Uses the battles carried over from yesterday, so the first day of an attack gets the full plan.
   cleanTileControl(w);
+  dailyHomecomingTick(w);
   dailyFrontPlanningTick(w);
   dailyStrandedDivisionTick(w);
 

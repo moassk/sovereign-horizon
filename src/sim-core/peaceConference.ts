@@ -12,6 +12,7 @@
  * - Supports 4 demands: `annexZone`, `puppetNation`, `warReparations` (3 years), `demilitarize` (3 years).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { sendDivisionHome } from './homecoming';
 import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
 import { emitEvent, setCause } from './causality';
@@ -885,6 +886,15 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
       delete w.zoneControl[zoneId];
       if (w.zoneOccupation[zoneId] && !w.zoneOccupation[zoneId].scorched) {
         delete w.zoneOccupation[zoneId];
+      }
+    }
+  }
+
+  // The victors leave the land they gave back, a new puppet's included.
+  for (const { countryIndex } of conf.victors) {
+    for (const div of w.divisions[countryIndex]) {
+      if (getStrategicZoneById(div.zoneId)?.countryIndex === loser && getZoneOwner(w, div.zoneId) === loser) {
+        sendDivisionHome(w, countryIndex, div);
       }
     }
   }

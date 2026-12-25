@@ -4,10 +4,13 @@
  */
 import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
+import { COUNTRIES } from '../data/countries';
 import { triggerCollectiveDefense } from './blocs';
+import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
 import {
   adjustWorldTension,
+  CASUS_BELLI_DEFS,
   isCountryDemilitarized,
   triggerGuaranteesAndCoalitions,
 } from './diplomacyWar';
@@ -370,6 +373,14 @@ export function canDeclareWar(w: WorldState, a: number, d: number): boolean {
   return isAdjacent(w, a, d) || projectionScore(w, a) > 0.3;
 }
 
+/** Why the attacker says it fights, in one short Arabic phrase. */
+function warReasonAr(meta?: { casusBelliType?: CasusBelliType | 'surprise'; onBehalfOf?: number; reasonAr?: string }): string {
+  if (meta?.onBehalfOf !== undefined) return `نصرة ${COUNTRIES[meta.onBehalfOf].nameAr} (${meta.reasonAr ?? 'نداء حليف'})`;
+  if (meta?.reasonAr) return meta.reasonAr;
+  if (meta?.casusBelliType && meta.casusBelliType !== 'surprise') return CASUS_BELLI_DEFS[meta.casusBelliType].nameAr;
+  return 'هجوم مفاجئ بلا ذريعة';
+}
+
 export function startWar(
   w: WorldState,
   a: number,
@@ -381,6 +392,9 @@ export function startWar(
     casusBelliType?: CasusBelliType | 'surprise';
     isSurpriseWar?: boolean;
     tensionOverrideDelta?: number;
+    /** The nation this one enters the war for. */
+    onBehalfOf?: number;
+    reasonAr?: string;
   },
 ): War | null {
   if (!canDeclareWar(w, a, d)) return null;
@@ -392,6 +406,7 @@ export function startWar(
     d,
     [...causes, getCause(w, a, CAUSE_SLOT.diplomacy), getCause(w, d, CAUSE_SLOT.diplomacy)],
     intensity,
+    warReasonAr(meta),
   );
   const war: War = {
     id: w.nextWarId++,
@@ -430,17 +445,11 @@ export function startWar(
   const baseTensionDelta = meta?.tensionOverrideDelta ?? 8;
   adjustWorldTension(w, baseTensionDelta * tensionCool);
   w.stats.warsStarted++;
-  triggerWarNewspaper(w, a, d, eventId);
+  triggerWarNewspaper(w, a, d, warReasonAr(meta), eventId, meta?.onBehalfOf);
 
   if (!skipCollectiveDefense) {
-    triggerCollectiveDefense(w, a, d, eventId, (member, targetAttacker, causeId) => {
-      if (canDeclareWar(w, member, targetAttacker)) {
-        startWar(w, member, targetAttacker, [causeId], 0.65, true, {
-          casusBelliType: 'defensiveCoalition',
-          isSurpriseWar: false,
-          tensionOverrideDelta: 2,
-        });
-      }
+    triggerCollectiveDefense(w, a, d, eventId, (member, enemy, causeId) => {
+      joinWarOrAsk(w, { member, caller: d, enemy, reason: 'bloc', intensity: 0.65, causeId });
     });
     triggerGuaranteesAndCoalitions(w, a, d, eventId, Boolean(meta?.isSurpriseWar));
   }

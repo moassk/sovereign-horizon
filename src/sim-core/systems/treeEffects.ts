@@ -5,6 +5,7 @@
 import type { TreeEffects } from '../../data/trees';
 import { COUNTRIES } from '../../data/countries';
 import { endWar, startWar } from '../actions';
+import { joinWarOrAsk } from '../callToWar';
 import { addInfluence } from '../tradeInfluence';
 import type { TreeMod, WorldState } from '../types';
 import { addRelation, adjustWorldTension, clamp, findWar } from '../util';
@@ -51,7 +52,11 @@ function declareNamedWar(w: WorldState, name: string): void {
   for (const id of attackers) {
     // Allies are not dragged in: these wars stay between the named nations.
     const casusBelliType = name === 'IRQ_coalition' ? 'unPariah' : 'borderDispute';
-    if (id && target) startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
+    if (!id || !target) continue;
+    // A player who leads a partner of the coalition is asked; the leader of a war chose it already.
+    if (id !== attackers[0] && w.index[id] === w.player) {
+      joinWarOrAsk(w, { member: w.player, caller: w.index[attackers[0]!], enemy: w.index[target], reason: 'coalition', intensity: 0.9 });
+    } else startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
   }
 }
 

@@ -9,6 +9,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { canDeclareWar, startWar } from './actions';
+import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { isUnSanctionedPariah } from './unsc';
 import {
@@ -636,6 +637,10 @@ export function triggerGuaranteesAndCoalitions(
     const guarantor = g.guarantorIndex;
     if (guarantor === attacker || findWar(w, guarantor, attacker) || isAllied(w, guarantor, attacker)) continue;
     if (canDeclareWar(w, guarantor, attacker)) {
+      if (guarantor === w.player) {
+        joinWarOrAsk(w, { member: guarantor, caller: defender, enemy: attacker, reason: 'guarantee', intensity: 0.72, causeId: warEventId });
+        continue;
+      }
       const evId = emitEvent(
         w,
         'coalition_intervention',
@@ -646,11 +651,7 @@ export function triggerGuaranteesAndCoalitions(
         'تفعيل الضمان الدفاعي السيادي',
       );
       setCause(w, guarantor, CAUSE_SLOT.war, evId);
-      startWar(w, guarantor, attacker, [evId], 0.72, true, {
-        casusBelliType: 'defensiveCoalition',
-        isSurpriseWar: false,
-        tensionOverrideDelta: 2,
-      });
+      joinWarOrAsk(w, { member: guarantor, caller: defender, enemy: attacker, reason: 'guarantee', intensity: 0.72, causeId: evId });
       interveners.push(guarantor);
     }
   }
@@ -668,6 +669,11 @@ export function triggerGuaranteesAndCoalitions(
       const hostileToAtt = rel(w, c, attacker) <= 5 || isSurpriseWar;
       if (!friendlyToDef || !hostileToAtt) continue;
       if (!canDeclareWar(w, c, attacker)) continue;
+      // The player is invited, never enlisted; a power that joins at once is still looked for.
+      if (c === w.player) {
+        joinWarOrAsk(w, { member: c, caller: defender, enemy: attacker, reason: 'coalition', intensity: 0.7, causeId: warEventId });
+        continue;
+      }
 
       const evId = emitEvent(
         w,
@@ -679,11 +685,7 @@ export function triggerGuaranteesAndCoalitions(
         `تدخل ائتلاف دفاعي لقوة عظمى (التوتر العالمي ${Math.round(w.worldTension)})`,
       );
       setCause(w, c, CAUSE_SLOT.war, evId);
-      startWar(w, c, attacker, [evId], 0.7, true, {
-        casusBelliType: 'defensiveCoalition',
-        isSurpriseWar: false,
-        tensionOverrideDelta: 2,
-      });
+      joinWarOrAsk(w, { member: c, caller: defender, enemy: attacker, reason: 'coalition', intensity: 0.7, causeId: evId });
       interveners.push(c);
       coalitionAdded++;
     }

@@ -587,3 +587,21 @@
   - `collapses`: `1` {'JPN': 1} → `0` {}
   - `worldTensionPerYear`: `[12.2, 12.9, 20.6, 73.7, 58.2, 34.8, 27.5, 22.3, 16.7, 17.6]` → `[12.2, 28.1, 82.4, 57.3, 34.3, 25.4, 19.7, 18.4, 16.4, 19.7]`
 - **Reason:** dated tree-file events now fire, including the 2003 coalition war against Iraq
+
+## NIGHT.1 calls to war and homecoming
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `14.25` → `14.9`
+  - `avgWarsActive`: `0.1` → `0.05`
+  - `avgAlliancesFormed`: `59.5` → `59.55`
+  - `avgSanctionsImposed`: `23.55` → `23.6`
+  - `avgFocusesCompleted`: `198.2` → `198.2`
+  - `avgWorldGdpT`: `47.72` → `46.9`
+  - `avgStability`: `75.1` → `73.8`
+  - `avgOilPriceUsd`: `38` → `37.5`
+  - `avgMaxInflationPct`: `10` → `9.8`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.2,28.1,82.4,57.3,34.3,25.4,19.7,18.4,16.4,19.7]` → `[12.2,28.1,82.4,58.7,33.8,25.3,21.7,20.5,20.6,20.3]`
+- **Reason:** Divisions left on foreign ground go home after a peace, so the next war starts from its own lines; AI calls to war are unchanged. No collapses.

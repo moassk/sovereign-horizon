@@ -9,6 +9,7 @@
  */
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
+import { resolveWarCall } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
 import { addEquipment } from './equipment';
@@ -124,6 +125,24 @@ function enqueueNewspaper(
   if (w.activeNewspaper === null) w.activeNewspaper = ev;
   else w.newspaperQueue.push(ev);
   return true;
+}
+
+/** A question must not wait behind plain news nobody has opened. */
+export function bringQuestionForward(w: WorldState, key: string): void {
+  const current = w.activeNewspaper;
+  if (!current || current.choices.length > 1) return;
+  const at = w.newspaperQueue.findIndex((n) => n.key === key);
+  if (at < 0) return;
+  w.activeNewspaper = w.newspaperQueue.splice(at, 1)[0];
+  w.newspaperQueue.unshift(current);
+}
+
+/** Asks the player to enter somebody else's war (see callToWar.ts). */
+export function enqueueWarCall(
+  w: WorldState,
+  payload: Omit<Parameters<typeof enqueueNewspaper>[1], 'category' | 'allowRepeat'>,
+): void {
+  if (enqueueNewspaper(w, { ...payload, category: 'war' })) bringQuestionForward(w, payload.key);
 }
 
 export function shiftEconomicCycle(
@@ -296,7 +315,9 @@ export function triggerWarNewspaper(
   w: WorldState,
   attacker: number,
   defender: number,
+  reasonAr: string,
   triggerEventId?: number,
+  onBehalfOf?: number,
 ): void {
   if (w.player < 0) return;
   const involvesPlayer = attacker === w.player || defender === w.player;
@@ -308,11 +329,15 @@ export function triggerWarNewspaper(
   const attName = COUNTRIES[attacker].nameAr;
   const defName = COUNTRIES[defender].nameAr;
   enqueueNewspaper(w, {
-    key: `war_${Math.min(attacker, defender)}_${Math.max(attacker, defender)}_${Math.floor(w.day / 180)}`,
+    key: `war_${Math.min(attacker, defender)}_${Math.max(attacker, defender)}_${involvesPlayer ? `d${w.day}` : Math.floor(w.day / 180)}`,
     category: 'war',
-    headlineAr: `اندلاع مواجهة عسكرية كبرى بين ${attName} و${defName}!`,
-    subheadlineAr: 'استنفار إقليمي وارتفاع حاد في التوتر الدولي ومخاوف على خطوط الإمداد',
-    bodyAr: `تحولت التوترات إلى اشتباك عسكري مفتوح بين ${attName} و${defName}. تتابع غرف العمليات تطورات الجبهة ومخزون الصواريخ والاعتراضيات وسط ترقب دولي.`,
+    headlineAr:
+      onBehalfOf === undefined ? `${attName} تعلن الحرب على ${defName}!` : `${attName} تدخل الحرب ضد ${defName}!`,
+    subheadlineAr: `السبب: ${reasonAr}`,
+    bodyAr:
+      onBehalfOf === undefined
+        ? `بدأت ${attName} الحرب على ${defName}. السبب المعلن: ${reasonAr}.`
+        : `دخلت ${attName} الحرب ضد ${defName}. السبب: ${reasonAr}.`,
     countryIndex: attacker,
     targetIndex: defender,
     triggerEventId,
@@ -781,6 +806,8 @@ export function resolveNewspaperChoice(
     default: {
       if (choiceId.startsWith('tree:')) {
         resolveTreeEventChoice(w, choiceId);
+      } else if (choiceId.startsWith('warcall:')) {
+        resolveWarCall(w, c, choiceId);
       } else if (choiceId.startsWith('deterrence_')) {
         const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
         applyDeterrenceNewspaperChoice(w, c, opp, choiceId);

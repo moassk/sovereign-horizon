@@ -596,6 +596,12 @@ export function triggerCollectiveDefense(
       if (member === defender || member === attacker) continue;
       if (isAllied(w, member, attacker)) continue;
 
+      // The player is asked first; the sanctions and the aid follow only with a yes.
+      if (member === w.player) {
+        if (!findWar(w, member, attacker)) joinDefensiveWar(member, attacker, warEventId);
+        continue;
+      }
+
       responders.push(member);
       addRelation(w, member, attacker, -42);
       w.sanctions[member * w.n + attacker] = 1;

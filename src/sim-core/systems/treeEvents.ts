@@ -3,7 +3,7 @@
  * strength. The player answers events with options; AI nations take the first one.
  */
 import { NATION_TREES, type TreeEffects, type TreeEvent } from '../../data/trees';
-import { triggerCrisisChapterNewspaper } from '../pulse';
+import { bringQuestionForward, triggerCrisisChapterNewspaper } from '../pulse';
 import type { NewspaperChoice, WorldState } from '../types';
 import { iraqDailyTick } from './iraq';
 import { applyTreeEffects, scaleEffects } from './treeEffects';
@@ -36,7 +36,7 @@ function strengthened(w: WorldState, c: number, event: TreeEvent, effects: TreeE
 
 /** News for the player: a question holds the game, plain news waits under its icon. */
 function announce(w: WorldState, event: TreeEvent, country: number, choices: NewspaperChoice[]): void {
-  const shown = triggerCrisisChapterNewspaper(w, {
+  triggerCrisisChapterNewspaper(w, {
     key: `tree:${event.id}`,
     headlineAr: event.name,
     subheadlineAr: event.text,
@@ -44,15 +44,7 @@ function announce(w: WorldState, event: TreeEvent, country: number, choices: New
     countryIndex: country,
     choices,
   });
-  // A question must not wait behind plain news nobody has opened.
-  const current = w.activeNewspaper;
-  if (shown && choices.length > 1 && current && current.choices.length <= 1) {
-    const at = w.newspaperQueue.findIndex((n) => n.key === `tree:${event.id}`);
-    if (at >= 0) {
-      w.activeNewspaper = w.newspaperQueue.splice(at, 1)[0];
-      w.newspaperQueue.unshift(current);
-    }
-  }
+  if (choices.length > 1) bringQuestionForward(w, `tree:${event.id}`);
 }
 
 const choice = (event: TreeEvent, index: number, label: string): NewspaperChoice => ({

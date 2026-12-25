@@ -115,7 +115,9 @@ function causalEventText(ev: CausalEvent): string {
     case 'ammo_stockpiled':
       return `تعزيز مخزون ${ev.label ?? 'الذخائر'} في ${actor} (+${Math.round(ev.value)})`;
     case 'war_declared':
-      return `اندلاع حرب بين ${actor} و${target}!`;
+      return `${actor} تعلن الحرب على ${target}${ev.label ? ` — السبب: ${ev.label}` : ''}`;
+    case 'war_call_refused':
+      return `${actor} ترفض دخول الحرب مع ${target}`;
     case 'war_ended':
       if (ev.value > 0) return `انتصار ${actor} على ${target} في ختام الحرب`;
       if (ev.value < 0) return `نجاح ${target} في صد هجوم ${actor} وحسم الحرب`;
