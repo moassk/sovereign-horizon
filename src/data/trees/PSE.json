@@ -1,0 +1,366 @@
+{
+  "nation": "PSE",
+  "version": 1,
+  "branches": {
+    "state": "بناء الدولة",
+    "economy": "الاقتصاد",
+    "security": "الأمن",
+    "diplomacy": "الدبلوماسية"
+  },
+  "defaults": {},
+  "decisions": [
+    {
+      "id": "pse_basic_law",
+      "name": "القانون الأساسي",
+      "branch": "state",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "opens": "2002-05-29",
+      "icon": "pse_institutions",
+      "requires": [],
+      "gives": "استقرار +4، سرعة القرارات +10%",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 4,
+        "domesticDecisionSpeed": 10
+      }
+    },
+    {
+      "id": "pse_pm_office",
+      "name": "مكتب رئاسة الوزراء",
+      "branch": "state",
+      "col": 1,
+      "row": 2,
+      "days": 60,
+      "opens": "2003-03-19",
+      "icon": "focus_13",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "gives": "استقرار +3، أوروبا +8، أمريكا +5",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 3,
+        "relations": {
+          "europe": 8,
+          "USA": 5
+        }
+      }
+    },
+    {
+      "id": "pse_fayyad_plan",
+      "name": "خطة بناء المؤسسات",
+      "branch": "state",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "opens": "2009-08-25",
+      "icon": "focus_02",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "gives": "استقرار +5، نمو +0.3%، كفاءة الضرائب +8%",
+      "cost": "الدين +3%",
+      "effects": {
+        "stability": 5,
+        "growth": 0.3,
+        "taxIncome": 8,
+        "debt": 3
+      }
+    },
+    {
+      "id": "pse_unity_gov",
+      "name": "حكومة الوفاق الوطني",
+      "branch": "state",
+      "col": 2,
+      "row": 3,
+      "days": 120,
+      "opens": "2014-06-02",
+      "icon": "focus_14",
+      "requires": [
+        "pse_fayyad_plan"
+      ],
+      "gives": "استقرار +6، القوى العاملة +6%، الدول العربية +10",
+      "cost": "إسرائيل -15، أمريكا -5",
+      "effects": {
+        "stability": 6,
+        "workforce": 6,
+        "relations": {
+          "arab": 10,
+          "ISR": -15,
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "pse_pma_reform",
+      "name": "إصلاح سلطة النقد",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_29",
+      "requires": [],
+      "gives": "نمو +0.2%، تضخم -1%",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.2,
+        "inflation": -1
+      }
+    },
+    {
+      "id": "pse_industrial_zones",
+      "name": "المناطق الصناعية",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 150,
+      "icon": "pse_reconstruction",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "gives": "مصنع مدني، نمو +0.25%",
+      "cost": "الدين +3%",
+      "effects": {
+        "civilianFactories": 1,
+        "growth": 0.25,
+        "debt": 3
+      }
+    },
+    {
+      "id": "pse_solar_energy",
+      "name": "شبكة الطاقة الشمسية",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 180,
+      "opens": "2015-01-01",
+      "icon": "pse_solar_grid",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "gives": "طاقة +4، نمو +0.2%",
+      "cost": "الدين +2%",
+      "effects": {
+        "power": 4,
+        "growth": 0.2,
+        "debt": 2
+      }
+    },
+    {
+      "id": "pse_tech_hub",
+      "name": "مجمع التقنية والجامعات",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 180,
+      "opens": "2018-01-01",
+      "icon": "focus_08",
+      "requires": [],
+      "requiresAny": [
+        "pse_industrial_zones",
+        "pse_solar_energy"
+      ],
+      "gives": "سرعة البحث +8%، مصنع مدني، نمو +0.2%",
+      "cost": "الدين +2%",
+      "effects": {
+        "researchSpeed": 8,
+        "civilianFactories": 1,
+        "growth": 0.2,
+        "debt": 2
+      }
+    },
+    {
+      "id": "pse_security_unify",
+      "name": "توحيد الأجهزة الأمنية",
+      "branch": "security",
+      "col": 2,
+      "row": 1,
+      "days": 120,
+      "icon": "pse_security_reform",
+      "requires": [],
+      "gives": "تنظيم الفرق +6%، استقرار +3",
+      "cost": "لا شيء",
+      "effects": {
+        "divisionOrg": 6,
+        "stability": 3
+      }
+    },
+    {
+      "id": "pse_civil_defense",
+      "name": "تعزيز الدفاع المدني",
+      "branch": "security",
+      "col": 1,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_09",
+      "requires": [
+        "pse_security_unify"
+      ],
+      "gives": "دفاع الحدود +12%، استقرار +2",
+      "cost": "الدين +2%",
+      "effects": {
+        "borderDefense": {
+          "ISR": 12
+        },
+        "stability": 2,
+        "debt": 2
+      }
+    },
+    {
+      "id": "pse_deterrence_doctrine",
+      "name": "عقيدة الصمود والردع",
+      "branch": "security",
+      "col": 3,
+      "row": 2,
+      "days": 150,
+      "opens": "2008-01-01",
+      "icon": "focus_18",
+      "requires": [
+        "pse_security_unify"
+      ],
+      "gives": "ردع +6، تنظيم الفرق +5%، الدفاع الجوي +8%",
+      "cost": "إسرائيل -15، توتر +2",
+      "effects": {
+        "deterrence": 6,
+        "divisionOrg": 5,
+        "airDefense": 8,
+        "worldTension": 2,
+        "relations": {
+          "ISR": -15
+        }
+      }
+    },
+    {
+      "id": "pse_arab_peace",
+      "name": "مبادرة السلام العربية",
+      "branch": "diplomacy",
+      "col": 2,
+      "row": 1,
+      "days": 60,
+      "opens": "2002-03-28",
+      "icon": "focus_21",
+      "requires": [],
+      "gives": "الدول العربية +15، أوروبا +10، استقرار +2",
+      "cost": "لا شيء",
+      "effects": {
+        "stability": 2,
+        "relations": {
+          "arab": 15,
+          "europe": 10
+        }
+      }
+    },
+    {
+      "id": "pse_un_observer",
+      "name": "دولة مراقب بالأمم المتحدة",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 2,
+      "days": 90,
+      "opens": "2012-11-29",
+      "icon": "pse_un_state",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "gives": "الدول الإسلامية +12، أوروبا +10، القوى الكبرى +6، استقرار +4",
+      "cost": "أمريكا -10، إسرائيل -20",
+      "effects": {
+        "stability": 4,
+        "relations": {
+          "islamic": 12,
+          "europe": 10,
+          "majors": 6,
+          "USA": -10,
+          "ISR": -20
+        }
+      }
+    },
+    {
+      "id": "pse_euro_recognition",
+      "name": "حملة الاعتراف الأوروبي",
+      "branch": "diplomacy",
+      "col": 3,
+      "row": 2,
+      "days": 120,
+      "opens": "2024-05-28",
+      "icon": "pse_jerusalem_diplomacy",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "gives": "أوروبا +15، الدول العربية +8، تخفيف قيود +25%",
+      "cost": "إسرائيل -15",
+      "effects": {
+        "sanctionsRelief": 25,
+        "relations": {
+          "europe": 15,
+          "arab": 8,
+          "ISR": -15
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "pse_ev_intifada",
+      "name": "الانتفاضة الثانية",
+      "date": "2000-09-28",
+      "text": "تصعيد واسع: استقرار -5، توتر +3، نمو -1.5% لسنة",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "worldTension": 3,
+        "relations": {
+          "ISR": -20
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -1.5
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "pse_ev_arafat",
+      "name": "وفاة ياسر عرفات",
+      "date": "2004-11-11",
+      "text": "انتقال القيادة السياسية، استقرار -4",
+      "pauses": false,
+      "effects": {
+        "stability": -4
+      }
+    },
+    {
+      "id": "pse_ev_division",
+      "name": "الانقسام الداخلي",
+      "date": "2007-06-14",
+      "text": "انقسام إداري وسياسي: استقرار -5، مصر -5",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "relations": {
+          "EGY": -5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_unesco",
+      "name": "عضوية اليونسكو",
+      "date": "2011-10-31",
+      "text": "اعتراف ثقافي دولي: استقرار +2، أوروبا والعرب +5، أمريكا -5",
+      "pauses": false,
+      "effects": {
+        "stability": 2,
+        "relations": {
+          "europe": 5,
+          "arab": 5,
+          "USA": -5
+        }
+      }
+    }
+  ]
+}
