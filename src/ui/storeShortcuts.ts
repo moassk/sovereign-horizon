@@ -149,6 +149,16 @@ export function registerStoreShortcuts(manager: KeyboardManager = keyboardManage
   };
   const faster = (step: number) => (st: ReturnType<typeof useSimStore.getState>) =>
     st.setSpeed(Math.max(1, Math.min(5, (st.speed || 1) + step)) as 1 | 2 | 3 | 4 | 5, true);
+  // Ctrl+Shift+D toggles Developer Side Panel (U11)
+  off.push(
+    manager.register('D', (e) => {
+      if (!e.ctrlKey || !e.shiftKey) return false;
+      const st = useSimStore.getState();
+      if (st.phase !== 'playing') return false;
+      st.setActiveSidePanel(st.activeSidePanel === 'dev' ? null : 'dev');
+      return true;
+    }),
+  );
   bind('+', faster(1), true);
   bind('=', faster(1), true);
   bind('-', faster(-1), true);

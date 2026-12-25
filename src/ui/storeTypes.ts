@@ -55,7 +55,8 @@ export type SidePanelId =
   | 'stockpile'
   | 'diplomacy'
   | 'commanders'
-  | 'armyList';
+  | 'armyList'
+  | 'dev';
 export type FrontDrawMode = 'front' | 'arrow' | null;
 
 export interface QuickGuideProgress {

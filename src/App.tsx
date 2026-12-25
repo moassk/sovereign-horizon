@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { MAP_CONTROLS_AR, UI_AR } from './i18n/ar';
+import { DEV_SCENARIO_IDS, type DevScenarioId } from './sim-core';
 import { WorldMap } from './map/WorldMap';
 import { ArmyBar } from './ui/ArmyBar';
 import { BlocsModal } from './ui/BlocsModal';
@@ -31,6 +32,7 @@ import { WorldTensionGlobe } from './ui/WorldTensionGlobe';
 
 export function App() {
   const boot = useSimStore((s) => s.boot);
+  const ready = useSimStore((s) => s.ready);
   const phase = useSimStore((s) => s.phase);
   const error = useSimStore((s) => s.error);
   const simError = useSimStore((s) => s.simError);
@@ -42,10 +44,27 @@ export function App() {
   const dismissMapControlsHint = useSimStore((s) => s.dismissMapControlsHint);
   const day = useSimStore((s) => s.day);
   const lastAutosaveMonthRef = useRef(0);
+  const devUrlAppliedRef = useRef(false);
 
   useEffect(() => {
     boot(20000101);
   }, [boot]);
+
+  // Dev server only: /?dev=1&scenario=<id> enables dev mode and loads the scenario
+  useEffect(() => {
+    if (!import.meta.env.DEV || !ready || devUrlAppliedRef.current) return;
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dev') !== '1') return;
+    const scenario = params.get('scenario');
+    if (!scenario || !(DEV_SCENARIO_IDS as readonly string[]).includes(scenario)) return;
+    devUrlAppliedRef.current = true;
+    const st = useSimStore.getState();
+    if (st.phase !== 'playing') st.startCampaign(st.playerCountry);
+    const p = useSimStore.getState().playerCountry;
+    st.sendCommand({ type: 'setDevMode', country: p, on: true });
+    st.sendCommand({ type: 'devLoadScenario', country: p, scenarioId: scenario as DevScenarioId });
+  }, [ready]);
 
   // Monthly rotating autosave (3 dedicated slots, never touching manual slots)
   useEffect(() => {

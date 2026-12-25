@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { ECON_CYCLE_SHORT_AR, formatSimDateAr, HUD_AR, MENU_STRIP_AR, U9_AR, UI_AR, moneyAr } from '../i18n/ar';
+import { DEV_UI_AR, ECON_CYCLE_SHORT_AR, formatSimDateAr, HUD_AR, MENU_STRIP_AR, U9_AR, UI_AR, moneyAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
@@ -191,6 +191,7 @@ export function TopBar() {
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
   const setSaveMenuOpen = useSimStore((s) => s.setSaveMenuOpen);
   const setSettingsOpen = useSimStore((s) => s.setSettingsOpen);
+  const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
   const exportSave = useSimStore((s) => s.exportSave);
   const loadSave = useSimStore((s) => s.loadSave);
   const showToast = useSimStore((s) => s.showToast);
@@ -597,6 +598,17 @@ export function TopBar() {
           <Activity size={12} className="shrink-0" />
           <span>{ECON_CYCLE_SHORT_AR[economicCycle] ?? cycleMod.shortLabelAr}</span>
         </div>
+
+        {playerDetail?.dev?.used && (
+          <button
+            type="button"
+            onClick={() => setActiveSidePanel('dev')}
+            title={DEV_UI_AR.badgeUsedTip}
+            className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-amber-400/65 bg-amber-500/20 px-1.5 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/35"
+          >
+            <span>{DEV_UI_AR.badgeUsed}</span>
+          </button>
+        )}
 
         <div ref={victoryPopoverRef} className="relative shrink-0">
           <button
