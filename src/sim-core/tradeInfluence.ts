@@ -7,7 +7,7 @@ import { listRestrictedHighTechParts } from './industry';
 import { COUNTRIES } from '../data/countries';
 import { FP_INDEX } from '../data/forcePackages';
 import { emitEvent, getCause, setCause } from './causality';
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { addEquipment, getEquipmentCount } from './equipment';
 import { chance, nextFloat } from './rng';
 import { CORE_RESOURCE_BASELINES_2000 } from './strategicResources';
@@ -373,6 +373,12 @@ export function influenceDeterrenceAgainstAttack(w: WorldState, attacker: number
   return (targetInfluenceInAttacker / 30) * 0.95 + (attackerInfluenceInTarget / 60) * 0.35;
 }
 
+/** Cash price of a foreign project or arms package, in billions. */
+const investmentCostB = (w: WorldState, investor: number, costDebtPct: number): number =>
+  Math.round(clamp((costDebtPct / 100) * w.gdpBillions[investor] * 0.5, 0.25, 45) * 100) / 100;
+const armsCostB = (w: WorldState, buyer: number, costDebtPct: number): number =>
+  Math.round(clamp((costDebtPct / 100) * w.gdpBillions[buyer] * 0.55, 0.25, 45) * 100) / 100;
+
 export function canInvestInCountry(
   w: WorldState,
   investor: number,
@@ -411,6 +417,8 @@ export function canInvestInCountry(
   if (sameType >= 2) {
     return { ok: false, reasonAr: 'تم بناء مشروعين من هذا النوع في هذه الدولة بالفعل', costDebtPct };
   }
+  const blocked = creditBlockReason(w, investor, investmentCostB(w, investor, costDebtPct));
+  if (blocked) return { ok: false, reasonAr: blocked, costDebtPct };
   return { ok: true, costDebtPct };
 }
 
@@ -424,7 +432,7 @@ export function launchForeignInvestment(
   if (!check.ok) return null;
 
   const def = INVESTMENT_PROJECTS[projectType];
-  const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[investor] * 0.5, 0.25, 45) * 100) / 100;
+  const costBillions = investmentCostB(w, investor, check.costDebtPct);
   spendTreasuryOrDebt(w, investor, costBillions, check.costDebtPct);
 
   const inv: ForeignInvestment = {
@@ -503,6 +511,8 @@ export function canBuyArmsPackage(
   if (w.debtToGdp[buyer] + costDebtPct > 290) {
     return { ok: false, reasonAr: 'سقف الدين العام يمنع إتمام الصفقة حالياً', costDebtPct, pkg, sellerIndex };
   }
+  const blocked = creditBlockReason(w, buyer, armsCostB(w, buyer, costDebtPct));
+  if (blocked) return { ok: false, reasonAr: blocked, costDebtPct, pkg, sellerIndex };
 
   return { ok: true, costDebtPct, pkg, sellerIndex };
 }
@@ -514,7 +524,7 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
   const pkg = check.pkg;
   const seller = check.sellerIndex;
 
-  const costBillions = Math.round(clamp((check.costDebtPct / 100) * w.gdpBillions[buyer] * 0.55, 0.25, 45) * 100) / 100;
+  const costBillions = armsCostB(w, buyer, check.costDebtPct);
   spendTreasuryOrDebt(w, buyer, costBillions, check.costDebtPct);
   if (pkg.category === 'tanks') {
     addEquipment(w, buyer, 'armor', Math.round(pkg.units * 35));

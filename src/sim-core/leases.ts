@@ -2,7 +2,7 @@
  * Renting foreign capacity, production licences and paid technology transfer (P5E2.3). Every one of
  * them depends on relations and sanctions.
  */
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { canProduceLocally } from './production';
 import type { EquipmentType, Lease, WorldState } from './types';
 import { clamp, findWar, hasSanctions, rel } from './util';
@@ -31,6 +31,7 @@ function dealProblem(w: WorldState, buyer: number, seller: number, minRelations:
 function pay(w: WorldState, c: number, costB: number): boolean {
   const debtPct = clamp((costB / Math.max(10, w.gdpBillions[c])) * 100, 0.1, 8);
   if (w.treasury[c] < costB && w.debtToGdp[c] + debtPct > 285) return false;
+  if (creditBlockReason(w, c, costB)) return false;
   spendTreasuryOrDebt(w, c, costB, debtPct);
   return true;
 }
@@ -57,7 +58,7 @@ export function buyLicense(w: WorldState, c: number, seller: number, item: Equip
   const problem = dealProblem(w, c, seller, LICENSE_MIN_RELATIONS);
   if (problem) return fail(problem);
   if (!canProduceLocally(w, seller, item)) return fail('البائع لا يملك حق إنتاجه');
-  if (!pay(w, c, LICENSE_COST_B)) return fail('الخزينة لا تكفي');
+  if (!pay(w, c, LICENSE_COST_B)) return fail(creditBlockReason(w, c, LICENSE_COST_B) ?? 'الخزينة لا تكفي');
   w.treasury[seller] += LICENSE_COST_B;
   w.licenses.push({ country: c, item });
   return { ok: true };
@@ -69,7 +70,7 @@ export function buyTechTransfer(w: WorldState, c: number, seller: number): Resul
   if (problem) return fail(problem);
   if (w.industryLevel[seller] <= w.industryLevel[c]) return fail('صناعة الشريك ليست أعلى من صناعتك');
   if (w.industryUpgradeDaysLeft[c] <= 0) return fail('ابدأ ترقية الصناعة أولًا');
-  if (!pay(w, c, TRANSFER_COST_B)) return fail('الخزينة لا تكفي');
+  if (!pay(w, c, TRANSFER_COST_B)) return fail(creditBlockReason(w, c, TRANSFER_COST_B) ?? 'الخزينة لا تكفي');
   w.treasury[seller] += TRANSFER_COST_B;
   w.industryUpgradeDaysLeft[c] = Math.ceil(w.industryUpgradeDaysLeft[c] / 2);
   return { ok: true };

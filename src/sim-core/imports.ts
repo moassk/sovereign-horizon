@@ -4,7 +4,7 @@
  */
 import { treeImportPriceMul } from './systems/treeValues';
 import { decisionModifiers } from './decisionModifiers';
-import { spendTreasuryOrDebt } from './economy';
+import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { isCoastalCountry } from './construction';
 import { addEquipment, EQUIPMENT_DEFS, getEquipmentCount, getPurchaseCostB } from './equipment';
 import { NAVAL_ITEMS } from './production';
@@ -54,6 +54,8 @@ export function getImportQuote(w: WorldState, c: number, item: EquipmentType, am
   }
   if (quote.supplier < 0) return { ...quote, reasonAr: 'لا توجد دولة كبرى تقبل البيع أو لديها المخزون' };
   quote.costB = Math.round(quote.costB * treeImportPriceMul(w, c, w.ids[quote.supplier], item) * 100) / 100;
+  const blocked = creditBlockReason(w, c, quote.costB);
+  if (blocked) return { ...quote, reasonAr: blocked };
   return { ...quote, ok: true };
 }
 
