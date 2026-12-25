@@ -1,0 +1,12 @@
+[
+  {
+    "lineAr": "البحرية", "weapon": "warships",
+    "items": [
+      {"id": "ship_missiles", "nameAr": "صواريخ سفن حديثة", "year": 2000, "days": 170, "effectAr": "هجوم السفن +10%", "effects": {"shipAttack": 10}},
+      {"id": "ship_convoys", "nameAr": "حماية القوافل", "year": 2004, "days": 180, "effectAr": "خسائر السفن التجارية -20%", "effects": {"convoyLosses": 20}},
+      {"id": "ship_air_defense", "nameAr": "دفاع جوي للسفن", "year": 2008, "days": 230, "effectAr": "حماية السفن من الطيران +15%", "effects": {"shipAirDefense": 15}},
+      {"id": "ship_anti_sub", "nameAr": "كشف الغواصات", "year": 2012, "days": 220, "effectAr": "ضد الغواصات +15%", "noteAr": "لا توجد غواصات مستقلة، فتزيد قوة الحراسة ضد من يهاجم القوافل.", "effects": {"antiSub": 15}},
+      {"id": "ship_landing", "nameAr": "إنزال برمائي حديث", "year": 2016, "days": 240, "effectAr": "هجوم الإنزال +15%", "effects": {"landing": 15}}
+    ]
+  }
+]

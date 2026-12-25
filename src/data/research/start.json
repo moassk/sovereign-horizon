@@ -1,0 +1,9 @@
+{
+  "allMilitary2000": ["USA", "RUS", "CHN"],
+  "nations": {
+    "TUR": ["tank_upgrade", "art_self_propelled", "air_active_radar", "ship_missiles"],
+    "EGY": ["tank_upgrade", "at_wire", "aa_manpads"],
+    "IRN": ["tank_upgrade", "at_wire", "aa_manpads"],
+    "IRQ": ["tank_upgrade", "art_self_propelled"]
+  }
+}

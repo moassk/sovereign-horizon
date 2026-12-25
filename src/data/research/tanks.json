@@ -1,0 +1,12 @@
+[
+  {
+    "lineAr": "الدبابات", "weapon": "armor",
+    "items": [
+      {"id": "tank_upgrade", "nameAr": "تحديث الدبابات القديمة", "year": 2000, "days": 150, "effectAr": "جاهزية الدبابات القديمة +10%", "noteAr": "يعمل ما دامت الدولة بلا تصميم دبابة وطني.", "effects": {"oldTanks": 10}},
+      {"id": "tank_thermal", "nameAr": "مناظير حرارية وتحكم بالنيران", "year": 2003, "days": 200, "effectAr": "هجوم الدبابات +10%", "effects": {"tankAttack": 10}},
+      {"id": "tank_composite", "nameAr": "درع مركّب حديث", "year": 2008, "days": 230, "effectAr": "دفاع الدبابات +12%", "effects": {"tankDefense": 12}},
+      {"id": "tank_active_protection", "nameAr": "حماية نشطة", "year": 2015, "days": 260, "effectAr": "خسائر الدبابات من الصواريخ -20%", "noteAr": "ينقص أثر سلاح العدو المضاد للدروع على دباباتك.", "effects": {"tankProtection": 20}},
+      {"id": "tank_second_national", "nameAr": "الدبابة الوطنية الثانية", "year": 2018, "days": 365, "effectAr": "تفتح تصميم دبابة ثانية", "noteAr": "تفتح مصمم الدبابة بلا شرط مستوى الصناعة، والتصميم الجديد أقوى 10% في النار والحماية.", "effects": {"secondTank": 10}}
+    ]
+  }
+]

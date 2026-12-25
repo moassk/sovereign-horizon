@@ -6,6 +6,7 @@
  *   countered by enemy fighters, antiAir, and radar detection.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { multiroleShares, researchMul, researchValue } from './researchValues';
 import { weaponCover } from './weapons';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses, getBuildingCount } from './construction';
@@ -62,6 +63,16 @@ function setAirCommandError(w: WorldState, c: number, code: string, messageAr: s
   w.lastCommandError = { code, messageAr, day: w.day, countryIndex: c };
 }
 
+/** Aircraft a nation can send on each mission, its multirole fighters included. */
+export function missionAircraft(w: WorldState, c: number): { fighters: number; casBombers: number } {
+  const multirole = getEquipmentCount(w, c, 'multirole');
+  const shares = multiroleShares(w, c);
+  return {
+    fighters: Math.floor(getEquipmentCount(w, c, 'fighters') + multirole * shares.fighters),
+    casBombers: Math.floor(getEquipmentCount(w, c, 'casBombers') + multirole * shares.cas),
+  };
+}
+
 /**
  * Assigns fighters and/or CAS bombers to a land or sea zone up to airbase capacity and stockpile availability.
  * Air Superiority missions deploy fighters only; CAS missions deploy CAS bombers only.
@@ -88,8 +99,7 @@ export function assignAirMission(
   const prevCas = existing?.casBombers ?? 0;
 
   // Multirole aircraft fly air-superiority missions too.
-  const stockFighters = Math.floor(getEquipmentCount(w, c, 'fighters') + getEquipmentCount(w, c, 'multirole'));
-  const stockCas = Math.floor(getEquipmentCount(w, c, 'casBombers'));
+  const { fighters: stockFighters, casBombers: stockCas } = missionAircraft(w, c);
 
   const availFighters = Math.max(0, stockFighters - (assigned.fighters - prevFighters));
   const availCas = Math.max(0, stockCas - (assigned.casBombers - prevCas));
@@ -150,15 +160,17 @@ export function getAirSuperiority(w: WorldState, c: number, targetZoneId: string
 
   let friendlyFighters = 0;
   let hostileFighters = 0;
+  const stealth = researchValue(w, c, 'stealth') > 0;
 
   for (const a of w.airAssignments) {
     if (a.targetZoneId !== targetZoneId || a.fighters <= 0) continue;
     if (a.countryIndex === c) {
       const radarBoost = 1 + getBuildingCombatBonuses(w, c).radarIntelBonus * 0.01;
-      friendlyFighters += a.fighters * radarBoost;
+      friendlyFighters += a.fighters * radarBoost * researchMul(w, c, 'airCombat');
     } else if (findWar(w, c, a.countryIndex) || w.relations[c * w.n + a.countryIndex] < -20) {
-      const enemyRadar = 1 + getBuildingCombatBonuses(w, a.countryIndex).radarIntelBonus * 0.01;
-      hostileFighters += a.fighters * enemyRadar;
+      // Radars do not see stealth fighters.
+      const enemyRadar = stealth ? 1 : 1 + getBuildingCombatBonuses(w, a.countryIndex).radarIntelBonus * 0.01;
+      hostileFighters += a.fighters * enemyRadar * researchMul(w, a.countryIndex, 'airCombat');
     }
   }
 
@@ -206,7 +218,7 @@ export function computeCasBattleEffect(
   const airSup = getAirSuperiority(w, attacker, zoneId);
   const fighterCounter = clamp(defenderFighters / Math.max(10, casCount * 1.6), 0, 0.72);
   const aaCounter = clamp(
-    defBld.antiAirInterceptBonus * 0.75 + defBld.radarIntelBonus * 0.006 + weaponCover(w, defender, 'antiAir') * 0.2,
+    defBld.antiAirInterceptBonus * 0.75 + defBld.radarIntelBonus * 0.006 + weaponCover(w, defender, 'antiAir') * 0.2 * researchMul(w, defender, 'antiAir'),
     0,
     0.7,
   );
@@ -214,9 +226,11 @@ export function computeCasBattleEffect(
   const airSupMul = 0.65 + airSup * 0.55;
 
   const rawPower = clamp(casCount / 110, 0.04, 0.45);
-  const damageBonus = r2(clamp(rawPower * survivalFactor * airSupMul, 0, 0.45));
+  const damageBonus = r2(clamp(rawPower * survivalFactor * airSupMul, 0, 0.45) * researchMul(w, attacker, 'groundStrike'));
   const logisticsDamage = r2(clamp(damageBonus * 0.18, 0, 0.08));
-  const casLosses = r2(clamp(casCount * (fighterCounter * 0.04 + aaCounter * 0.03), 0, Math.min(casCount, 8)));
+  const casLosses = r2(
+    clamp(casCount * (fighterCounter * 0.04 + aaCounter * 0.03), 0, Math.min(casCount, 8)) * (1 - researchValue(w, attacker, 'strikeLosses') / 100),
+  );
 
   return { damageBonus, logisticsDamage, casLosses };
 }
@@ -238,7 +252,10 @@ export function applyCasStrikeInBattle(
   }
 
   if (eff.casLosses > 0) {
-    addEquipment(w, attacker, 'casBombers', -eff.casLosses);
+    // Multirole fighters on strike missions are lost once the bombers run out.
+    const bombers = Math.min(eff.casLosses, getEquipmentCount(w, attacker, 'casBombers'));
+    addEquipment(w, attacker, 'casBombers', -bombers);
+    if (eff.casLosses > bombers) addEquipment(w, attacker, 'multirole', bombers - eff.casLosses);
     let rem = eff.casLosses;
     for (const a of w.airAssignments) {
       if (a.countryIndex === attacker && a.targetZoneId === zoneId && a.mission === 'cas' && rem > 0) {
@@ -280,10 +297,7 @@ export function weeklyAirTick(w: WorldState): void {
 
   if (!w.airAssignments || w.airAssignments.length === 0) return;
   for (const a of w.airAssignments) {
-    const maxF = Math.floor(
-      getEquipmentCount(w, a.countryIndex, 'fighters') + getEquipmentCount(w, a.countryIndex, 'multirole'),
-    );
-    const maxC = Math.floor(getEquipmentCount(w, a.countryIndex, 'casBombers'));
+    const { fighters: maxF, casBombers: maxC } = missionAircraft(w, a.countryIndex);
     if (a.fighters > maxF) a.fighters = maxF;
     if (a.casBombers > maxC) a.casBombers = maxC;
   }

@@ -1125,15 +1125,18 @@ export function evaluateAirdropConditions(params: {
   toZone: Pick<StrategicZoneDef, 'lng' | 'lat'>;
   organization: number;
   maxOrganization: number;
+  /** AIRDROP_MAX_RANGE_KM unless research extends it. */
+  maxRangeKm?: number;
 }): AirdropConditionReport {
   const transportPlanes = Math.floor(Math.max(0, params.transportPlanes));
   const airSuperiority = clamp(params.airSuperiority, 0, 1);
   const distanceKm = computeZoneDistanceKm(params.fromZone, params.toZone);
+  const maxRangeKm = params.maxRangeKm ?? AIRDROP_MAX_RANGE_KM;
   const orgRatio = clamp(params.organization / Math.max(1, params.maxOrganization), 0, 1);
 
   const transportPlanesMet = transportPlanes >= AIRDROP_MIN_TRANSPORT_PLANES;
   const airSuperiorityMet = airSuperiority >= AIRDROP_MIN_AIR_SUPERIORITY;
-  const rangeMet = distanceKm <= AIRDROP_MAX_RANGE_KM;
+  const rangeMet = distanceKm <= maxRangeKm;
   const organizationMet = orgRatio >= AIRDROP_MIN_ORG_RATIO;
 
   const base = {
@@ -1143,7 +1146,7 @@ export function evaluateAirdropConditions(params: {
     airSuperiority,
     requiredAirSuperiority: AIRDROP_MIN_AIR_SUPERIORITY,
     distanceKm,
-    maxRangeKm: AIRDROP_MAX_RANGE_KM,
+    maxRangeKm,
     orgRatio,
     requiredOrgRatio: AIRDROP_MIN_ORG_RATIO,
     airSuperiorityMet,
@@ -1181,7 +1184,7 @@ export function evaluateAirdropConditions(params: {
       ...base,
       ok: false,
       code: 'AIRDROP_OUT_OF_RANGE',
-      reasonAr: `الإنزال الجوي محظور: الهدف خارج مدى طائرات النقل (${distanceKm} كم > ${AIRDROP_MAX_RANGE_KM} كم)`,
+      reasonAr: `الإنزال الجوي محظور: الهدف خارج مدى طائرات النقل (${distanceKm} كم > ${maxRangeKm} كم)`,
     };
   }
   if (!organizationMet) {

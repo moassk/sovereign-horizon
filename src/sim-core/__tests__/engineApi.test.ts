@@ -28,7 +28,7 @@ function setup() {
 }
 
 describe('E0 — the contract with the UI', () => {
-  it('refuses commands whose system is not built yet, with the reason', () => {
+  it('answers every command it was promised with a reason when it refuses', () => {
     const { w } = setup();
     const country = w.player;
     const commands: PlayerCommand[] = [
@@ -39,7 +39,7 @@ describe('E0 — the contract with the UI', () => {
       w.lastCommandError = null;
       enqueueCommand(w, command);
       flushCommands(w);
-      expect(w.lastCommandError, command.type).toMatchObject({ messageAr: 'قريبًا', countryIndex: country });
+      expect(w.lastCommandError, command.type).toMatchObject({ messageAr: expect.stringMatching(/البحث/), countryIndex: country });
     }
   });
 
@@ -140,14 +140,14 @@ describe('E0 — the contract with the UI', () => {
     expect(detail().stabilityWarning).toEqual({ active: true, daysUnder10: 30, daysLeft: 150 });
   });
 
-  it('shows subject states, opening dates and an empty research table', () => {
+  it('shows subject states, opening dates and the research table', () => {
     const { w, c, detail } = setup();
     w.puppets.push({ id: 1, overlordIndex: c('USA'), puppetIndex: c('IRQ'), startedDay: 5, active: true, autonomy: 20 });
     const [subject] = createDiffTracker().snapshot(w).subjectStates;
     expect(subject).toMatchObject({ subjectIndex: c('IRQ'), overlordIndex: c('USA'), startedDay: 5, autonomy: 20 });
     expect(subject.freedomPaths.map((p) => p.id)).toEqual(['peaceful', 'war', 'overlordFall']);
     expect(Object.values(detail().treeOpensOn!).every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))).toBe(true);
-    expect(detail().research?.items).toEqual([]);
+    expect(detail().research?.items).toHaveLength(49);
   });
 
   it('shows how far the player is on each victory path', () => {

@@ -13,6 +13,7 @@ import { CRISIS_KINDS, startCrisis } from './crises';
 import { startScenario, nextScenarioStep, scenarioMissing } from './devScenarios';
 import { DEV_SCENARIO_IDS, type DevCommand, type DevNationValues } from './devTypes';
 import { deployTrainedDivision, disbandDivision } from './divisions';
+import { completeActiveResearch } from './research';
 import { COMING_SOON_AR } from './engineViews';
 import { addEquipment } from './equipment';
 import { deployFleet, SEA_ZONE_DEFS } from './naval';
@@ -262,7 +263,7 @@ function finish(w: WorldState, kind: unknown, nation: unknown): DevResult {
       return OK;
     }
     case 'research':
-      return no(COMING_SOON_AR);
+      return completeActiveResearch(w, nation) ? OK : no('لا يوجد بحث جارٍ.');
     default:
       return no('نوع غير معروف.');
   }

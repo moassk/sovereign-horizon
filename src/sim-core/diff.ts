@@ -54,6 +54,7 @@ import {
 import { getDeterrenceCountrySummary } from './deterrence';
 import { isCountryDemilitarized } from './diplomacyWar';
 import { getSpecialForcesStatus } from './divisions';
+import { buildResearchView } from './research';
 import { buildMoneyTrouble } from './moneyTrouble';
 import { computeCashflow, computeForceUpkeep, computePoliticalPowerBreakdown } from './economy';
 import { getCountryEquipmentRecord, getCountryEquipmentWeeklyProdRecord } from './equipment';
@@ -688,7 +689,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.ceasefireOffers = getPendingCeasefireOffers(w);
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
-  detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };
+  detail.research = buildResearchView(w, w.player);
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));
   detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
   // The player's rail lines and supply hubs, drawn at near zoom.

@@ -10,6 +10,7 @@ import { dailyFrontPlansTick } from './frontPlans';
 import { dailyOccupyOrdersTick } from './occupyOrders';
 import { treeBorderDefense } from './systems/treeValues';
 import { dailyHomecomingTick } from './homecoming';
+import { researchedStats, researchMul, researchValue } from './researchValues';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
@@ -191,10 +192,13 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
   if (hasZoneWork(w, from, 'bridge')) capabilities.push('bridge');
   if (hasZoneWork(w, from, 'militaryRoad')) capabilities.push('militaryRoad');
   // Transport helicopters lift infantry over rivers and mountains.
-  const lifted = heavyShare < 0.5 && weaponCover(w, div.countryIndex, 'transportHeli') >= 0.5;
+  const c = div.countryIndex;
+  const tooHeavy = researchValue(w, c, 'heliArtillery') > 0 ? getArmorShare(div.stats) : heavyShare;
+  const lifted = tooHeavy < 0.5 && weaponCover(w, c, 'transportHeli') >= 0.5 * (1 - researchValue(w, c, 'heliSafety') / 100);
+  const liftPoints = AIRLIFT_POINTS + researchValue(w, c, 'heliLift');
   return obstacles.map((o) => {
     const penalty = terrainPenalty(o, heavyShare, capabilities);
-    if (lifted && o !== 'desert') penalty.penaltyPct = Math.max(0, penalty.penaltyPct - AIRLIFT_POINTS);
+    if (lifted && o !== 'desert') penalty.penaltyPct = Math.max(0, penalty.penaltyPct - liftPoints);
     return penalty;
   });
 }
@@ -224,10 +228,11 @@ export function computeSideCombatPower(
     const genBonus = div.generalId !== null ? getEffectiveGeneralBonuses(w, countryIndex, div.generalId) : null;
     // A general who spares supplies makes a short supply go further.
     const supFrac = clamp((div.supplyStatus / 100) * (1 + (genBonus?.supplyReductionPct ?? 0)), 0.35, 1);
+    const stats = researchedStats(w, countryIndex, div.stats);
     const baseStat = isAttacker
-      ? div.stats.softAttack * ATTACK_SOFT_WEIGHT +
-        div.stats.hardAttack * ATTACK_HARD_WEIGHT * (1 + (genBonus?.hardAttackBonusPct ?? 0))
-      : div.stats.defense * DEFENSE_STAT_WEIGHT + div.stats.softAttack * 0.25;
+      ? stats.softAttack * ATTACK_SOFT_WEIGHT +
+        stats.hardAttack * ATTACK_HARD_WEIGHT * (1 + (genBonus?.hardAttackBonusPct ?? 0))
+      : stats.defense * DEFENSE_STAT_WEIGHT + stats.softAttack * 0.25;
 
     let terrainMul = 1.0;
     if (isAttacker) {
@@ -237,11 +242,11 @@ export function computeSideCombatPower(
       if (isAmphibious) {
         // Marine Special Forces negate amphibious landing penalty (-35% -> 0%+)
         const landingPenalty = Math.max(0, 0.35 - div.stats.terrainBonus.amphibious);
-        terrainMul *= clamp(1 - landingPenalty, 0.55, 1.15);
+        terrainMul *= clamp(1 - landingPenalty, 0.55, 1.15) * researchMul(w, countryIndex, 'landing');
       }
       if (isAirdrop) {
         // Paratrooper airdrop shock bonus
-        terrainMul *= 1 + clamp(div.stats.terrainBonus.airdrop * 0.6, 0.05, 0.3);
+        terrainMul *= (1 + clamp(div.stats.terrainBonus.airdrop * 0.6, 0.05, 0.3)) * researchMul(w, countryIndex, 'airdropArmor');
       }
     } else {
       terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
@@ -290,7 +295,7 @@ function sideArtillery(w: WorldState, c: number, divIds: number[]): number {
  */
 export function entrenchmentScale(w: WorldState, battle: ActiveBattle): number {
   if (isDivisionEncircled(w, battle.defenderIndex, battle)) return 0;
-  let scale = 1;
+  let scale = 1 - researchValue(w, battle.attackerIndex, 'entrenchBreak') / 100;
   if (getAirSuperiority(w, battle.attackerIndex, battle.zoneId) > 0.5) scale /= 2;
   if (
     sideArtillery(w, battle.attackerIndex, battle.attackerDivisionIds) >
@@ -618,7 +623,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         battle,
       ) *
       (1 + attCas.damageBonus) *
-      weaponMultiplier(w, battle.attackerIndex, battle.defenderIndex, attFront, true) *
+      weaponMultiplier(w, battle.attackerIndex, battle.defenderIndex, attFront, true, w.day - battle.startedDay) *
       (1 + computeFlankingBonus(w, battle));
 
     const defPow =

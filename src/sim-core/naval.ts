@@ -9,6 +9,7 @@
  *   requires available `transportShips` AND (>= 50% Naval Supremacy OR >= 50% Air Supremacy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul, researchValue } from './researchValues';
 import { ANTI_SHIP_POWER } from './weapons';
 import { COUNTRIES } from '../data';
 import { findSeaPath, getSeaTile } from '../data/tiles';
@@ -423,7 +424,7 @@ export function getNavalSupremacy(w: WorldState, c: number, seaZoneId: SeaZoneId
         : f.mission === 'escortConvoys'
           ? 0.75
           : 0.65;
-    const pwr = f.warships * missionMul;
+    const pwr = f.warships * missionMul * researchMul(w, f.countryIndex, 'shipAttack');
     if (f.countryIndex === c) {
       friendlyPower += pwr;
     } else if (findWar(w, c, f.countryIndex) || w.relations[c * w.n + f.countryIndex] < -20) {
@@ -433,15 +434,20 @@ export function getNavalSupremacy(w: WorldState, c: number, seaZoneId: SeaZoneId
 
   if (friendlyPower <= 0) return 0;
   // Missile-armed multirole fighters fight beside their nation's fleet.
-  if (w.antiShipMissiles[c]) friendlyPower += getEquipmentCount(w, c, 'multirole') * ANTI_SHIP_POWER;
+  // Air defenses of the ships they strike take part of it.
+  const shield = (o: number) => 1 - researchValue(w, o, 'shipAirDefense') / 100;
   const hostiles = new Set(
     w.fleets
       .filter((f) => f.seaZoneId === seaZoneId && f.warships > 0 && f.countryIndex !== c)
       .map((f) => f.countryIndex)
       .filter((o) => findWar(w, c, o) || w.relations[c * w.n + o] < -20),
   );
+  if (w.antiShipMissiles[c]) {
+    const struck = hostiles.size > 0 ? Math.min(...[...hostiles].map(shield)) : 1;
+    friendlyPower += getEquipmentCount(w, c, 'multirole') * ANTI_SHIP_POWER * struck;
+  }
   for (const o of hostiles) {
-    if (w.antiShipMissiles[o]) hostilePower += getEquipmentCount(w, o, 'multirole') * ANTI_SHIP_POWER;
+    if (w.antiShipMissiles[o]) hostilePower += getEquipmentCount(w, o, 'multirole') * ANTI_SHIP_POWER * shield(c);
   }
   if (hostilePower <= 0) return 1.0;
   return Math.round((friendlyPower / (friendlyPower + hostilePower)) * 100) / 100;
@@ -628,13 +634,13 @@ export function weeklyNavalTick(w: WorldState): void {
           route.path!.includes(fleetTileId(f)) &&
           (f.mission === 'escortConvoys' || f.mission === 'supremacy')
         ) {
-          escortPower += f.warships * (f.mission === 'escortConvoys' ? 1.35 : 0.85);
+          escortPower += f.warships * (f.mission === 'escortConvoys' ? 1.35 : 0.85) * researchMul(w, f.countryIndex, 'antiSub');
         }
       }
 
       const netThreat = clamp((raidPower - escortPower * 0.8) / Math.max(8, raidPower + escortPower), 0, 0.85);
       if (netThreat > 0.05) {
-        const sunk = Math.max(1, Math.min(route.count, Math.round(route.count * netThreat * 0.35)));
+        const sunk = Math.max(1, Math.min(route.count, Math.round(route.count * netThreat * 0.35 * (1 - researchValue(w, route.ownerIndex, 'convoyLosses') / 100))));
         w.merchantConvoys[route.ownerIndex] = Math.max(0, w.merchantConvoys[route.ownerIndex] - sunk);
         route.count = Math.max(0, route.count - sunk);
         route.status = 'raided';

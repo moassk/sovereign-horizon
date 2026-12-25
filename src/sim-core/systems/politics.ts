@@ -1,6 +1,7 @@
 /**
  * MONTHLY TICK — Domestic stability, war weariness, diplomatic drift, and causal events.
  */
+import { researchValue } from '../researchValues';
 import { emitEvent, getCause, setCause } from '../causality';
 import { getConscriptionModifiers } from '../manpower';
 import { nextGaussian } from '../rng';
@@ -65,7 +66,8 @@ export function monthlyPoliticsTick(w: WorldState): void {
         infraBonus +
         intelStabBoost +
         secStabBonus +
-        welStabBonus -
+        welStabBonus +
+        researchValue(w, i, 'stability') -
         inflPenalty -
         debtPenalty -
         taxPenalty -

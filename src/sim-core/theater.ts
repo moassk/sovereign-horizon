@@ -15,7 +15,8 @@ import type { CountryMetadata, GeoRegion } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getSupplyThroughput, isCoastalCountry } from './construction';
-import { evaluateAirdropConditions, isParatrooperDivision, STANDING_DIVISIONS_2000 } from './divisions';
+import { researchMul } from './researchValues';
+import { AIRDROP_MAX_RANGE_KM, evaluateAirdropConditions, isParatrooperDivision, STANDING_DIVISIONS_2000 } from './divisions';
 import { getEquipmentCount } from './equipment';
 import {
   canCrossSeaZone,
@@ -620,7 +621,8 @@ export function moveDivision(
   if (airdrop) {
     const check = evaluateAirdropConditions({
       hasParatroopers: isParatrooperDivision(div, w.divisionTemplates[c]),
-      transportPlanes: getEquipmentCount(w, c, 'transportPlanes'),
+      transportPlanes: getEquipmentCount(w, c, 'transportPlanes') * researchMul(w, c, 'airlift'),
+      maxRangeKm: Math.round(AIRDROP_MAX_RANGE_KM * researchMul(w, c, 'airRange')),
       airSuperiority: getAirSuperiority(w, c, targetZoneId),
       fromZone,
       toZone,

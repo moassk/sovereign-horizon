@@ -4,6 +4,7 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
@@ -384,11 +385,11 @@ export function getPowerEfficiency(w: WorldState, c: number): number {
       demand += w.buildings[base + i] * def.powerDemand;
     }
   }
-  const baseCapacity = Math.max(4, plants * 6.0) + treeValue(w, c, 'power');
+  const baseCapacity = Math.max(4, plants * 6.0) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
   const gridDisrupted =
     w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
   const resilience = getCompanyBonuses(w, c).cyberResilience;
-  const disruptionPenalty = gridDisrupted ? 0.35 * (1 - resilience) : 0;
+  const disruptionPenalty = gridDisrupted ? 0.35 * (1 - resilience) * (1 - researchValue(w, c, 'gridDamage') / 100) : 0;
   const effectiveCapacity = baseCapacity * (1 - disruptionPenalty);
   if (demand <= 0.1) return 1.05;
   const ratio = effectiveCapacity / demand;

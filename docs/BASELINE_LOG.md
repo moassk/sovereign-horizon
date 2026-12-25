@@ -839,3 +839,21 @@
   - `collapses`: `0` → `1`
   - `worldTensionPerYear`: `[22.2,43.8,31.6,41.2,28.2,24.4,31.1,26.1,25.3,19.6]` → `[22.2,40.2,34.3,48,40.7,32,35.1,30,30.9,25.2]`
 - **Reason:** Resource sales bring less, large armies cost the treasury, and every AI nation covers its overdraft with loans.
+
+## E9 — research
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `193.9` → `193.95`
+  - `avgSanctionsImposed`: `20.4` → `20.55`
+  - `avgFocusesCompleted`: `182` → `181.6`
+  - `avgWorldGdpT`: `48.24` → `48.54`
+  - `avgStability`: `73.8` → `74.7`
+  - `avgOilPriceUsd`: `40.9` → `34.7`
+  - `avgMaxInflationPct`: `9.9` → `9`
+  - `collapses`: `1` → `0`
+  - `worldTensionPerYear`: `[22.2,40.2,34.3,48,40.7,32,35.1,30,30.9,25.2]` → `[22.2,39.8,33.7,48.6,41.8,29.6,35.2,29.5,32.6,27.2]`
+- **Reason:** Every AI nation researches the approved table; finished items change its combat, production, manpower and electricity.

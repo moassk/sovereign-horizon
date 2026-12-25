@@ -3,6 +3,7 @@ import { COUNTRIES } from '../data/countries';
  * Pure Headless Defense Industry (L0–L3) & National Tank Customizer Engine.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul } from './researchValues';
 import { getCountryProfile } from '../data/profiles';
 import type {
   DefenseIndustryLevel,
@@ -345,7 +346,8 @@ export function dailyIndustryTick(w: WorldState): void {
 
 export function saveCustomTankDesign(w: WorldState, c: number, design: TankDesignConfig): boolean {
   const level = w.industryLevel[c];
-  if (level < 2) return false;
+  const second = researchMul(w, c, 'secondTank');
+  if (level < 2 && second === 1) return false;
 
   const underSanctions = isUnderAnySanctions(w, c);
   const restricted = listRestrictedHighTechParts(design);
@@ -357,7 +359,8 @@ export function saveCustomTankDesign(w: WorldState, c: number, design: TankDesig
 
   const cleanName = design.nameAr.trim() || `دبابة وطنية — ${COUNTRIES[c]!.nameAr}`;
   const sanitized: TankDesignConfig = { ...design, nameAr: cleanName };
-  const stats = calculateTankStats(sanitized, underSanctions);
+  const base = calculateTankStats(sanitized, underSanctions);
+  const stats = { ...base, firepower: Math.round(base.firepower * second), protection: Math.round(base.protection * second) };
 
   w.customTank[c] = sanitized;
   w.customTankStats[c] = stats;
