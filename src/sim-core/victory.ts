@@ -35,7 +35,7 @@ import {
   type VictoryStatus,
   type WorldState,
 } from './types';
-import { clamp, countAlliances, militaryPower } from './util';
+import { clamp, countAlliances, allMilitaryPowers } from './util';
 import { getCountryStrategicZones } from './theater';
 import { VICTORY } from './victoryRules';
 
@@ -140,26 +140,21 @@ interface GlobalContext {
   maxAlliancePower: number;
 }
 
-function buildGlobalContext(w: WorldState): GlobalContext {
+function buildGlobalContext(w: WorldState, milPowers: Float64Array = allMilitaryPowers(w)): GlobalContext {
   const n = w.n;
   let worldGdp = 0;
-  const milPowers = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    worldGdp += w.gdpBillions[i];
-    milPowers[i] = militaryPower(w, i);
-  }
+  for (let i = 0; i < n; i++) worldGdp += w.gdpBillions[i];
+  const pacts = w.blocs.filter((b) => b.kind === 'defense' && b.collectiveDefense).map((b) => new Set(b.members));
   const allianceNetworkPowers = new Float64Array(n);
   let maxAlliancePower = 0;
   for (let i = 0; i < n; i++) {
     let allies = 0;
     let sum = milPowers[i];
     const row = i * n;
+    const mine = pacts.filter((p) => p.has(i));
     for (let j = 0; j < n; j++) {
       if (j === i) continue;
-      const inSameDefenseBloc = w.blocs.some(
-        (b) => b.kind === 'defense' && b.collectiveDefense && b.members.includes(i) && b.members.includes(j),
-      );
-      if (w.alliances[row + j] === 1 || inSameDefenseBloc) {
+      if (w.alliances[row + j] === 1 || mine.some((p) => p.has(j))) {
         allies++;
         sum += milPowers[j];
       }
@@ -285,9 +280,9 @@ export const holdDaysRequired = (w: WorldState, c: number): number =>
   w.victoryStart[c].metAny ? VICTORY.holdDaysStrong : VICTORY.holdDays;
 
 /** Weekly: adds the player's numbers of today to the month. */
-export function sampleVictoryNumbers(w: WorldState): void {
+export function sampleVictoryNumbers(w: WorldState, milPowers?: Float64Array): void {
   if (w.player < 0) return;
-  const now = measureVictory(w, w.player);
+  const now = measureVictory(w, w.player, buildGlobalContext(w, milPowers));
   const month = w.victoryHold.month;
   month.samples++;
   for (const k of Object.keys(now) as (keyof VictoryNumbers)[]) month.sum[k] = round((month.sum[k] ?? 0) + now[k], 6);
@@ -548,13 +543,13 @@ export function dailyVictoryLossTick(w: WorldState): void {
   }
 }
 
-export function computeVictoryStatus(w: WorldState): VictoryStatus {
+export function computeVictoryStatus(w: WorldState, milPowers?: Float64Array): VictoryStatus {
   const p = w.player;
   if (p < 0 || p >= w.n) {
     return createEmptyVictoryStatus();
   }
 
-  const ctx = buildGlobalContext(w);
+  const ctx = buildGlobalContext(w, milPowers);
   const pe = evaluateCountryVictory(w, p, ctx);
 
   // Track Tier-1 AI competitors as a development indicator (never ends the player's campaign)

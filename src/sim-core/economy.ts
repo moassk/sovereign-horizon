@@ -286,7 +286,7 @@ export function spendTreasuryOrDebt(
  * Pure deterministic daily Political Power breakdown:
  *  economy + military + active leader/ministers traits + completed focus tree bonuses.
  */
-export function computePoliticalPowerBreakdown(w: WorldState, c: number): PoliticalPowerBreakdown {
+export function computePoliticalPowerBreakdown(w: WorldState, c: number, mil = militaryPower(w, c)): PoliticalPowerBreakdown {
   const economy = r2(
     clamp(
       0.35 +
@@ -297,7 +297,6 @@ export function computePoliticalPowerBreakdown(w: WorldState, c: number): Politi
     ),
   );
 
-  const mil = militaryPower(w, c);
   const military = r2(clamp(Math.log10(Math.max(1, mil) + 1) * 0.28, 0.05, 0.95));
 
   const lb = leaderBonuses(w, c);
@@ -426,9 +425,10 @@ function computeBudgetAndCashflowCore(
   };
 }
 
-export function refreshDailyPoliticalPowerGain(w: WorldState): void {
+/** `milPowers` saves the work when the caller has just counted them. */
+export function refreshDailyPoliticalPowerGain(w: WorldState, milPowers?: Float64Array): void {
   for (let i = 0; i < w.n; i++) {
-    w.dailyPoliticalPowerGain[i] = computePoliticalPowerBreakdown(w, i).total;
+    w.dailyPoliticalPowerGain[i] = computePoliticalPowerBreakdown(w, i, milPowers?.[i]).total;
   }
 }
 

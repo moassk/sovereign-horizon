@@ -365,3 +365,10 @@ export function militaryPower(w: WorldState, c: number): number {
   const shared = powerInputs(w, c);
   return (groundAttack(w, c, shared) * 0.55 + groundDefense(w, c, shared) * 0.45 + interceptPower(w, c, shared) * 0.35) * ammoFactor;
 }
+
+/** The military power of every nation today, for callers that need them all at once. */
+export function allMilitaryPowers(w: WorldState): Float64Array {
+  const out = new Float64Array(w.n);
+  for (let c = 0; c < w.n; c++) out[c] = militaryPower(w, c);
+  return out;
+}

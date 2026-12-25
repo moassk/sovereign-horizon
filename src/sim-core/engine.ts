@@ -4,6 +4,7 @@
  * - Weekly tick: 5-resource global market, policy-driven economy, defense industry production.
  * - Monthly tick: stability & war weariness, UNSC/Arms Leverage upkeep, 3-Tier AI, Victory tracking.
  */
+import { allMilitaryPowers } from './util';
 import { treeEventsDailyTick } from './systems/treeEvents';
 import { monthlyLeaseTick } from './leases';
 import { monthlyPledgeTick } from './pledges';
@@ -119,8 +120,10 @@ export function stepDay(w: WorldState): void {
     weeklyOccupationTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
-    sampleVictoryNumbers(w);
-    refreshDailyPoliticalPowerGain(w);
+    // Both need the power of every nation on the same day.
+    const milPowers = allMilitaryPowers(w);
+    sampleVictoryNumbers(w, milPowers);
+    refreshDailyPoliticalPowerGain(w, milPowers);
   }
   if ((w.day + 1) % 30 === 0) {
     settleMonthlyTreasuryTick(w);
@@ -147,9 +150,10 @@ export function stepDay(w: WorldState): void {
     monthlyNemesisTick(w);
     monthlySubjectsTick(w);
     runMonthlyAiTick(w);
-    refreshDailyPoliticalPowerGain(w);
+    const milPowers = allMilitaryPowers(w);
+    refreshDailyPoliticalPowerGain(w, milPowers);
     monthlyVictoryHoldTick(w);
-    w.victory = computeVictoryStatus(w);
+    w.victory = computeVictoryStatus(w, milPowers);
   }
   w.day++;
 }
