@@ -7,6 +7,7 @@ import { dayToDate, daysInYear } from './calendar';
 import { emitEvent, isWorthLogging } from './causality';
 import { getCompanyLevel } from './companies';
 import { spendTreasuryOrDebt } from './economy';
+import { shiftGauge } from './palestineState';
 import { treeValue } from './systems/treeValues';
 import type { ResearchItemView, ResearchView, WorldState } from './types';
 
@@ -94,6 +95,8 @@ const workDays = (w: WorldState, c: number, item: ResearchItem): number =>
 type Answer = { ok: true } | { ok: false; reasonAr: string };
 const no = (reasonAr: string): Answer => ({ ok: false, reasonAr });
 
+const openTo = (w: WorldState, c: number, item: ResearchItem): boolean => item.nation === undefined || item.nation === w.ids[c];
+
 /** Why an item cannot be started, slots aside. */
 function lockedBy(w: WorldState, c: number, item: ResearchItem): string | null {
   return item.after && !w.research[c].done.includes(item.after) ? `يحتاج: ${RESEARCH_BY_ID.get(item.after)!.nameAr}` : null;
@@ -101,7 +104,7 @@ function lockedBy(w: WorldState, c: number, item: ResearchItem): string | null {
 
 export function startResearch(w: WorldState, c: number, itemId: string): Answer {
   const item = RESEARCH_BY_ID.get(itemId);
-  if (!item) return no('البحث غير معروف');
+  if (!item || !openTo(w, c, item)) return no('البحث غير معروف');
   const r = w.research[c];
   if (r.done.includes(itemId)) return no('هذا البحث مكتمل');
   if (r.active.some((a) => a.id === itemId)) return no('هذا البحث جارٍ بالفعل');
@@ -133,6 +136,7 @@ function complete(w: WorldState, c: number, itemId: string): void {
   r.active = r.active.filter((a) => a.id !== itemId);
   r.done.push(itemId);
   r.finished++;
+  for (const g of ['resilience', 'institutions'] as const) if (item.effects[g]) shiftGauge(w, g, item.effects[g], true);
   if (item.effects.antiShipMissiles) w.antiShipMissiles[c] = 1;
   if (isWorthLogging(w, c)) emitEvent(w, 'policy_change', c, -1, [], item.year, `بحث: ${item.nameAr}`);
 }
@@ -181,7 +185,7 @@ function aiResearch(w: WorldState, c: number): void {
   const atWar = w.wars.some((x) => x.attacker === c || x.defender === c);
   const coast = w.merchantConvoys[c] > 0;
   const weight = (i: ResearchItem) => (i.category === 'industry' ? (atWar ? 0.8 : 1.4) : i.category === 'navy' && !coast ? 0.3 : 1);
-  const open = RESEARCH_ITEMS.filter((i) => !r.done.includes(i.id) && !r.active.some((a) => a.id === i.id) && !lockedBy(w, c, i))
+  const open = RESEARCH_ITEMS.filter((i) => openTo(w, c, i) && !r.done.includes(i.id) && !r.active.some((a) => a.id === i.id) && !lockedBy(w, c, i))
     .map((i) => ({ id: i.id, cost: workDays(w, c, i) / weight(i) }))
     .sort((a, b) => a.cost - b.cost);
   for (const { id } of open.slice(0, slots - r.active.length)) startResearch(w, c, id);
@@ -194,7 +198,7 @@ export function buildResearchView(w: WorldState, c: number): ResearchView {
   const slots = researchSlots(w, c, pointsPerMonth);
   const speed = speedOf(pointsPerMonth);
   const year = dayToDate(w.day).year;
-  const items = RESEARCH_ITEMS.map((i): ResearchItemView => {
+  const items = RESEARCH_ITEMS.filter((i) => openTo(w, c, i)).map((i): ResearchItemView => {
     const active = r.active.find((a) => a.id === i.id);
     const done = r.done.includes(i.id);
     const locked = done || active ? null : lockedBy(w, c, i);

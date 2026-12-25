@@ -2,7 +2,7 @@
  * Government loans: cash today for more debt. The interest is the one the whole debt pays, so it
  * rises with every loan (sovereignInterestRate), and the market refuses at the credit limit.
  */
-import { CREDIT_REFUSAL_DEBT_THRESHOLD, sovereignInterestRate } from './economy';
+import { creditLimitPct, debtBurden, sovereignInterestRate } from './economy';
 import { emitEvent, getCause, setCause } from './causality';
 import { CAUSE_SLOT, type LoanQuoteView, type WorldState } from './types';
 
@@ -22,8 +22,8 @@ export function loanBlockAr(w: WorldState, c: number, amountB: number): string |
   if (!Number.isFinite(amountB) || amountB < 0.01) return 'مبلغ القرض غير صحيح.';
   const most = r2(gdp * LOAN_GDP_SHARES[2]);
   if (amountB > most + 0.01) return `أكبر قرض واحد لدولتك ${most} مليار $.`;
-  if (debtWith(w, c, amountB) >= CREDIT_REFUSAL_DEBT_THRESHOLD) {
-    return `الأسواق ترفض: سيصل الدين إلى ${Math.round(debtWith(w, c, amountB))}% من الناتج (الحد ${CREDIT_REFUSAL_DEBT_THRESHOLD}%).`;
+  if (debtWith(w, c, amountB) >= creditLimitPct(w, c)) {
+    return `الأسواق ترفض: سيصل الدين إلى ${Math.round(debtWith(w, c, amountB))}% من الناتج (الحد ${creditLimitPct(w, c)}%).`;
   }
   const limit = r2(gdp * MAX_LOANS_GDP_SHARE);
   if (loanDebtB(w, c) + amountB > limit + 0.01) return `بلغت حد القروض (${limit} مليار $). سدّد جزءًا منها أولًا.`;
@@ -63,7 +63,7 @@ export function buildLoanQuotes(w: WorldState, c: number): LoanQuoteView[] {
     const newDebt = debtWith(w, c, amountB);
     return {
       amountB,
-      interestPct: Math.round(sovereignInterestRate(newDebt, w.inflation[c]) * 10) / 10,
+      interestPct: Math.round(sovereignInterestRate(debtBurden(w, c, newDebt), w.inflation[c]) * 10) / 10,
       newDebtPct: Math.round(newDebt * 10) / 10,
       available: reasonAr === null,
       ...(reasonAr ? { reasonAr } : {}),

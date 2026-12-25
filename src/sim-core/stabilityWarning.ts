@@ -1,5 +1,6 @@
 /** One clear warning when the player's nation comes close to an internal collapse. */
 import { emitEvent, getCause } from './causality';
+import { debtBurden } from './economy';
 import { getConscriptionModifiers } from './manpower';
 import { moneyStabilityPenalty } from './moneyTrouble';
 import { enqueueNotice } from './pulse';
@@ -16,7 +17,7 @@ export function stabilityDrags(w: WorldState, c: number): { labelAr: string; poi
     { labelAr: 'الحرب وإنهاكها', points: w.warWeariness[c] * 0.35 + w.warExposure[c] * 4 },
     { labelAr: 'العقوبات', points: sanctionsWeightOn(w, c) * 2.5 },
     { labelAr: 'التضخم', points: Math.max(0, w.inflation[c] - 4.5) * 0.8 },
-    { labelAr: 'الدين العام', points: Math.max(0, w.debtToGdp[c] - 105) * 0.13 },
+    { labelAr: 'الدين العام', points: Math.max(0, debtBurden(w, c) - 105) * 0.13 },
     { labelAr: 'الضائقة المالية', points: moneyStabilityPenalty(w, c) },
     { labelAr: 'الضرائب المرتفعة', points: Math.max(0, w.taxLevel[c] - 26) * 0.9 },
     { labelAr: 'ضعف النمو', points: Math.max(0, 1.5 - w.gdpTrendPct[c]) * 2.2 },

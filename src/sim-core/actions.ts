@@ -9,6 +9,8 @@ import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
 import { COUNTRIES } from '../data/countries';
 import { recordTruce } from './ai/warSense';
+import { settleLiberationWar } from './palestine';
+import { occupationBinds } from './palestineState';
 import { areBound, overlordOf, settleIndependenceWar, subjectMayFight, subjectsOf } from './subjects';
 import { SUBJECT } from './subjectRules';
 import { cooldownDaysLeft, startCooldown } from './cooldowns';
@@ -396,6 +398,7 @@ export function canDeclareWar(w: WorldState, a: number, d: number): boolean {
   if (findWar(w, a, d)) return false;
   if (isAllied(w, a, d)) return false;
   if (!subjectMayFight(w, a, d)) return false;
+  if (occupationBinds(w, a, d)) return false;
   // An army let in as a guest may not turn on its host: it gives up the permission first.
   if (accessUntil(w, a, d) !== null) return false;
   return isAdjacent(w, a, d) || projectionScore(w, a) > 0.3;
@@ -527,6 +530,7 @@ export function endWar(
   w.stats.warsEnded++;
   recordTruce(w, a, d);
   settleIndependenceWar(w, war, outcome);
+  settleLiberationWar(w, war, outcome);
   triggerWarEndedNewspaper(w, war, outcomeCode, eventId);
   return eventId;
 }

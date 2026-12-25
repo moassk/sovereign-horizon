@@ -18,7 +18,7 @@ const DISTRESS_READINESS = 0.85;
 const DISTRESS_STABILITY = 8;
 
 export function moneyLevel(w: WorldState, c: number): MoneyLevel {
-  if (w.treasury[c] >= 0) return 0;
+  if (w.treasury[c] > 0) return 0;
   const overdraft = -w.treasury[c] / Math.max(0.1, w.gdpBillions[c]);
   return overdraft >= DISTRESS_AT ? 3 : overdraft >= DEAR_CREDIT_AT ? 2 : 1;
 }
@@ -30,7 +30,7 @@ export const moneyStabilityPenalty = (w: WorldState, c: number): number => (mone
 const TITLE_AR = ['', 'الخزينة فارغة', 'الأسواق ترفع الفائدة عليك', 'ضائقة مالية'] as const;
 const EFFECT_AR = [
   '',
-  'لا ضرر بعد. إذا استمر العجز ترتفع الفائدة ثم تضعف الجاهزية والاستقرار.',
+  'الدولة تقترض كل شهر لتغطية العجز، فيرتفع الدين وفوائده. إذا رفضت الأسواق الإقراض تتراكم المتأخرات.',
   `الفائدة على الدين كله زادت ${INTEREST_POINTS[2]} نقطة.`,
   `الفائدة زادت ${INTEREST_POINTS[3]} نقاط، وقوة الجيش القتالية -${Math.round((1 - DISTRESS_READINESS) * 100)}%، والاستقرار يهبط تدريجيًا حتى -${DISTRESS_STABILITY}.`,
 ] as const;
@@ -50,7 +50,8 @@ export function dailyMoneyWarningTick(w: WorldState): void {
   const p = w.player;
   if (p < 0) return;
   const level = moneyLevel(w, p);
-  if (level === 0) w.moneyWarned = 0;
+  // A treasury that is empty one month and not the next is still the same trouble.
+  if (level === 0 && w.treasury[p] > w.gdpBillions[p] * 0.005) w.moneyWarned = 0;
   if (level <= w.moneyWarned) return;
   w.moneyWarned = level;
   const id = emitEvent(w, 'debt_stress', p, -1, [getCause(w, p, CAUSE_SLOT.debt)], w.treasury[p]);

@@ -54,6 +54,7 @@ export function getDecisionCost(w: WorldState, c: number, focusId: string): Deci
 }
 
 function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): void {
+  if (w.ids[c] === 'PSE') w.palestine.log[node.id] = w.day;
   const id = emitEvent(w, 'focus_completed', c, -1, [], w.completedFocuses[c].length, node.name);
   setCause(w, c, CAUSE_SLOT.focus, id);
   triggerDecisionDoneNewspaper(w, c, node.id, node.name, node.gives, id);

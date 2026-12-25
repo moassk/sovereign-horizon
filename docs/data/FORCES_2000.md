@@ -29,3 +29,6 @@ Values are ready-for-service numbers at game start (total holdings x readiness).
 | TUR | 6 | 12 | 85 |
 | IRN | 4 | 13 | 75 |
 | IRQ | 6 | 17 | 60 |
+| ISR | 6* | 4* | 90 |
+
+ISR: added 2026-12-25 on the user's request. Real army around 2000: 3 active armoured divisions, and in reserve 9 armoured and 1 airmobile ([FAS](https://nuke.fas.org/guide/israel/agency/army.htm)). The game keeps 10 of the 13 standing, because reservists are called up only for a big war. Its equipment was already in the game.

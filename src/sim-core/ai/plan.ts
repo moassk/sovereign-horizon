@@ -26,6 +26,7 @@ const RIVALS = 3;
 /** Months between two changes of policy outside a recovery. */
 const POLICY_MONTHS = 3;
 const RESERVE_MONTHS = 2;
+const HOARD_MONTHS = 12;
 
 export const PLAN_AR: Record<AiPlanKind, string> = {
   recover: 'التعافي',
@@ -168,14 +169,17 @@ export function planPolicies(w: WorldState, c: number): void {
   const behind = w.aiPlans[c]?.behind ?? [];
 
   if (kind === 'recover') {
-    if (balance < 1) {
+    if (balance < (w.debtToGdp[c] > HEALED.debt ? 2.5 : 1)) {
       // High taxes cost calm: a restless nation saves on spending first.
       tax = toward(tax, calm ? 31 : 26, 1);
       infra = toward(infra, 1.2, 0.3);
       if (!danger) mil = toward(mil, Math.min(mil, 1), 0.15);
       if (edu === 2) edu = 1;
-    } else if (w.debtToGdp[c] > HEALED.debt || w.inflation[c] > HEALED.inflation) {
-      repay = toward(repay, 3.5, 0.5);
+    }
+    // The whole surplus, and part of a hoard, goes to the debt: only what is repaid brings it down.
+    if (w.debtToGdp[c] > HEALED.debt || w.inflation[c] > HEALED.inflation) {
+      const cashMonths = w.treasury[c] / Math.max(0.01, w.monthlyExpenses[c]);
+      repay = toward(repay, clamp(balance + (cashMonths > RESERVE_MONTHS ? 2 : 0), 0.4, 5), 0.6);
     }
     // Overheating stops first, whatever the balance.
     if (w.inflation[c] > HEALED.inflation) infra = Math.min(infra, 2.4);
@@ -187,7 +191,9 @@ export function planPolicies(w: WorldState, c: number): void {
   } else {
     // Without a cash reserve it saves first: buildings and arms are paid from the treasury.
     const saving = w.treasury[c] < w.monthlyExpenses[c] * RESERVE_MONTHS ? 1.5 : 0;
-    const goal = (kind === 'grow' ? -0.5 : -1.5) + saving;
+    // Cash beyond a year of spending is put to work: lower taxes, more investment and less debt.
+    const hoard = w.treasury[c] > w.monthlyExpenses[c] * HOARD_MONTHS ? 2.5 : 0;
+    const goal = (kind === 'grow' ? -0.5 : -1.5) + saving - hoard;
     const spare = balance - goal;
     if (spare > 0.4) {
       // Under a threat the spare money goes to defense first.
@@ -195,7 +201,8 @@ export function planPolicies(w: WorldState, c: number): void {
       if (spare > 1.2 || behind.includes('research')) edu = 2;
       if (spare > 1.5 && w.corruption[c] > 45) sec = 2;
       if (spare > 2 && infra >= 2.8) tax = toward(tax, 17, 0.6);
-      if (w.debtToGdp[c] > 60) repay = toward(repay, 2.5, 0.3);
+      if (w.debtToGdp[c] > (hoard > 0 ? 20 : 60)) repay = toward(repay, 2.5, 0.3);
+      else repay = toward(repay, 0.4, 0.3);
     } else if (spare < -0.4) {
       tax = toward(tax, 28, 0.8);
       infra = toward(infra, 1.6, 0.2);

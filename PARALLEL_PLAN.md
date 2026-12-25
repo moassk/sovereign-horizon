@@ -167,6 +167,16 @@ Goal: the user and both agents reach any game situation in seconds instead of pl
 6. "Developer mode" in docs/ENGINE_API.md with one example for each command, and docs/DEV_MODE.md in simple Arabic.
 Tests: each command works and refuses bad input; all refused while off; the batch numbers do not change; save and load; same seed and commands give the same hash; each finished scenario runs 60 days.
 
+## E14 - Palestine as a main nation (added 2026-12-25, approved by the user; after G1)
+The full design is docs/PALESTINE_DESIGN.md. History happens on its real dates unless the player's decisions change its causes.
+1. Land: Ramallah and the edge of Jerusalem, Nablus and Jenin, Hebron and Bethlehem, Gaza. Gaza is not connected by land to the rest.
+2. The occupation: tax money held back, closures, a limit on the forces. Its own state in src/sim-core/palestine.ts; numbers in palestineRules.ts.
+3. Gauges (unity, recognition, institutions, resilience, pressure, control, force) and three hard ways to liberation, none before 8 years.
+4. Tree and events in src/data/trees/PSE.json. Ids that exist stay.
+5. Its own research (8 items) and the analysis data for the UI.
+6. The AI follows history: it never liberates Palestine by itself.
+"دولة الشام" (E15) is postponed.
+
 ## E6 — Natural tile shapes and correct capitals
 The user says our tiles look ugly: straight Voronoi cells.
 1. scripts/build-tiles.mjs: borders between tiles become natural irregular lines. Follow mountains, rivers and coasts where they exist, otherwise use a fixed-seed noise. Two neighbors share exactly the same line: no gaps, no overlaps.
@@ -298,6 +308,9 @@ Do this only when the research part of docs/ENGINE_API.md works (E9). Until then
 Everything it needs is in the "Developer mode" section of docs/ENGINE_API.md. The panel uses commands only and never changes the world by itself.
 
 ---
+
+## U12 - The Palestine panel (needs E14 on main)
+Everything it needs is in the section "Palestine (E14)" of docs/ENGINE_API.md: gauges with their trend, the three ways with their conditions, what blocks you now, the most useful steps, the effect of each decision on the gauges, and a comparison with real dates.
 
 # APPENDIX — Approved research table (49 items)
 Each item needs the one before it in the same line. Format: name | year | days | effect. Years are approximate and effects are balance values.

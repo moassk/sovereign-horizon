@@ -25,7 +25,8 @@ import {
   initializeTreasuryAndPoliticalPower,
   interestCost,
 } from './economy';
-import { initializeEquipmentForWorld } from './equipment';
+import { addEquipment, getEquipmentCount, initializeEquipmentForWorld } from './equipment';
+import { initialPalestine, setUpPalestine } from './palestineState';
 import { initializeCommandHierarchyForWorld } from './generals';
 import { calculateTankStats } from './industry';
 import { initializeManpowerForWorld } from './manpower';
@@ -252,6 +253,7 @@ export function createWorld(
     zoneWorks: [],
     pledges: [],
     treeState: { flags: [], fired: {}, mods: [] },
+    palestine: initialPalestine(),
     truces: [],
     favors: [],
     militaryAccess: [],
@@ -570,6 +572,8 @@ export function createWorld(
     }
     w.initialHighRelCount[a] = high;
   }
+
+  setUpPalestine(w, (c, item) => addEquipment(w, c, item, -getEquipmentCount(w, c, item)));
 
   w.victoryStart = recordVictoryStart(w);
   w.victory = computeVictoryStatus(w);

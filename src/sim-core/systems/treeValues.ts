@@ -44,6 +44,7 @@ export function treeNames(w: WorldState, c: number, key: string, id: string): bo
 const DEFENDED_ZONE: Record<string, Record<string, string>> = {
   SAU: { south: 'SAU_asir', YEM: 'SAU_asir', east: 'SAU_eastern' },
   IRQ: { baghdad: 'IRQ_baghdad' },
+  PSE: { ISR: 'all' },
 };
 
 /** Percent added to the defence of one zone by borderDefense effects. */
@@ -52,7 +53,8 @@ export function treeBorderDefense(w: WorldState, c: number, zoneId: string): num
   for (const m of modsOf(w, c)) {
     if (!m.started || (m.until >= 0 && w.day >= m.until)) continue;
     for (const [side, pct] of Object.entries((m.effects.borderDefense ?? {}) as Record<string, number>)) {
-      if (DEFENDED_ZONE[w.ids[c]]?.[side] === zoneId) sum += pct;
+      const land = DEFENDED_ZONE[w.ids[c]]?.[side];
+      if (land === zoneId || (land === 'all' && zoneId.startsWith(`${w.ids[c]}_`))) sum += pct;
     }
   }
   return sum;

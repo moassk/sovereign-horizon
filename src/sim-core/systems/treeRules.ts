@@ -1,6 +1,7 @@
 /** Which decisions of a nation's tree file may be taken today, and why not. */
 import { NATION_TREES, type NationTree, type TreeDecision } from '../../data/trees';
 import { dayToDate } from '../calendar';
+import { palestineCondition } from '../palestineState';
 import type { WorldState } from '../types';
 import { findWar, rel } from '../util';
 
@@ -51,6 +52,9 @@ export function iranDealBroken(w: WorldState): boolean | undefined {
 /** `c` is the nation whose tree holds the condition. */
 export function conditionHolds(w: WorldState, c: number, condition: string | undefined): boolean {
   if (!condition) return true;
+  if (condition.includes(' & ')) return condition.split(' & ').every((part) => conditionHolds(w, c, part));
+  const palestine = palestineCondition(w, condition);
+  if (palestine !== undefined) return palestine;
   const flags = w.treeState.flags;
   if (condition === 'iraq_crisis_active') {
     return !flags.includes('iraqCrisisEnded') && isoDate(w.day) <= IRAQ_CRISIS_LAST_DAY;
@@ -113,8 +117,11 @@ export function decisionBlock(w: WorldState, c: number, node: TreeDecision): Tre
 export function aiChoices(w: WorldState, c: number): string[] {
   const tree = nationTree(w, c);
   if (!tree) return [];
+  const now = isoDate(w.day);
   return tree.decisions
     .filter((d) => {
+      // The AI follows history: neither what did not happen, nor what did before its time.
+      if (d.aiSkips || (d.history && now < d.history)) return false;
       if (d.choiceGroup) {
         const pick = tree.defaults[d.choiceGroup] ?? tree.decisions.find((o) => o.choiceGroup === d.choiceGroup)!.id;
         if (d.id !== pick) return false;

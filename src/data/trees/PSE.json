@@ -1,131 +1,759 @@
 {
   "nation": "PSE",
-  "version": 1,
+  "version": 2,
   "branches": {
-    "state": "بناء الدولة",
+    "unity": "الوحدة الوطنية",
+    "diplomacy": "الدبلوماسية",
     "economy": "الاقتصاد",
-    "security": "الأمن",
-    "diplomacy": "الدبلوماسية"
+    "state": "مؤسسات الدولة",
+    "resilience": "الصمود الشعبي",
+    "security": "الأمن والقوة",
+    "after": "بعد التحرر"
   },
   "defaults": {},
   "decisions": [
     {
-      "id": "pse_basic_law",
-      "name": "القانون الأساسي",
-      "branch": "state",
+      "id": "pse_dialogue",
+      "name": "لجنة الحوار الوطني",
+      "branch": "unity",
       "col": 2,
       "row": 1,
       "days": 90,
-      "opens": "2002-05-29",
-      "icon": "pse_institutions",
+      "icon": "focus_13",
       "requires": [],
-      "gives": "استقرار +4، سرعة القرارات +10%",
+      "gives": "الوحدة +5، استقرار +2",
       "cost": "لا شيء",
       "effects": {
-        "stability": 4,
+        "gauges": {
+          "unity": 5
+        },
+        "stability": 2
+      }
+    },
+    {
+      "id": "pse_collective",
+      "name": "قيادة جماعية",
+      "branch": "unity",
+      "col": 1,
+      "row": 2,
+      "days": 120,
+      "icon": "dec_economic_council",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "choiceGroup": "pse_leadership",
+      "aiSkips": true,
+      "gives": "الوحدة +8",
+      "cost": "سرعة قرارات الاقتصاد -5%",
+      "effects": {
+        "gauges": {
+          "unity": 8
+        },
+        "domesticDecisionSpeed": -5
+      }
+    },
+    {
+      "id": "pse_central",
+      "name": "قيادة مركزية",
+      "branch": "unity",
+      "col": 2,
+      "row": 2,
+      "days": 90,
+      "icon": "focus_15",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "choiceGroup": "pse_leadership",
+      "aiSkips": true,
+      "gives": "الدولة +2، سرعة قرارات الاقتصاد +10%",
+      "cost": "الوحدة -5",
+      "effects": {
+        "gauges": {
+          "unity": -5,
+          "institutions": 2
+        },
         "domesticDecisionSpeed": 10
       }
     },
     {
-      "id": "pse_pm_office",
-      "name": "مكتب رئاسة الوزراء",
-      "branch": "state",
-      "col": 1,
+      "id": "pse_municipal",
+      "name": "الانتخابات البلدية",
+      "branch": "unity",
+      "col": 3,
       "row": 2,
-      "days": 60,
-      "opens": "2003-03-19",
-      "icon": "focus_13",
+      "days": 90,
+      "icon": "focus_14",
       "requires": [
-        "pse_basic_law"
+        "pse_dialogue"
       ],
-      "gives": "استقرار +3، أوروبا +8، أمريكا +5",
+      "history": "2004-12-23",
+      "gives": "الوحدة +4، الدولة +2",
+      "cost": "استقرار -1",
+      "effects": {
+        "gauges": {
+          "unity": 4,
+          "institutions": 2
+        },
+        "stability": -1
+      }
+    },
+    {
+      "id": "pse_all_factions",
+      "name": "مشاركة كل الفصائل في الانتخابات",
+      "branch": "unity",
+      "col": 3,
+      "row": 3,
+      "days": 120,
+      "icon": "pse_institutions",
+      "requires": [
+        "pse_municipal"
+      ],
+      "opens": "2005-01-09",
+      "closes": "2006-01-24",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الوحدة +6",
+      "cost": "أمريكا -5، أوروبا -3",
+      "effects": {
+        "gauges": {
+          "unity": 6
+        },
+        "relations": {
+          "USA": -5,
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "pse_prisoners_doc",
+      "name": "وثيقة الأسرى",
+      "branch": "unity",
+      "col": 2,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "opens": "2006-05-11",
+      "closes": "2008-12-31",
+      "history": "2006-06-27",
+      "showIf": "palestine:occupied",
+      "gives": "الوحدة +6، استقرار +2",
       "cost": "لا شيء",
       "effects": {
-        "stability": 3,
+        "gauges": {
+          "unity": 6
+        },
+        "stability": 2
+      }
+    },
+    {
+      "id": "pse_mecca_gov",
+      "name": "حكومة وحدة قبل الانقسام",
+      "branch": "unity",
+      "col": 1,
+      "row": 4,
+      "days": 60,
+      "icon": "focus_23",
+      "requires": [
+        "pse_prisoners_doc"
+      ],
+      "closes": "2007-06-13",
+      "showIf": "palestine:united",
+      "aiSkips": true,
+      "gives": "الوحدة +8، السعودية +8",
+      "cost": "أمريكا -8، أوروبا -3",
+      "effects": {
+        "gauges": {
+          "unity": 8
+        },
         "relations": {
-          "europe": 8,
+          "SAU": 8,
+          "USA": -8,
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "pse_plo_reform",
+      "name": "إصلاح منظمة التحرير وضم الجميع",
+      "branch": "unity",
+      "col": 3,
+      "row": 4,
+      "days": 240,
+      "icon": "pse_un_state",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "requiresAny": [
+        "pse_collective",
+        "pse_central",
+        "pse_municipal"
+      ],
+      "aiSkips": true,
+      "gives": "الوحدة +9، الاعتراف +3",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "unity": 9,
+          "recognition": 3
+        }
+      }
+    },
+    {
+      "id": "pse_unity_gov",
+      "name": "مصالحة وحكومة وفاق وطني",
+      "branch": "unity",
+      "col": 2,
+      "row": 5,
+      "days": 150,
+      "icon": "focus_22",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "history": "2014-06-02",
+      "showIf": "palestine:divided",
+      "aiSkips": true,
+      "gives": "ينهي الانقسام، الوحدة +10، استقرار +4، القوى العاملة +4%، الدول العربية +8",
+      "cost": "إسرائيل -10، أمريكا -5، حجز أموال المقاصة 3 أشهر",
+      "effects": {
+        "divided": false,
+        "gauges": {
+          "unity": 10
+        },
+        "stability": 4,
+        "workforce": 4,
+        "relations": {
+          "arab": 8,
+          "ISR": -10,
+          "USA": -5
+        },
+        "clearanceHold": 3
+      }
+    },
+    {
+      "id": "pse_youth",
+      "name": "الشباب ضد الانقسام",
+      "branch": "unity",
+      "col": 1,
+      "row": 5,
+      "days": 90,
+      "icon": "focus_30",
+      "requires": [
+        "pse_dialogue"
+      ],
+      "opens": "2011-03-15",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الوحدة +6",
+      "cost": "استقرار -2",
+      "effects": {
+        "gauges": {
+          "unity": 6
+        },
+        "stability": -2
+      }
+    },
+    {
+      "id": "pse_camp_plan",
+      "name": "خطة مكتوبة لقمة كامب ديفيد",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 1,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "closes": "2000-07-10",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +3، الضغط الإسرائيلي -4، أمريكا +5",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "recognition": 3,
+          "pressure": -4
+        },
+        "relations": {
           "USA": 5
         }
       }
     },
     {
-      "id": "pse_fayyad_plan",
-      "name": "خطة بناء المؤسسات",
-      "branch": "state",
+      "id": "pse_arab_peace",
+      "name": "تبني مبادرة السلام العربية",
+      "branch": "diplomacy",
       "col": 2,
-      "row": 2,
-      "days": 180,
-      "opens": "2009-08-25",
-      "icon": "focus_02",
-      "requires": [
-        "pse_basic_law"
-      ],
-      "gives": "استقرار +5، نمو +0.3%، كفاءة الضرائب +8%",
-      "cost": "الدين +3%",
+      "row": 1,
+      "days": 60,
+      "icon": "focus_13",
+      "requires": [],
+      "opens": "2002-03-28",
+      "gives": "الاعتراف +4، استقرار +2، الدول العربية +15، أوروبا +8",
+      "cost": "لا شيء",
       "effects": {
-        "stability": 5,
-        "growth": 0.3,
-        "taxIncome": 8,
-        "debt": 3
+        "gauges": {
+          "recognition": 4
+        },
+        "stability": 2,
+        "relations": {
+          "arab": 15,
+          "europe": 8
+        }
       }
     },
     {
-      "id": "pse_unity_gov",
-      "name": "حكومة الوفاق الوطني",
-      "branch": "state",
+      "id": "pse_taba",
+      "name": "الاستعداد لمفاوضات طابا",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 2,
+      "days": 45,
+      "icon": "dec_neutral",
+      "requires": [],
+      "opens": "2000-10-01",
+      "closes": "2001-01-20",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +2، الضغط الإسرائيلي -3",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "recognition": 2,
+          "pressure": -3
+        }
+      }
+    },
+    {
+      "id": "pse_roadmap",
+      "name": "قبول خارطة الطريق",
+      "branch": "diplomacy",
       "col": 2,
-      "row": 3,
-      "days": 120,
-      "opens": "2014-06-02",
+      "row": 2,
+      "days": 60,
       "icon": "focus_14",
       "requires": [
-        "pse_fayyad_plan"
+        "pse_arab_peace"
       ],
-      "gives": "استقرار +6، القوى العاملة +6%، الدول العربية +10",
-      "cost": "إسرائيل -15، أمريكا -5",
+      "opens": "2003-04-30",
+      "closes": "2008-12-31",
+      "showIf": "palestine:occupied",
+      "gives": "الاعتراف +3، الضغط الإسرائيلي -6، أمريكا +8، أوروبا +8",
+      "cost": "الوحدة -3",
       "effects": {
-        "stability": 6,
-        "workforce": 6,
+        "gauges": {
+          "recognition": 3,
+          "pressure": -6,
+          "unity": -3
+        },
         "relations": {
-          "arab": 10,
-          "ISR": -15,
+          "USA": 8,
+          "europe": 8
+        }
+      }
+    },
+    {
+      "id": "pse_icj_wall",
+      "name": "ملف الجدار في محكمة العدل الدولية",
+      "branch": "diplomacy",
+      "col": 3,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_03",
+      "requires": [],
+      "opens": "2003-10-21",
+      "closes": "2004-12-31",
+      "history": "2003-12-08",
+      "showIf": "palestine:occupied",
+      "gives": "الاعتراف +6",
+      "cost": "أمريكا -4، إسرائيل -5",
+      "effects": {
+        "gauges": {
+          "recognition": 6
+        },
+        "relations": {
+          "USA": -4,
+          "ISR": -5
+        }
+      }
+    },
+    {
+      "id": "pse_annapolis",
+      "name": "التحضير لمؤتمر أنابوليس",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_13",
+      "requires": [
+        "pse_roadmap"
+      ],
+      "opens": "2007-07-16",
+      "closes": "2007-11-26",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +2، الضغط الإسرائيلي -4، أمريكا +6",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "recognition": 2,
+          "pressure": -4
+        },
+        "relations": {
+          "USA": 6
+        }
+      }
+    },
+    {
+      "id": "pse_direct_talks",
+      "name": "التفاوض المباشر",
+      "branch": "diplomacy",
+      "col": 2,
+      "row": 3,
+      "days": 150,
+      "icon": "focus_22",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "choiceGroup": "pse_talks",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الضغط الإسرائيلي -12، الاعتراف +3، أمريكا +10، إسرائيل +8",
+      "cost": "الوحدة -5",
+      "effects": {
+        "gauges": {
+          "pressure": -12,
+          "unity": -5,
+          "recognition": 3
+        },
+        "relations": {
+          "USA": 10,
+          "ISR": 8
+        }
+      }
+    },
+    {
+      "id": "pse_internationalize",
+      "name": "تدويل القضية",
+      "branch": "diplomacy",
+      "col": 3,
+      "row": 3,
+      "days": 150,
+      "icon": "pse_un_state",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "choiceGroup": "pse_talks",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +8",
+      "cost": "الضغط الإسرائيلي +4، أمريكا -8، إسرائيل -8، حجز أموال المقاصة 3 أشهر",
+      "effects": {
+        "gauges": {
+          "recognition": 8,
+          "pressure": 4
+        },
+        "relations": {
+          "USA": -8,
+          "ISR": -8
+        },
+        "clearanceHold": 3
+      }
+    },
+    {
+      "id": "pse_latin",
+      "name": "حملة الاعتراف في أمريكا اللاتينية",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 4,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "opens": "2005-01-01",
+      "history": "2010-12-03",
+      "gives": "الاعتراف +5، البرازيل +10، الأرجنتين +10، تشيلي +8",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "recognition": 5
+        },
+        "relations": {
+          "BRA": 10,
+          "ARG": 10,
+          "CHL": 8
+        }
+      }
+    },
+    {
+      "id": "pse_unesco",
+      "name": "طلب عضوية اليونسكو مبكرًا",
+      "branch": "diplomacy",
+      "col": 2,
+      "row": 4,
+      "days": 90,
+      "icon": "dec_scholarships",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "opens": "2005-01-01",
+      "closes": "2011-10-30",
+      "showIf": "gauge:recognition>=50",
+      "aiSkips": true,
+      "gives": "الاعتراف +5",
+      "cost": "أمريكا -5",
+      "effects": {
+        "gauges": {
+          "recognition": 5
+        },
+        "relations": {
           "USA": -5
         }
       }
     },
     {
+      "id": "pse_un_observer",
+      "name": "دولة مراقب بالأمم المتحدة مبكرًا",
+      "branch": "diplomacy",
+      "col": 3,
+      "row": 4,
+      "days": 120,
+      "icon": "pse_un_state",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "opens": "2005-01-01",
+      "closes": "2012-11-28",
+      "showIf": "gauge:recognition>=58",
+      "aiSkips": true,
+      "gives": "الاعتراف +11، استقرار +3، الدول الإسلامية +8، أوروبا +6",
+      "cost": "أمريكا -8، إسرائيل -12، حجز أموال المقاصة 4 أشهر",
+      "effects": {
+        "gauges": {
+          "recognition": 11
+        },
+        "stability": 3,
+        "relations": {
+          "islamic": 8,
+          "europe": 6,
+          "USA": -8,
+          "ISR": -12
+        },
+        "clearanceHold": 4
+      }
+    },
+    {
+      "id": "pse_icc",
+      "name": "الانضمام إلى المحكمة الجنائية الدولية",
+      "branch": "diplomacy",
+      "col": 3,
+      "row": 5,
+      "days": 90,
+      "icon": "focus_03",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "opens": "2012-11-29",
+      "closes": "2015-03-31",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +4، الضغط الإسرائيلي -3",
+      "cost": "أمريكا -8، إسرائيل -10، حجز أموال المقاصة 4 أشهر",
+      "effects": {
+        "gauges": {
+          "recognition": 4,
+          "pressure": -3
+        },
+        "relations": {
+          "USA": -8,
+          "ISR": -10
+        },
+        "clearanceHold": 4
+      }
+    },
+    {
+      "id": "pse_euro_parliaments",
+      "name": "حملة البرلمانات الأوروبية",
+      "branch": "diplomacy",
+      "col": 1,
+      "row": 5,
+      "days": 150,
+      "icon": "pse_jerusalem_diplomacy",
+      "requires": [
+        "pse_arab_peace"
+      ],
+      "opens": "2008-01-01",
+      "history": "2014-10-13",
+      "gives": "الاعتراف +6، أوروبا +8، السويد +10",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "recognition": 6
+        },
+        "relations": {
+          "europe": 8,
+          "SWE": 10
+        }
+      }
+    },
+    {
+      "id": "pse_euro_recognition",
+      "name": "حملة الاعتراف الأوروبي",
+      "branch": "diplomacy",
+      "col": 2,
+      "row": 6,
+      "days": 120,
+      "icon": "pse_jerusalem_diplomacy",
+      "requires": [
+        "pse_euro_parliaments"
+      ],
+      "opens": "2015-01-01",
+      "history": "2024-05-28",
+      "gives": "الاعتراف +6، تخفيف القيود +25%، أوروبا +12، الدول العربية +5",
+      "cost": "إسرائيل -10",
+      "effects": {
+        "gauges": {
+          "recognition": 6
+        },
+        "sanctionsRelief": 25,
+        "relations": {
+          "europe": 12,
+          "arab": 5,
+          "ISR": -10
+        }
+      }
+    },
+    {
+      "id": "pse_beth2000",
+      "name": "مشروع بيت لحم 2000",
+      "branch": "economy",
+      "col": 1,
+      "row": 1,
+      "days": 90,
+      "icon": "dec_vision",
+      "requires": [],
+      "closes": "2001-06-30",
+      "gives": "نمو +0.8% لمدة 24 شهرًا",
+      "cost": "الخزينة -0.5% من الناتج",
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": 0.8
+            },
+            "forDays": 730
+          }
+        ],
+        "treasuryPctGdp": -0.5
+      }
+    },
+    {
       "id": "pse_pma_reform",
-      "name": "إصلاح سلطة النقد",
+      "name": "سلطة النقد نحو بنك مركزي",
       "branch": "economy",
       "col": 2,
       "row": 1,
       "days": 90,
       "icon": "focus_29",
       "requires": [],
-      "gives": "نمو +0.2%، تضخم -1%",
+      "gives": "الدولة +4، نمو +0.2%، تضخم -1%",
       "cost": "لا شيء",
       "effects": {
+        "gauges": {
+          "institutions": 4
+        },
         "growth": 0.2,
         "inflation": -1
       }
     },
     {
-      "id": "pse_industrial_zones",
-      "name": "المناطق الصناعية",
+      "id": "pse_gaza_airport",
+      "name": "حماية مطار غزة",
+      "branch": "economy",
+      "col": 3,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_26",
+      "requires": [],
+      "closes": "2001-12-03",
+      "aiSkips": true,
+      "gives": "الدولة +1، نمو +0.1%",
+      "cost": "الخزينة -0.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "institutions": 1
+        },
+        "growth": 0.1,
+        "treasuryPctGdp": -0.5
+      }
+    },
+    {
+      "id": "pse_gaza_port",
+      "name": "بناء ميناء غزة",
+      "branch": "economy",
+      "col": 4,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_32",
+      "requires": [],
+      "history": "2000-07-18",
+      "showIf": "gauge:pressure<55",
+      "aiSkips": true,
+      "gives": "نمو +0.3%، الدولة +2، الصمود +2، إغلاق المعابر -5",
+      "cost": "الخزينة -2% من الناتج",
+      "effects": {
+        "growth": 0.3,
+        "gauges": {
+          "institutions": 2,
+          "resilience": 2
+        },
+        "closure": -5,
+        "treasuryPctGdp": -2
+      }
+    },
+    {
+      "id": "pse_pif",
+      "name": "صندوق الاستثمار الفلسطيني",
       "branch": "economy",
       "col": 1,
       "row": 2,
-      "days": 150,
-      "icon": "pse_reconstruction",
+      "days": 90,
+      "icon": "focus_03",
       "requires": [
         "pse_pma_reform"
       ],
-      "gives": "مصنع مدني، نمو +0.25%",
-      "cost": "الدين +3%",
+      "history": "2003-08-17",
+      "gives": "الدولة +3، الخزينة +3% من الناتج، نمو +0.1%",
+      "cost": "لا شيء",
       "effects": {
-        "civilianFactories": 1,
-        "growth": 0.25,
-        "debt": 3
+        "gauges": {
+          "institutions": 3
+        },
+        "treasuryPctGdp": 3,
+        "growth": 0.1
+      }
+    },
+    {
+      "id": "pse_reserve",
+      "name": "احتياطي ضد حجز المقاصة",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 90,
+      "icon": "focus_29",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "aiSkips": true,
+      "gives": "نصف خسارة حجز المقاصة فقط، الصمود +2",
+      "cost": "الخزينة -2% من الناتج",
+      "effects": {
+        "clearanceReserve": true,
+        "gauges": {
+          "resilience": 2
+        },
+        "treasuryPctGdp": -2
       }
     },
     {
@@ -135,40 +763,614 @@
       "col": 3,
       "row": 2,
       "days": 180,
-      "opens": "2015-01-01",
       "icon": "pse_solar_grid",
       "requires": [
         "pse_pma_reform"
       ],
-      "gives": "طاقة +4، نمو +0.2%",
+      "opens": "2010-01-01",
+      "history": "2015-01-01",
+      "gives": "طاقة +4، نمو +0.2%، الصمود +3",
       "cost": "الدين +2%",
       "effects": {
         "power": 4,
         "growth": 0.2,
+        "gauges": {
+          "resilience": 3
+        },
         "debt": 2
       }
     },
     {
-      "id": "pse_tech_hub",
-      "name": "مجمع التقنية والجامعات",
+      "id": "pse_gaza_marine",
+      "name": "حقل غزة مارين للغاز",
+      "branch": "economy",
+      "col": 4,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_01",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "opens": "2000-11-01",
+      "showIf": "gauge:pressure<45",
+      "aiSkips": true,
+      "gives": "طاقة +8، نمو +0.5%، الدولة +2",
+      "cost": "الدين +4%",
+      "effects": {
+        "power": 8,
+        "growth": 0.5,
+        "gauges": {
+          "institutions": 2
+        },
+        "debt": 4
+      }
+    },
+    {
+      "id": "pse_gulf_jobs",
+      "name": "أسواق عمل في الخليج",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [
+        "pse_pif"
+      ],
+      "aiSkips": true,
+      "gives": "الصمود +4، نمو +0.2%، دول الخليج +3",
+      "cost": "القوى العاملة -2%",
+      "effects": {
+        "gauges": {
+          "resilience": 4
+        },
+        "growth": 0.2,
+        "relations": {
+          "gcc": 3
+        },
+        "workforce": -2
+      }
+    },
+    {
+      "id": "pse_industrial_zones",
+      "name": "المناطق الصناعية في بيت لحم وأريحا",
       "branch": "economy",
       "col": 2,
       "row": 3,
-      "days": 180,
-      "opens": "2018-01-01",
-      "icon": "focus_08",
-      "requires": [],
-      "requiresAny": [
-        "pse_industrial_zones",
-        "pse_solar_energy"
+      "days": 150,
+      "icon": "pse_reconstruction",
+      "requires": [
+        "pse_pma_reform"
       ],
-      "gives": "سرعة البحث +8%، مصنع مدني، نمو +0.2%",
+      "history": "2010-10-11",
+      "gives": "مصانع مدنية +1، نمو +0.25%",
+      "cost": "الدين +3%",
+      "effects": {
+        "civilianFactories": 1,
+        "growth": 0.25,
+        "debt": 3
+      }
+    },
+    {
+      "id": "pse_paris_donors",
+      "name": "ملف المانحين لمؤتمر باريس",
+      "branch": "economy",
+      "col": 3,
+      "row": 3,
+      "days": 90,
+      "icon": "focus_03",
+      "requires": [
+        "pse_fiscal_reform"
+      ],
+      "opens": "2007-07-01",
+      "closes": "2007-12-16",
+      "aiSkips": true,
+      "gives": "الخزينة +6% من الناتج، الدولة +2، أوروبا +4",
+      "cost": "لا شيء",
+      "effects": {
+        "treasuryPctGdp": 6,
+        "gauges": {
+          "institutions": 2
+        },
+        "relations": {
+          "europe": 4
+        }
+      }
+    },
+    {
+      "id": "pse_second_telecom",
+      "name": "شركة اتصالات ثانية",
+      "branch": "economy",
+      "col": 4,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_07",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "opens": "2006-09-01",
+      "history": "2009-11-10",
+      "gives": "نمو +0.25%، الدولة +1، الخزينة +1% من الناتج",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.25,
+        "gauges": {
+          "institutions": 1
+        },
+        "treasuryPctGdp": 1
+      }
+    },
+    {
+      "id": "pse_rawabi",
+      "name": "مدينة روابي",
+      "branch": "economy",
+      "col": 1,
+      "row": 4,
+      "days": 240,
+      "icon": "dec_vision",
+      "requires": [
+        "pse_pif"
+      ],
+      "opens": "2008-01-01",
+      "history": "2010-01-01",
+      "gives": "نمو +0.3%، الصمود +2",
+      "cost": "الدين +3%",
+      "effects": {
+        "growth": 0.3,
+        "gauges": {
+          "resilience": 2
+        },
+        "debt": 3
+      }
+    },
+    {
+      "id": "pse_area_c_farms",
+      "name": "دعم زيت الزيتون والزراعة في منطقة ج",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_30",
+      "requires": [
+        "pse_pma_reform"
+      ],
+      "aiSkips": true,
+      "gives": "الصمود +6، نمو +0.1%",
+      "cost": "الخزينة -1.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "resilience": 6
+        },
+        "growth": 0.1,
+        "treasuryPctGdp": -1.5
+      }
+    },
+    {
+      "id": "pse_basic_law",
+      "name": "القانون الأساسي",
+      "branch": "state",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "pse_institutions",
+      "requires": [],
+      "history": "2002-05-29",
+      "gives": "الدولة +4، استقرار +3، سرعة قرارات الاقتصاد +10%",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "institutions": 4
+        },
+        "stability": 3,
+        "domesticDecisionSpeed": 10
+      }
+    },
+    {
+      "id": "pse_pm_office",
+      "name": "منصب رئيس الوزراء",
+      "branch": "state",
+      "col": 1,
+      "row": 2,
+      "days": 60,
+      "icon": "focus_13",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "history": "2003-03-19",
+      "gives": "الدولة +3، استقرار +2، أوروبا +8، أمريكا +5",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "institutions": 3
+        },
+        "stability": 2,
+        "relations": {
+          "europe": 8,
+          "USA": 5
+        }
+      }
+    },
+    {
+      "id": "pse_fiscal_reform",
+      "name": "إصلاح المالية العامة",
+      "branch": "state",
+      "col": 2,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_03",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "history": "2002-06-12",
+      "gives": "الدولة +7، دخل الضرائب +5%، أوروبا +4",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "institutions": 7
+        },
+        "taxIncome": 5,
+        "relations": {
+          "europe": 4
+        }
+      }
+    },
+    {
+      "id": "pse_judiciary",
+      "name": "قضاء مستقل",
+      "branch": "state",
+      "col": 3,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_14",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "aiSkips": true,
+      "gives": "الدولة +8",
+      "cost": "الوحدة -2",
+      "effects": {
+        "gauges": {
+          "institutions": 8,
+          "unity": -2
+        }
+      }
+    },
+    {
+      "id": "pse_treasury_account",
+      "name": "حساب خزينة واحد",
+      "branch": "state",
+      "col": 1,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_29",
+      "requires": [
+        "pse_fiscal_reform"
+      ],
+      "history": "2003-01-01",
+      "gives": "الدولة +5، دخل الضرائب +3%",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "institutions": 5
+        },
+        "taxIncome": 3
+      }
+    },
+    {
+      "id": "pse_fayyad_plan",
+      "name": "خطة إنهاء الاحتلال وإقامة الدولة",
+      "branch": "state",
+      "col": 2,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_02",
+      "requires": [
+        "pse_pm_office",
+        "pse_fiscal_reform"
+      ],
+      "opens": "2005-01-01",
+      "history": "2009-08-25",
+      "gives": "الدولة +13، الاعتراف +3، استقرار +4، نمو +0.3%، دخل الضرائب +5%",
+      "cost": "الدين +3%",
+      "effects": {
+        "gauges": {
+          "institutions": 13,
+          "recognition": 3
+        },
+        "stability": 4,
+        "growth": 0.3,
+        "taxIncome": 5,
+        "debt": 3
+      }
+    },
+    {
+      "id": "pse_registry",
+      "name": "سجل السكان والخدمات الرقمية",
+      "branch": "state",
+      "col": 3,
+      "row": 3,
+      "days": 150,
+      "icon": "focus_08",
+      "requires": [
+        "pse_basic_law"
+      ],
+      "opens": "2004-01-01",
+      "aiSkips": true,
+      "gives": "الدولة +5، دخل الضرائب +4%",
+      "cost": "الخزينة -1% من الناتج",
+      "effects": {
+        "gauges": {
+          "institutions": 5
+        },
+        "taxIncome": 4,
+        "treasuryPctGdp": -1
+      }
+    },
+    {
+      "id": "pse_health",
+      "name": "نظام صحي موحد",
+      "branch": "state",
+      "col": 1,
+      "row": 4,
+      "days": 180,
+      "icon": "dec_neutral",
+      "requires": [
+        "pse_fiscal_reform"
+      ],
+      "aiSkips": true,
+      "gives": "الصمود +6، الدولة +2",
+      "cost": "الخزينة -1.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "resilience": 6,
+          "institutions": 2
+        },
+        "treasuryPctGdp": -1.5
+      }
+    },
+    {
+      "id": "pse_constitution",
+      "name": "دستور الدولة",
+      "branch": "state",
+      "col": 2,
+      "row": 4,
+      "days": 240,
+      "icon": "focus_21",
+      "requires": [
+        "pse_judiciary"
+      ],
+      "requiresAny": [
+        "pse_fayyad_plan",
+        "pse_plo_reform"
+      ],
+      "aiSkips": true,
+      "gives": "الدولة +6، الوحدة +2",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "institutions": 6,
+          "unity": 2
+        }
+      }
+    },
+    {
+      "id": "pse_tech_hub",
+      "name": "جامعات ومراكز بحث",
+      "branch": "state",
+      "col": 3,
+      "row": 4,
+      "days": 180,
+      "icon": "dec_scholarships",
+      "requires": [
+        "pse_registry"
+      ],
+      "opens": "2005-01-01",
+      "gives": "سرعة البحث +8%، مصانع مدنية +1، نمو +0.2%، الصمود +2",
       "cost": "الدين +2%",
       "effects": {
         "researchSpeed": 8,
         "civilianFactories": 1,
         "growth": 0.2,
+        "gauges": {
+          "resilience": 2
+        },
         "debt": 2
+      }
+    },
+    {
+      "id": "pse_committees",
+      "name": "لجان الأحياء والتعليم وقت الإغلاق",
+      "branch": "resilience",
+      "col": 2,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_30",
+      "requires": [],
+      "gives": "الصمود +6",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "resilience": 6
+        }
+      }
+    },
+    {
+      "id": "pse_bilin",
+      "name": "المقاومة الشعبية ضد الجدار",
+      "branch": "resilience",
+      "col": 1,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_22",
+      "requires": [
+        "pse_committees"
+      ],
+      "opens": "2003-01-01",
+      "history": "2005-02-20",
+      "showIf": "palestine:occupied",
+      "gives": "الصمود +5، الاعتراف +3",
+      "cost": "الضغط الإسرائيلي +2",
+      "effects": {
+        "gauges": {
+          "resilience": 5,
+          "recognition": 3,
+          "pressure": 2
+        }
+      }
+    },
+    {
+      "id": "pse_jerusalem",
+      "name": "دعم القدس وأهلها",
+      "branch": "resilience",
+      "col": 2,
+      "row": 2,
+      "days": 150,
+      "icon": "pse_jerusalem_diplomacy",
+      "requires": [
+        "pse_committees"
+      ],
+      "aiSkips": true,
+      "gives": "الصمود +5، الوحدة +2، الدول الإسلامية +4",
+      "cost": "الخزينة -1.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "resilience": 5,
+          "unity": 2
+        },
+        "relations": {
+          "islamic": 4
+        },
+        "treasuryPctGdp": -1.5
+      }
+    },
+    {
+      "id": "pse_detainees",
+      "name": "ملف الأسرى",
+      "branch": "resilience",
+      "col": 3,
+      "row": 2,
+      "days": 90,
+      "icon": "focus_21",
+      "requires": [
+        "pse_committees"
+      ],
+      "showIf": "palestine:occupied",
+      "gives": "الوحدة +4، الصمود +2، استقرار +2",
+      "cost": "أمريكا -3، الخزينة -0.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "unity": 4,
+          "resilience": 2
+        },
+        "stability": 2,
+        "relations": {
+          "USA": -3
+        },
+        "treasuryPctGdp": -0.5
+      }
+    },
+    {
+      "id": "pse_settlement_goods",
+      "name": "منع بضائع المستوطنات",
+      "branch": "resilience",
+      "col": 1,
+      "row": 3,
+      "days": 90,
+      "icon": "dec_boycott",
+      "requires": [
+        "pse_bilin"
+      ],
+      "opens": "2005-01-01",
+      "history": "2010-04-26",
+      "showIf": "palestine:occupied",
+      "gives": "الصمود +3، الاعتراف +1، نمو +0.1%",
+      "cost": "الضغط الإسرائيلي +2، إسرائيل -5",
+      "effects": {
+        "gauges": {
+          "resilience": 3,
+          "recognition": 1,
+          "pressure": 2
+        },
+        "growth": 0.1,
+        "relations": {
+          "ISR": -5
+        }
+      }
+    },
+    {
+      "id": "pse_media",
+      "name": "إعلام دولي بعدة لغات",
+      "branch": "resilience",
+      "col": 2,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_07",
+      "requires": [
+        "pse_committees"
+      ],
+      "aiSkips": true,
+      "gives": "الاعتراف +5، أوروبا +3",
+      "cost": "الخزينة -0.5% من الناتج",
+      "effects": {
+        "gauges": {
+          "recognition": 5
+        },
+        "relations": {
+          "europe": 3
+        },
+        "treasuryPctGdp": -0.5
+      }
+    },
+    {
+      "id": "pse_rebuild_fund",
+      "name": "صندوق إعادة الإعمار",
+      "branch": "resilience",
+      "col": 3,
+      "row": 3,
+      "days": 150,
+      "icon": "pse_reconstruction",
+      "requires": [
+        "pse_committees"
+      ],
+      "opens": "2002-05-01",
+      "history": "2009-03-02",
+      "gives": "الصمود +6، نمو +0.3%، الدول العربية +3",
+      "cost": "الدين +2%",
+      "effects": {
+        "gauges": {
+          "resilience": 6
+        },
+        "growth": 0.3,
+        "relations": {
+          "arab": 3
+        },
+        "debt": 2
+      }
+    },
+    {
+      "id": "pse_boycott",
+      "name": "حملة المقاطعة الدولية",
+      "branch": "resilience",
+      "col": 1,
+      "row": 4,
+      "days": 150,
+      "icon": "dec_boycott",
+      "requires": [
+        "pse_media"
+      ],
+      "opens": "2005-07-09",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الاعتراف +4، الضغط الإسرائيلي -5",
+      "cost": "أمريكا -6، إسرائيل -8",
+      "effects": {
+        "gauges": {
+          "recognition": 4,
+          "pressure": -5
+        },
+        "relations": {
+          "USA": -6,
+          "ISR": -8
+        }
       }
     },
     {
@@ -180,16 +1382,74 @@
       "days": 120,
       "icon": "pse_security_reform",
       "requires": [],
-      "gives": "تنظيم الفرق +6%، استقرار +3",
+      "history": "2005-04-14",
+      "gives": "الدولة +5، القوة +6، تنظيم الفرق +6%، استقرار +3",
       "cost": "لا شيء",
       "effects": {
+        "gauges": {
+          "institutions": 5,
+          "force": 6
+        },
         "divisionOrg": 6,
         "stability": 3
       }
     },
     {
+      "id": "pse_detente",
+      "name": "التهدئة",
+      "branch": "security",
+      "col": 1,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_22",
+      "requires": [],
+      "choiceGroup": "pse_line",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "الضغط الإسرائيلي -12، إغلاق المعابر -10، أمريكا +4، إسرائيل +5",
+      "cost": "لا شيء",
+      "effects": {
+        "gauges": {
+          "pressure": -12
+        },
+        "closure": -10,
+        "relations": {
+          "USA": 4,
+          "ISR": 5
+        }
+      }
+    },
+    {
+      "id": "pse_escalation",
+      "name": "التصعيد",
+      "branch": "security",
+      "col": 3,
+      "row": 1,
+      "days": 90,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "pse_line",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "القوة +9",
+      "cost": "الضغط الإسرائيلي +15، الاعتراف -6، إغلاق المعابر +15، أمريكا -10، أوروبا -6، إسرائيل -15",
+      "effects": {
+        "gauges": {
+          "force": 9,
+          "pressure": 15,
+          "recognition": -6
+        },
+        "closure": 15,
+        "relations": {
+          "USA": -10,
+          "europe": -6,
+          "ISR": -15
+        }
+      }
+    },
+    {
       "id": "pse_civil_defense",
-      "name": "تعزيز الدفاع المدني",
+      "name": "دفاع مدني وملاجئ",
       "branch": "security",
       "col": 1,
       "row": 2,
@@ -198,14 +1458,133 @@
       "requires": [
         "pse_security_unify"
       ],
-      "gives": "دفاع الحدود +12%، استقرار +2",
+      "aiSkips": true,
+      "gives": "الصمود +4، القوة +2، دفاع الأرض +15%، استقرار +2",
       "cost": "الدين +2%",
       "effects": {
+        "gauges": {
+          "resilience": 4,
+          "force": 2
+        },
         "borderDefense": {
-          "ISR": 12
+          "ISR": 15
         },
         "stability": 2,
         "debt": 2
+      }
+    },
+    {
+      "id": "pse_jordan_training",
+      "name": "تدريب قوات الأمن في الأردن",
+      "branch": "security",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_24",
+      "requires": [
+        "pse_security_unify"
+      ],
+      "opens": "2005-01-01",
+      "history": "2008-01-01",
+      "showIf": "palestine:occupied",
+      "gives": "الدولة +3، القوة +8، تنظيم الفرق +5%، حد الفرق +1، أمريكا +4، الأردن +5",
+      "cost": "الوحدة -2",
+      "effects": {
+        "gauges": {
+          "institutions": 3,
+          "force": 8,
+          "unity": -2
+        },
+        "divisionOrg": 5,
+        "divisionLimit": 1,
+        "relations": {
+          "USA": 4,
+          "JOR": 5
+        }
+      }
+    },
+    {
+      "id": "pse_one_command",
+      "name": "السلاح تحت قيادة واحدة",
+      "branch": "security",
+      "col": 3,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_15",
+      "requires": [
+        "pse_security_unify"
+      ],
+      "showIf": "gauge:unity>=55",
+      "aiSkips": true,
+      "gives": "الوحدة +5، القوة +7، حد الفرق +1",
+      "cost": "استقرار -3",
+      "effects": {
+        "gauges": {
+          "unity": 5,
+          "force": 7
+        },
+        "stability": -3,
+        "divisionLimit": 1
+      }
+    },
+    {
+      "id": "pse_backer",
+      "name": "البحث عن حليف داعم",
+      "branch": "security",
+      "col": 1,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [
+        "pse_security_unify"
+      ],
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "القوة +8، الخزينة +3% من الناتج، إيران +12، سوريا +12، مصر +10، لبنان +10",
+      "cost": "الاعتراف -2، الضغط الإسرائيلي +4، أمريكا -8",
+      "effects": {
+        "gauges": {
+          "force": 8,
+          "recognition": -2,
+          "pressure": 4
+        },
+        "treasuryPctGdp": 3,
+        "relations": {
+          "IRN": 12,
+          "SYR": 12,
+          "EGY": 10,
+          "LBN": 10,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "pse_national_guard",
+      "name": "حرس وطني",
+      "branch": "security",
+      "col": 2,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_09",
+      "requires": [
+        "pse_one_command"
+      ],
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "القوة +12، حد الفرق +3",
+      "cost": "الضغط الإسرائيلي +8، الاعتراف -2، إسرائيل -15، أمريكا -5، الدين +3%",
+      "effects": {
+        "gauges": {
+          "force": 12,
+          "pressure": 8,
+          "recognition": -2
+        },
+        "divisionLimit": 3,
+        "relations": {
+          "ISR": -15,
+          "USA": -5
+        },
+        "debt": 3
       }
     },
     {
@@ -213,16 +1592,22 @@
       "name": "عقيدة الصمود والردع",
       "branch": "security",
       "col": 3,
-      "row": 2,
+      "row": 3,
       "days": 150,
-      "opens": "2008-01-01",
       "icon": "focus_18",
       "requires": [
         "pse_security_unify"
       ],
-      "gives": "ردع +6، تنظيم الفرق +5%، الدفاع الجوي +8%",
-      "cost": "إسرائيل -15، توتر +2",
+      "opens": "2005-01-01",
+      "showIf": "palestine:occupied",
+      "aiSkips": true,
+      "gives": "القوة +8، الردع +6، تنظيم الفرق +5%، الدفاع الجوي +8%",
+      "cost": "الضغط الإسرائيلي +4، التوتر العالمي +2، إسرائيل -15",
       "effects": {
+        "gauges": {
+          "force": 8,
+          "pressure": 4
+        },
         "deterrence": 6,
         "divisionOrg": 5,
         "airDefense": 8,
@@ -233,86 +1618,620 @@
       }
     },
     {
-      "id": "pse_arab_peace",
-      "name": "مبادرة السلام العربية",
-      "branch": "diplomacy",
+      "id": "pse_independence_war",
+      "name": "إعلان حرب الاستقلال",
+      "branch": "security",
+      "col": 2,
+      "row": 4,
+      "days": 30,
+      "icon": "dec_war_support",
+      "requires": [
+        "pse_national_guard"
+      ],
+      "opens": "2008-01-01",
+      "showIf": "palestine:war_ready",
+      "aiSkips": true,
+      "gives": "تبدأ حرب الاستقلال",
+      "cost": "الاعتراف -10، التوتر العالمي +12، لا رجعة فيه",
+      "effects": {
+        "gauges": {
+          "recognition": -10
+        },
+        "worldTension": 12,
+        "startWar": "PSE_independence"
+      }
+    },
+    {
+      "id": "pse_un_member",
+      "name": "علم الدولة وعضوية كاملة",
+      "branch": "after",
       "col": 2,
       "row": 1,
       "days": 60,
-      "opens": "2002-03-28",
-      "icon": "focus_21",
+      "icon": "pse_un_state",
       "requires": [],
-      "gives": "الدول العربية +15، أوروبا +10، استقرار +2",
+      "showIf": "palestine:free",
+      "gives": "الاعتراف +15، استقرار +5، القوى الكبرى +8، الدول الإسلامية +8، أوروبا +8",
       "cost": "لا شيء",
       "effects": {
-        "stability": 2,
+        "gauges": {
+          "recognition": 15
+        },
+        "stability": 5,
         "relations": {
-          "arab": 15,
-          "europe": 10
+          "majors": 8,
+          "islamic": 8,
+          "europe": 8
         }
       }
     },
     {
-      "id": "pse_un_observer",
-      "name": "دولة مراقب بالأمم المتحدة",
-      "branch": "diplomacy",
+      "id": "pse_corridor",
+      "name": "ربط الضفة وغزة بممر",
+      "branch": "after",
       "col": 1,
       "row": 2,
-      "days": 90,
-      "opens": "2012-11-29",
-      "icon": "pse_un_state",
+      "days": 240,
+      "icon": "focus_28",
       "requires": [
-        "pse_arab_peace"
+        "pse_un_member"
       ],
-      "gives": "الدول الإسلامية +12، أوروبا +10، القوى الكبرى +6، استقرار +4",
-      "cost": "أمريكا -10، إسرائيل -20",
+      "showIf": "palestine:free",
+      "gives": "الوحدة +8، نمو +0.5%",
+      "cost": "الدين +5%",
       "effects": {
-        "stability": 4,
+        "gauges": {
+          "unity": 8
+        },
+        "growth": 0.5,
+        "debt": 5
+      }
+    },
+    {
+      "id": "pse_return",
+      "name": "عودة اللاجئين على مراحل",
+      "branch": "after",
+      "col": 3,
+      "row": 2,
+      "days": 365,
+      "icon": "focus_23",
+      "requires": [
+        "pse_un_member"
+      ],
+      "showIf": "palestine:free",
+      "gives": "الوحدة +8، القوى العاملة +20%، نمو +0.4%",
+      "cost": "الدين +8%، الخزينة -4% من الناتج",
+      "effects": {
+        "gauges": {
+          "unity": 8
+        },
+        "workforce": 20,
+        "growth": 0.4,
+        "debt": 8,
+        "treasuryPctGdp": -4
+      }
+    },
+    {
+      "id": "pse_army",
+      "name": "جيش الدولة",
+      "branch": "after",
+      "col": 1,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_10",
+      "requires": [
+        "pse_un_member"
+      ],
+      "choiceGroup": "pse_defence",
+      "showIf": "palestine:free",
+      "gives": "القوة +20، تنظيم الفرق +10%، الردع +6",
+      "cost": "الدين +5%، إسرائيل -10",
+      "effects": {
+        "gauges": {
+          "force": 20
+        },
+        "divisionOrg": 10,
+        "deterrence": 6,
+        "debt": 5,
         "relations": {
-          "islamic": 12,
-          "europe": 10,
-          "majors": 6,
-          "USA": -10,
-          "ISR": -20
+          "ISR": -10
         }
       }
     },
     {
-      "id": "pse_euro_recognition",
-      "name": "حملة الاعتراف الأوروبي",
-      "branch": "diplomacy",
-      "col": 3,
-      "row": 2,
+      "id": "pse_neutral",
+      "name": "دولة محايدة بلا سلاح ثقيل",
+      "branch": "after",
+      "col": 2,
+      "row": 3,
       "days": 120,
-      "opens": "2024-05-28",
-      "icon": "pse_jerusalem_diplomacy",
+      "icon": "dec_neutral",
       "requires": [
-        "pse_arab_peace"
+        "pse_un_member"
       ],
-      "gives": "أوروبا +15، الدول العربية +8، تخفيف قيود +25%",
-      "cost": "إسرائيل -15",
+      "choiceGroup": "pse_defence",
+      "showIf": "palestine:free",
+      "gives": "الاعتراف +10، استقرار +6، نمو +0.5%، القوى الكبرى +10، إسرائيل +20",
+      "cost": "القوة -20",
       "effects": {
-        "sanctionsRelief": 25,
+        "gauges": {
+          "force": -20,
+          "recognition": 10
+        },
+        "stability": 6,
+        "growth": 0.5,
         "relations": {
-          "europe": 15,
-          "arab": 8,
-          "ISR": -15
+          "majors": 10,
+          "ISR": 20
+        }
+      }
+    },
+    {
+      "id": "pse_econ_union",
+      "name": "اتحاد اقتصادي مع الأردن ومصر",
+      "branch": "after",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_04",
+      "requires": [
+        "pse_corridor"
+      ],
+      "showIf": "palestine:free",
+      "gives": "نمو +0.6%، الأردن +15، مصر +15",
+      "cost": "لا شيء",
+      "effects": {
+        "growth": 0.6,
+        "relations": {
+          "JOR": 15,
+          "EGY": 15
         }
       }
     }
   ],
   "events": [
     {
+      "id": "pse_ev_camp_david",
+      "name": "قمة كامب ديفيد بلا اتفاق",
+      "date": "2000-07-11",
+      "text": "انتهت القمة دون اتفاق: الضغط الإسرائيلي +5 (مؤقت)، أمريكا -3",
+      "pauses": false,
+      "showIf": "palestine:occupied & not_decision:PSE.pse_camp_plan",
+      "effects": {
+        "gaugeShock": {
+          "pressure": 5
+        },
+        "relations": {
+          "USA": -3
+        }
+      }
+    },
+    {
+      "id": "pse_ev_camp_david_plan",
+      "name": "تقدم في كامب ديفيد",
+      "date": "2000-07-11",
+      "text": "ذهبت بخطة مكتوبة، فبقي باب التفاوض مفتوحًا: الاعتراف +2، الضغط الإسرائيلي -6 (مؤقت)، أمريكا +4",
+      "pauses": false,
+      "showIf": "palestine:occupied & decision:PSE.pse_camp_plan",
+      "effects": {
+        "gauges": {
+          "recognition": 2
+        },
+        "gaugeShock": {
+          "pressure": -6
+        },
+        "relations": {
+          "USA": 4
+        }
+      }
+    },
+    {
       "id": "pse_ev_intifada",
       "name": "الانتفاضة الثانية",
       "date": "2000-09-28",
-      "text": "تصعيد واسع: استقرار -5، توتر +3، نمو -1.5% لسنة",
+      "text": "تصعيد واسع وإغلاق طويل: استقرار -5، التوتر العالمي +3، إسرائيل -20، الضغط الإسرائيلي +12، الصمود -6 (مؤقت)، إغلاق المعابر +35، حجز أموال المقاصة 24 شهرًا، نمو -2% لمدة 24 شهرًا",
       "pauses": false,
+      "showIf": "palestine:occupied",
       "effects": {
         "stability": -5,
         "worldTension": 3,
         "relations": {
           "ISR": -20
+        },
+        "gauges": {
+          "pressure": 12
+        },
+        "gaugeShock": {
+          "resilience": -6
+        },
+        "closure": 35,
+        "clearanceHold": 24,
+        "timed": [
+          {
+            "effect": {
+              "growth": -2
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_camp_plan",
+          "result": {
+            "multiply": 0.65
+          }
+        },
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_taba",
+      "name": "مفاوضات طابا",
+      "date": "2001-01-21",
+      "text": "تقدم في الملفات قبل أن ينتهي الوقت: الاعتراف +2، الضغط الإسرائيلي -5 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & decision:PSE.pse_taba",
+      "effects": {
+        "gauges": {
+          "recognition": 2
+        },
+        "gaugeShock": {
+          "pressure": -5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_airport",
+      "name": "تدمير مطار غزة",
+      "date": "2001-12-04",
+      "text": "توقف المطار عن العمل: نمو -0.6% لمدة 12 شهرًا، الدولة -4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=45",
+      "effects": {
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.6
+            },
+            "forDays": 365
+          }
+        ],
+        "gaugeShock": {
+          "institutions": -4
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_gaza_airport",
+          "result": {
+            "multiply": 0.4
+          }
+        },
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_beirut",
+      "name": "مبادرة السلام العربية في بيروت",
+      "date": "2002-03-28",
+      "text": "عرض عربي واحد للسلام: الاعتراف +3، الدول العربية +5",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 3
+        },
+        "relations": {
+          "arab": 5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_invasion",
+      "name": "اجتياح مدن الضفة",
+      "date": "2002-03-29",
+      "text": "دخلت القوات الإسرائيلية المدن: استقرار -6، التوتر العالمي +3، منطقة أ -8%، إغلاق المعابر +35، الصمود -8 (مؤقت)، الدولة -10 (مؤقت)، نمو -3% لمدة 12 شهرًا، الاعتراف +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=50",
+      "effects": {
+        "stability": -6,
+        "worldTension": 3,
+        "control": -8,
+        "closure": 35,
+        "gaugeShock": {
+          "resilience": -8,
+          "institutions": -10,
+          "recognition": 4
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "pse_taba",
+          "result": {
+            "multiply": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_roadmap",
+      "name": "خارطة الطريق",
+      "date": "2003-04-30",
+      "text": "خطة دولية من ثلاث مراحل: الاعتراف +1، الضغط الإسرائيلي -4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 1
+        },
+        "gaugeShock": {
+          "pressure": -4
+        }
+      }
+    },
+    {
+      "id": "pse_ev_icj_wall",
+      "name": "محكمة العدل الدولية: الجدار مخالف للقانون",
+      "date": "2004-07-09",
+      "text": "رأي استشاري في الجدار: الاعتراف +3، أوروبا +2",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 3
+        },
+        "relations": {
+          "europe": 2
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_icj_wall",
+          "result": {
+            "multiply": 1.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_arafat",
+      "name": "وفاة ياسر عرفات",
+      "date": "2004-11-11",
+      "text": "انتقال القيادة السياسية: استقرار -4، الوحدة -5 (مؤقت)",
+      "pauses": false,
+      "effects": {
+        "stability": -4,
+        "gaugeShock": {
+          "unity": -5
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_collective",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_abbas",
+      "name": "انتخاب محمود عباس رئيسًا",
+      "date": "2005-01-09",
+      "text": "انتخابات رئاسية: استقرار +2، الدولة +2، الغرب +4",
+      "pauses": false,
+      "effects": {
+        "leader": "mahmoud_abbas",
+        "stability": 2,
+        "gauges": {
+          "institutions": 2
+        },
+        "relations": {
+          "west": 4
+        }
+      }
+    },
+    {
+      "id": "pse_ev_sharm",
+      "name": "هدنة شرم الشيخ",
+      "date": "2005-02-08",
+      "text": "اتفق الطرفان على وقف العنف: الضغط الإسرائيلي -7، إغلاق المعابر -15",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "pressure": -7
+        },
+        "closure": -15
+      }
+    },
+    {
+      "id": "pse_ev_gaza_exit",
+      "name": "انسحاب إسرائيل من غزة",
+      "date": "2005-09-12",
+      "text": "خرج آخر جندي ومستوطن من القطاع: منطقة أ +6%، الضغط الإسرائيلي -2، استقرار +2",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "control": 6,
+        "gauges": {
+          "pressure": -2
+        },
+        "stability": 2
+      }
+    },
+    {
+      "id": "pse_ev_rafah",
+      "name": "اتفاق المعابر ورفح",
+      "date": "2005-11-15",
+      "text": "فُتح معبر رفح بإشراف أوروبي: إغلاق المعابر -10، نمو +0.4% لمدة 12 شهرًا",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "closure": -10,
+        "timed": [
+          {
+            "effect": {
+              "growth": 0.4
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "pse_ev_elections",
+      "name": "انتخابات المجلس التشريعي",
+      "date": "2006-01-25",
+      "text": "فازت حماس، وقطع المانحون المساعدات: الوحدة -8 (مؤقت)، استقرار -3، حجز أموال المقاصة 17 شهرًا، الغرب -6",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gaugeShock": {
+          "unity": -8
+        },
+        "stability": -3,
+        "clearanceHold": 17,
+        "relations": {
+          "west": -6
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_fiscal_reform",
+          "result": {
+            "multiply": 0.8
+          }
+        },
+        {
+          "decision": "pse_all_factions",
+          "result": {
+            "multiply": 0.7
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_mecca",
+      "name": "اتفاق مكة",
+      "date": "2007-02-08",
+      "text": "اتفقت الفصائل على حكومة وحدة: الوحدة +5 (مؤقت)، السعودية +3",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gaugeShock": {
+          "unity": 5
+        },
+        "relations": {
+          "SAU": 3
+        }
+      }
+    },
+    {
+      "id": "pse_ev_division",
+      "name": "الانقسام الداخلي",
+      "date": "2007-06-14",
+      "text": "حكومتان في الضفة وغزة: انقسام الضفة وغزة، إغلاق المعابر +25، استقرار -5، مصر -5",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:unity<58 & not_decision:PSE.pse_mecca_gov",
+      "effects": {
+        "divided": true,
+        "closure": 25,
+        "stability": -5,
+        "relations": {
+          "EGY": -5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_annapolis",
+      "name": "مؤتمر أنابوليس",
+      "date": "2007-11-27",
+      "text": "عودة قصيرة إلى التفاوض: الاعتراف +1، الضغط الإسرائيلي -4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 1
+        },
+        "gaugeShock": {
+          "pressure": -4
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_annapolis",
+          "result": {
+            "multiply": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_paris",
+      "name": "مؤتمر المانحين في باريس",
+      "date": "2007-12-17",
+      "text": "تعهدات بـ7.4 مليار دولار: الخزينة +8% من الناتج، نمو +1.2% لمدة 24 شهرًا",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "treasuryPctGdp": 8,
+        "timed": [
+          {
+            "effect": {
+              "growth": 1.2
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_paris_donors",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_gaza_2008",
+      "name": "حرب غزة",
+      "date": "2008-12-27",
+      "text": "حرب استمرت 22 يومًا: استقرار -4، إغلاق المعابر +25، الصمود -8 (مؤقت)، نمو -1.5% لمدة 12 شهرًا، الاعتراف +3 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=40",
+      "effects": {
+        "stability": -4,
+        "closure": 25,
+        "gaugeShock": {
+          "resilience": -8,
+          "recognition": 3
         },
         "timed": [
           {
@@ -322,43 +2241,544 @@
             "forDays": 365
           }
         ]
-      }
-    },
-    {
-      "id": "pse_ev_arafat",
-      "name": "وفاة ياسر عرفات",
-      "date": "2004-11-11",
-      "text": "انتقال القيادة السياسية، استقرار -4",
-      "pauses": false,
-      "effects": {
-        "stability": -4
-      }
-    },
-    {
-      "id": "pse_ev_division",
-      "name": "الانقسام الداخلي",
-      "date": "2007-06-14",
-      "text": "انقسام إداري وسياسي: استقرار -5، مصر -5",
-      "pauses": false,
-      "effects": {
-        "stability": -5,
-        "relations": {
-          "EGY": -5
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "pse_civil_defense",
+          "result": {
+            "multiply": 0.8
+          }
         }
-      }
+      ]
+    },
+    {
+      "id": "pse_ev_cairo",
+      "name": "مصالحة القاهرة",
+      "date": "2011-05-04",
+      "text": "اتفاق بين الفصائل: الوحدة +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gaugeShock": {
+          "unity": 4
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_youth",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_exchange",
+      "name": "صفقة تبادل الأسرى",
+      "date": "2011-10-18",
+      "text": "الإفراج عن 1027 أسيرًا: استقرار +3، الوحدة +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "stability": 3,
+        "gaugeShock": {
+          "unity": 4
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detainees",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
     },
     {
       "id": "pse_ev_unesco",
       "name": "عضوية اليونسكو",
       "date": "2011-10-31",
-      "text": "اعتراف ثقافي دولي: استقرار +2، أوروبا والعرب +5، أمريكا -5",
+      "text": "اعتراف ثقافي دولي: أمريكا -5، الاعتراف +3، استقرار +2، أوروبا +3، الدول العربية +3",
       "pauses": false,
+      "showIf": "palestine:occupied & not_decision:PSE.pse_unesco",
       "effects": {
+        "gauges": {
+          "recognition": 3
+        },
         "stability": 2,
         "relations": {
-          "europe": 5,
-          "arab": 5,
+          "europe": 3,
+          "arab": 3,
           "USA": -5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_gaza_2012",
+      "name": "حرب غزة",
+      "date": "2012-11-14",
+      "text": "حرب استمرت ثمانية أيام: استقرار -2، إغلاق المعابر +12، الصمود -4 (مؤقت)، الاعتراف +1 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=40",
+      "effects": {
+        "stability": -2,
+        "closure": 12,
+        "gaugeShock": {
+          "resilience": -4,
+          "recognition": 1
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "pse_civil_defense",
+          "result": {
+            "multiply": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_un_vote",
+      "name": "دولة مراقب بالأمم المتحدة",
+      "date": "2012-11-29",
+      "text": "138 مع، و9 ضد، و41 امتناعًا: أمريكا -5، إسرائيل -10، حجز أموال المقاصة 4 أشهر، الاعتراف +9، استقرار +3، الدول الإسلامية +5",
+      "pauses": false,
+      "showIf": "palestine:occupied & not_decision:PSE.pse_un_observer",
+      "effects": {
+        "gauges": {
+          "recognition": 9
+        },
+        "stability": 3,
+        "relations": {
+          "islamic": 5,
+          "USA": -5,
+          "ISR": -10
+        },
+        "clearanceHold": 4
+      }
+    },
+    {
+      "id": "pse_ev_shati",
+      "name": "اتفاق الشاطئ",
+      "date": "2014-04-23",
+      "text": "اتفاق على حكومة وفاق، بقي أغلبه دون تنفيذ: حجز أموال المقاصة 2 أشهر، الوحدة +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & palestine:divided",
+      "effects": {
+        "gaugeShock": {
+          "unity": 4
+        },
+        "clearanceHold": 2
+      }
+    },
+    {
+      "id": "pse_ev_gaza_2014",
+      "name": "حرب غزة",
+      "date": "2014-07-08",
+      "text": "حرب استمرت 50 يومًا: استقرار -5، التوتر العالمي +2، إغلاق المعابر +30، الصمود -12 (مؤقت)، نمو -3% لمدة 12 شهرًا، الاعتراف +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=40",
+      "effects": {
+        "stability": -5,
+        "worldTension": 2,
+        "closure": 30,
+        "gaugeShock": {
+          "resilience": -12,
+          "recognition": 4
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "pse_civil_defense",
+          "result": {
+            "multiply": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_cairo_donors",
+      "name": "مؤتمر القاهرة لإعادة الإعمار",
+      "date": "2014-10-12",
+      "text": "تعهدات بنحو 5.4 مليار دولار: الخزينة +3% من الناتج، نمو +0.8% لمدة 24 شهرًا",
+      "pauses": false,
+      "showIf": "event_option:pse_ev_gaza_2014=0",
+      "effects": {
+        "treasuryPctGdp": 3,
+        "timed": [
+          {
+            "effect": {
+              "growth": 0.8
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_rebuild_fund",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_sweden",
+      "name": "السويد تعترف بفلسطين",
+      "date": "2014-10-30",
+      "text": "أول اعتراف من عضو في الاتحاد الأوروبي وهو داخل الاتحاد: الاعتراف +2، السويد +10",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 2
+        },
+        "relations": {
+          "SWE": 10
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_euro_parliaments",
+          "result": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_icc",
+      "name": "عضوية المحكمة الجنائية الدولية",
+      "date": "2015-04-01",
+      "text": "بدأت العضوية رسميًا: أمريكا -4، إسرائيل -5، الاعتراف +2",
+      "pauses": false,
+      "showIf": "palestine:occupied & not_decision:PSE.pse_icc",
+      "effects": {
+        "gauges": {
+          "recognition": 2
+        },
+        "relations": {
+          "USA": -4,
+          "ISR": -5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_jerusalem_2017",
+      "name": "أمريكا تعترف بالقدس عاصمة لإسرائيل",
+      "date": "2017-12-06",
+      "text": "قرار أمريكي رفضته أغلب الدول: الضغط الإسرائيلي +4، استقرار -2، أمريكا -15",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "pressure": 4
+        },
+        "stability": -2,
+        "relations": {
+          "USA": -15
+        }
+      }
+    },
+    {
+      "id": "pse_ev_ga_jerusalem",
+      "name": "الأمم المتحدة ترفض القرار الأمريكي",
+      "date": "2017-12-21",
+      "text": "128 دولة مع الرفض، و9 ضده: الاعتراف +2",
+      "pauses": false,
+      "showIf": "palestine:occupied & event_option:pse_ev_jerusalem_2017=0",
+      "effects": {
+        "gauges": {
+          "recognition": 2
+        }
+      }
+    },
+    {
+      "id": "pse_ev_return_march",
+      "name": "مسيرات العودة",
+      "date": "2018-03-30",
+      "text": "احتجاجات أسبوعية على حدود غزة: الضغط الإسرائيلي +5 (مؤقت)، الصمود +3 (مؤقت)، الاعتراف +2 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gaugeShock": {
+          "resilience": 3,
+          "recognition": 2,
+          "pressure": 5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_unrwa",
+      "name": "أمريكا توقف تمويل الأونروا",
+      "date": "2018-08-31",
+      "text": "نقص في مال المدارس والعيادات: الصمود -5 (مؤقت)، الخزينة -1% من الناتج، أمريكا -4",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gaugeShock": {
+          "resilience": -5
+        },
+        "treasuryPctGdp": -1,
+        "relations": {
+          "USA": -4
+        }
+      }
+    },
+    {
+      "id": "pse_ev_accords",
+      "name": "اتفاقات أبراهام",
+      "date": "2020-09-15",
+      "text": "الإمارات والبحرين تطبّعان مع إسرائيل: الضغط الإسرائيلي +3، الإمارات -10",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "pressure": 3
+        },
+        "relations": {
+          "ARE": -10
+        }
+      }
+    },
+    {
+      "id": "pse_ev_vote_delay",
+      "name": "تأجيل الانتخابات",
+      "date": "2021-04-29",
+      "text": "كانت الانتخابات في 22 مايو: الوحدة -5 (مؤقت)، استقرار -2",
+      "pauses": false,
+      "showIf": "palestine:occupied & palestine:divided",
+      "effects": {
+        "gaugeShock": {
+          "unity": -5
+        },
+        "stability": -2
+      }
+    },
+    {
+      "id": "pse_ev_gaza_2021",
+      "name": "حرب غزة وأحداث القدس",
+      "date": "2021-05-10",
+      "text": "حرب استمرت 11 يومًا: استقرار -2، إغلاق المعابر +12، الصمود -4 (مؤقت)، الاعتراف +2 (مؤقت)، الوحدة +3 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=40",
+      "effects": {
+        "stability": -2,
+        "closure": 12,
+        "gaugeShock": {
+          "resilience": -4,
+          "recognition": 2,
+          "unity": 3
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.5
+          }
+        },
+        {
+          "decision": "pse_civil_defense",
+          "result": {
+            "multiply": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_war_2023",
+      "name": "حرب غزة الكبرى",
+      "date": "2023-10-07",
+      "text": "أطول الحروب وأشدها دمارًا: استقرار -10، التوتر العالمي +8، منطقة أ -5%، إغلاق المعابر +60، حجز أموال المقاصة 18 شهرًا، الضغط الإسرائيلي +10، الصمود -20 (مؤقت)، نمو -6% لمدة 24 شهرًا، الاعتراف +5 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & gauge:pressure>=40",
+      "effects": {
+        "stability": -10,
+        "worldTension": 8,
+        "control": -5,
+        "closure": 60,
+        "clearanceHold": 18,
+        "gauges": {
+          "pressure": 10
+        },
+        "gaugeShock": {
+          "resilience": -20,
+          "recognition": 5
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -6
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "pse_detente",
+          "result": {
+            "multiply": 0.7
+          }
+        },
+        {
+          "decision": "pse_civil_defense",
+          "result": {
+            "multiply": 0.85
+          }
+        }
+      ]
+    },
+    {
+      "id": "pse_ev_ga_2024",
+      "name": "143 دولة تدعم العضوية الكاملة",
+      "date": "2024-05-10",
+      "text": "تصويت الجمعية العامة: الاعتراف +3",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 3
+        }
+      }
+    },
+    {
+      "id": "pse_ev_europe_2024",
+      "name": "إسبانيا وأيرلندا والنرويج تعترف بفلسطين",
+      "date": "2024-05-28",
+      "text": "ثلاث دول أوروبية في يوم واحد: الاعتراف +3، إسبانيا +8، أيرلندا +8، النرويج +8",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 3
+        },
+        "relations": {
+          "ESP": 8,
+          "IRL": 8,
+          "NOR": 8
+        }
+      }
+    },
+    {
+      "id": "pse_ev_icj_2024",
+      "name": "محكمة العدل الدولية: الاحتلال غير قانوني",
+      "date": "2024-07-19",
+      "text": "رأي استشاري في الوجود الإسرائيلي: الاعتراف +3، الضغط الإسرائيلي -2",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 3,
+          "pressure": -2
+        }
+      }
+    },
+    {
+      "id": "pse_ev_truce_jan_2025",
+      "name": "وقف إطلاق النار في غزة",
+      "date": "2025-01-19",
+      "text": "هدنة استمرت شهرين: إغلاق المعابر -15، الصمود +4 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & event_option:pse_ev_war_2023=0",
+      "effects": {
+        "closure": -15,
+        "gaugeShock": {
+          "resilience": 4
+        }
+      }
+    },
+    {
+      "id": "pse_ev_war_resumes",
+      "name": "عودة الحرب في غزة",
+      "date": "2025-03-18",
+      "text": "انتهت الهدنة: إغلاق المعابر +20، استقرار -3، الصمود -6 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & event_option:pse_ev_war_2023=0",
+      "effects": {
+        "closure": 20,
+        "stability": -3,
+        "gaugeShock": {
+          "resilience": -6
+        }
+      }
+    },
+    {
+      "id": "pse_ev_west_2025",
+      "name": "بريطانيا وكندا وأستراليا تعترف بفلسطين",
+      "date": "2025-09-21",
+      "text": "ومعها البرتغال، ثم فرنسا في اليوم التالي: الاعتراف +5، بريطانيا +8، كندا +8، أستراليا +8، فرنسا +8",
+      "pauses": false,
+      "showIf": "palestine:occupied",
+      "effects": {
+        "gauges": {
+          "recognition": 5
+        },
+        "relations": {
+          "GBR": 8,
+          "CAN": 8,
+          "AUS": 8,
+          "FRA": 8
+        }
+      }
+    },
+    {
+      "id": "pse_ev_truce_oct_2025",
+      "name": "اتفاق وقف الحرب في غزة",
+      "date": "2025-10-10",
+      "text": "بدأت المرحلة الأولى من الخطة: إغلاق المعابر -25، الضغط الإسرائيلي -4، استقرار +3، الصمود +5 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & event_option:pse_ev_war_2023=0",
+      "effects": {
+        "closure": -25,
+        "gauges": {
+          "pressure": -4
+        },
+        "stability": 3,
+        "gaugeShock": {
+          "resilience": 5
+        }
+      }
+    },
+    {
+      "id": "pse_ev_unsc_2803",
+      "name": "قرار مجلس الأمن 2803",
+      "date": "2025-11-17",
+      "text": "قوة دولية مؤقتة في غزة: إغلاق المعابر -8، الاعتراف +2 (مؤقت)",
+      "pauses": false,
+      "showIf": "palestine:occupied & event_option:pse_ev_war_2023=0",
+      "effects": {
+        "closure": -8,
+        "gaugeShock": {
+          "recognition": 2
         }
       }
     }

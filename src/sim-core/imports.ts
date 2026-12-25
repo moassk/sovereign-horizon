@@ -7,6 +7,7 @@ import { decisionModifiers } from './decisionModifiers';
 import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { isCoastalCountry } from './construction';
 import { addEquipment, EQUIPMENT_DEFS, getEquipmentCount, getPurchaseCostB } from './equipment';
+import { forbiddenWeapon } from './palestineState';
 import { NAVAL_ITEMS } from './production';
 import type { EquipmentType, WorldState } from './types';
 import { hasActiveUnscMeasure, isUnderAnySanctions } from './unsc';
@@ -36,6 +37,7 @@ export function getImportQuote(w: WorldState, c: number, item: EquipmentType, am
   const quote: ImportQuote = { ok: false, supplier: -1, amount: clean, costB: 0, days: 0 };
   if (!def || c < 0 || c >= w.n) return { ...quote, reasonAr: 'طلب غير صالح' };
   if (def.isNaval && !isCoastalCountry(w.ids[c])) return { ...quote, reasonAr: 'دولة غير ساحلية' };
+  if (forbiddenWeapon(w, c, item)) return { ...quote, reasonAr: 'الاحتلال يسيطر على المعابر، ولا يمر هذا السلاح' };
   const priceMul = decisionModifiers(w.ids[c], w.completedFocuses[c]).procurementMul * IMPORT_PREMIUM;
   quote.costB = getPurchaseCostB(item, clean, priceMul);
   quote.days = deliveryDays(item);

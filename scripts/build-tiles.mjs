@@ -19,6 +19,8 @@ const STEP = 0.04; // raster cell in degrees (~4 km)
 const KM_PER_DEG = 111;
 /** Target area of one tile; a zone gets between 1 and MAX_TILES. */
 const TILE_AREA_KM2 = 45_000;
+/** Small land that matters is cut finer: tile area, distance between seeds and border needed, for these nations. */
+const FINE = { PSE: { area: 1_100, seedKm: 14, contact: 1, least: 2 } };
 const MAX_TILES = 8;
 /** Shared border (in raster cell edges, ~4 km each) below which two tiles do not touch. */
 const MIN_CONTACT_CELLS = 11;
@@ -88,10 +90,18 @@ const cellTile = new Map(); // "x,y" -> tile index
 const land3d = await relief(rivers, STEP);
 const shapes = []; // per country, for buildPolygons
 
-for (const id of SPLIT) {
+/** The land of a nation to cut in one go; broken-up land (FINE) is cut piece by piece, each with its own zones. */
+const parts = SPLIT.flatMap((id) => {
   const c = COUNTRIES.findIndex((x) => x.countryId === id);
   const zones = graph.byCountry[c];
   const polygons = polygonsOf(id);
+  if (!FINE[id]) return [{ id, c, zones, polygons }];
+  const pieces = polygons.map((p) => ({ polygon: p, cells: rasterize([p]).map(at) }));
+  const home = zones.map((z) => nearest([z.lng, z.lat], pieces, (p) => p.cells[nearest([z.lng, z.lat], p.cells, (x) => x)]));
+  return pieces.map((p, i) => ({ id, c, zones: zones.filter((_, zi) => home[zi] === i), polygons: [p.polygon] })).filter((p) => p.zones.length > 0);
+});
+
+for (const { id, c, zones, polygons } of parts) {
   const cells = rasterize(polygons);
   const zoneOfCell = cells.map((cell) => nearest(at(cell), zones, (z) => [z.lng, z.lat]));
 
@@ -117,11 +127,12 @@ for (const id of SPLIT) {
   zones.forEach((z, zi) => {
     const own = cells.filter((_, i) => zoneOfCell[i] === zi);
     const area = own.reduce((s, cell) => s + (STEP * KM_PER_DEG) ** 2 * Math.cos((at(cell)[1] * Math.PI) / 180), 0);
-    const want = Math.max(1, Math.min(MAX_TILES, Math.round(area / TILE_AREA_KM2)));
-    const sample = own.filter((_, i) => i % 7 === 0).map(at);
+    const fine = FINE[id];
+    const want = Math.max(fine?.least ?? 1, Math.min(MAX_TILES, Math.round(area / (fine?.area ?? TILE_AREA_KM2))));
+    const sample = own.filter((_, i) => fine || i % 7 === 0).map(at);
     while (seeds.filter((s) => s.zone === z).length < want && sample.length > 0) {
       let best = null;
-      let bestD = 40;
+      let bestD = fine?.seedKm ?? 40;
       for (const p of sample) {
         const d = Math.min(...seeds.map((s) => km(p, s.point)));
         if (d > bestD) [bestD, best] = [d, p];
@@ -194,11 +205,14 @@ for (const [key, a] of cellTile) {
   }
 }
 for (const [pair, count] of contacts) {
-  if (count >= MIN_CONTACT_CELLS) link(...pair.split(',').map(Number));
+  const [a, b] = pair.split(',').map(Number);
+  const needed = Math.min(...[a, b].map((i) => FINE[tiles[i].countryId]?.contact ?? MIN_CONTACT_CELLS));
+  if (count >= needed) link(a, b);
 }
 
 // A country's tiles must hang together: join separate pieces (islands, exclaves) by their closest pair.
 for (const id of SPLIT) {
+  if (id === 'PSE') continue; // Gaza and the West Bank are really apart.
   const mine = tiles.map((t, i) => i).filter((i) => tiles[i].countryId === id);
   for (;;) {
     const seen = new Set([mine[0]]);

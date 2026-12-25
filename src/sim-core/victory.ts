@@ -20,6 +20,7 @@ import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause } from './causality';
 import { isCoastalCountry } from './construction';
 import { overlordOf } from './subjects';
+import { changeIraqRegime, coalitionWarIsOn } from './systems/iraq';
 import { getNavalSupremacy, primarySeaZoneForCountry } from './naval';
 import { enqueueNotice } from './pulse';
 import {
@@ -553,6 +554,8 @@ export function dailyVictoryLossTick(w: WorldState): void {
 
   if (w.stability[p] < 10) {
     w.lowStabilityDays[p] = Math.min(60000, w.lowStabilityDays[p] + 1);
+    // Under the coalition's attack it is the old regime of Iraq that falls, not the nation.
+    if (w.lowStabilityDays[p] >= INTERNAL_COLLAPSE_DAYS && p === w.index['IRQ'] && coalitionWarIsOn(w)) changeIraqRegime(w);
     if (w.lowStabilityDays[p] >= INTERNAL_COLLAPSE_DAYS && w.victory.outcome === 'ongoing') {
       w.victory = computeVictoryStatus(w);
     }

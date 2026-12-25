@@ -51,8 +51,8 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
   civilianFactory: {
     type: 'civilianFactory',
     nameAr: 'مصنع مدني',
-    descAr: 'يدفع سرعة البناء والقدرة التجارية والاستثمارية',
-    buildCost: 420,
+    descAr: 'يزيد الناتج المحلي 0.5 مليار $ في السنة، ويسرّع البناء، ويوسّع التجارة',
+    buildCost: 4200,
     treasuryCostB: 1.6,
     usesSlot: true,
     coastalOnly: false,
@@ -63,7 +63,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'militaryFactory',
     nameAr: 'مصنع عسكري',
     descAr: 'يرفع إنتاج المعدات والذخائر والقدرة التسليحية',
-    buildCost: 360,
+    buildCost: 3600,
     treasuryCostB: 1.8,
     usesSlot: true,
     coastalOnly: false,
@@ -74,7 +74,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'navalDockyard',
     nameAr: 'حوض بناء سفن',
     descAr: 'ساحلي فقط — يرفع قدرة بناء وتجديد الأساطيل البحرية والنقل',
-    buildCost: 380,
+    buildCost: 3800,
     treasuryCostB: 2.0,
     usesSlot: true,
     coastalOnly: true,
@@ -85,7 +85,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'refinery',
     nameAr: 'مصفاة نفط ووقود',
     descAr: 'تعزز إنتاج النفط والوقود الاستراتيجي (+6 نفط/مصفاة)',
-    buildCost: 340,
+    buildCost: 3400,
     treasuryCostB: 1.7,
     usesSlot: true,
     coastalOnly: false,
@@ -96,7 +96,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'extractionSite',
     nameAr: 'موقع تعدين واستخراج',
     descAr: 'يرفع استخراج الفولاذ والألمنيوم والكروم والعناصر النادرة',
-    buildCost: 320,
+    buildCost: 3200,
     treasuryCostB: 1.5,
     usesSlot: true,
     coastalOnly: false,
@@ -107,7 +107,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'railwayLevel',
     nameAr: 'شبكة سكك حديدية',
     descAr: 'ترفع تدفق الإمدادات إلى الجبهات وتوسّع سعة الخانات الصناعية',
-    buildCost: 260,
+    buildCost: 1800,
     treasuryCostB: 1.2,
     usesSlot: false,
     coastalOnly: false,
@@ -118,7 +118,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'supplyHub',
     nameAr: 'مركز إمداد لوجستي',
     descAr: 'يحسّن كفاءة الإمداد الحدودي ويقلل استنزاف القوات والذخيرة',
-    buildCost: 300,
+    buildCost: 1800,
     treasuryCostB: 1.4,
     usesSlot: false,
     coastalOnly: false,
@@ -129,7 +129,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'airbase',
     nameAr: 'قاعدة جوية',
     descAr: 'تعزز فاعلية سلاح الجو والعمليات الجوية',
-    buildCost: 240,
+    buildCost: 1500,
     treasuryCostB: 1.2,
     usesSlot: false,
     coastalOnly: false,
@@ -140,7 +140,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'navalBase',
     nameAr: 'قاعدة بحرية',
     descAr: 'ساحلية فقط — تعزز قدرة الانتشار والإسقاط البحري',
-    buildCost: 240,
+    buildCost: 1500,
     treasuryCostB: 1.2,
     usesSlot: false,
     coastalOnly: true,
@@ -151,7 +151,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'landFort',
     nameAr: 'تحصين بري',
     descAr: 'يرفع الدفاع البري الوطني ضد الغزو',
-    buildCost: 220,
+    buildCost: 1300,
     treasuryCostB: 1.0,
     usesSlot: false,
     coastalOnly: false,
@@ -162,7 +162,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'coastalFort',
     nameAr: 'تحصين ساحلي',
     descAr: 'ساحلي فقط — يصد عمليات الإنزال والحروب الاستكشافية',
-    buildCost: 220,
+    buildCost: 1300,
     treasuryCostB: 1.0,
     usesSlot: false,
     coastalOnly: true,
@@ -173,7 +173,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'radar',
     nameAr: 'محطة رادار وإنذار',
     descAr: 'تقلل ضباب الإسناد الاستخباراتي وتعزز الدفاع الجوي',
-    buildCost: 250,
+    buildCost: 1300,
     treasuryCostB: 1.3,
     usesSlot: false,
     coastalOnly: false,
@@ -184,7 +184,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'antiAir',
     nameAr: 'منظومة دفاع جوي ثابتة',
     descAr: 'تعزز قدرة الاعتراض الجوي وحماية المنشآت',
-    buildCost: 230,
+    buildCost: 1200,
     treasuryCostB: 1.1,
     usesSlot: false,
     coastalOnly: false,
@@ -195,7 +195,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'powerPlant',
     nameAr: 'محطة طاقة كهربائية',
     descAr: 'ترفع كفاءة المصانع والرادارات؛ عرضة لهجمات تعطيل الشبكات السيبرانية',
-    buildCost: 290,
+    buildCost: 2400,
     treasuryCostB: 1.4,
     usesSlot: true,
     coastalOnly: false,
@@ -206,7 +206,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'fuelMunitionsSilo',
     nameAr: 'مستودع وقود وذخائر',
     descAr: 'يوسّع سقف تخزين الموارد الاستراتيجية والصواريخ والمسيّرات',
-    buildCost: 210,
+    buildCost: 1200,
     treasuryCostB: 0.9,
     usesSlot: true,
     coastalOnly: false,
@@ -446,6 +446,11 @@ export function getBuildingCombatBonuses(w: WorldState, c: number): {
   };
 }
 
+/** Civilian factories that can work on one project at the same time; the others take the next ones. */
+export const FACTORIES_PER_PROJECT = 5;
+/** What a new civilian factory adds to yearly GDP, in USD billions. */
+export const CIVILIAN_FACTORY_GDP_B = 0.5;
+
 export interface QueueBuildingQuote {
   canQueue: boolean;
   treasuryCostB: number;
@@ -584,13 +589,16 @@ export function getAvailableCivilianFactories(w: WorldState, c: number): number 
   return Math.max(1, totalCiv - allocated);
 }
 
-/** The first project of the queue is finished and stands. */
-export function completeQueuedBuilding(w: WorldState, c: number): void {
-  const head = w.buildQueue[c].shift();
+/** A project of the queue, by default the first one, is finished and stands. */
+export function completeQueuedBuilding(w: WorldState, c: number, place = 0): void {
+  const [head] = w.buildQueue[c].splice(place, 1);
   if (!head) return;
   const bIdx = c * BUILDING_TYPE_COUNT + BUILDING_INDEX[head.type];
   const def = BUILDING_DEFS[head.type];
-  if (w.buildings[bIdx] < def.maxCount) w.buildings[bIdx]++;
+  if (w.buildings[bIdx] < def.maxCount) {
+    w.buildings[bIdx]++;
+    if (head.type === 'civilianFactory') w.gdpBillions[c] += CIVILIAN_FACTORY_GDP_B;
+  }
   w.stats.buildingsCompleted++;
   const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], def.nameAr);
   setCause(w, c, CAUSE_SLOT.gdp, id);
@@ -620,18 +628,17 @@ export function dailyConstructionTick(w: WorldState): void {
 
     const workforceMul = 1 + treeValue(w, c, 'workforce') / 100;
 
-    let budgetPts = availCiv * 10 * workforceMul * pwr * compMul * warMul * deficitMul * conscriptionMul;
+    const perFactory = 10 * workforceMul * pwr * compMul * warMul * deficitMul * conscriptionMul;
+    let free = availCiv;
 
-    while (budgetPts > 0.01 && q.length > 0) {
-      const head = q[0];
-      const needed = head.cost - head.progress;
-      if (budgetPts >= needed) {
-        budgetPts -= needed;
-        completeQueuedBuilding(w, c);
-      } else {
-        head.progress = Math.round((head.progress + budgetPts) * 100) / 100;
-        budgetPts = 0;
-      }
+    // The first project takes its crew of factories, the next one the factories left, and so on.
+    for (let i = 0; i < q.length && free > 0; ) {
+      const crew = Math.min(free, FACTORIES_PER_PROJECT);
+      free -= crew;
+      const item = q[i];
+      item.progress = Math.round((item.progress + crew * perFactory) * 100) / 100;
+      if (item.progress >= item.cost) completeQueuedBuilding(w, c, i);
+      else i++;
     }
   }
 }

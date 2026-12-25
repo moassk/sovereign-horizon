@@ -133,6 +133,7 @@ export function primarySeaZoneForCountry(countryId: string, geoRegion: string): 
     case 'YEM':
       return 'bab_el_mandeb';
     case 'TUR':
+    case 'PSE':
     case 'ISR':
     case 'SYR':
     case 'LBY':

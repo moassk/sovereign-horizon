@@ -3,6 +3,7 @@
  */
 import { researchValue } from '../researchValues';
 import { emitEvent, getCause, setCause } from '../causality';
+import { debtBurden } from '../economy';
 import { getConscriptionModifiers } from '../manpower';
 import { nextGaussian } from '../rng';
 import { getCyberPoliticsModifiers } from '../shadowWar';
@@ -46,7 +47,7 @@ export function monthlyPoliticsTick(w: WorldState): void {
     const prevStab = w.stability[i];
     const inflPainMul = welLevel === 2 ? 0.65 : welLevel === 0 ? 1.2 : 1.0;
     const inflPenalty = Math.max(0, w.inflation[i] - 4.5) * 0.8 * inflPainMul;
-    const debtPenalty = Math.max(0, w.debtToGdp[i] - 105) * 0.13;
+    const debtPenalty = Math.max(0, debtBurden(w, i) - 105) * 0.13;
     const taxPenalty = Math.max(0, w.taxLevel[i] - 26) * 0.9;
     const infraBonus = w.infraInvestment[i] * 1.15;
     const growthBonus = clamp(w.gdpTrendPct[i] - 1.5, -5, 5) * 2.2;

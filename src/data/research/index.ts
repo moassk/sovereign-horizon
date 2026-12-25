@@ -11,6 +11,8 @@ export const RESEARCH_EFFECT_KEYS = [
   'heliLift', 'heliSafety', 'heliArtillery', 'heliSupport', 'heliAntiTank', 'heliSurvival',
   'shipAttack', 'convoyLosses', 'shipAirDefense', 'antiSub', 'landing',
   'factories', 'menSaved', 'stability', 'manpower', 'power', 'gridDamage', 'oilUse',
+  // The gauges of Palestine (E14).
+  'resilience', 'institutions',
 ] as const;
 export type ResearchEffectKey = (typeof RESEARCH_EFFECT_KEYS)[number];
 
@@ -30,11 +32,14 @@ export interface ResearchItem {
   weapon?: EquipmentType;
   /** The item before it in the line. */
   after?: string;
+  /** Only this nation can take it up. */
+  nation?: string;
 }
 
 interface Line {
   lineAr: string;
   weapon?: EquipmentType;
+  nation?: string;
   items: Omit<ResearchItem, 'category' | 'lineAr' | 'weapon' | 'after'>[];
 }
 interface StartFile {
@@ -64,8 +69,8 @@ const files = loadFiles();
 
 export const RESEARCH_ITEMS: readonly ResearchItem[] = Object.freeze(
   RESEARCH_CATEGORIES.flatMap((category) =>
-    (files[`./${category}.json`] as Line[]).flatMap(({ lineAr, weapon, items }) =>
-      items.map((item, i) => ({ ...item, category, lineAr, weapon, after: items[i - 1]?.id })),
+    (files[`./${category}.json`] as Line[]).flatMap(({ lineAr, weapon, nation, items }) =>
+      items.map((item, i) => ({ ...item, category, lineAr, weapon, after: items[i - 1]?.id, ...(nation ? { nation } : {}) })),
     ),
   ),
 );

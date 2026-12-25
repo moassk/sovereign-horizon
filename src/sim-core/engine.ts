@@ -48,6 +48,7 @@ import {
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
+import { monthlyPalestineTick } from './palestine';
 import { dailyIndependenceTick, monthlySubjectsTick } from './subjects';
 import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
@@ -151,6 +152,7 @@ export function stepDay(w: WorldState): void {
     monthlyPulseTick(w);
     monthlyNemesisTick(w);
     monthlySubjectsTick(w);
+    monthlyPalestineTick(w);
     runMonthlyAiTick(w);
     const milPowers = allMilitaryPowers(w);
     refreshDailyPoliticalPowerGain(w, milPowers);

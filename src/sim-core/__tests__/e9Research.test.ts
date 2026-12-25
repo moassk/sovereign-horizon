@@ -31,9 +31,12 @@ function saudi(seed = 901) {
 
 describe('E9 — the approved table', () => {
   it('has 49 items, each with real effects and the one before it', () => {
-    expect(RESEARCH_ITEMS).toHaveLength(49);
-    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(49);
-    const count = (c: string) => RESEARCH_ITEMS.filter((i) => i.category === c).length;
+    // Palestine has eight more of its own (E14).
+    const shared = RESEARCH_ITEMS.filter((i) => !i.nation);
+    expect(shared).toHaveLength(49);
+    expect(RESEARCH_ITEMS.filter((i) => i.nation === 'PSE')).toHaveLength(8);
+    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(57);
+    const count = (c: string) => shared.filter((i) => i.category === c).length;
     expect(['artillery', 'tanks', 'air', 'helicopters', 'navy', 'industry'].map(count)).toEqual([12, 5, 13, 6, 5, 8]);
     for (const i of RESEARCH_ITEMS) {
       expect(Object.keys(i.effects).length, i.id).toBeGreaterThan(0);

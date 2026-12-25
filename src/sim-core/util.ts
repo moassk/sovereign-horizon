@@ -74,11 +74,15 @@ export function countAlliances(w: WorldState, c: number): number {
   return count;
 }
 
+/** Sanctions hurt in full from an economy at least this share of the target's; less from a smaller one. */
+const FULL_SANCTIONS_GDP_SHARE = 0.4;
+
 export function sanctionsWeightOn(w: WorldState, target: number): number {
   let weight = 0;
   for (let actor = 0; actor < w.n; actor++) {
     if (actor !== target && w.sanctions[actor * w.n + target] === 1) {
-      weight += w.aiTier[actor] === 1 ? 1.0 : w.aiTier[actor] === 2 ? 0.45 : 0.15;
+      const tier = w.aiTier[actor] === 1 ? 1.0 : w.aiTier[actor] === 2 ? 0.45 : 0.15;
+      weight += tier * Math.min(1, w.gdpBillions[actor] / Math.max(0.1, w.gdpBillions[target] * FULL_SANCTIONS_GDP_SHARE));
     }
   }
   // UN Security Council embargo adds heavy multilateral economic pressure

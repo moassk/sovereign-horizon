@@ -406,6 +406,37 @@ function buildEarlyDilemmaForPlayer(w: WorldState): {
   };
 }
 
+const FOREIGN_WAR_CHOICES: NewspaperChoice[] = [
+  {
+    id: 'ack_readiness',
+    labelAr: 'رفع الجاهزية الدفاعية ومراقبة الجبهة',
+    descAr: 'تأمين مخزون الدفاع الجوي دون الانجرار المباشر.',
+    effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
+  },
+  {
+    id: 'ack_diplomatic_note',
+    labelAr: 'متابعة التطورات وإبقاء القنوات الدبلوماسية مفتوحة',
+    descAr: 'الإبقاء على الاستقرار المالي والهدوء الدبلوماسي.',
+    effectsSummaryAr: '-2 توتر عالمي · +1 استقرار',
+  },
+];
+
+/** The same two orders in the words of a nation that is itself at war. */
+const OWN_WAR_CHOICES: NewspaperChoice[] = [
+  {
+    id: 'ack_readiness',
+    labelAr: 'تعبئة الدفاع الجوي',
+    descAr: 'نحمي المدن والقواعد من ضربات العدو.',
+    effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
+  },
+  {
+    id: 'ack_diplomatic_note',
+    labelAr: 'خطاب للشعب ورسالة للعالم',
+    descAr: 'نشرح هدف الحرب ونطمئن الداخل والدول الصديقة.',
+    effectsSummaryAr: '-2 توتر عالمي · +1 استقرار',
+  },
+];
+
 export function triggerWarNewspaper(
   w: WorldState,
   attacker: number,
@@ -436,20 +467,7 @@ export function triggerWarNewspaper(
     countryIndex: attacker,
     targetIndex: defender,
     triggerEventId,
-    choices: [
-      {
-        id: 'ack_readiness',
-        labelAr: 'رفع الجاهزية الدفاعية ومراقبة الجبهة',
-        descAr: 'تأمين مخزون الدفاع الجوي دون الانجرار المباشر.',
-        effectsSummaryAr: '+12 صواريخ اعتراضية · +0.6% دين عام',
-      },
-      {
-        id: 'ack_diplomatic_note',
-        labelAr: 'متابعة التطورات وإبقاء القنوات الدبلوماسية مفتوحة',
-        descAr: 'الإبقاء على الاستقرار المالي والهدوء الدبلوماسي.',
-        effectsSummaryAr: '-2 توتر عالمي · +1 استقرار',
-      },
-    ],
+    choices: involvesPlayer ? OWN_WAR_CHOICES : FOREIGN_WAR_CHOICES,
   });
 }
 
