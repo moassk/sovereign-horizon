@@ -1168,6 +1168,7 @@ export const SIDE_PANEL_AR = {
     diplomacy: 'الدبلوماسية والعلاقات',
     commanders: 'القادة والخبرة',
     armyList: 'قائمة فرق الجيش',
+    research: 'الأبحاث والتطوير',
     dev: 'لوحة المطور',
   },
   conscription: {
@@ -1395,4 +1396,34 @@ export const DEV_UI_AR = {
     bankrupt: 'مصر في أزمة دين 280%',
     news_with_decision: 'خبر ينتظر قرارًا',
   } as Record<string, string>,
+} as const;
+
+export const RESEARCH_UI_AR = {
+  title: 'الأبحاث والتطوير',
+  slots: (used: number, total: number) => `الخانات: ${used}/${total}`,
+  pointsPerMonth: (pts: number) => `${pts.toFixed(1)} نقطة/شهر`,
+  scholarshipsTitle: 'الابتعاث الخارجي',
+  scholarshipsLevel: (lvl: number) => `المستوى ${lvl}`,
+  abroadCount: (n: number) => `مبتعثون: ${n}`,
+  searchPlaceholder: 'ابحث في الأبحاث...',
+  start: 'ابدأ البحث',
+  cancel: 'إلغاء البحث',
+  cancelConfirm: 'إلغاء البحث يضيّع التقدم الحالي. هل تريد المتابعة؟',
+  cancelYes: 'نعم، ألغِ',
+  done: 'مُنجَز',
+  active: 'قيد البحث',
+  locked: 'مغلق',
+  timing: {
+    early: 'مبكر (أبطأ)',
+    onTime: 'في وقته',
+    late: 'متأخر (أسرع)',
+  },
+  categories: {
+    artillery: 'مدفعية وصواريخ',
+    tanks: 'دبابات',
+    air: 'طيران',
+    helicopters: 'مروحيات',
+    navy: 'بحرية',
+    industry: 'صناعة',
+  },
 } as const;

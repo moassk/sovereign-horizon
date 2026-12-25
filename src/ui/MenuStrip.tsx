@@ -165,7 +165,6 @@ export function MenuStrip() {
   const selectDivisions = useSimStore((s) => s.selectDivisions);
   const setUnitLens = useUnitLens((s) => s.setLens);
   const setNewsInboxOpen = useSimStore((s) => s.setNewsInboxOpen);
-  const showToast = useSimStore((s) => s.showToast);
 
   const activeFocus = playerDetail?.activeFocus;
   const focusPct = activeFocus
@@ -211,11 +210,16 @@ export function MenuStrip() {
           onClick={() => setFocusTreeOpen(!focusTreeOpen)}
         />
         <MenuButton
-          icon={<FlaskConical size={14} className="text-slate-500" />}
+          icon={<FlaskConical size={14} className="text-cyan-300" />}
           label={M.research.label}
           tip={M.research.tip}
-          locked
-          onClick={() => showToast(`${M.research.label}: ${MENU_STRIP_AR.soon}`)}
+          active={activeSidePanel === 'research'}
+          badge={
+            playerDetail?.research && playerDetail.research.slotsUsed > 0
+              ? `${playerDetail.research.slotsUsed}/${playerDetail.research.slots}`
+              : null
+          }
+          onClick={() => toggleSidePanel('research')}
         />
         <MenuButton
           icon={<Handshake size={14} className="text-emerald-300" />}
