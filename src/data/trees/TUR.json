@@ -1,0 +1,543 @@
+{
+  "nation": "TUR",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "iraq_war": "tur_iraq_no",
+    "lira": "tur_rates_low"
+  },
+  "decisions": [
+    {
+      "id": "tur_imf",
+      "name": "برنامج الإصلاح المالي",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_03",
+      "requires": [],
+      "opens": "2001-02-22",
+      "gives": "التضخم -10%، الدين -10%، نمو +0.4%",
+      "cost": "استقرار -3",
+      "effects": {
+        "inflation": -10,
+        "debt": -10,
+        "growth": 0.4,
+        "stability": -3
+      }
+    },
+    {
+      "id": "tur_housing",
+      "name": "طفرة البناء",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_02",
+      "requires": [
+        "tur_imf"
+      ],
+      "gives": "نمو +0.3%، استقرار +2",
+      "cost": "الدين +3%، تضخم +1%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 2,
+        "debt": 3,
+        "inflation": 1
+      }
+    },
+    {
+      "id": "tur_mega",
+      "name": "المشاريع العملاقة",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_28",
+      "requires": [
+        "tur_housing"
+      ],
+      "gives": "نمو +0.3%، مصنعان مدنيان",
+      "cost": "الدين +5%",
+      "effects": {
+        "growth": 0.3,
+        "civilianFactories": 2,
+        "debt": 5
+      }
+    },
+    {
+      "id": "tur_rates_low",
+      "name": "خفض الفائدة",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 30,
+      "icon": "focus_29",
+      "requires": [],
+      "choiceGroup": "lira",
+      "opens": "2018-08-10",
+      "gives": "نمو +0.5%، استقرار +2",
+      "cost": "تضخم +15%",
+      "effects": {
+        "growth": 0.5,
+        "stability": 2,
+        "inflation": 15
+      }
+    },
+    {
+      "id": "tur_rates_high",
+      "name": "تشديد نقدي",
+      "branch": "economy",
+      "col": 3,
+      "row": 4,
+      "days": 30,
+      "icon": "dec_economic_council",
+      "requires": [],
+      "choiceGroup": "lira",
+      "opens": "2018-08-10",
+      "gives": "التضخم -5%، الغرب +5",
+      "cost": "نمو -0.5%، استقرار -4",
+      "effects": {
+        "inflation": -5,
+        "growth": -0.5,
+        "stability": -4,
+        "relations": {
+          "west": 5
+        }
+      }
+    },
+    {
+      "id": "tur_eu",
+      "name": "طريق الاتحاد الأوروبي",
+      "branch": "politics",
+      "col": 1,
+      "row": 1,
+      "days": 240,
+      "icon": "focus_32",
+      "requires": [],
+      "gives": "أوروبا +15، نمو +0.2%",
+      "cost": "استقرار -2",
+      "effects": {
+        "growth": 0.2,
+        "stability": -2,
+        "relations": {
+          "europe": 15
+        }
+      }
+    },
+    {
+      "id": "tur_islamic",
+      "name": "الانفتاح على العالم الإسلامي",
+      "branch": "politics",
+      "col": 5,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_13",
+      "requires": [],
+      "gives": "الدول العربية والإسلامية +10",
+      "cost": "أوروبا -3",
+      "effects": {
+        "relations": {
+          "arab": 10,
+          "islamic": 10,
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "tur_iraq_yes",
+      "name": "السماح بعبور القوات الأمريكية",
+      "branch": "politics",
+      "col": 2,
+      "row": 2,
+      "days": 14,
+      "icon": "dec_war_support",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "أمريكا +20، الدين -3%",
+      "cost": "استقرار -8، العرب -10",
+      "effects": {
+        "stability": -8,
+        "debt": -3,
+        "relations": {
+          "USA": 20,
+          "arab": -10,
+          "IRQ": -30
+        }
+      }
+    },
+    {
+      "id": "tur_iraq_no",
+      "name": "رفض العبور",
+      "branch": "politics",
+      "col": 4,
+      "row": 2,
+      "days": 14,
+      "icon": "dec_war_oppose",
+      "requires": [],
+      "choiceGroup": "iraq_war",
+      "opens": "2002-10-01",
+      "closes": "2003-03-19",
+      "showIf": "iraq_crisis_active",
+      "gives": "استقرار +5، العرب +8",
+      "cost": "أمريكا -15",
+      "effects": {
+        "stability": 5,
+        "relations": {
+          "arab": 8,
+          "USA": -15
+        }
+      }
+    },
+    {
+      "id": "tur_syria",
+      "name": "منطقة آمنة في شمال سوريا",
+      "branch": "politics",
+      "col": 3,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_20",
+      "requires": [],
+      "opens": "2016-08-24",
+      "gives": "ردع +5، نفوذك في سوريا +20%",
+      "cost": "الدين +2%، أمريكا -8، توتر +3",
+      "effects": {
+        "deterrence": 5,
+        "debt": 2,
+        "worldTension": 3,
+        "influence": {
+          "country": "SYR",
+          "by": "TUR",
+          "pct": 20
+        },
+        "relations": {
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "tur_peace",
+      "name": "عملية السلام مع حزب العمال",
+      "branch": "politics",
+      "col": 3,
+      "row": 4,
+      "days": 180,
+      "icon": "focus_21",
+      "requires": [],
+      "opens": "2024-10-22",
+      "gives": "استقرار +8، نمو +0.2%",
+      "cost": "تنظيم الفرق -3%",
+      "effects": {
+        "stability": 8,
+        "growth": 0.2,
+        "divisionOrg": -3
+      }
+    },
+    {
+      "id": "tur_local",
+      "name": "الصناعة الدفاعية الوطنية",
+      "branch": "army",
+      "col": 2,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_24",
+      "requires": [],
+      "gives": "يفتح التصنيع المحلي، كفاءة المصانع العسكرية +5%",
+      "cost": "الدين +2%",
+      "effects": {
+        "unlockLocalArms": true,
+        "militaryFactoryEfficiency": 5,
+        "debt": 2
+      }
+    },
+    {
+      "id": "tur_tb2",
+      "name": "مسيّرات بيرقدار",
+      "branch": "army",
+      "col": 1,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_27",
+      "requires": [
+        "tur_local"
+      ],
+      "opens": "2014-08-01",
+      "gives": "ردع +8، تنظيم الفرق +5%، أوكرانيا +10",
+      "cost": "روسيا -5",
+      "effects": {
+        "deterrence": 8,
+        "divisionOrg": 5,
+        "relations": {
+          "UKR": 10,
+          "RUS": -5
+        }
+      }
+    },
+    {
+      "id": "tur_s400",
+      "name": "صفقة S-400",
+      "branch": "army",
+      "col": 3,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_07",
+      "requires": [],
+      "opens": "2017-04-01",
+      "gives": "الدفاع الجوي +15%، روسيا +15",
+      "cost": "أمريكا -20، الغرب -8",
+      "effects": {
+        "airDefense": 15,
+        "relations": {
+          "RUS": 15,
+          "USA": -20,
+          "west": -8
+        }
+      }
+    },
+    {
+      "id": "tur_kaan",
+      "name": "مقاتلة قآن",
+      "branch": "army",
+      "col": 1,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_11",
+      "requires": [
+        "tur_tb2"
+      ],
+      "opens": "2024-02-21",
+      "gives": "ردع +8، سرعة البحث +5%",
+      "cost": "الدين +3%",
+      "effects": {
+        "deterrence": 8,
+        "researchSpeed": 5,
+        "debt": 3
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "tur_ev_2001",
+      "name": "الأزمة المصرفية",
+      "date": "2001-02-21",
+      "text": "نمو -4% لسنة، تضخم +15%، استقرار -8",
+      "pauses": false,
+      "effects": {
+        "inflation": 15,
+        "stability": -8,
+        "debt": 15,
+        "timed": [
+          {
+            "effect": {
+              "growth": -4
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "tur_ev_2002",
+      "name": "انتخابات 2002",
+      "date": "2002-11-03",
+      "text": "حكومة أغلبية، استقرار +6",
+      "pauses": false,
+      "effects": {
+        "stability": 6
+      }
+    },
+    {
+      "id": "tur_ev_iraq",
+      "name": "الحرب على العراق",
+      "date": "2003-03-20",
+      "text": "توتر الحدود الجنوبية، استقرار -3",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "stability": -3
+      }
+    },
+    {
+      "id": "tur_ev_2008",
+      "name": "الأزمة المالية العالمية",
+      "date": "2008-09-15",
+      "text": "نمو -3% لسنة",
+      "pauses": false,
+      "effects": {
+        "stability": -2,
+        "timed": [
+          {
+            "effect": {
+              "growth": -3
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "tur_imf",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "tur_ev_gezi",
+      "name": "احتجاجات غيزي",
+      "date": "2013-05-31",
+      "text": "تحاور أو تفض بالقوة؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نحاور",
+          "effects": {
+            "stability": -3
+          }
+        },
+        {
+          "name": "نفض بالقوة",
+          "effects": {
+            "stability": -5,
+            "relations": {
+              "europe": -8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tur_ev_coup",
+      "name": "محاولة الانقلاب",
+      "date": "2016-07-15",
+      "text": "استقرار -8، تنظيم الفرق -10%",
+      "pauses": false,
+      "effects": {
+        "stability": -8,
+        "divisionOrg": -10,
+        "relations": {
+          "USA": -5
+        }
+      }
+    },
+    {
+      "id": "tur_ev_lira",
+      "name": "أزمة الليرة",
+      "date": "2018-08-10",
+      "text": "تضخم +8%، استقرار -4",
+      "pauses": false,
+      "effects": {
+        "inflation": 8,
+        "stability": -4,
+        "relations": {
+          "USA": -5
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "tur_imf",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "tur_ev_f35",
+      "name": "الإخراج من برنامج F-35",
+      "date": "2019-07-17",
+      "text": "ردع -5، أمريكا -10",
+      "pauses": false,
+      "showIf": "decision:TUR.tur_s400",
+      "effects": {
+        "deterrence": -5,
+        "relations": {
+          "USA": -10
+        }
+      }
+    },
+    {
+      "id": "tur_ev_quake",
+      "name": "زلزال فبراير",
+      "date": "2023-02-06",
+      "text": "استقرار -5، الدين +5%",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "debt": 5
+      },
+      "changedBy": [
+        {
+          "decision": "tur_housing",
+          "result": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "tur_ev_2023",
+      "name": "انتخابات 2023",
+      "date": "2023-05-28",
+      "text": "استقرار +3",
+      "pauses": false,
+      "effects": {
+        "stability": 3
+      }
+    },
+    {
+      "id": "tur_ev_imamoglu",
+      "name": "توقيف رئيس بلدية إسطنبول",
+      "date": "2025-03-19",
+      "text": "استقرار -6، تضخم +3%",
+      "pauses": false,
+      "effects": {
+        "stability": -6,
+        "inflation": 3,
+        "relations": {
+          "europe": -5
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "tur_rates_high",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "tur_ev_iran",
+      "name": "حرب إيران وإغلاق هرمز",
+      "date": "2026-02-28",
+      "text": "تضخم +4%، استقرار -2",
+      "pauses": false,
+      "effects": {
+        "inflation": 4,
+        "stability": -2
+      }
+    },
+    {
+      "id": "tur_ev_nato",
+      "name": "قمة الناتو في أنقرة",
+      "date": "2026-07-07",
+      "text": "الغرب +8، أمريكا +8",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "west": 8,
+          "USA": 8
+        }
+      }
+    }
+  ]
+}

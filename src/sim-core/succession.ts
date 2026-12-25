@@ -298,6 +298,18 @@ export const CRISIS_CHAPTER_DEFS: readonly CrisisChapterDef[] = Object.freeze([
   },
 ]);
 
+/** The dates of the tree events that tell the same happening as each scripted chapter. */
+const CHAPTER_EVENT_DATES: Record<1 | 2 | 3, readonly string[]> = {
+  1: ['2001-09-11', '2003-03-20'],
+  2: ['2008-09-15', '2008-10-15'],
+  3: ['2022-02-24'],
+};
+
+/** A chapter is left out when the player's tree file already has an event for that happening. */
+function toldByTree(w: WorldState, c: number, chapter: 1 | 2 | 3): boolean {
+  return Boolean(nationTree(w, c)?.events.some((e) => CHAPTER_EVENT_DATES[chapter].includes(e.date)));
+}
+
 export function getCrisisChapterStatuses(w: WorldState): CrisisChapterStatus[] {
   return CRISIS_CHAPTER_DEFS.map((ch) => {
     const chosenLabelAr = w.crisisChaptersResolved[ch.id];
@@ -489,7 +501,7 @@ export function monthlySuccessionTick(w: WorldState): void {
   if (w.player < 0 || w.player >= w.n || w.activeNewspaper !== null) return;
 
   for (const ch of CRISIS_CHAPTER_DEFS) {
-    if (w.crisisChaptersTriggered.includes(ch.id)) continue;
+    if (w.crisisChaptersTriggered.includes(ch.id) || toldByTree(w, w.player, ch.chapterNumber)) continue;
     const earlyCond =
       (ch.chapterNumber === 1 && w.day >= 730 && w.tension >= 58) ||
       (ch.chapterNumber === 2 && w.day >= 1825 && w.economicCycle === 'RECESSION') ||

@@ -695,3 +695,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]` → `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]`
 - **Reason:** Military access ends with wars and sanctions; offers need a player, so AI-only runs barely move.
+
+## 5F1.1 — five more decision trees
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.6` → `8.8`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `63.25` → `46.15`
+  - `avgSanctionsImposed`: `23.9` → `23.75`
+  - `avgFocusesCompleted`: `198.1` → `181.65`
+  - `avgWorldGdpT`: `48.44` → `46.61`
+  - `avgStability`: `75.3` → `73.7`
+  - `avgOilPriceUsd`: `30.4` → `32.3`
+  - `avgMaxInflationPct`: `9.6` → `9.7`
+  - `collapses`: `0 {}` → `0 {}`
+  - `worldTensionPerYear`: `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]` → `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]`
+- **Reason:** Russia, China, Egypt, Turkey and the Emirates now follow their approved tree files instead of the generated decisions.

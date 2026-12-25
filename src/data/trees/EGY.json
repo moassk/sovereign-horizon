@@ -1,0 +1,598 @@
+{
+  "nation": "EGY",
+  "version": 1,
+  "branches": {
+    "economy": "الاقتصاد",
+    "politics": "السياسة والعالم",
+    "army": "الجيش والتسليح"
+  },
+  "defaults": {
+    "nile": "egy_gerd_talks"
+  },
+  "decisions": [
+    {
+      "id": "egy_tourism",
+      "name": "تنشيط السياحة",
+      "branch": "economy",
+      "col": 1,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_32",
+      "requires": [],
+      "gives": "نمو +0.2%، استقرار +2",
+      "cost": "الدين +1%",
+      "effects": {
+        "growth": 0.2,
+        "stability": 2,
+        "debt": 1
+      }
+    },
+    {
+      "id": "egy_suez",
+      "name": "قناة السويس الجديدة",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 365,
+      "icon": "focus_04",
+      "requires": [
+        "egy_tourism"
+      ],
+      "gives": "نمو +0.3%، استقرار +3",
+      "cost": "الدين +5%، تضخم +1%",
+      "effects": {
+        "growth": 0.3,
+        "stability": 3,
+        "debt": 5,
+        "inflation": 1
+      }
+    },
+    {
+      "id": "egy_gas",
+      "name": "حقل ظهر للغاز",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 365,
+      "icon": "focus_01",
+      "requires": [],
+      "opens": "2015-08-30",
+      "gives": "نمو +0.4%، التضخم -1%",
+      "cost": "تركيا -3",
+      "effects": {
+        "growth": 0.4,
+        "inflation": -1,
+        "relations": {
+          "TUR": -3
+        }
+      }
+    },
+    {
+      "id": "egy_float",
+      "name": "تعويم الجنيه",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 30,
+      "icon": "focus_03",
+      "requires": [],
+      "opens": "2016-11-03",
+      "gives": "نمو +0.4%، الغرب +5",
+      "cost": "تضخم +8%، استقرار -6",
+      "effects": {
+        "growth": 0.4,
+        "inflation": 8,
+        "stability": -6,
+        "relations": {
+          "west": 5
+        }
+      }
+    },
+    {
+      "id": "egy_hekma",
+      "name": "صفقة رأس الحكمة",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 60,
+      "icon": "dec_vision",
+      "requires": [],
+      "opens": "2024-02-23",
+      "gives": "الدين -10%، الإمارات +15",
+      "cost": "استقرار -2",
+      "effects": {
+        "debt": -10,
+        "stability": -2,
+        "relations": {
+          "ARE": 15
+        }
+      }
+    },
+    {
+      "id": "egy_gerd_talks",
+      "name": "مفاوضات سد النهضة",
+      "branch": "politics",
+      "col": 1,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [],
+      "choiceGroup": "nile",
+      "opens": "2011-04-02",
+      "gives": "إثيوبيا +10، السودان +5، توتر -2",
+      "cost": "استقرار -3",
+      "effects": {
+        "stability": -3,
+        "worldTension": -2,
+        "relations": {
+          "ETH": 10,
+          "SDN": 5
+        }
+      }
+    },
+    {
+      "id": "egy_gerd_press",
+      "name": "الضغط على إثيوبيا",
+      "branch": "politics",
+      "col": 3,
+      "row": 1,
+      "days": 90,
+      "icon": "focus_31",
+      "requires": [],
+      "choiceGroup": "nile",
+      "opens": "2011-04-02",
+      "gives": "استقرار +4، ردع +5، السودان +5",
+      "cost": "إثيوبيا -30، توتر +3",
+      "effects": {
+        "stability": 4,
+        "deterrence": 5,
+        "worldTension": 3,
+        "relations": {
+          "ETH": -30,
+          "SDN": 5
+        }
+      }
+    },
+    {
+      "id": "egy_sinai",
+      "name": "الحملة على إرهاب سيناء",
+      "branch": "politics",
+      "col": 5,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_20",
+      "requires": [],
+      "opens": "2013-07-03",
+      "gives": "استقرار +5، تنظيم الفرق +3%",
+      "cost": "الدين +1%، أوروبا -3",
+      "effects": {
+        "stability": 5,
+        "divisionOrg": 3,
+        "debt": 1,
+        "relations": {
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "egy_libya",
+      "name": "الخط الأحمر في ليبيا",
+      "branch": "politics",
+      "col": 4,
+      "row": 2,
+      "days": 30,
+      "icon": "focus_30",
+      "requires": [],
+      "opens": "2020-06-20",
+      "gives": "ردع +8، نفوذك في ليبيا +15%",
+      "cost": "تركيا -10، توتر +3",
+      "effects": {
+        "deterrence": 8,
+        "worldTension": 3,
+        "influence": {
+          "country": "LBY",
+          "by": "EGY",
+          "pct": 15
+        },
+        "relations": {
+          "TUR": -10
+        }
+      }
+    },
+    {
+      "id": "egy_gaza",
+      "name": "وساطة غزة",
+      "branch": "politics",
+      "col": 2,
+      "row": 3,
+      "days": 60,
+      "icon": "focus_21",
+      "requires": [],
+      "opens": "2023-10-07",
+      "gives": "الدول العربية +8، أمريكا +8، توتر -3",
+      "cost": "استقرار -1",
+      "effects": {
+        "stability": -1,
+        "worldTension": -3,
+        "relations": {
+          "arab": 8,
+          "USA": 8,
+          "PSE": 10
+        }
+      }
+    },
+    {
+      "id": "egy_usaid",
+      "name": "تحديث بالمعونة الأمريكية",
+      "branch": "army",
+      "col": 1,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_24",
+      "requires": [],
+      "gives": "أمريكا +8، سلاح أمريكي أرخص 10%",
+      "cost": "استقرار -1",
+      "effects": {
+        "stability": -1,
+        "importPrice": [
+          {
+            "from": "USA",
+            "item": "all",
+            "pct": -10
+          }
+        ],
+        "relations": {
+          "USA": 8
+        }
+      }
+    },
+    {
+      "id": "egy_local",
+      "name": "التصنيع العسكري",
+      "branch": "army",
+      "col": 3,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_02",
+      "requires": [],
+      "gives": "يفتح التصنيع المحلي، مصنع مدني",
+      "cost": "الدين +2%",
+      "effects": {
+        "unlockLocalArms": true,
+        "civilianFactories": 1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "egy_diversify",
+      "name": "تنويع مصادر السلاح",
+      "branch": "army",
+      "col": 2,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [],
+      "requiresAny": [
+        "egy_usaid",
+        "egy_local"
+      ],
+      "gives": "روسيا +12، فرنسا +12",
+      "cost": "أمريكا -8",
+      "effects": {
+        "relations": {
+          "RUS": 12,
+          "FRA": 12,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "egy_rafale",
+      "name": "صفقة رافال",
+      "branch": "army",
+      "col": 1,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_11",
+      "requires": [
+        "egy_diversify"
+      ],
+      "opens": "2015-02-16",
+      "gives": "ردع +8، الدفاع الجوي +5%",
+      "cost": "الدين +3%",
+      "effects": {
+        "deterrence": 8,
+        "airDefense": 5,
+        "debt": 3,
+        "importPrice": [
+          {
+            "from": "FRA",
+            "item": "fighters",
+            "pct": -10
+          }
+        ]
+      }
+    },
+    {
+      "id": "egy_mistral",
+      "name": "حاملتا ميسترال",
+      "branch": "army",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_12",
+      "requires": [
+        "egy_diversify"
+      ],
+      "opens": "2015-09-23",
+      "gives": "ردع +6، الخليج +5",
+      "cost": "الدين +2%",
+      "effects": {
+        "deterrence": 6,
+        "debt": 2,
+        "relations": {
+          "gcc": 5,
+          "FRA": 5
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "egy_ev_iraq",
+      "name": "الحرب على العراق",
+      "date": "2003-03-20",
+      "text": "استقرار -4، تضخم +1%",
+      "pauses": false,
+      "showIf": "iraq_crisis_active",
+      "effects": {
+        "stability": -4,
+        "inflation": 1
+      }
+    },
+    {
+      "id": "egy_ev_bread",
+      "name": "أزمة الخبز",
+      "date": "2008-03-01",
+      "text": "استقرار -5، تضخم +4%",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "inflation": 4
+      }
+    },
+    {
+      "id": "egy_ev_revolution",
+      "name": "ثورة 25 يناير",
+      "date": "2011-01-25",
+      "text": "تستجيب أو تتشدد؟",
+      "pauses": true,
+      "options": [
+        {
+          "name": "نستجيب للمطالب",
+          "effects": {
+            "stability": -8,
+            "debt": 4,
+            "timed": [
+              {
+                "effect": {
+                  "growth": -2
+                },
+                "forDays": 730
+              }
+            ]
+          }
+        },
+        {
+          "name": "نتشدد",
+          "effects": {
+            "stability": -15,
+            "relations": {
+              "west": -12
+            },
+            "timed": [
+              {
+                "effect": {
+                  "growth": -3
+                },
+                "forDays": 730
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_2012",
+      "name": "انتخابات الرئاسة",
+      "date": "2012-06-24",
+      "text": "استقرار -2",
+      "pauses": false,
+      "effects": {
+        "stability": -2
+      }
+    },
+    {
+      "id": "egy_ev_2013",
+      "name": "أحداث 3 يوليو",
+      "date": "2013-07-03",
+      "text": "استقرار -5، الخليج +15، أمريكا -8",
+      "pauses": false,
+      "effects": {
+        "stability": -5,
+        "relations": {
+          "gcc": 15,
+          "USA": -8,
+          "TUR": -25
+        }
+      }
+    },
+    {
+      "id": "egy_ev_metrojet",
+      "name": "سقوط الطائرة الروسية",
+      "date": "2015-10-31",
+      "text": "نمو -0.5% لسنة، روسيا -5",
+      "pauses": false,
+      "effects": {
+        "relations": {
+          "RUS": -5
+        },
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.5
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "egy_sinai",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_covid",
+      "name": "جائحة كورونا",
+      "date": "2020-03-15",
+      "text": "نمو -2% لسنة، الدين +4%",
+      "pauses": false,
+      "effects": {
+        "debt": 4,
+        "timed": [
+          {
+            "effect": {
+              "growth": -2
+            },
+            "forDays": 365
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "egy_tourism",
+          "result": {
+            "multiply": 1.25
+          }
+        },
+        {
+          "decision": "egy_gas",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_wheat",
+      "name": "أزمة القمح",
+      "date": "2022-02-24",
+      "text": "تضخم +8%، استقرار -5",
+      "pauses": false,
+      "effects": {
+        "inflation": 8,
+        "stability": -5
+      },
+      "changedBy": [
+        {
+          "decision": "egy_float",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_redsea",
+      "name": "اضطراب البحر الأحمر",
+      "date": "2023-12-15",
+      "text": "دخل القناة يهبط: نمو -1% لسنتين",
+      "pauses": false,
+      "effects": {
+        "debt": 3,
+        "timed": [
+          {
+            "effect": {
+              "growth": -1
+            },
+            "forDays": 730
+          }
+        ]
+      },
+      "changedBy": [
+        {
+          "decision": "egy_suez",
+          "result": {
+            "multiply": 1.25
+          }
+        },
+        {
+          "decision": "egy_gas",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_gerd",
+      "name": "افتتاح سد النهضة",
+      "date": "2025-09-09",
+      "text": "استقرار -4، إثيوبيا -10",
+      "pauses": false,
+      "effects": {
+        "stability": -4,
+        "relations": {
+          "ETH": -10
+        }
+      },
+      "changedBy": [
+        {
+          "decision": "egy_gerd_talks",
+          "result": {
+            "multiply": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "egy_ev_sharm",
+      "name": "قمة شرم الشيخ للسلام",
+      "date": "2025-10-13",
+      "text": "تستضيف القمة: أمريكا +8، استقرار +3",
+      "pauses": false,
+      "showIf": "decision:EGY.egy_gaza",
+      "effects": {
+        "stability": 3,
+        "worldTension": -3,
+        "relations": {
+          "USA": 8,
+          "arab": 5
+        }
+      }
+    },
+    {
+      "id": "egy_ev_iranwar",
+      "name": "حرب إيران وإغلاق هرمز",
+      "date": "2026-02-28",
+      "text": "تضخم +3%، استقرار -2",
+      "pauses": false,
+      "effects": {
+        "inflation": 3,
+        "stability": -2
+      },
+      "changedBy": [
+        {
+          "decision": "egy_gas",
+          "result": {
+            "multiply": 0.75
+          }
+        }
+      ]
+    }
+  ]
+}
