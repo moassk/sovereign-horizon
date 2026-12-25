@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Crosshair, Shield, X } from 'lucide-react';
+import { ArrowRight, Crosshair, Pause, PenTool, Play, Shield, Trash2, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { COMMANDER_AR, divisionsAr, MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
+import { COMMANDER_AR, divisionsAr, FRONT_PLAN_AR, MAP_UI_AR, FRONTLINE_UI_AR, LENS_STRIP_AR, PLAIN_LABEL_AR, UNIT_LENS_AR, type UnitLens } from '../i18n/ar';
 import { getGeneralPortraitSrc, OfficerPortraitSvg, UnitSprite } from '../map/unitSprites';
+import { MAX_DIVISIONS_PER_GENERAL } from '../sim-core';
 import { getBorderingCountries } from '../sim-core/theater';
 import { commanderStatus, officerName, splitRank, type CommanderStatus } from './commanderCard';
 import { useUnitLens } from './LensBar';
@@ -155,7 +156,11 @@ export function ArmyBar() {
   const clearDivisionSelection = useSimStore((s) => s.clearDivisionSelection);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const showToast = useSimStore((s) => s.showToast);
+  const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
+  const frontDrawMode = useSimStore((s) => s.frontDrawMode);
+  const setFrontDrawMode = useSimStore((s) => s.setFrontDrawMode);
   const unitLens = useUnitLens((s) => s.lens);
+  const [dragOverGenId, setDragOverGenId] = useState<number | null>(null);
 
   if (unitLens !== 'army') return <LensStrip lens={unitLens} />;
   if (!playerDetail) return null;
@@ -208,11 +213,187 @@ export function ArmyBar() {
     setFrontlinePickerOfficerId(null);
   };
 
+  const activePlan = (playerDetail.frontPlans ?? []).find((p) =>
+    selectedGeneralId !== null
+      ? p.commanderId === selectedGeneralId || p.generalIds.includes(selectedGeneralId)
+      : p.commanderId === fieldMarshal?.id,
+  );
+
+  const half = Math.ceil(generals.length / 2);
+  const rightGenerals = generals.slice(0, half);
+  const leftGenerals = generals.slice(half);
+
+  const renderGeneralCard = (gen: (typeof generals)[number]) => {
+    const isSelected = selectedGeneralId === gen.id;
+    const isDropTarget = dragOverGenId === gen.id;
+    const divCount = gen.assignedDivisionIds.length;
+    return (
+      <div
+        key={gen.id}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragOverGenId !== gen.id) setDragOverGenId(gen.id);
+        }}
+        onDragLeave={() => {
+          if (dragOverGenId === gen.id) setDragOverGenId(null);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOverGenId(null);
+          const raw = e.dataTransfer.getData('text/plain');
+          const divId = Number(raw);
+          if (!Number.isFinite(divId) || divId <= 0) return;
+          sendCommand(
+            { type: 'assignDivisionToGeneral', country: playerCountry, divisionId: divId, generalId: gen.id },
+            `تم إسناد الفرقة إلى ${officerName(gen.nameAr)}`,
+          );
+        }}
+        className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
+          isDropTarget
+            ? 'border-emerald-400 bg-emerald-500/20 ring-2 ring-emerald-400/50'
+            : isSelected
+              ? 'border-sky-400 bg-sky-500/20'
+              : 'border-slate-700/80 bg-slate-900/75 hover:border-slate-500'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (isSelected) {
+              clearDivisionSelection();
+              setActiveSidePanel(null);
+            } else {
+              selectDivisions(gen.assignedDivisionIds.slice(), gen.id);
+              setActiveSidePanel('armyList');
+              if (divCount === 0) {
+                showToast(`${officerName(gen.nameAr)}: ${COMMANDER_AR.noDivisions}`);
+              }
+            }
+          }}
+          title={`${officerName(gen.nameAr)} — ${divCount}/${MAX_DIVISIONS_PER_GENERAL}`}
+          className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
+        >
+          <UnitSprite
+            src={getGeneralPortraitSrc(false, gen.id, gen.traits, playerCountryId)}
+            alt={officerName(gen.nameAr)}
+            className="h-full w-full object-cover"
+            fallback={<OfficerPortraitSvg />}
+          />
+          <span className="absolute bottom-0 right-0 rounded-tl bg-sky-500 px-1 font-mono text-[11px] font-black tabular-nums text-slate-950">
+            <Bidi>{divCount}/{MAX_DIVISIONS_PER_GENERAL}</Bidi>
+          </span>
+        </button>
+        <div className="flex flex-col gap-0.5">
+          <CommanderText
+            title={gen.nameAr}
+            fallbackRank={COMMANDER_AR.general}
+            level={gen.level}
+            status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
+            onFront={() => {
+              if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
+                handleAssignFrontline(warTargets[0], gen.id);
+              } else {
+                setFrontlinePickerOfficerId(frontlinePickerOfficerId === gen.id ? null : gen.id);
+              }
+            }}
+          />
+          {gen.planTargetIndex !== undefined && (
+            <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
+              <Bidi>
+                {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
+              </Bidi>
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       className={`pointer-events-none fixed bottom-4 z-25 flex flex-col items-center gap-1.5 *:pointer-events-auto ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
+      {/* Front Plan Tools Bar (above ArmyBar) */}
+      <div className="flex items-center gap-1 rounded-xl border border-border bg-surface/95 px-2 py-1 shadow-xl backdrop-blur-md">
+        <button
+          type="button"
+          onClick={() => setFrontDrawMode(frontDrawMode === 'front' ? null : 'front')}
+          title={FRONT_PLAN_AR.drawingFrontHint}
+          className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition duration-150 ${
+            frontDrawMode === 'front'
+              ? 'border-gold bg-gold/25 text-amber-100'
+              : 'border-border bg-panel text-slate-200 hover:border-gold/60'
+          }`}
+        >
+          <PenTool size={12} className="text-amber-300" />
+          <span>{FRONT_PLAN_AR.drawFront}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFrontDrawMode(frontDrawMode === 'arrow' ? null : 'arrow')}
+          title={FRONT_PLAN_AR.drawingArrowHint}
+          className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition duration-150 ${
+            frontDrawMode === 'arrow'
+              ? 'border-rose-400 bg-rose-500/25 text-rose-100'
+              : 'border-border bg-panel text-slate-200 hover:border-gold/60'
+          }`}
+        >
+          <ArrowRight size={12} className="text-rose-300" />
+          <span>{FRONT_PLAN_AR.drawArrow}</span>
+        </button>
+        <div className="mx-0.5 h-4 w-px bg-border" />
+        <button
+          type="button"
+          onClick={() =>
+            sendCommand({
+              type: 'startFrontPlan',
+              country: playerCountry,
+              planId: activePlan?.id ?? 1,
+            })
+          }
+          className="flex items-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-200 transition duration-150 hover:bg-emerald-500/30"
+        >
+          <Play size={11} />
+          <span>{FRONT_PLAN_AR.startPlan}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            sendCommand({
+              type: 'pauseFrontPlan',
+              country: playerCountry,
+              planId: activePlan?.id ?? 1,
+            })
+          }
+          className="flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 transition duration-150 hover:bg-amber-500/30"
+        >
+          <Pause size={11} />
+          <span>{FRONT_PLAN_AR.pausePlan}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            sendCommand({
+              type: 'deleteFrontPlan',
+              country: playerCountry,
+              planId: activePlan?.id ?? 1,
+            })
+          }
+          className="flex items-center gap-1 rounded-lg border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200 transition duration-150 hover:bg-rose-500/30"
+        >
+          <Trash2 size={11} />
+          <span>{FRONT_PLAN_AR.deletePlan}</span>
+        </button>
+      </div>
+
+      {frontDrawMode && (
+        <div className="rounded-lg border border-gold/65 bg-surface/96 px-3 py-1 text-[11px] font-bold text-amber-100 shadow-lg">
+          {frontDrawMode === 'front' ? FRONT_PLAN_AR.drawingFrontHint : FRONT_PLAN_AR.drawingArrowHint}
+        </div>
+      )}
+
       {/* Selected divisions quick banner */}
       {selectedDivisionIds.length > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-gold/65 bg-surface/96 px-2.5 py-1 text-[11px] font-bold text-amber-100 shadow-lg backdrop-blur-md">
@@ -304,24 +485,29 @@ export function ArmyBar() {
         </div>
       )}
 
-      {/* Officers Bar: Field Marshal + Generals */}
-      <div className={`flex max-w-full ${generals.length > 3 ? 'flex-wrap' : ''} items-stretch justify-center gap-1.5 rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md`}>
+      {/* Officers Bar: Generals on both sides, Field Marshal larger in the center */}
+      <div className={`flex max-w-full ${generals.length > 3 ? 'flex-wrap' : ''} items-center justify-center gap-1.5 rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md`}>
+        {rightGenerals.map(renderGeneralCard)}
+
         {fieldMarshal && (
           <div
-            className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 ${
+            className={`flex min-w-0 items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 shadow-lg ${
               selectedGeneralId === null && selectedDivisionIds.length === allDivisions.length && allDivisions.length > 0
-                ? 'border-gold/80 bg-gold/18'
-                : 'border-gold/40 bg-panel/90'
+                ? 'border-gold bg-gold/20'
+                : 'border-gold/65 bg-panel/95'
             }`}
           >
             <button
               type="button"
               onClick={() => {
                 const ids = allDivisions.map((d) => d.id);
-                if (ids.length > 0) selectDivisions(ids, null);
+                if (ids.length > 0) {
+                  selectDivisions(ids, null);
+                  setActiveSidePanel('armyList');
+                }
               }}
               title={`${officerName(fieldMarshal.nameAr)} — ${COMMANDER_AR.selectAll}`}
-              className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-amber-400/70 bg-slate-900"
+              className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 border-amber-400/80 bg-slate-900"
             >
               <UnitSprite
                 src={getGeneralPortraitSrc(true, fieldMarshal.id, fieldMarshal.traits, playerCountryId)}
@@ -329,7 +515,7 @@ export function ArmyBar() {
                 className="h-full w-full object-cover"
                 fallback={<OfficerPortraitSvg isMarshal />}
               />
-              <span className="absolute bottom-0 right-0 rounded-tl bg-amber-500 px-1 text-[11px] font-black text-slate-950">
+              <span className="absolute bottom-0 right-0 rounded-tl bg-amber-500 px-1 font-mono text-[11px] font-black text-slate-950">
                 {allDivisions.length}
               </span>
             </button>
@@ -348,66 +534,7 @@ export function ArmyBar() {
           </div>
         )}
 
-        {generals.map((gen) => {
-          const isSelected = selectedGeneralId === gen.id;
-          const divCount = gen.assignedDivisionIds.length;
-          return (
-            <div
-              key={gen.id}
-              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
-                isSelected
-                  ? 'border-sky-400 bg-sky-500/20'
-                  : 'border-slate-700/80 bg-slate-900/75 hover:border-slate-500'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  if (divCount === 0) {
-                    showToast(`${officerName(gen.nameAr)}: ${COMMANDER_AR.noDivisions}`);
-                    return;
-                  }
-                  if (isSelected) clearDivisionSelection();
-                  else selectDivisions(gen.assignedDivisionIds.slice(), gen.id);
-                }}
-                title={`${officerName(gen.nameAr)} — ${divCount === 0 ? COMMANDER_AR.noDivisions : COMMANDER_AR.selectOwn}`}
-                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-500/80 bg-slate-900"
-              >
-                <UnitSprite
-                  src={getGeneralPortraitSrc(false, gen.id, gen.traits, playerCountryId)}
-                  alt={officerName(gen.nameAr)}
-                  className="h-full w-full object-cover"
-                  fallback={<OfficerPortraitSvg />}
-                />
-                <span className="absolute bottom-0 right-0 rounded-tl bg-sky-500 px-1 text-[11px] font-black text-slate-950">
-                  {divCount}
-                </span>
-              </button>
-              <div className="flex flex-col gap-0.5">
-                <CommanderText
-                  title={gen.nameAr}
-                  fallbackRank={COMMANDER_AR.general}
-                  level={gen.level}
-                  status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
-                  onFront={() => {
-                    if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
-                      handleAssignFrontline(warTargets[0], gen.id);
-                    } else {
-                      setFrontlinePickerOfficerId(frontlinePickerOfficerId === gen.id ? null : gen.id);
-                    }
-                  }}
-                />
-                {gen.planTargetIndex !== undefined && (
-                  <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
-                    <Bidi>
-                      {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
-                    </Bidi>
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {leftGenerals.map(renderGeneralCard)}
       </div>
     </div>
   );

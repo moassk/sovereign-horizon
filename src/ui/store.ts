@@ -83,7 +83,9 @@ export type SidePanelId =
   | 'recruitment'
   | 'stockpile'
   | 'diplomacy'
-  | 'commanders';
+  | 'commanders'
+  | 'armyList';
+export type FrontDrawMode = 'front' | 'arrow' | null;
 
 const INITIAL_SETTINGS = loadPersistedSettings();
 
@@ -124,6 +126,7 @@ interface SimStore {
   selectedDivisionIds: number[];
   selectedGeneralId: number | null;
   selectedBattleId: number | null;
+  frontDrawMode: FrontDrawMode;
   focusTreeOpen: boolean;
   warsOpen: boolean;
   causalityOpen: boolean;
@@ -226,6 +229,7 @@ interface SimStore {
   selectDivisions: (divisionIds: number[], generalId?: number | null) => void;
   clearDivisionSelection: () => void;
   selectBattle: (battleId: number | null) => void;
+  setFrontDrawMode: (mode: FrontDrawMode) => void;
   setFocusTreeOpen: (open: boolean) => void;
   setWarsOpen: (open: boolean) => void;
   setCausalityOpen: (open: boolean) => void;
@@ -303,6 +307,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   selectedDivisionIds: [],
   selectedGeneralId: null,
   selectedBattleId: null,
+  frontDrawMode: null,
   focusTreeOpen: false,
   warsOpen: false,
   causalityOpen: false,
@@ -790,7 +795,11 @@ export const useSimStore = create<SimStore>((set, get) => ({
   },
 
   clearDivisionSelection() {
-    set({ selectedDivisionIds: [], selectedGeneralId: null });
+    set({ selectedDivisionIds: [], selectedGeneralId: null, frontDrawMode: null });
+  },
+
+  setFrontDrawMode(mode) {
+    set({ frontDrawMode: mode });
   },
 
   selectBattle(battleId) {

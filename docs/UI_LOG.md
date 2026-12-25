@@ -88,3 +88,20 @@
   - إضافة اختبار U4 في `src/map/__tests__/occupationAreas.test.ts` للتحقق من فصل الأراضي المضمومة عن المحتلة وتمدد اسم الدولة وتلاشيه في التقريب القريب.
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U5 — الجبهات والأسهم وقائمة فرق الجيش
+- **ما تغير:**
+  - **شريط القادة السفلي ([ArmyBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/ArmyBar.tsx)):**
+    - وضع المشير في المنتصف بحجم أكبر وإطار ذهبي وبجانبه الجنرالات مع صورهم وعداد الفرق `X/24`.
+    - دعم السحب والإفلات (Drag & Drop) لإسناد الفرق مباشرة إلى أي جنرال عبر `assignDivisionToGeneral`.
+    - إضافة شريط أدوات الخطط أعلى شريط القادة: رسم جبهة، سهم هجوم، بدء الهجوم، إيقاف مؤقت، حذف الخطة (مرتبطة بأوامر `setFrontPlan` و `startFrontPlan` و `pauseFrontPlan` و `deleteFrontPlan`).
+  - **قائمة فرق الجيش الجانبية ([GeneralArmyListPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/GeneralArmyListPanel.tsx)):**
+    - تفتح داخل `SidePanel` عند اختيار أي جنرال أو المشير، وتعرض بطاقته (الهجوم، الدفاع، التخطيط، الإمداد)، توزيع أنواع الفرق، وصفًّا قابلًا للسحب لكل فرقة مع أيقونتها وشريط تنظيم أخضر وشريط قوة كهرماني وحالتها المباشرة (`divisionStatus`).
+  - **الرسم التكتيكي على الخريطة ([frontPlanDraw.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/frontPlanDraw.ts) و [TacticalMapOverlay.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/map/TacticalMapOverlay.tsx)):**
+    - رسم خط الجبهة المسنّن على القطع مع التسمية «X فرق · الجيش Y»، وسهم الهجوم العريض المخطط مع اختلاف الشكل واللون بين التجهيز والهجوم والإيقاف المؤقت.
+    - مسار التحرك أخضر مع وقت الوصول، ومسار الهجوم أحمر.
+    - إظهار سبب رفض الأمر مباشرة عند مؤشر الفأرة عند وصول `lastCommandError`.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/map/__tests__/frontPlanDraw.test.ts` (4 اختبارات لتحويل الخط المرسوم إلى معرفات قطع، بناء الخط المسنّن، تمييز حالات الخطة شكلًا ولونًا، وتنسيق حالة الفرقة).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.

@@ -1167,6 +1167,7 @@ export const SIDE_PANEL_AR = {
     stockpile: 'المخزون العسكري',
     diplomacy: 'الدبلوماسية والعلاقات',
     commanders: 'القادة والخبرة',
+    armyList: 'قائمة فرق الجيش',
   },
   conscription: {
     title: 'قوانين التجنيد والقوى البشرية',
@@ -1217,4 +1218,30 @@ export const DESIGNER_U8_AR = {
   soldierShowcase: 'قوات المشاة والفرقة الميدانية',
   tankShowcase: 'الدبابة الوطنية المعتمدة في الفرقة',
   totalEquipment: 'إجمالي المعدات',
+} as const;
+
+export const FRONT_PLAN_AR = {
+  drawFront: 'رسم جبهة',
+  drawArrow: 'سهم هجوم',
+  startPlan: 'بدء الهجوم',
+  pausePlan: 'إيقاف مؤقت',
+  deletePlan: 'حذف الخطة',
+  drawingFrontHint: 'اسحب على الخريطة لرسم خط الجبهة على القطع (Esc للإلغاء)',
+  drawingArrowHint: 'اسحب من الجبهة نحو الهدف لرسم سهم الهجوم (Esc للإلغاء)',
+  dropHint: 'اسحب فرقة وأفلتها على أي جنرال لإسنادها إليه',
+  armyLabel: (divs: number, armyNum: number) => `${divisionsAr(divs)} · الجيش ${armyNum}`,
+  states: {
+    preparing: 'تجهيز',
+    attacking: 'هجوم جارٍ',
+    paused: 'متوقفة',
+  },
+  divStatus: {
+    ready: 'جاهزة',
+    moving: 'في مسير',
+    fighting: 'في اشتباك',
+    retreating: 'انسحاب',
+    recovering: 'تستعيد عافيتها',
+  },
+  unitTypes: 'توزيع أنواع الفرق',
+  noDivisionsAssigned: 'لا توجد فرق مسندة لهذا القائد بعد.',
 } as const;

@@ -17,6 +17,7 @@ import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { ResourcesSection } from './InfluenceMarketModal';
 import { MilitaryTab } from './MilitaryTab';
+import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
 import { useSimStore, type SidePanelId } from './store';
 
 const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
@@ -28,6 +29,7 @@ const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
   stockpile: <Package size={16} className="text-cyan-300" />,
   diplomacy: <Handshake size={16} className="text-emerald-300" />,
   commanders: <Award size={16} className="text-gold" />,
+  armyList: <Shield size={16} className="text-sky-300" />,
 };
 
 /**
@@ -117,6 +119,8 @@ export function SidePanelsHost() {
       {active === 'commanders' && (
         <MilitaryTab countryIndex={playerCountry} isPlayer view="commanders" />
       )}
+
+      {active === 'armyList' && <GeneralArmyListPanel />}
     </SidePanel>
   );
 }
