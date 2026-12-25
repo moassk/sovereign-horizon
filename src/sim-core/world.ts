@@ -321,6 +321,7 @@ export function createWorld(
 
     worldTension: 6,
     scriptedTension: 6,
+    worldWar: { active: false, startedDay: -1, endedDay: -1, tenseDays: 0, eventId: 0, blocs: [] },
     casusBellis: [],
     nextCasusBelliId: 1,
     defensiveGuarantees: [],

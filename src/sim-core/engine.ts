@@ -4,6 +4,7 @@
  * - Weekly tick: 5-resource global market, policy-driven economy, defense industry production.
  * - Monthly tick: stability & war weariness, UNSC/Arms Leverage upkeep, 3-Tier AI, Victory tracking.
  */
+import { dailyWorldWarTick } from './worldWar';
 import { allMilitaryPowers } from './util';
 import { treeEventsDailyTick } from './systems/treeEvents';
 import { monthlyLeaseTick } from './leases';
@@ -99,6 +100,7 @@ export function stepDay(w: WorldState): void {
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
+  dailyWorldWarTick(w);
   dailyIndependenceTick(w);
   dailyPeaceConferenceTick(w);
   dailyMercenaryBankruptcyCheck(w);

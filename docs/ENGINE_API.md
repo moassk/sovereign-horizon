@@ -161,6 +161,15 @@ On `snapshot` and on every `delta`, next to `campaignMode`: `true` in a new camp
 - `true` again: a hold that was already complete starts over, so the switch itself never ends the campaign.
 - Defeat by internal collapse stays in both.
 
+### `worldWar` ✅ (F4)
+On `snapshot` and on every `delta`: `{ active, startedDay, blocs, playerBloc }`. `blocs` has two or three entries while it is on and is empty otherwise; `leader` and `members` are country indexes. `playerBloc` is the index in `blocs`, -1 when the player stands aside. `startedDay` is -1 before the first one.
+
+The start, the warning before it and the end come as news. The player is asked in a news item with `needsDecision: true`: the ids of its choices are `worldwar:join:<bloc>` and `worldwar:neutral`, answered like any other news.
+
+```json
+{ "active": true, "startedDay": 1420, "blocs": [{ "nameAr": "تكتل الولايات المتحدة", "leader": 159, "members": [159, 55] }, { "nameAr": "تكتل روسيا", "leader": 134, "members": [134, 31] }], "playerBloc": -1 }
+```
+
 ### `research` ✅ (E9)
 `{ slots, slotsUsed, pointsPerMonth, sources, items, nextSlotAr?, scholarships }`. 49 items. `category`: `artillery`, `tanks`, `air`, `helicopters`, `navy`, `industry`. `timing`: `early`, `onTime`, `late`. `state`: `done`, `active`, `open`, `locked`. `daysNow` and `daysLeft` are real days at the current speed. `noteAr` says what the effect changes when the game has no such system. A `sources` entry can be negative («ضعف الاستقرار»).
 

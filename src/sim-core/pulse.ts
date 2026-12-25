@@ -11,6 +11,7 @@ import { resolveOffer } from './offers';
 import { acceptCeasefireOffer, getPendingCeasefireOffer, refuseCeasefireOffer } from './peaceConference';
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
+import { resolveWorldWarChoice } from './worldWar';
 import { resolveWarCall } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
@@ -902,6 +903,8 @@ export function resolveNewspaperChoice(
     default: {
       if (choiceId.startsWith('tree:')) {
         resolveTreeEventChoice(w, choiceId);
+      } else if (choiceId.startsWith('worldwar:')) {
+        resolveWorldWarChoice(w, c, choiceId);
       } else if (choiceId.startsWith('warcall:')) {
         resolveWarCall(w, c, choiceId);
       } else if (choiceId.startsWith('offer:')) {

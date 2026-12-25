@@ -136,6 +136,8 @@ import type {
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower, warTensionDelta } from './util';
+import type { WorldWarView } from './types';
+import { buildWorldWarView } from './worldWar';
 import { computeVictoryStatus } from './victory';
 
 export const SYNC_FIELDS = [
@@ -333,6 +335,7 @@ export interface WorldSnapshot {
   campaignMode: CampaignMode;
   /** False in free play: no victory ends the campaign. */
   victoryEnabled: boolean;
+  worldWar: WorldWarView;
   ids: string[];
   fields: Record<SyncField, Float64Array>;
   wars: War[];
@@ -395,6 +398,7 @@ export interface WorldDelta {
   campaignMode: CampaignMode;
   /** False in free play: no victory ends the campaign. */
   victoryEnabled: boolean;
+  worldWar: WorldWarView;
   fields: FieldDelta[];
   wars: War[];
   playerRelations: number[];
@@ -780,6 +784,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         player: w.player,
         campaignMode: w.campaignMode,
         victoryEnabled: w.victoryEnabled,
+        worldWar: buildWorldWarView(w),
         ids: w.ids.slice(),
         fields,
         wars: w.wars.map((war) => ({ ...war })),
@@ -883,6 +888,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         player: w.player,
         campaignMode: w.campaignMode,
         victoryEnabled: w.victoryEnabled,
+        worldWar: buildWorldWarView(w),
         fields,
         wars: w.wars.map((war) => ({ ...war })),
         playerRelations: buildPlayerRelations(w),

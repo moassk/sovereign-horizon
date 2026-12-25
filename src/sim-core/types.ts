@@ -782,6 +782,33 @@ export interface ResearchView {
   scholarships?: { level: number; maxLevel: number; yearlyCostB: number; abroad: number; textAr: string };
 }
 
+export interface WorldWarBloc {
+  nameAr: string;
+  leader: number;
+  /** The leader included. */
+  members: number[];
+}
+
+export interface WorldWarState {
+  active: boolean;
+  /** -1 before the first one. */
+  startedDay: number;
+  endedDay: number;
+  /** Days in a row on the edge. */
+  tenseDays: number;
+  eventId: number;
+  blocs: WorldWarBloc[];
+}
+
+export interface WorldWarView {
+  active: boolean;
+  startedDay: number;
+  /** Two or three while it is on, empty otherwise. */
+  blocs: WorldWarBloc[];
+  /** Index in `blocs`, -1 when the player stands aside. */
+  playerBloc: number;
+}
+
 export type AiPlanKind = 'recover' | 'grow' | 'catchUp' | 'arm';
 
 /** What an AI nation is working on, and why. */
@@ -1928,6 +1955,7 @@ export interface WorldState {
   worldTension: number;
   /** The part of world tension that dated historical events brought. */
   scriptedTension: number;
+  worldWar: WorldWarState;
   casusBellis: CasusBelli[];
   nextCasusBelliId: number;
   defensiveGuarantees: DefensiveGuarantee[];
