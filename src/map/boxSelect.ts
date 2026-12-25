@@ -1,6 +1,6 @@
 /** Box selection of division counters and click-vs-drag gesture classification. */
 import { getTile } from '../data/tiles';
-import { getStrategicZoneById, type DivisionUnit } from '../sim-core';
+import { getStrategicZoneById, type DivisionUnit, type PlayerCommand } from '../sim-core';
 
 export interface SelectionBox {
   left: number;
@@ -63,4 +63,37 @@ export function divisionsInBox(
       );
     })
     .map((d) => d.id);
+}
+
+/**
+ * Builds the commands for right-clicking a zone/tile with selected divisions:
+ * enemy zones at war receive a single `occupyZone` for all selected divisions;
+ * friendly/allied/neutral zones receive per-division `moveDivision`.
+ */
+export function buildRightClickZoneCommands(params: {
+  playerCountry: number;
+  divisionIds: readonly number[];
+  targetZoneId: string;
+  targetTileId?: string;
+  zoneOwner: number | undefined;
+  wars: ReadonlyArray<{ attacker: number; defender: number }>;
+}): PlayerCommand[] {
+  const { playerCountry, divisionIds, targetZoneId, targetTileId, zoneOwner, wars } = params;
+  if (divisionIds.length === 0) return [];
+  const isEnemyZone =
+    zoneOwner !== undefined &&
+    zoneOwner !== playerCountry &&
+    wars.some(
+      (w) =>
+        (w.attacker === playerCountry && w.defender === zoneOwner) ||
+        (w.defender === playerCountry && w.attacker === zoneOwner),
+    );
+  if (isEnemyZone) {
+    return [{ type: 'occupyZone', country: playerCountry, divisionIds: [...divisionIds], zoneId: targetZoneId }];
+  }
+  return divisionIds.map((divisionId) =>
+    targetTileId
+      ? { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId, targetTileId }
+      : { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId },
+  );
 }

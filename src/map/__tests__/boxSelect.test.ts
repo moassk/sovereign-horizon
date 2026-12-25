@@ -80,4 +80,32 @@ describe('U3 — box selection, click vs drag, unit lenses, and fleet frames', (
     expect(fleetBadgeShape(false, true, false)).not.toContain('contested-red');
     expect(fleetBadgeShape(false, false, true)).toContain('contested-red');
   });
+
+  it('sends occupyZone with all selected divisions on right-click of an enemy zone at war', async () => {
+    const { buildRightClickZoneCommands } = await import('../boxSelect');
+    const enemyCmds = buildRightClickZoneCommands({
+      playerCountry: 1,
+      divisionIds: [10, 11, 12],
+      targetZoneId: 'YEM_SANAA',
+      targetTileId: 'YEM_SANAA_0',
+      zoneOwner: 2,
+      wars: [{ attacker: 1, defender: 2 }],
+    });
+    expect(enemyCmds).toEqual([
+      { type: 'occupyZone', country: 1, divisionIds: [10, 11, 12], zoneId: 'YEM_SANAA' },
+    ]);
+
+    const friendlyCmds = buildRightClickZoneCommands({
+      playerCountry: 1,
+      divisionIds: [10, 11],
+      targetZoneId: 'SAU_RIYADH',
+      targetTileId: 'SAU_RIYADH_0',
+      zoneOwner: 1,
+      wars: [{ attacker: 1, defender: 2 }],
+    });
+    expect(friendlyCmds).toEqual([
+      { type: 'moveDivision', country: 1, divisionId: 10, targetZoneId: 'SAU_RIYADH', targetTileId: 'SAU_RIYADH_0' },
+      { type: 'moveDivision', country: 1, divisionId: 11, targetZoneId: 'SAU_RIYADH', targetTileId: 'SAU_RIYADH_0' },
+    ]);
+  });
 });

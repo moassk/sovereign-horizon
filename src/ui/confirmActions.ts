@@ -12,6 +12,7 @@ export interface PendingAction {
 
 export interface WarJoinerItem {
   country: number;
+  reason?: string;
   reasonAr: string;
   certain: boolean;
 }
@@ -25,7 +26,12 @@ export function surpriseWarAction(
   const joinersText =
     joiners && joiners.length > 0
       ? `\n\nالدول التي قد تدخل الحرب ضدك:\n${joiners
-          .map((j) => `• ${countryNameAr(j.country)} (${j.certain ? 'مؤكد' : 'محتمل'}): ${j.reasonAr}`)
+          .map((j) => {
+            const fallbackReason =
+              j.reason === 'overlord' ? 'دولة تابعة تدافع عن الدولة المهيمنة' : '';
+            const reasonText = j.reasonAr || fallbackReason;
+            return `• ${countryNameAr(j.country)} (${j.certain ? 'مؤكد' : 'محتمل'}): ${reasonText}`;
+          })
           .join('\n')}`
       : '';
   return {
