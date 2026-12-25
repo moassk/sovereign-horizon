@@ -161,6 +161,7 @@ interface SimStore {
   settingsOpen: boolean;
   confirmDialogOpen: boolean;
   politicsOpen: boolean;
+  newsInboxOpen: boolean;
   victoryDismissed: boolean;
   selectedEventId: number | null;
   sfxEnabled: boolean;
@@ -256,6 +257,7 @@ interface SimStore {
   setSettingsOpen: (open: boolean) => void;
   setConfirmDialogOpen: (open: boolean) => void;
   setPoliticsOpen: (open: boolean) => void;
+  setNewsInboxOpen: (open: boolean) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setSfxVolume: (volume: number) => void;
   setAutoPauseNewspaper: (enabled: boolean) => void;
@@ -329,6 +331,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   settingsOpen: false,
   confirmDialogOpen: false,
   politicsOpen: false,
+  newsInboxOpen: false,
   victoryDismissed: false,
   newsInbox: [],
   selectedEventId: null,
@@ -697,6 +700,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       victoryPopoverOpen: false,
       settingsOpen: false,
       politicsOpen: false,
+      newsInboxOpen: false,
       confirmDialogOpen: false,
       quickGuideDismissed: false,
       guideProgress: { ...INITIAL_GUIDE },
@@ -846,6 +850,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   setPoliticsOpen(open) {
     set({ politicsOpen: open });
+  },
+
+  setNewsInboxOpen(open) {
+    set({ newsInboxOpen: open });
   },
 
   setSfxEnabled(enabled) {

@@ -10,6 +10,7 @@ import { FocusTreeModal } from './ui/FocusTreeModal';
 import { InfluenceMarketModal } from './ui/InfluenceMarketModal';
 import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
+import { MenuStrip } from './ui/MenuStrip';
 import { NewspaperModal } from './ui/NewspaperModal';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
@@ -48,6 +49,7 @@ export function App() {
       ) : (
         <>
           <TopBar />
+          <MenuStrip />
           <WorldTensionGlobe />
           <QuickGuideCard />
           <InspectorDrawer />
@@ -71,7 +73,7 @@ export function App() {
       <CommandWindows />
 
       {toast && (
-        <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role$=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-none fixed top-[104px] left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role$=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
           {toast}
         </div>
       )}
@@ -79,7 +81,7 @@ export function App() {
       {(simError || error) && (
         <div
           role="alert"
-          className="fixed top-20 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 rounded-xl border border-rose-500/60 bg-[#0b1120]/96 px-4 py-3 text-xs text-rose-100 shadow-2xl backdrop-blur-md"
+          className="fixed top-[104px] left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 rounded-xl border border-rose-500/60 bg-[#0b1120]/96 px-4 py-3 text-xs text-rose-100 shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-2.5">

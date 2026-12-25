@@ -111,7 +111,7 @@ export function InspectorDrawer() {
     energy > 12 ? UI_AR.energyExporter : energy < -12 ? UI_AR.energyImporter : UI_AR.energyBalanced;
 
   return (
-    <aside className="fixed top-20 right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-border bg-surface/94 shadow-2xl backdrop-blur-md">
+    <aside className="fixed top-[104px] right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-border bg-surface/94 shadow-2xl backdrop-blur-md">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
         <div>
