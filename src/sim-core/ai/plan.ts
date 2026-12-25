@@ -169,14 +169,17 @@ export function planPolicies(w: WorldState, c: number): void {
   const behind = w.aiPlans[c]?.behind ?? [];
 
   if (kind === 'recover') {
-    if (balance < 1) {
+    if (balance < (w.debtToGdp[c] > HEALED.debt ? 2.5 : 1)) {
       // High taxes cost calm: a restless nation saves on spending first.
       tax = toward(tax, calm ? 31 : 26, 1);
       infra = toward(infra, 1.2, 0.3);
       if (!danger) mil = toward(mil, Math.min(mil, 1), 0.15);
       if (edu === 2) edu = 1;
-    } else if (w.debtToGdp[c] > HEALED.debt || w.inflation[c] > HEALED.inflation) {
-      repay = toward(repay, 3.5, 0.5);
+    }
+    // The whole surplus, and part of a hoard, goes to the debt: only what is repaid brings it down.
+    if (w.debtToGdp[c] > HEALED.debt || w.inflation[c] > HEALED.inflation) {
+      const cashMonths = w.treasury[c] / Math.max(0.01, w.monthlyExpenses[c]);
+      repay = toward(repay, clamp(balance + (cashMonths > RESERVE_MONTHS ? 2 : 0), 0.4, 5), 0.6);
     }
     // Overheating stops first, whatever the balance.
     if (w.inflation[c] > HEALED.inflation) infra = Math.min(infra, 2.4);
