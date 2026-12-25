@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRelation,
-  CRISIS_CHAPTER_DEFS,
+  crisisViews,
   createDiffTracker,
   createWorld,
   deescalateCrisis,
@@ -11,7 +11,6 @@ import {
   exportWorldState,
   flushCommands,
   getActiveLeadershipView,
-  getCrisisChapterStatuses,
   getDeterrenceDoctrine,
   getEscalationLevel,
   getNemesisAiModifiers,
@@ -27,7 +26,7 @@ import {
   signalDeterrence,
   startWar,
   stockpileStrategicMunitions,
-  triggerCrisisChapter,
+  startCrisis,
 } from '../index';
 
 describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succession & Crisis Chapters', () => {
@@ -152,25 +151,25 @@ describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succes
     expect(w.stats.leaderTransitions).toBeGreaterThanOrEqual(4);
     expect(w.events.some((e) => e.kind === 'leader_succession' && e.countryIndex === sau)).toBe(true);
 
-    // Clear any pending newspaper so we can deterministically exercise all 3 Crisis Chapters
+    // Three crises at once are shown one after another, and each takes a decision
     for (let news = w.activeNewspaper; news; news = w.activeNewspaper) {
       resolveNewspaperChoice(w, sau, news.id, news.choices[0].id);
     }
-
-    for (const ch of CRISIS_CHAPTER_DEFS) {
-      if (!w.crisisChaptersTriggered.includes(ch.id)) {
-        expect(triggerCrisisChapter(w, ch.id)).toBe(true);
-      }
-      if (w.activeNewspaper && w.activeNewspaper.key === ch.id) {
-        const picked = w.activeNewspaper.choices[0];
-        expect(resolveNewspaperChoice(w, sau, w.activeNewspaper.id, picked.id)).toBe(true);
-      }
+    w.crises.running = [];
+    const answered = w.stats.crisesResolved;
+    const kinds = [['insurgency', 'YEM'], ['unrest', 'EGY'], ['debt', 'JOR']] as const;
+    for (const [kind, id] of kinds) expect(startCrisis(w, kind, w.index[id])).not.toBeNull();
+    expect(startCrisis(w, 'debt', w.index['LBN'])).toBeNull();
+    for (const crisis of [...w.crises.running]) {
+      const news = w.activeNewspaper!;
+      expect(news.key).toBe(`crisis:${crisis.id}`);
+      expect(resolveNewspaperChoice(w, sau, news.id, news.choices[0].id)).toBe(true);
     }
 
-    const statuses = getCrisisChapterStatuses(w);
-    expect(statuses).toHaveLength(3);
-    expect(statuses.every((s) => s.state === 'resolved')).toBe(true);
-    expect(w.stats.crisisChaptersResolved).toBe(3);
+    const views = crisisViews(w).filter((x) => x.running);
+    expect(views).toHaveLength(3);
+    expect(views.every((x) => x.answerAr !== undefined)).toBe(true);
+    expect(w.stats.crisesResolved).toBe(answered + 3);
   });
 
   it('maintains 10-year byte-identical determinism and full Save/Load + DiffTracker round-trip for M3-B', () => {
@@ -185,7 +184,7 @@ describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succes
       enqueueCommand(w, { type: 'imposeSanctions', country: sau, target: irn });
       flushCommands(w);
 
-      runDays(w, 1825); // 5 years (crosses 2000->2005 succession + Chapter 1)
+      runDays(w, 1825); // 5 years (crosses the 2000->2005 successions)
 
       const saved = exportWorldState(w);
       const restored = importWorldState(saved);
@@ -194,7 +193,7 @@ describe('M3-B — Munitions & Nuclear Deterrence, Nemesis AI, Historical Succes
 
       expect(snap.playerDetail?.deterrenceDoctrine).toBe('THRESHOLD_AMBIGUITY');
       expect(snap.playerDetail?.activeLeader).not.toBeNull();
-      expect(snap.crisisChapters).toHaveLength(3);
+      expect(snap.crises).toEqual(crisisViews(w));
       expect(snap.nemesis).toBeDefined();
 
       runDays(w, 1825); // another 5 years (10 years total)

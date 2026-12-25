@@ -4,7 +4,7 @@ import { canDeclareWar, startWar } from '../actions';
 import { applyCommands } from '../commands';
 import { buildDealings } from '../diplomacyView';
 import { createWorld } from '../index';
-import { monthlyOffersTick, OFFER_INTERVAL_DAYS, offerAllianceToPlayer } from '../offers';
+import { DECLINED_DAYS, monthlyOffersTick, OFFER_INTERVAL_DAYS, offerAllianceToPlayer } from '../offers';
 import { resolveNewspaperChoice } from '../pulse';
 import { exportWorldState, importWorldState } from '../serialize';
 import { dailyHomecomingTick } from '../homecoming';
@@ -132,7 +132,7 @@ describe('P5.17 — offers from friendly nations', () => {
     expect(offerAllianceToPlayer(w, jor)).toBe(false);
   });
 
-  it('declining signs nothing', () => {
+  it('declining signs nothing, and the same offer does not return for three years', () => {
     const { w, sau, jor } = setup();
     relate(w, sau, jor, 80);
     w.day = OFFER_INTERVAL_DAYS;
@@ -142,6 +142,17 @@ describe('P5.17 — offers from friendly nations', () => {
     resolveNewspaperChoice(w, sau, news.id, news.choices[1].id);
     expect(isAllied(w, sau, jor)).toBe(false);
     expect(w.relations[sau * w.n + jor]).toBe(78);
+    w.day += DECLINED_DAYS - 1;
+    expect(offerAllianceToPlayer(w, jor)).toBe(false);
+    w.day += 1;
+    expect(offerAllianceToPlayer(w, jor)).toBe(true);
+  });
+
+  it('an old enemy brings none, however warm things look', () => {
+    const { w, sau } = setup();
+    relate(w, sau, w.index['ISR'], 90);
+    w.day = OFFER_INTERVAL_DAYS;
+    expect(offerAllianceToPlayer(w, w.index['ISR'])).toBe(false);
   });
 
   it('come one at a time, at most every four months, and never without a player', () => {

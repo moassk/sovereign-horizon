@@ -15,7 +15,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { applyDeterrenceNewspaperChoice } from './deterrence';
 import { addEquipment } from './equipment';
 import { chance, nextFloat } from './rng';
-import { applyCrisisChapterChoice } from './succession';
+import { resolveCrisisChoice } from './crises';
 import {
   CAUSE_SLOT,
   type EconomicCyclePhase,
@@ -824,8 +824,8 @@ export function resolveNewspaperChoice(
       } else if (choiceId.startsWith('deterrence_')) {
         const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
         applyDeterrenceNewspaperChoice(w, c, opp, choiceId);
-      } else if (choiceId.startsWith('crisis_')) {
-        applyCrisisChapterChoice(w, c, ev.key, choiceId, choice.labelAr);
+      } else if (choiceId.startsWith('crisis:')) {
+        resolveCrisisChoice(w, c, choiceId);
       }
       break;
     }

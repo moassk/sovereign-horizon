@@ -713,3 +713,21 @@
   - `collapses`: `0 {}` → `0 {}`
   - `worldTensionPerYear`: `[12.8,24.5,18.4,55.7,29.4,21.3,39.8,29.9,17.2,18.9]` → `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]`
 - **Reason:** Russia, China, Egypt, Turkey and the Emirates now follow their approved tree files instead of the generated decisions.
+
+## P5.20 — dynamic crisis engine
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `8.8` → `7.8`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `46.15` → `47.45`
+  - `avgSanctionsImposed`: `23.75` → `23.9`
+  - `avgFocusesCompleted`: `181.65` → `181.6`
+  - `avgWorldGdpT`: `46.61` → `47.5`
+  - `avgStability`: `73.7` → `74.9`
+  - `avgOilPriceUsd`: `32.3` → `38.3`
+  - `avgMaxInflationPct`: `9.7` → `10`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]` → `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]`
+- **Reason:** Crises weaken troubled states and cost help; run on top of the five new decision trees.

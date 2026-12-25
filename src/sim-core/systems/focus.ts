@@ -57,12 +57,16 @@ function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): voi
   applyTreeEffects(w, c, node.effects);
 }
 
-export function dailyFocusTick(w: WorldState): void {
+/** Returns the tension added by choices that lapsed to their default today: part of today's story, not a second one. */
+export function dailyFocusTick(w: WorldState): number {
+  let defaultTension = 0;
   treeModsDailyTick(w, dayToDate(w.day).day === 1);
   for (let c = 0; c < w.n; c++) {
     for (const node of dueDefaults(w, c)) {
       w.completedFocuses[c].push(node.id);
       completeTreeDecision(w, c, node);
+      const tension = node.effects.worldTension;
+      if (typeof tension === 'number') defaultTension = Math.max(defaultTension, tension);
     }
   }
   for (let c = 0; c < w.n; c++) {
@@ -222,4 +226,5 @@ export function dailyFocusTick(w: WorldState): void {
       unlockSatellite(w, c, fx.unlockSatellite, [id]);
     }
   }
+  return defaultTension;
 }

@@ -4,6 +4,7 @@ import {
   exportWorldState,
   hashWorld,
   importWorldState,
+  monthlyCrisesTick,
   runDays,
 } from '..';
 
@@ -40,12 +41,20 @@ describe('M4 Final Polish — Sandbox / Open Chaos Mode & Determinism', () => {
     }
   });
 
-  it('skips scripted historical crisis chapters in sandbox mode', () => {
+  it('has no crisis tied to a date in sandbox mode: with no country in trouble none starts', () => {
     const w = createWorld(20000777, undefined, 'sandbox');
     w.player = w.index['SAU'] ?? 0;
-    // Advance past 2003 crisis chapter date (year 2004 = ~1460 days)
-    runDays(w, 1500);
-    expect(w.crisisChaptersTriggered.length).toBe(0);
+    // Past 2003, where the first scripted chapter used to come
+    for (let m = 0; m < 50; m++) {
+      w.stability.fill(95);
+      w.debtToGdp.fill(20);
+      w.wars = [];
+      w.tension = w.worldTension = 10;
+      w.crises.newRulerDay = {};
+      w.day += 30;
+      monthlyCrisesTick(w);
+    }
+    expect(w.crises.nextId).toBe(1);
   });
 
   it('preserves campaignMode and exact PRNG state across save/load roundtrip', () => {

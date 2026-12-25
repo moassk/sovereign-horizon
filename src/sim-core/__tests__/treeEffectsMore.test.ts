@@ -32,8 +32,8 @@ const goTo = (w: WorldState, date: string) => {
 };
 
 describe('tree effects that used to say "soon"', () => {
-  it('leaves only the terror risk waiting', () => {
-    expect(PENDING_KEYS.filter((k) => k !== 'terrorRisk')).toEqual([]);
+  it('leaves nothing waiting', () => {
+    expect(PENDING_KEYS).toEqual([]);
   });
 
   it('strengthens the defence of the named zone only, and never the attack', () => {

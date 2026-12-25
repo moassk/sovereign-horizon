@@ -18,6 +18,7 @@ import { dailyTheaterAndCombatTick } from './combat';
 import { applyCommands } from './commands';
 import { dailyConstructionTick } from './construction';
 import { monthlyDeterrenceTick, weeklyDeterrenceTick } from './deterrence';
+import { monthlyCrisesTick } from './crises';
 import { monthlyOffersTick } from './offers';
 import { dailyCasusBelliTick, monthlyDiplomacyWarTick } from './diplomacyWar';
 import { dailyDivisionTrainingTick } from './divisions';
@@ -78,8 +79,7 @@ export function stepDay(w: WorldState): void {
 
   applyCommands(w);
   w.dailyTicks++;
-  dailyFocusTick(w);
-  treeEventsDailyTick(w);
+  treeEventsDailyTick(w, dailyFocusTick(w));
   dailyPoliticalPowerTick(w);
   dailyCasusBelliTick(w);
   dailyIndustryTick(w);
@@ -130,6 +130,7 @@ export function stepDay(w: WorldState): void {
     monthlyShadowWarTick(w);
     monthlyDeterrenceTick(w);
     monthlySuccessionTick(w);
+    monthlyCrisesTick(w);
     monthlyPulseTick(w);
     monthlyNemesisTick(w);
     runMonthlyAiTick(w);

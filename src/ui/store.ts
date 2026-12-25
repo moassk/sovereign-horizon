@@ -21,7 +21,7 @@ import {
   type CommandErrorNotice,
   type ConvoyRoute,
   type CountryDetailView,
-  type CrisisChapterStatus,
+  type CrisisView,
   type CustomTankExportListing,
   type DefensiveGuarantee,
   type DemilitarizationTreaty,
@@ -217,7 +217,7 @@ interface SimStore {
   tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
-  crisisChapters: CrisisChapterStatus[];
+  crises: CrisisView[];
   events: CausalEvent[];
   causalLinks: CausalLink[];
 
@@ -385,7 +385,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   tileControl: {},
   lastCommandError: null,
   nemesis: createInitialNemesisState(),
-  crisisChapters: [],
+  crises: [],
   events: [],
   causalLinks: [],
 
@@ -450,7 +450,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             tileControl: snap.tileControl,
             lastCommandError: snap.lastCommandError,
             nemesis: snap.nemesis,
-            crisisChapters: snap.crisisChapters,
+            crises: snap.crises,
             events: snap.events,
             causalLinks: snap.causalLinks,
             dataVersion: st.dataVersion + 1,
@@ -550,7 +550,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
             tileControl: msg.delta.tileControl,
             lastCommandError: msg.delta.lastCommandError,
             nemesis: msg.delta.nemesis,
-            crisisChapters: msg.delta.crisisChapters,
+            crises: msg.delta.crises,
             events: nextEvents,
             causalLinks: nextLinks,
             dataVersion: st.dataVersion + 1,

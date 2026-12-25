@@ -1,39 +1,30 @@
 /**
- * Pure Headless Historical Leader Succession & 3 Structured Crisis Chapters (Milestone M3-B):
+ * Pure Headless Historical Leader Succession (Milestone M3-B):
  *  - Deterministically reads `contentPacks.ts` to advance head-of-state and active minister
  *    transitions across 2000–2026+ for the 9 content-pack nations.
  *  - Preserves all canonical Year-2000 `portraitId` mappings (`sau_fahd`, `irq_saddam`,
  *    `egy_mubarak`, `tur_ecevit`, etc.) and relies on SVG fallback safety for unmapped portraits
  *    with zero 404 requests.
- *  - Triggers 3 structured Crisis Chapters sourced from `GLOBAL_EVENTS_2000_2026` and nation packs,
- *    with auto-pause Newspaper framing and concrete strategic tradeoffs.
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { nationTree } from './systems/treeRules';
-import { COUNTRIES } from '../data/countries';
 import { dayToDate } from './calendar';
-import { emitEvent, getCause, setCause } from './causality';
+import { emitEvent, setCause } from './causality';
 import {
   getContentPackMinistersForYear,
   getNationContentPack,
-  GLOBAL_EVENTS_2000_2026,
-  type GlobalEvent,
   type Leader,
   type Minister,
   type TraitModifiers,
 } from './contentPacks';
-import { triggerCrisisChapterNewspaper } from './pulse';
 import {
   CAUSE_SLOT,
   type ActiveLeaderSummary,
   type ActiveMinisterSummary,
-  type CrisisChapterId,
-  type CrisisChapterStatus,
-  type NewspaperChoice,
   type WorldState,
 } from './types';
-import { addRelation, adjustWorldTension, clamp } from './util';
+import { clamp } from './util';
 
 /**
  * Maps content-pack portraitIds to existing optimized `.webp` filenames in
@@ -207,253 +198,12 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
   return out;
 }
 
-/* ============================================================================
- * 3 STRUCTURED CRISIS CHAPTERS SOURCED FROM `contentPacks.ts`
- * ============================================================================ */
-
-export interface CrisisChapterDef {
-  id: CrisisChapterId;
-  chapterNumber: 1 | 2 | 3;
-  titleAr: string;
-  eraLabelAr: string;
-  triggerYear: number;
-  triggerDay: number;
-  sourceEventId: string;
-  choices: NewspaperChoice[];
-}
-
-function findGlobalEvent(id: string): GlobalEvent | undefined {
-  return GLOBAL_EVENTS_2000_2026.find((ev) => ev.id === id);
-}
-
-export const CRISIS_CHAPTER_DEFS: readonly CrisisChapterDef[] = Object.freeze([
-  {
-    id: 'chapter_1_millennium_shock',
-    chapterNumber: 1,
-    titleAr: 'الفصل الأول: تحولات ما بعد 2001 وممرات الطاقة',
-    eraLabelAr: '2001 – 2005',
-    triggerYear: 2003,
-    triggerDay: 1095,
-    sourceEventId: 'glb_02_sept11_iraq',
-    choices: [
-      {
-        id: 'crisis_ch1_contain',
-        labelAr: 'احتواء إقليمي وتأمين خطوط الإمداد والردع',
-        descAr: 'رفع الجاهزية الدفاعية وتحصين ممرات الطاقة والمخزون الاستراتيجي مع قبول توتر إقليمي أعلى.',
-        effectsSummaryAr: '+12 ذخائر استراتيجية · +20 اعتراضية · +6 توتر · +1.4% دين',
-      },
-      {
-        id: 'crisis_ch1_diplomacy',
-        labelAr: 'تسوية متعددة الأطراف ومبادرة خفض التصعيد',
-        descAr: 'فتح قنوات دبلوماسية إقليمية لاحتواء الصدمة الأمنية وحماية الاستقرار الداخلي.',
-        effectsSummaryAr: '+4 استقرار · -6 توتر عالمي · +7 علاقات مع الجيران',
-      },
-    ],
-  },
-  {
-    id: 'chapter_2_financial_upheaval',
-    chapterNumber: 2,
-    titleAr: 'الفصل الثاني: الأزمة المالية العالمية والتحولات الإقليمية',
-    eraLabelAr: '2008 – 2012',
-    triggerYear: 2008,
-    triggerDay: 2920,
-    sourceEventId: 'glb_04_gfc_2008',
-    choices: [
-      {
-        id: 'crisis_ch2_stimulus',
-        labelAr: 'تحفيز مالي واسع وحماية السيولة والاستقرار',
-        descAr: 'ضخ حزمة سيادية تحفظ النمو والاستقرار الاجتماعي على حساب زيادة مدروسة في الدين العام.',
-        effectsSummaryAr: '+1.8 تحفيز نمو · +4.5 استقرار · +2.4% دين عام',
-      },
-      {
-        id: 'crisis_ch2_restructure',
-        labelAr: 'إعادة هيكلة اقتصادية وانضباط مالي صارم',
-        descAr: 'تقليص الهدر والفساد الإداري وحماية الملاءة السيادية مع ضغط مؤقت على الشارع.',
-        effectsSummaryAr: '-2.8% دين عام · -5 فساد إداري · +0.25% نمو أساسي · -2.5 استقرار',
-      },
-    ],
-  },
-  {
-    id: 'chapter_3_multipolar_deterrence',
-    chapterNumber: 3,
-    titleAr: 'الفصل الثالث: نظام متعدد الأقطاب وأزمة الطاقة والممرات',
-    eraLabelAr: '2020 – 2026',
-    triggerYear: 2022,
-    triggerDay: 8030,
-    sourceEventId: 'glb_10_ukraine_sanctions',
-    choices: [
-      {
-        id: 'crisis_ch3_balance',
-        labelAr: 'موازنة الأسواق وتوسيع الشراكات متعددة الأقطاب',
-        descAr: 'توجيه تدفقات الطاقة والتجارة بمرونة استراتيجية لرفع النفوذ والعوائد مع تعزيز الصناعة.',
-        effectsSummaryAr: '+0.35% نمو أساسي · +8 علاقات مع القوى الكبرى · +8% تصنيع محلي',
-      },
-      {
-        id: 'crisis_ch3_deterrence',
-        labelAr: 'التمسك بالردع الاستراتيجي وتوطين الذخائر والممرات',
-        descAr: 'تعبئة شاملة لمنظومة الردع والذخائر الدقيقة لتثبيت خطوطك الحمراء في النظام الدولي الجديد.',
-        effectsSummaryAr: '+16 ذخائر استراتيجية · +25 صواريخ · +1.8% دين · +5 توتر',
-      },
-    ],
-  },
-]);
-
-/** The dates of the tree events that tell the same happening as each scripted chapter. */
-const CHAPTER_EVENT_DATES: Record<1 | 2 | 3, readonly string[]> = {
-  1: ['2001-09-11', '2003-03-20'],
-  2: ['2008-09-15', '2008-10-15'],
-  3: ['2022-02-24'],
-};
-
-/** A chapter is left out when the player's tree file already has an event for that happening. */
-function toldByTree(w: WorldState, c: number, chapter: 1 | 2 | 3): boolean {
-  return Boolean(nationTree(w, c)?.events.some((e) => CHAPTER_EVENT_DATES[chapter].includes(e.date)));
-}
-
-export function getCrisisChapterStatuses(w: WorldState): CrisisChapterStatus[] {
-  return CRISIS_CHAPTER_DEFS.map((ch) => {
-    const chosenLabelAr = w.crisisChaptersResolved[ch.id];
-    const isResolved = chosenLabelAr !== undefined;
-    const isActive = w.activeNewspaper?.key === ch.id;
-    const isTriggered = w.crisisChaptersTriggered.includes(ch.id);
-    return {
-      id: ch.id,
-      chapterNumber: ch.chapterNumber,
-      titleAr: ch.titleAr,
-      eraLabelAr: ch.eraLabelAr,
-      triggerYear: ch.triggerYear,
-      sourceEventId: ch.sourceEventId,
-      state: isResolved ? 'resolved' : isActive || isTriggered ? 'active' : 'upcoming',
-      chosenLabelAr,
-    };
-  });
-}
-
-/**
- * Triggers a specific Crisis Chapter from `contentPacks.ts` into the Newspaper modal
- * (auto-pausing in UI) and emits a `crisis_chapter_triggered` CausalEvent.
- */
-export function triggerCrisisChapter(w: WorldState, chapterId: CrisisChapterId): boolean {
-  if (w.player < 0 || w.player >= w.n) return false;
-  if (w.crisisChaptersTriggered.includes(chapterId)) return false;
-
-  const def = CRISIS_CHAPTER_DEFS.find((c) => c.id === chapterId);
-  if (!def) return false;
-
-  const globalEv = findGlobalEvent(def.sourceEventId);
-  const playerPack = getNationContentPack(w.ids[w.player]);
-  // A nation with a tree file has its own dated events there.
-  const nationEvent = nationTree(w, w.player) ? undefined : playerPack?.events[def.chapterNumber - 1];
-  const playerName = COUNTRIES[w.player].nameAr;
-
-  const headlineAr = globalEv
-    ? `${def.titleAr} — ${globalEv.title}`
-    : def.titleAr;
-  const subheadlineAr = globalEv
-    ? globalEv.headline
-    : `منعطف تاريخي حاسم يختبر استراتيجية ${playerName}`;
-  const nationFlavor = nationEvent
-    ? ` في السياق الوطني لـ ${playerName}: «${nationEvent.headline}».`
-    : '';
-  const bodyAr = `${globalEv ? `${globalEv.title}: ${globalEv.headline}.` : def.titleAr}${nationFlavor} تتطلب هذه المرحلة اختياراً استراتيجياً حاسماً يحدد مسار اقتصادك وردعك وتحالفاتك لسنوات قادمة.`;
-
-  const shown = triggerCrisisChapterNewspaper(w, {
-    key: def.id,
-    headlineAr,
-    subheadlineAr,
-    bodyAr,
-    countryIndex: w.player,
-    choices: def.choices,
-  });
-
-  if (!shown) return false;
-
-  w.crisisChaptersTriggered.push(def.id);
-  const evId = emitEvent(
-    w,
-    'crisis_chapter_triggered',
-    w.player,
-    -1,
-    [getCause(w, w.player, CAUSE_SLOT.diplomacy)],
-    def.chapterNumber,
-    def.titleAr,
-  );
-  setCause(w, w.player, CAUSE_SLOT.diplomacy, evId);
-  const shownNews = [w.activeNewspaper, ...w.newspaperQueue].find((n) => n?.key === def.id);
-  if (shownNews) shownNews.triggerEventId = evId;
-  return true;
-}
-
-/**
- * Applies strategic effects of a Crisis Chapter choice chosen in `NewspaperModal`.
- */
-export function applyCrisisChapterChoice(
-  w: WorldState,
-  c: number,
-  chapterKey: string,
-  choiceId: string,
-  chosenLabelAr: string,
-): boolean {
-  const def = CRISIS_CHAPTER_DEFS.find((ch) => ch.id === chapterKey);
-  if (!def) return false;
-
-  switch (choiceId) {
-    case 'crisis_ch1_contain': {
-      w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + 12, 0, 100);
-      w.interceptors[c] += 20;
-      adjustWorldTension(w, 6, 'crisis_ch1_contain');
-      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.4, 0, 300);
-      w.opecOilModifier = clamp(w.opecOilModifier + 0.06, -0.35, 0.45);
-      break;
-    }
-    case 'crisis_ch1_diplomacy': {
-      w.stability[c] = clamp(w.stability[c] + 4, 0, 100);
-      adjustWorldTension(w, -6, 'crisis_ch1_diplomacy');
-      for (const nb of w.adjacency[c]) addRelation(w, c, nb, 7);
-      break;
-    }
-    case 'crisis_ch2_stimulus': {
-      w.stimulus[c] = clamp(w.stimulus[c] + 1.8, 0, 5);
-      w.stability[c] = clamp(w.stability[c] + 4.5, 0, 100);
-      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.4, 0, 300);
-      break;
-    }
-    case 'crisis_ch2_restructure': {
-      w.debtToGdp[c] = clamp(w.debtToGdp[c] - 2.8, 0, 300);
-      w.corruption[c] = clamp(w.corruption[c] - 5, 0, 100);
-      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.25, -4, 10.5);
-      w.stability[c] = clamp(w.stability[c] - 2.5, 0, 100);
-      break;
-    }
-    case 'crisis_ch3_balance': {
-      w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.35, -4, 10.5);
-      w.domesticEquipmentShare[c] = clamp(w.domesticEquipmentShare[c] + 0.08, 0, 0.98);
-      for (let o = 0; o < w.n; o++) {
-        if (o !== c && w.aiTier[o] === 1) addRelation(w, c, o, 8);
-      }
-      break;
-    }
-    case 'crisis_ch3_deterrence': {
-      w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + 16, 0, 100);
-      w.missiles[c] += 25;
-      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.8, 0, 300);
-      adjustWorldTension(w, 5, 'crisis_ch3_deterrence');
-      break;
-    }
-    default:
-      return false;
-  }
-
-  w.crisisChaptersResolved[def.id] = chosenLabelAr;
-  w.stats.crisisChaptersResolved++;
-  return true;
-}
-
 /** Puts a new head of state in office. */
 function installLeader(w: WorldState, c: number, leader: Leader): void {
   if (w.activeLeaderIds[c] === leader.id) return;
   w.activeLeaderIds[c] = leader.id;
   w.stats.leaderTransitions++;
+  w.crises.newRulerDay[c] = w.day;
   const id = emitEvent(w, 'leader_succession', c, -1, [], dayToDate(w.day).year, `${leader.name} (${leader.title})`);
   setCause(w, c, CAUSE_SLOT.stability, id);
 }
@@ -479,36 +229,13 @@ function awaitsItsEvent(w: WorldState, c: number, leader: Leader): boolean {
   );
 }
 
-/**
- * Monthly Succession & Crisis Chapters tick:
- * 1) On calendar year rollover, advances historical leaders across all 9 content-pack nations.
- * 2) Evaluates and triggers the 3 structured Crisis Chapters for the player when their era arrives.
- */
+/** On a new calendar year, brings in the historical leaders of the content-pack nations. */
 export function monthlySuccessionTick(w: WorldState): void {
   const year = dayToDate(w.day).year;
-
-  // 1. Historical leader transitions across 2000–2026+
-  if (year > w.lastSuccessionYear) {
-    w.lastSuccessionYear = year;
-    for (let c = 0; c < w.n; c++) {
-      const nextLeader = resolveLeaderForYear(w.ids[c], year);
-      if (nextLeader && !awaitsItsEvent(w, c, nextLeader)) installLeader(w, c, nextLeader);
-    }
-  }
-
-  // 2. Structured Crisis Chapters (historical player campaigns only, never colliding with active newspaper)
-  if (w.campaignMode === 'sandbox') return;
-  if (w.player < 0 || w.player >= w.n || w.activeNewspaper !== null) return;
-
-  for (const ch of CRISIS_CHAPTER_DEFS) {
-    if (w.crisisChaptersTriggered.includes(ch.id) || toldByTree(w, w.player, ch.chapterNumber)) continue;
-    const earlyCond =
-      (ch.chapterNumber === 1 && w.day >= 730 && w.tension >= 58) ||
-      (ch.chapterNumber === 2 && w.day >= 1825 && w.economicCycle === 'RECESSION') ||
-      (ch.chapterNumber === 3 && w.day >= 4380 && w.escalationLevel[w.player] >= 2);
-    if (w.day >= ch.triggerDay || year >= ch.triggerYear || earlyCond) {
-      triggerCrisisChapter(w, ch.id);
-      break;
-    }
+  if (year <= w.lastSuccessionYear) return;
+  w.lastSuccessionYear = year;
+  for (let c = 0; c < w.n; c++) {
+    const nextLeader = resolveLeaderForYear(w.ids[c], year);
+    if (nextLeader && !awaitsItsEvent(w, c, nextLeader)) installLeader(w, c, nextLeader);
   }
 }

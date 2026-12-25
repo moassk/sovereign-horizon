@@ -59,7 +59,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 35;
+export const SAVE_VERSION = 36;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -175,6 +175,7 @@ export interface SerializedWorldState {
   favors?: WorldState['favors'];
   militaryAccess?: WorldState['militaryAccess'];
   lastOfferDay?: number;
+  declinedOffers?: Record<string, number>;
   licenses?: ProductionLicense[];
   antiShipMissiles?: number[];
   factoryLines?: FactoryLine[][];
@@ -247,8 +248,7 @@ export interface SerializedWorldState {
   nemesis?: NemesisState;
   activeLeaderIds?: string[];
   lastSuccessionYear?: number;
-  crisisChaptersTriggered?: string[];
-  crisisChaptersResolved?: Record<string, string>;
+  crises?: WorldState['crises'];
   marketPrice: number[];
   marketSupplyShock: number[];
   marketShockFlag: number[];
@@ -386,6 +386,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     favors: structuredClone(w.favors),
     militaryAccess: structuredClone(w.militaryAccess),
     lastOfferDay: w.lastOfferDay,
+    declinedOffers: { ...w.declinedOffers },
     licenses: w.licenses.map((l) => ({ ...l })),
     antiShipMissiles: Array.from(w.antiShipMissiles),
     factoryLines: w.factoryLines.map((list) => list.map((l) => ({ ...l }))),
@@ -507,8 +508,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     nemesis: { ...w.nemesis },
     activeLeaderIds: w.activeLeaderIds.slice(),
     lastSuccessionYear: w.lastSuccessionYear,
-    crisisChaptersTriggered: w.crisisChaptersTriggered.slice(),
-    crisisChaptersResolved: { ...w.crisisChaptersResolved },
+    crises: structuredClone(w.crises),
     marketPrice: Array.from(w.market.price),
     marketSupplyShock: Array.from(w.market.supplyShock),
     marketShockFlag: Array.from(w.market.shockFlag),
@@ -690,6 +690,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (data.favors) w.favors = structuredClone(data.favors);
   if (data.militaryAccess) w.militaryAccess = structuredClone(data.militaryAccess);
   if (data.lastOfferDay !== undefined) w.lastOfferDay = data.lastOfferDay;
+  if (data.declinedOffers) w.declinedOffers = { ...data.declinedOffers };
   if (data.leases) w.leases = data.leases.map((l) => ({ ...l }));
   if (data.licenses) w.licenses = data.licenses.map((l) => ({ ...l }));
   if (data.pledges) w.pledges = data.pledges.map((p) => ({ ...p }));
@@ -855,8 +856,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     w.activeLeaderIds = data.activeLeaderIds.slice();
   }
   if (data.lastSuccessionYear !== undefined) w.lastSuccessionYear = data.lastSuccessionYear;
-  if (data.crisisChaptersTriggered) w.crisisChaptersTriggered = data.crisisChaptersTriggered.slice();
-  if (data.crisisChaptersResolved) w.crisisChaptersResolved = { ...data.crisisChaptersResolved };
+  if (data.crises) w.crises = structuredClone(data.crises);
   w.market.price.set(data.marketPrice);
   w.market.supplyShock.set(data.marketSupplyShock);
   w.market.shockFlag.set(data.marketShockFlag);
@@ -892,7 +892,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     deterrenceAlerts: st?.deterrenceAlerts ?? 0,
     nemesisCounterMoves: st?.nemesisCounterMoves ?? 0,
     leaderTransitions: st?.leaderTransitions ?? 0,
-    crisisChaptersResolved: st?.crisisChaptersResolved ?? 0,
+    crisesResolved: st?.crisesResolved ?? 0,
     buildingsCompleted: st?.buildingsCompleted ?? 0,
     companyUpgrades: st?.companyUpgrades ?? 0,
     resourceTradesCreated: st?.resourceTradesCreated ?? 0,

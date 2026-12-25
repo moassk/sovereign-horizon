@@ -4,8 +4,8 @@ import { NATION_TREES } from '../../data/trees';
 import { canStartFocus, startFocus } from '../actions';
 import { getNationContentPack } from '../contentPacks';
 import { createWorld } from '../index';
-import { monthlySuccessionTick } from '../succession';
-import { dayToDate } from '../calendar';
+import { crisisCandidates } from '../crises';
+import { isoDate } from '../systems/treeRules';
 
 const NATIONS = ['RUS', 'CHN', 'EGY', 'TUR', 'ARE'] as const;
 
@@ -55,21 +55,23 @@ describe('5F1.1 — Russia, China, Egypt, Turkey and the Emirates follow their t
     }
   });
 
-  it.each([...NATIONS, 'USA', 'SAU'])('%s gets no scripted chapter for a happening its tree tells', (id) => {
-    const { w } = setup(id);
-    const dates = NATION_TREES[id].events.map((e) => e.date);
-    const told = [
-      ['chapter_1_millennium_shock', ['2001-09-11', '2003-03-20']],
-      ['chapter_2_financial_upheaval', ['2008-09-15', '2008-10-15']],
-      ['chapter_3_multipolar_deterrence', ['2022-02-24']],
-    ] as const;
-    while (dayToDate(w.day).year < 2024) {
-      w.day += 30;
-      monthlySuccessionTick(w);
-      w.activeNewspaper = null;
-    }
-    for (const [chapter, happenings] of told) {
-      expect(w.crisisChaptersTriggered.includes(chapter), chapter).toBe(!happenings.some((d) => dates.includes(d)));
+  it.each([...NATIONS, 'USA', 'SAU'])('%s has no crisis at home while its tree tells the story', (id) => {
+    const w = createWorld(5);
+    const c = w.index[id];
+    w.player = c;
+    for (const event of NATION_TREES[id].events) {
+      while (isoDate(w.day) < event.date) w.day++;
+      // The worst conditions there are.
+      w.stability.fill(10);
+      w.debtToGdp.fill(200);
+      w.tension = w.worldTension = 90;
+      w.crises.newRulerDay[c] = w.day;
+      const sizes = ['big', 'small'] as const;
+      for (const size of sizes) {
+        const found = crisisCandidates(w, size);
+        expect(found.length, event.date).toBeGreaterThan(0);
+        expect(found.filter((x) => x.country === c), event.date).toEqual([]);
+      }
     }
   });
 });

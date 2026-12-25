@@ -192,7 +192,7 @@ export function hashWorld(w: WorldState): string {
     w.stats.deterrenceAlerts,
     w.stats.nemesisCounterMoves,
     w.stats.leaderTransitions,
-    w.stats.crisisChaptersResolved,
+    w.stats.crisesResolved,
     w.stats.buildingsCompleted,
     w.stats.companyUpgrades,
     w.stats.resourceTradesCreated,
@@ -232,6 +232,7 @@ export function hashWorld(w: WorldState): string {
     textSum(JSON.stringify(w.truces)),
     textSum(JSON.stringify(w.favors)),
     textSum(JSON.stringify(w.militaryAccess)) + w.lastOfferDay,
+    textSum(JSON.stringify(w.declinedOffers)),
     w.leases.reduce((acc, l, i) => acc + (l.tenant * 3 + l.lessor * 5 + textSum(l.asset) * 7 + l.monthsLeft * 11) * (i + 1), 0),
     w.licenses.reduce((acc, l, i) => acc + (l.country * 3 + textSum(l.item) * 5) * (i + 1), 0),
     w.pledges.reduce(
@@ -288,8 +289,7 @@ export function hashWorld(w: WorldState): string {
     w.nemesis.lastActionDay,
     w.lastSuccessionYear,
     leaderIdChecksum,
-    w.crisisChaptersTriggered.length,
-    Object.keys(w.crisisChaptersResolved).length,
+    textSum(JSON.stringify(w.crises)),
     w.nextShadowOpId,
     w.shadowOps.length,
     w.shadowOps.reduce(

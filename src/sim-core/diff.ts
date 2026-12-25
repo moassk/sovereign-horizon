@@ -43,7 +43,8 @@ import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
 import { getConscriptionLaw, getCountryMaxManpower } from './manpower';
 import { getActiveMercenaryContracts, getMercenaryMonthlyUpkeepB } from './mercenaries';
 import { getCountryStrategicResourceSummary } from './strategicResources';
-import { getActiveLeadershipView, getCrisisChapterStatuses } from './succession';
+import { crisisViews } from './crises';
+import { getActiveLeadershipView } from './succession';
 import type {
   ActiveBattle,
   ActiveFocusState,
@@ -65,7 +66,7 @@ import type {
   CompanySectorId,
   ConscriptionLawId,
   ConvoyRoute,
-  CrisisChapterStatus,
+  CrisisView,
   CustomTankExportListing,
   DefensiveGuarantee,
   DemilitarizationTreaty,
@@ -314,7 +315,7 @@ export interface WorldSnapshot {
   tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
-  crisisChapters: CrisisChapterStatus[];
+  crises: CrisisView[];
   events: CausalEvent[];
   causalLinks: CausalLink[];
 }
@@ -367,7 +368,7 @@ export interface WorldDelta {
   tileControl: Record<string, number>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
-  crisisChapters: CrisisChapterStatus[];
+  crises: CrisisView[];
   events: CausalEvent[];
   causalLinks: CausalLink[];
 }
@@ -733,7 +734,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
-        crisisChapters: getCrisisChapterStatuses(w),
+        crises: crisisViews(w),
         events: snapEvents,
         causalLinks: snapLinks,
       };
@@ -831,7 +832,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         tileControl: { ...w.tileControl },
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
-        crisisChapters: getCrisisChapterStatuses(w),
+        crises: crisisViews(w),
         events,
         causalLinks,
       };

@@ -5,7 +5,6 @@ import { VictoryPanel } from './VictoryPanel';
 import {
   ArrowDownRight,
   ArrowUpRight,
-  BookOpen,
   Crown,
   Flame,
   Handshake,
@@ -21,6 +20,7 @@ import {
 import { COUNTRIES, getCountryProfile, getFocusNode } from '../data';
 import { formatGdpAr, formatPct, WINDOWS_AR, GEO_REGION_AR, PLAIN_LABEL_AR, TIER_LABEL_AR, UI_AR, daysAr } from '../i18n/ar';
 import { dayToDate, getNationContentPack } from '../sim-core';
+import { CrisisList } from './CrisisList';
 import { DiplomacyTab } from './DiplomacyTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { useSimStore } from './store';
@@ -67,7 +67,6 @@ export function InspectorDrawer() {
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const day = useSimStore((s) => s.day);
-  const crisisChapters = useSimStore((s) => s.crisisChapters);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const fields = useSimStore((s) => s.fields);
   const selectCountry = useSimStore((s) => s.selectCountry);
@@ -428,58 +427,7 @@ export function InspectorDrawer() {
               </div>
             </section>
 
-            {/* 3 Historical Crisis Chapters Timeline (Player only) */}
-            {isPlayer && crisisChapters.length > 0 && (
-              <section className="space-y-1.5 border-t border-slate-800 pt-3">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-200">
-                  <span className="flex items-center gap-1.5">
-                    <BookOpen size={13} className="text-amber-400" />
-                    <span>فصول الأزمات الكبرى (3)</span>
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {crisisChapters.filter((ch) => ch.state === 'resolved').length} من {crisisChapters.length} منجز
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {crisisChapters.map((ch) => (
-                    <div
-                      key={ch.id}
-                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                        ch.state === 'resolved'
-                          ? 'border-emerald-500/35 bg-emerald-500/10'
-                          : ch.state === 'active'
-                            ? 'border-amber-400/60 bg-amber-500/15'
-                            : 'border-slate-800 bg-slate-900/65'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold leading-snug text-slate-100">{ch.titleAr}</span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${
-                            ch.state === 'resolved'
-                              ? 'bg-emerald-500/20 text-emerald-200'
-                              : ch.state === 'active'
-                                ? 'bg-amber-500/25 text-amber-200'
-                                : 'bg-slate-800 text-slate-400'
-                          }`}
-                        >
-                          {ch.state === 'resolved'
-                            ? 'منجز'
-                            : ch.state === 'active'
-                              ? 'نشط الآن'
-                              : ch.eraLabelAr}
-                        </span>
-                      </div>
-                      {ch.chosenLabelAr && (
-                        <div className="mt-0.5 truncate text-[11px] text-emerald-300/90"><Bidi>
-                          القرار: {ch.chosenLabelAr}
-                        </Bidi></div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            {isPlayer && <CrisisList />}
 
             {!isPlayer && detail?.intel && <IntelSection intel={detail.intel} />}
 

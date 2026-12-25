@@ -237,7 +237,7 @@ export interface UnscVotePreviewSummary {
   projectedOutcome: 'passed' | 'vetoed' | 'failed';
 }
 
-function baselinePairRelation(aIdx: number, bIdx: number): number {
+export function baselinePairRelation(aIdx: number, bIdx: number): number {
   if (aIdx === bIdx) return 100;
   const a = COUNTRIES[aIdx];
   const b = COUNTRIES[bIdx];

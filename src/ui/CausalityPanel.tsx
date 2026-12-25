@@ -63,7 +63,8 @@ const DECISION_KINDS = new Set([
   'satellite_unlocked',
   'newspaper_decision',
   'bloc_vote_passed',
-  'crisis_chapter_triggered',
+  'crisis_started',
+  'crisis_ended',
   'leader_succession',
 ]);
 

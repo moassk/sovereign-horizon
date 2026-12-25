@@ -248,8 +248,10 @@ function causalEventText(ev: CausalEvent): string {
       return `تحرّك مضاد من الخصم الرئيسي (${actor}) ضد ${target || 'دولتك'}: ${ev.label ?? 'تصعيد موجّه'}`;
     case 'leader_succession':
       return `انتقال قيادي تاريخي في ${actor} (${Math.round(ev.value)}): تولّي ${ev.label ?? 'قيادة جديدة'}`;
-    case 'crisis_chapter_triggered':
-      return `انطلاق فصل أزمة تاريخي (${Math.round(ev.value)}/3): ${ev.label ?? 'تحوّل دولي كبير'}`;
+    case 'crisis_started':
+      return `${ev.label ?? 'أزمة'} في ${actor}`;
+    case 'crisis_ended':
+      return `انتهت أزمة ${actor} (${ev.label ?? 'أزمة'})`;
     case 'resource_trade_created':
       return `عقد استيراد موارد: ${actor} تستورد ${ev.label ?? 'موارد استراتيجية'} من ${target}`;
     case 'resource_trade_cancelled':
@@ -389,6 +391,15 @@ export const CONFIRM_AR = {
   scorchBody: 'تدمّر السكك ومحطات الإمداد في المنطقة حتى لا يستفيد منها العدو. إصلاحها مكلف بعد الحرب، وناتج بلدك ينخفض. لا يمكن التراجع.',
   scorchConfirm: 'دمّر المنشآت',
   scorchDone: (name: string) => `تم تطبيق الأرض المحروقة في ${name}`,
+} as const;
+
+/** The crises list of the overview tab (src/ui/CrisisList.tsx). */
+export const CRISES_AR = {
+  title: 'الأزمات الجارية',
+  count: (n: number, max: number) => `${n} من ${max}`,
+  none: 'لا توجد أزمات قريبة منك الآن.',
+  over: 'انتهت',
+  answer: (label: string) => `قرارك: ${label}`,
 } as const;
 
 /** Requests between nations in the diplomacy tab (src/ui/DiplomacyRequests.tsx). */
@@ -774,7 +785,7 @@ export const NEWS_AR = {
     industry: 'صناعة وتقنية',
     geopolitics: 'موازين القوى',
     deterrence: 'إنذار ردع',
-    crisis: 'أزمة تاريخية',
+    crisis: 'أزمة',
   },
   debtNote:
     'الدين العام: ما على الدولة من قروض نسبةً إلى ناتجها. فوق 60% ترتفع الفائدة، وفوق 100% يتآكل الاستقرار، وفوق 115% يتباطأ النمو.',

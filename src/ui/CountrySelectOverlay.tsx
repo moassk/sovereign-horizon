@@ -120,7 +120,7 @@ export function CountrySelectOverlay() {
               <div className="min-w-0">
                 <div className="text-xs font-extrabold">الحملة التاريخية (2000–2026+)</div>
                 <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
-                  توازنات عام 2000، تعاقب القادة التاريخيين، وفصول الأزمات الكبرى الثلاثة.
+                  توازنات عام 2000، والقادة يتعاقبون في سنواتهم، والأحداث تأتي في تواريخها.
                 </div>
               </div>
             </button>
@@ -139,7 +139,7 @@ export function CountrySelectOverlay() {
               <div className="min-w-0">
                 <div className="text-xs font-extrabold">عالم مفتوح بلا سيناريو</div>
                 <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
-                  علاقات متقلبة ودول أكثر جرأة، من دون الأزمات التاريخية.
+                  علاقات متقلبة ودول أكثر جرأة.
                 </div>
               </div>
             </button>

@@ -275,20 +275,40 @@ export interface NemesisState {
   lastActionAr: string;
 }
 
-export type CrisisChapterId =
-  | 'chapter_1_millennium_shock'
-  | 'chapter_2_financial_upheaval'
-  | 'chapter_3_multipolar_deterrence';
+export type CrisisKind = 'insurgency' | 'unrest' | 'debt' | 'succession' | 'border' | 'terror' | 'refugees';
 
-export interface CrisisChapterStatus {
-  id: CrisisChapterId;
-  chapterNumber: 1 | 2 | 3;
+export interface RunningCrisis {
+  id: number;
+  kind: CrisisKind;
+  country: number;
+  startDay: number;
+  untilDay: number;
+  /** How hard it hits: 1 in full, 0 over. */
+  share: number;
+  /** The player's decision, once taken. */
+  answerAr?: string;
+}
+
+/** See crises.ts. */
+export interface CrisesState {
+  nextId: number;
+  running: RunningCrisis[];
+  /** The last few that are over. */
+  ended: RunningCrisis[];
+  /** The last start, by "kind:country" and by size. */
+  lastDay: Record<string, number>;
+  /** The day each country last changed its ruler. */
+  newRulerDay: Record<number, number>;
+}
+
+export interface CrisisView {
+  id: number;
   titleAr: string;
-  eraLabelAr: string;
-  triggerYear: number;
-  sourceEventId: string;
-  state: 'upcoming' | 'active' | 'resolved';
-  chosenLabelAr?: string;
+  effectAr: string;
+  countryIndex: number;
+  daysLeft: number;
+  running: boolean;
+  answerAr?: string;
 }
 
 export interface ActiveLeaderSummary {
@@ -372,7 +392,8 @@ export type CausalEventKind =
   | 'nemesis_identified'
   | 'nemesis_counter_move'
   | 'leader_succession'
-  | 'crisis_chapter_triggered'
+  | 'crisis_started'
+  | 'crisis_ended'
   | 'building_completed'
   | 'company_upgraded'
   | 'resource_trade_created'
@@ -1326,7 +1347,7 @@ export interface SimStats {
   deterrenceAlerts: number;
   nemesisCounterMoves: number;
   leaderTransitions: number;
-  crisisChaptersResolved: number;
+  crisesResolved: number;
   buildingsCompleted: number;
   companyUpgrades: number;
   resourceTradesCreated: number;
@@ -1497,6 +1518,8 @@ export interface WorldState {
   militaryAccess: Array<{ guest: number; host: number; untilDay: number }>;
   /** The day an AI nation last brought the player an offer. */
   lastOfferDay: number;
+  /** The day the player turned an offer down, by "kind:nation". */
+  declinedOffers: Record<string, number>;
   /** Fresh peaces an AI respects: it does not attack the other side again before the day given. */
   truces: Array<{ a: number; b: number; untilDay: number }>;
   /** Foreign factories and companies rented by the month. */
@@ -1631,8 +1654,7 @@ export interface WorldState {
   nemesis: NemesisState;
   activeLeaderIds: string[];
   lastSuccessionYear: number;
-  crisisChaptersTriggered: string[];
-  crisisChaptersResolved: Record<string, string>;
+  crises: CrisesState;
 
   // Global market, energy & World Pulse economic cycles / newspaper (M2.5-A)
   market: MarketState;

@@ -18,6 +18,7 @@ export const MODIFIER_KEYS = [
   'civilianFactories', 'militaryFactoryEfficiency', 'unlockLocalArms', 'researchSpeed', 'airDefense', 'missileDefense',
   'divisionOrg', 'importPrice', 'oilIncome', 'oilProduction', 'taxIncome', 'domesticDecisionSpeed', 'stabilityPerWarYear',
   'borderDefense', 'rentSlots', 'powerDemand', 'power', 'workforce', 'oilDependence', 'canJoinWar', 'neutralIn', 'keepAlly',
+  'terrorRisk',
 ];
 /** Applied once when the effect takes hold. */
 export const INSTANT_KEYS = [
@@ -25,9 +26,7 @@ export const INSTANT_KEYS = [
   'oilPrice', 'defensePact', 'unlockSupplier', 'sanctionsRelief', 'endCrisis', 'startWar', 'endWar', 'followUp', 'timed',
   'borderClash', 'foreignTroopsLeave', 'allies', 'leader',
 ];
-export const PENDING_KEYS = [
-  'terrorRisk',
-];
+export const PENDING_KEYS = [] as string[];
 
 const ISLAMIC = ['SAU', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'EGY', 'TUR', 'PAK', 'IDN', 'MYS', 'JOR', 'MAR', 'DZA', 'IRQ', 'IRN', 'SYR', 'YEM', 'AFG', 'BGD'];
 const ARMS_SELLERS = ['USA', 'RUS', 'CHN', 'GBR', 'FRA'];

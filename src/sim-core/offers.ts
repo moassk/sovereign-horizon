@@ -10,12 +10,15 @@ import { enqueueOffer } from './pulse';
 import { chance } from './rng';
 import { createResourceTrade, getResourceTradeQuote, STRATEGIC_RESOURCE_META } from './strategicResources';
 import { CAUSE_SLOT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCES, type WorldState } from './types';
+import { baselinePairRelation } from './unsc';
 import { addRelation, findWar, isAdjacent, rel } from './util';
 import { callAllyProblem, callAllyToWar, standsWith } from './warAid';
 
 /** Days between two offers of any kind. */
 export const OFFER_INTERVAL_DAYS = 120;
 const OFFER_CHANCE = 0.5;
+/** A nation that was turned down does not ask the same thing again for this long. */
+export const DECLINED_DAYS = 3 * 365;
 export const FRIEND_RELATIONS = 50;
 const DECLINE_RELATIONS = 2;
 const MIN_TRADE = 5;
@@ -32,6 +35,9 @@ interface Offer {
   yesAr: string;
   effectAr: string;
 }
+
+/** Old enemies do not turn up with an offer, however far relations have thawed. */
+const wereNoEnemies = (w: WorldState, from: number) => baselinePairRelation(from, w.player) >= 0;
 
 const nameAr = (c: number) => COUNTRIES[c].nameAr;
 
@@ -50,6 +56,7 @@ function tradeOffer(w: WorldState, from: number): Offer | null {
   for (let r = 0; r < STRATEGIC_RESOURCE_COUNT; r++) {
     const net = (c: number) => w.resourceNet[c * STRATEGIC_RESOURCE_COUNT + r];
     for (const kind of ['buy', 'sell'] as const) {
+      if (wasDeclined(w, kind, from)) continue;
       const [buyer, seller] = kind === 'buy' ? [from, p] : [p, from];
       const amount = Math.floor(Math.min(-net(buyer), net(seller) * 0.8, MAX_TRADE));
       if (amount < MIN_TRADE) continue;
@@ -79,7 +86,7 @@ function bestOffer(w: WorldState, from: number): Offer | null {
   const p = w.player;
   const enemies = w.wars.flatMap((x) => (x.attacker === p ? [x.defender] : x.defender === p ? [x.attacker] : []));
   for (const enemy of enemies) {
-    if (standsWith(w, p, from) && comesFreely(w, from, enemy)) {
+    if (!wasDeclined(w, 'join', from) && standsWith(w, p, from) && comesFreely(w, from, enemy)) {
       return {
         kind: 'join', from, args: [enemy],
         headlineAr: `${nameAr(from)} تعرض دخول الحرب معك ضد ${nameAr(enemy)}`,
@@ -88,7 +95,7 @@ function bestOffer(w: WorldState, from: number): Offer | null {
         effectAr: `${nameAr(from)} تدخل الحرب`,
       };
     }
-    if (isAdjacent(w, from, enemy) && !standsWith(w, p, from) && accessUntil(w, p, from) === null) {
+    if (!wasDeclined(w, 'access', from) && isAdjacent(w, from, enemy) && !standsWith(w, p, from) && accessUntil(w, p, from) === null) {
       return {
         kind: 'access', from, args: [],
         headlineAr: `${nameAr(from)} تفتح أرضها لقواتك`,
@@ -98,11 +105,17 @@ function bestOffer(w: WorldState, from: number): Offer | null {
       };
     }
   }
-  if (rel(w, from, p) >= FRIEND_RELATIONS + 10 && canFormAlliance(w, p, from)) return allianceOffer(from);
+  if (!wasDeclined(w, 'alliance', from) && rel(w, from, p) >= FRIEND_RELATIONS + 10 && canFormAlliance(w, p, from)) return allianceOffer(from);
   return tradeOffer(w, from);
 }
 
+function wasDeclined(w: WorldState, kind: OfferKind, from: number): boolean {
+  const day = w.declinedOffers[`${kind}:${from}`];
+  return day !== undefined && w.day - day < DECLINED_DAYS;
+}
+
 function present(w: WorldState, offer: Offer): boolean {
+  if (wasDeclined(w, offer.kind, offer.from)) return false;
   // One question at a time.
   if ([w.activeNewspaper, ...w.newspaperQueue].some((n) => n?.key.startsWith('offer:'))) return false;
   const id = [offer.kind, offer.from, ...offer.args].join(':');
@@ -123,7 +136,7 @@ function present(w: WorldState, offer: Offer): boolean {
 
 /** An AI nation that wants the player as an ally asks; it never signs for the player. */
 export function offerAllianceToPlayer(w: WorldState, from: number): boolean {
-  if (w.day - w.lastOfferDay < OFFER_INTERVAL_DAYS || !canFormAlliance(w, from, w.player)) return false;
+  if (w.day - w.lastOfferDay < OFFER_INTERVAL_DAYS || !wereNoEnemies(w, from) || !canFormAlliance(w, from, w.player)) return false;
   return present(w, allianceOffer(from));
 }
 
@@ -132,14 +145,11 @@ export function monthlyOffersTick(w: WorldState): void {
   if (p < 0 || w.day - w.lastOfferDay < OFFER_INTERVAL_DAYS || !chance(w.rng, OFFER_CHANCE)) return;
   const friends = w.ids
     .map((_, o) => o)
-    .filter((o) => o !== p && w.aiTier[o] <= 2 && rel(w, o, p) >= FRIEND_RELATIONS && !findWar(w, o, p))
+    .filter((o) => o !== p && w.aiTier[o] <= 2 && rel(w, o, p) >= FRIEND_RELATIONS && wereNoEnemies(w, o) && !findWar(w, o, p))
     .sort((a, b) => rel(w, b, p) - rel(w, a, p) || a - b);
   for (const from of friends) {
     const offer = bestOffer(w, from);
-    if (offer) {
-      present(w, offer);
-      return;
-    }
+    if (offer && present(w, offer)) return;
   }
 }
 
@@ -148,6 +158,7 @@ export function resolveOffer(w: WorldState, c: number, choiceId: string): void {
   const [, answer, kind, fromId, first, second] = choiceId.split(':');
   const from = Number(fromId);
   if (answer !== 'accept') {
+    w.declinedOffers[`${kind}:${from}`] = w.day;
     addRelation(w, c, from, -DECLINE_RELATIONS);
     return;
   }

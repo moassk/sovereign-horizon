@@ -82,10 +82,6 @@ describe('AI wars that make sense', () => {
       stepDay(w);
       expect(findWar(w, usa, irq)).toBeUndefined();
     }
-    // The US decision has its own tension cost; it is not part of what this day's news adds.
-    if (!w.completedFocuses[usa].some((id) => id === 'usa_invade' || id === 'usa_contain')) {
-      w.completedFocuses[usa].push('usa_invade');
-    }
     before = w.worldTension;
     stepDay(w);
     expect(findWar(w, usa, irq)).toBeDefined();
