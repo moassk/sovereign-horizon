@@ -46,7 +46,7 @@ export function WarsDrawer() {
   if (!warsOpen) return null;
 
   return (
-    <section className="fixed top-20 right-[396px] z-25 flex max-h-[42vh] w-[260px] flex-col overflow-hidden rounded-xl border border-contested-red/45 bg-surface/95 shadow-2xl backdrop-blur-md">
+    <section className="fixed top-20 right-3 z-25 flex max-h-[calc(100vh-220px)] w-[320px] flex-col overflow-hidden rounded-xl border border-contested-red/45 bg-surface/95 shadow-2xl backdrop-blur-md">
       <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
           <Swords size={15} className="text-contested-red" />
@@ -108,11 +108,14 @@ export function WarsDrawer() {
 
                 <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
                   <span>بدأت: {formatSimDateAr(w.startDay)}</span>
-                  <span>
-                    الجبهة:{' '}
-                    <strong className={w.front >= 0 ? 'text-rose-300' : 'text-sky-300'}><Bidi>
-                      {w.front > 0 ? `+${w.front.toFixed(0)}` : w.front.toFixed(0)}
-                    </Bidi></strong>
+                  <span title={BATTLE_AR.frontHint}>
+                    {Math.abs(w.front) < 1 ? (
+                      BATTLE_AR.frontEven
+                    ) : (
+                      <strong className={w.front > 0 ? 'text-rose-300' : 'text-sky-300'}>
+                        <Bidi>{BATTLE_AR.frontLead(countryNameAr(w.front > 0 ? w.attacker : w.defender), Math.abs(Math.round(w.front)))}</Bidi>
+                      </strong>
+                    )}
                   </span>
                 </div>
                 <WarSummary report={reports?.find((r) => r.warId === w.id)} />

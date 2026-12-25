@@ -35,7 +35,7 @@ function TrendBadge({
   positiveIsGood: boolean;
   suffix?: string;
 }) {
-  if (Math.abs(delta) < 0.03) {
+  if (Math.abs(delta) < 0.05) {
     return (
       <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-400">
         <Minus size={11} />
@@ -453,7 +453,7 @@ export function InspectorDrawer() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-bold text-slate-100">{ch.titleAr}</span>
+                        <span className="font-bold leading-snug text-slate-100">{ch.titleAr}</span>
                         <span
                           className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold ${
                             ch.state === 'resolved'

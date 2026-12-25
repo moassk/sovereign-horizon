@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Coins, Crown, MapPin, ShieldOff, Scale, Minimize2, Maximize2 } from 'lucide-react';
-import { countryNameAr, formatSimDateAr, daysAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, PEACE_AR } from '../i18n/ar';
 import {
   ALLY_CONTEST_SURCHARGE,
   PEACE_DEMAND_BASE_COSTS,
@@ -68,6 +68,14 @@ export function PeaceConferenceModal() {
         (type === 'puppetNation' || type === 'demilitarize' || d.claimantIndex === playerCountry),
     );
 
+  /** Under each demand: what it gives, or why it cannot be asked for. */
+  const demandNote = (type: 'puppetNation' | 'warReparations' | 'demilitarize') =>
+    hasClaimType(type)
+      ? PEACE_AR.asked
+      : (playerVictor?.remainingWarScore ?? 0) < PEACE_DEMAND_BASE_COSTS[type]
+        ? PEACE_AR.notEnough(PEACE_DEMAND_BASE_COSTS[type])
+        : PEACE_AR.gives[type];
+
   const submit = (
     demand:
       | { type: 'annexZone'; zoneId: string }
@@ -92,7 +100,7 @@ export function PeaceConferenceModal() {
       dir="rtl"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/98 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={PEACE_AR.title(countryNameAr(activeConf.loserIndex))} className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-gold/55 bg-surface/98 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-border bg-panel/85 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -101,10 +109,10 @@ export function PeaceConferenceModal() {
             </div>
             <div>
               <h2 className="font-editorial text-base font-bold text-slate-50">
-                مؤتمر السلام — استسلام {countryNameAr(activeConf.loserIndex)}
+                {PEACE_AR.title(countryNameAr(activeConf.loserIndex))}
               </h2>
               <div className="text-[11px] text-amber-200/85">
-                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: {daysAr(daysLeft)}
+                {isPlayerLoser ? PEACE_AR.introLoser : PEACE_AR.intro} {PEACE_AR.deadline(daysLeft)}
               </div>
             </div>
           </div>
@@ -151,9 +159,9 @@ export function PeaceConferenceModal() {
                       <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>مناطق محتلة: {v.zonesOccupied}</span>
-                      <span>معارك: {v.battlesWon}</span>
-                      <span>{v.passed ? 'أنهى دوره' : 'نشط'}</span>
+                      <span>مناطق يحتلها: {v.zonesOccupied}</span>
+                      <span>معارك كسبها: {v.battlesWon}</span>
+                      <span>{v.passed ? 'أنهى دوره' : 'لم ينهِ دوره'}</span>
                     </div>
                   </div>
                 );
@@ -163,7 +171,7 @@ export function PeaceConferenceModal() {
             {/* Nation-wide Peace Demands */}
             {!isPlayerLoser && playerVictor && (
               <div className="space-y-1.5 border-t border-slate-800 pt-3">
-                <div className="text-xs font-extrabold text-slate-200">مطالب سيادية شاملة</div>
+                <div className="text-xs font-extrabold text-slate-200">مطالب على الدولة كلها</div>
 
                 <button
                   type="button"
@@ -187,6 +195,7 @@ export function PeaceConferenceModal() {
                   </span>
                   <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة</span>
                 </button>
+                <p className="text-[11px] leading-snug text-slate-400"><Bidi>{demandNote('puppetNation')}</Bidi></p>
 
                 <button
                   type="button"
@@ -210,6 +219,7 @@ export function PeaceConferenceModal() {
                   </span>
                   <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.warReparations} نقطة</span>
                 </button>
+                <p className="text-[11px] leading-snug text-slate-400"><Bidi>{demandNote('warReparations')}</Bidi></p>
 
                 <button
                   type="button"
@@ -233,6 +243,7 @@ export function PeaceConferenceModal() {
                   </span>
                   <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.demilitarize} نقطة</span>
                 </button>
+                <p className="text-[11px] leading-snug text-slate-400"><Bidi>{demandNote('demilitarize')}</Bidi></p>
               </div>
             )}
           </div>
@@ -242,7 +253,7 @@ export function PeaceConferenceModal() {
             <div className="flex items-center justify-between text-xs font-extrabold text-slate-200">
               <span className="flex items-center gap-1.5">
                 <MapPin size={14} className="text-sky-300" />
-                <span>المناطق الاستراتيجية المهزومة ({zoneIds.length})</span>
+                <span>مناطق يمكن ضمها ({zoneIds.length})</span>
               </span>
               <span className="text-[11px] font-normal text-slate-400">
                 افتُتح: {formatSimDateAr(activeConf.openedDay)}
@@ -284,7 +295,7 @@ export function PeaceConferenceModal() {
                       <div>
                         <div className="font-bold text-slate-100">{zone?.nameAr ?? zoneId}</div>
                         <div className="text-[11px] text-slate-400">
-                          المحتل الحالي: {countryNameAr(occupier)}
+                          {PEACE_AR.heldBy(countryNameAr(occupier))}
                         </div>
                       </div>
                       <span
@@ -297,10 +308,10 @@ export function PeaceConferenceModal() {
                         }`}
                       >
                         {isPlayerOccupier
-                          ? 'أولوية المحتل الميداني (1x)'
+                          ? PEACE_AR.tagOurs
                           : isAllyOccupied
-                            ? 'منافسة منطقة محتلة من حليف (2.5x)'
-                            : 'متاحة (1x)'}
+                            ? PEACE_AR.tagAlly
+                            : PEACE_AR.tagFree}
                       </span>
                     </div>
 
@@ -315,22 +326,23 @@ export function PeaceConferenceModal() {
                       <button
                         type="button"
                         disabled={!canAnnex}
+                        title={!canAnnex && !claimedByPlayer && !lockedByOccupant ? PEACE_AR.notEnough(effectiveCost) : undefined}
                         onMouseEnter={() =>
                           setHoverInfo({
                             title: `ضم ${zone?.nameAr ?? zoneId}`,
                             subtitle: isPlayerOccupier
-                              ? 'أولوية المحتل الميداني (1x)'
+                              ? PEACE_AR.tagOurs
                               : isAllyOccupied
-                                ? 'منافسة منطقة محتلة من حليف (2.5x)'
-                                : 'ضم مباشر للمنطقة (1x)',
+                                ? PEACE_AR.tagAlly
+                                : PEACE_AR.tagFree,
                             costLabel: `${effectiveCost} نقطة حرب`,
                             pros: [
-                              'نقل السيطرة الاستراتيجية والجيوسياسية للمنطقة إلى دولتك',
+                              'تصبح المنطقة جزءًا من بلدك',
                               isPlayerOccupier ? 'أولوية محمية لا يمكن للحلفاء انتزاعها' : 'نقل حصة من الناتج المحلي للمهزوم',
                             ],
                             cons: [
                               ...(isAllyOccupied
-                                ? [`غرامة منافسة حليف مرتفعة (${ALLY_CONTEST_SURCHARGE}× الكلفة الأساسية)`]
+                                ? [`الحليف يحتل المنطقة، فتدفع ${ALLY_CONTEST_SURCHARGE} ضعف الكلفة`]
                                 : []),
                               'يرفع التوتر العالمي +4% ويولّد مقاومة احتلال أولية',
                             ],
@@ -383,7 +395,9 @@ export function PeaceConferenceModal() {
           <div className="text-[11px] text-slate-400">
             {isPlayerLoser
               ? 'دولتك هي الطرف المهزوم — يمكنك تصغير النافذة أو إنهاء المؤتمر.'
-              : 'مرّر دورك للسماح للحلفاء بإنفاق نقاطهم، أو وقّع المعاهدة النهائية فوراً.'}
+              : activeConf.demands.length === 0
+                ? PEACE_AR.noDemands
+                : PEACE_AR.footer}
           </div>
           <div className="flex items-center gap-2">
             {!isPlayerLoser && (

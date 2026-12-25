@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { OCCUPATION_OUTPUT_AR, ppAr } from '../i18n/ar';
+import { countAr, divisionsAr, OCCUPATION_OUTPUT_AR, ppAr } from '../i18n/ar';
 import { Flame, ShieldAlert, Skull } from 'lucide-react';
 import { countryNameAr } from '../i18n/ar';
 import {
@@ -10,7 +10,9 @@ import {
   getCountryStrategicZones,
   getStrategicZoneById,
 } from '../sim-core';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
+import { lootAction, scorchedEarthAction, type PendingAction } from './confirmActions';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -19,6 +21,7 @@ import { Bidi } from '../i18n/numberFormat';
  * Displays player-occupied enemy zones and threatened national zones inside WarsDrawer.
  */
 export function OccupationPanel() {
+  const [pending, setPending] = useState<PendingAction | null>(null);
   const [hoverInfo, setHoverInfo] = useState<InstantTooltipInfo | null>(null);
 
   const playerCountry = useSimStore((s) => s.playerCountry);
@@ -117,9 +120,9 @@ export function OccupationPanel() {
       <div className="flex items-center justify-between text-[11px] font-extrabold text-amber-200">
         <span className="flex items-center gap-1.5">
           <ShieldAlert size={13} className="text-amber-400" />
-          <span>الاحتلال والمقاومة والأرض المحروقة</span>
+          <span>مناطق الحرب</span>
         </span>
-        <span className="text-[11px] font-normal text-slate-400">{relevantZones.length} مناطق</span>
+        <span className="text-[11px] font-normal text-slate-400">{countAr(relevantZones.length, 'منطقة واحدة', 'منطقتان', 'مناطق', 'منطقة', 'منطقة')}</span>
       </div>
 
       <div className="space-y-2">
@@ -129,9 +132,9 @@ export function OccupationPanel() {
               <div>
                 <div className="text-[11px] font-bold text-slate-100">{z.nameAr}</div>
                 <div className="text-slate-400">
-                  {z.isForeignOccupied ? `محتلة من ${countryNameAr(z.originCountry)}` : 'منطقة وطنية مهددة'} · حامية:{' '}
+                  {z.isForeignOccupied ? `محتلة من ${countryNameAr(z.originCountry)}` : 'من مناطق بلدك'} ·{' '}
                   <strong className={z.garrisonCount > 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                    {z.garrisonCount} فرق
+                    {z.garrisonCount > 0 ? divisionsAr(z.garrisonCount) : 'بلا حامية'}
                   </strong>
                 </div>
               </div>
@@ -158,7 +161,7 @@ export function OccupationPanel() {
                 </div>
                 <div>
                   <div className="flex justify-between text-[11px]">
-                    <span className="text-emerald-300">الامتثال</span>
+                    <span className="text-emerald-300">تعاون السكان</span>
                     <strong><Bidi>{z.compliance}%</Bidi></strong>
                   </div>
                   <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
@@ -189,19 +192,14 @@ export function OccupationPanel() {
                         'الاستيلاء على عتاد عسكري ومخزون نفط/صلب/ألمنيوم',
                       ],
                       cons: [
-                        `رفع المقاومة المحلية +${LOOT_RESISTANCE_SPIKE}% وخفض الامتثال -15%`,
+                        `رفع المقاومة المحلية +${LOOT_RESISTANCE_SPIKE}% وخفض تعاون السكان -15%`,
                         `قفزة التوتر العالمي +${LOOT_WORLD_TENSION_SPIKE}% وتدهور العلاقات`,
                         'إلحاق ضرر مؤقت بالبنية التحتية',
                       ],
                     })
                   }
                   onMouseLeave={() => setHoverInfo(null)}
-                  onClick={() => {
-                    sendCommand(
-                      { type: 'lootZone', country: playerCountry, zoneId: z.zoneId },
-                      `تم تنفيذ نهب موارد ${z.nameAr}`,
-                    );
-                  }}
+                  onClick={() => setPending(lootAction(playerCountry, z.zoneId, z.nameAr))}
                   className="flex items-center justify-center gap-1 rounded-md border border-amber-500/45 bg-amber-500/12 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Skull size={11} />
@@ -229,12 +227,7 @@ export function OccupationPanel() {
                   })
                 }
                 onMouseLeave={() => setHoverInfo(null)}
-                onClick={() => {
-                  sendCommand(
-                    { type: 'scorchedEarth', country: playerCountry, zoneId: z.zoneId },
-                    `تم تطبيق الأرض المحروقة في ${z.nameAr}`,
-                  );
-                }}
+                onClick={() => setPending(scorchedEarthAction(playerCountry, z.zoneId, z.nameAr))}
                 className={`flex items-center justify-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                   !z.isForeignOccupied ? 'col-span-2' : ''
                 }`}
@@ -246,6 +239,19 @@ export function OccupationPanel() {
           </div>
         ))}
       </div>
+
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            sendCommand(pending.command, pending.successToast);
+            setPending(null);
+          }}
+        />
+      )}
 
       <InstantTooltip info={hoverInfo} />
     </div>

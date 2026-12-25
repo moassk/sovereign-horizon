@@ -31,3 +31,24 @@ export function deterrenceSignalAction(country: number, target: number): Pending
     successToast: CONFIRM_AR.signalDone(name),
   };
 }
+
+/** Taking what an occupied zone holds; its people remember it. */
+export function lootAction(country: number, zoneId: string, name: string): PendingAction {
+  return {
+    title: CONFIRM_AR.lootTitle(name),
+    body: CONFIRM_AR.lootBody,
+    confirmLabel: CONFIRM_AR.lootConfirm,
+    command: { type: 'lootZone', country, zoneId },
+    successToast: CONFIRM_AR.lootDone(name),
+  };
+}
+
+export function scorchedEarthAction(country: number, zoneId: string, name: string): PendingAction {
+  return {
+    title: CONFIRM_AR.scorchTitle(name),
+    body: CONFIRM_AR.scorchBody,
+    confirmLabel: CONFIRM_AR.scorchConfirm,
+    command: { type: 'scorchedEarth', country, zoneId },
+    successToast: CONFIRM_AR.scorchDone(name),
+  };
+}

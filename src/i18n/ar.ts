@@ -343,6 +343,14 @@ export const CONFIRM_AR = {
   signalBody: 'ترفع التوتر العالمي ومستوى التصعيد مع هذه الدولة، وتسوء العلاقة معها.',
   signalConfirm: 'أرسل الإشارة',
   signalDone: (name: string) => `تم إرسال إشارة ردع استراتيجي نحو ${name}`,
+  lootTitle: (name: string) => `نهب ${name}؟`,
+  lootBody: 'تأخذ مالًا وعتادًا وموارد مرة واحدة، لكن المقاومة ترتفع والتوتر العالمي يزيد وعلاقاتك تسوء. لا يمكن التراجع.',
+  lootConfirm: 'انهب المنطقة',
+  lootDone: (name: string) => `تم تنفيذ نهب موارد ${name}`,
+  scorchTitle: (name: string) => `الأرض المحروقة في ${name}؟`,
+  scorchBody: 'تدمّر السكك ومحطات الإمداد في المنطقة حتى لا يستفيد منها العدو. إصلاحها مكلف بعد الحرب، وناتج بلدك ينخفض. لا يمكن التراجع.',
+  scorchConfirm: 'دمّر المنشآت',
+  scorchDone: (name: string) => `تم تطبيق الأرض المحروقة في ${name}`,
 } as const;
 
 export const DIPLOMACY_DISABLED_AR = {
@@ -789,7 +797,30 @@ export const SELECTION_AR = {
   railHint: 'اختر منطقة من أرضك. النقل سريع لكنه يكلف نفطًا وتنظيمًا.',
 };
 
+export const PEACE_AR = {
+  title: (loser: string) => `مؤتمر السلام مع ${loser}`,
+  intro: 'اصرف نقاط الحرب على مطالبك ثم وقّع المعاهدة.',
+  introLoser: 'المنتصرون يكتبون مطالبهم من بلدك.',
+  deadline: (days: number) => `يُغلق المؤتمر بعد ${daysAr(days)}.`,
+  heldBy: (name: string) => `بيد ${name} الآن`,
+  tagOurs: 'تحتلها قواتك: الأولوية لك',
+  tagAlly: 'يحتلها حليف: الكلفة أعلى',
+  tagFree: 'لم يحتلها أحد',
+  asked: 'سُجّل هذا المطلب في المعاهدة',
+  notEnough: (cost: number) => `نقاط الحرب لا تكفي: يلزم ${cost}`,
+  gives: {
+    puppetNation: 'تبقى الدولة على الخريطة وتصبح حليفًا تابعًا لك',
+    warReparations: 'تدفع لك 12% من دخلها كل شهر لمدة 3 سنوات',
+    demilitarize: 'يُخفَّض جيشها 40% ولا تعلن حربًا لمدة 3 سنوات',
+  },
+  noDemands: 'لم تطلب شيئًا بعد. إذا وقّعت الآن انتهت الحرب بلا مكاسب.',
+  footer: '«تمرير الدور» يترك الحلفاء يصرفون نقاطهم، و«توقيع المعاهدة» ينهي الحرب بالبنود المسجلة.',
+};
+
 export const BATTLE_AR = {
+  frontHint: 'الشريط يبيّن من يتقدم على الجبهة: كلما امتلأ اقترب المهاجم من النصر، والخط الأبيض هو نقطة التعادل',
+  frontEven: 'الجبهة متعادلة',
+  frontLead: (name: string, by: number) => `الأفضلية: ${name} +${by}`,
   divisions: 'الفرق',
   men: 'الجنود',
   casualties: 'الخسائر',
