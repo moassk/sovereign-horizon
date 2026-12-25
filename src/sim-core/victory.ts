@@ -255,7 +255,8 @@ export function victoryConditions(w: WorldState, c: number, now: VictoryNumbers)
   };
 }
 
-const economicTarget = (s: VictoryStart) => Math.min(s.gdpShare * VICTORY.shareMultiple, s.gdpShare + VICTORY.sharePointsMore);
+const economicTarget = (s: VictoryStart) =>
+  Math.min(s.gdpShare * (s.metAny ? VICTORY.shareMultipleStrong : VICTORY.shareMultiple), s.gdpShare + VICTORY.sharePointsMore);
 const membersTarget = (s: VictoryStart) => Math.max(VICTORY.allianceSize, s.members + VICTORY.allianceMembersMore);
 
 /** Where every nation stands when the campaign starts: victory is measured against it. */

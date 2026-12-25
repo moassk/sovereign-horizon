@@ -50,6 +50,8 @@ describe('E10 — victory needs a real leap', () => {
     expect(usa.economic[0].target).toBeCloseTo(36.7, 1);
     expect(usa.bloc[0].target).toBe(w.victoryStart[c('USA')].members + 3);
     const chn = victoryConditions(w, c('CHN'), measureVictory(w, c('CHN')));
+    // Its share doubles by itself in 20 years: the leap has to be more than that.
+    expect(chn.economic[0].target / chn.economic[0].value2000!).toBeGreaterThan(2.4);
     expect(chn.military).toHaveLength(5);
     expect(chn.military.every((x) => x.met)).toBe(false);
     expect(buildVictoryProgress(w).every((p) => p.daysRequired === VICTORY.holdDaysStrong)).toBe(true);
