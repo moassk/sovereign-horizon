@@ -2,12 +2,13 @@
 import { canDeclareWar } from './actions';
 import { powerRatio } from './ai/assess';
 import { isCountryDemilitarized, WORLD_TENSION_THRESHOLDS } from './diplomacyWar';
+import { subjectsOf } from './subjects';
 import type { WorldState } from './types';
 import { findWar, isAllied, rel } from './util';
 
 export interface WarJoiner {
   country: number;
-  reason: 'bloc' | 'guarantee' | 'coalition' | 'ally';
+  reason: 'bloc' | 'guarantee' | 'coalition' | 'ally' | 'overlord';
   reasonAr: string;
   /** True when it enters at once; false when it may be called later. */
   certain: boolean;
@@ -36,6 +37,9 @@ export function expectedJoiners(w: WorldState, attacker: number, target: number,
   for (const g of w.defensiveGuarantees) {
     if (!g.active || g.targetIndex !== target || g.expiresDay <= w.day) continue;
     if (canJoin(g.guarantorIndex)) add(g.guarantorIndex, 'guarantee', 'أعطتها ضمانًا دفاعيًا');
+  }
+  for (const s of subjectsOf(w, target)) {
+    if (canJoin(s) || (s !== w.player && !findWar(w, s, attacker))) add(s, 'overlord', 'دولة تابعة لها');
   }
   const tension = w.worldTension + (isSurprise ? SURPRISE_WAR_TENSION : 0);
   if (tension >= WORLD_TENSION_THRESHOLDS.coalitionIntervention) {

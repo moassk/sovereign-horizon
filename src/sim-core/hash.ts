@@ -167,7 +167,7 @@ export function hashWorld(w: WorldState): string {
         acc +
         Object.entries(war.casualties ?? {}).reduce(
           (s, [k, v]) =>
-            s + (Number(k) + 1) * (v.men + v.infantryGear * 3 + v.armor * 5 + v.artillery * 7 + v.supportGear * 11),
+            s + (Number(k) + 1) * (v.men + v.infantryGear * 3 + v.armor * 5 + v.artillery * 7 + v.supportGear * 11 + (v.captured ?? 0) * 13 + (v.divisions ?? 0) * 17),
           0,
         ),
       0,
@@ -212,6 +212,9 @@ export function hashWorld(w: WorldState): string {
     w.stats.scorchedEarthActions,
     w.stats.mercenariesHired,
     w.stats.mercenariesDisbanded,
+    w.stats.subjectsMade,
+    w.stats.subjectsFreed,
+    textSum(JSON.stringify(w.puppets.map((p) => [p.autonomy, p.newsStep ?? 0, p.supporters ?? [], p.freedBy ?? '']))),
     w.nextBattleId,
     w.nextConvoyRouteId,
     w.nextFleetId,

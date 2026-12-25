@@ -6,13 +6,14 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { dailyFrontPlansTick } from './frontPlans';
 import { dailyOccupyOrdersTick } from './occupyOrders';
 import { treeBorderDefense } from './systems/treeValues';
 import { dailyHomecomingTick } from './homecoming';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
-import { ORG_RECOVERY_PER_DAY, RAIL_SPEEDUP } from './divisions';
+import { orgRecoveryPerDay, RAIL_SPEEDUP } from './divisions';
 import { isFriendly } from './fogOfWar';
 import {
   terrainPenalty,
@@ -326,6 +327,12 @@ function sideStrength(w: WorldState, c: number, divIds: number[]): number {
   return total;
 }
 
+/** At this strength a division is only a shell: it can hold no line and leaves the battle. */
+export const SHATTERED_STRENGTH = 5;
+
+const canFight = (d: DivisionUnit | undefined): boolean =>
+  d !== undefined && d.organization > 0.1 && d.strength > SHATTERED_STRENGTH;
+
 export const DEFENDER_WIDTH = 4;
 export const ATTACKER_WIDTH = 4;
 export const ATTACKER_WIDTH_PER_EXTRA_DIRECTION = 2;
@@ -351,7 +358,7 @@ export function attackerWidth(w: WorldState, battle: ActiveBattle): number {
  * reserve, lose nothing and take the place of those that drop out.
  */
 function frontLine(w: WorldState, c: number, divIds: number[], width: number): number[] {
-  return divIds.filter((id) => (findDivision(w, c, id)?.organization ?? 0) > 0.1).slice(0, width);
+  return divIds.filter((id) => canFight(findDivision(w, c, id))).slice(0, width);
 }
 
 /**
@@ -448,6 +455,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
   dailyFrontPlanningTick(w);
   dailyStrandedDivisionTick(w);
   dailyOccupyOrdersTick(w);
+  dailyFrontPlansTick(w);
 
   // 1. Advance active division movement (skips idle divisions in O(1))
   for (let c = 0; c < w.n; c++) {
@@ -461,6 +469,10 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         div.entrenchDays = (div.entrenchDays ?? 0) + 1;
       }
 
+      if (div.targetZoneId && div.moveProgress < 100 && div.organization < div.stats.organization && getTileOwner(w, divisionTileId(div)) === c) {
+        div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div)));
+      }
+
       if (!div.targetZoneId) {
         // Passive organization recovery when stationary (none while defending in a battle)
         const isDefending = w.activeBattles.some(
@@ -468,7 +480,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         );
         const shocked = div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay;
         if (!isDefending && !shocked && div.organization < div.stats.organization) {
-          div.organization = r1(Math.min(div.stats.organization, div.organization + ORG_RECOVERY_PER_DAY));
+          div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div)));
         }
         continue;
       }
@@ -640,10 +652,11 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     /** Applies the strength loss and returns the men it cost. */
     const takeLosses = (c: number, d: DivisionUnit, strLoss: number): number => {
       const before = d.strength;
-      d.strength = r1(Math.max(0, before - strLoss));
+      // A beaten division falls back as a shell of itself; only a pocket destroys it.
+      d.strength = r1(Math.max(Math.min(before, SHATTERED_STRENGTH), before - strLoss));
       // Mercenaries cost the nation no manpower or equipment, so they are not tallied.
       if (!war || d.isMercenary) return Math.round(d.stats.manpowerCost * ((before - d.strength) / 100));
-      return recordBattleCasualties(war, c, d.stats, before, d.strength);
+      return recordBattleCasualties(w, war, c, d.stats, before, d.strength);
     };
 
     for (const aid of attFront) {
@@ -666,7 +679,10 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
     // Reserves count: a side breaks only when none of its divisions can fight.
     const orgLeft = (c: number, ids: number[]) =>
-      ids.reduce((sum, id) => sum + (findDivision(w, c, id)?.organization ?? 0), 0);
+      ids.reduce((sum, id) => {
+        const d = findDivision(w, c, id);
+        return sum + (d && canFight(d) ? d.organization : 0);
+      }, 0);
     const attAliveOrg = orgLeft(battle.attackerIndex, battle.attackerDivisionIds);
     const defAliveOrg = orgLeft(battle.defenderIndex, battle.defenderDivisionIds);
 
@@ -689,7 +705,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
       // Retreat defeated defenders to a neighbouring tile they still hold.
       const retreatTileId = battleTile.neighbors.find((n) => getTileOwner(w, n) === battle.defenderIndex);
       if (trapped) {
-        for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did);
+        for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did, battle.attackerIndex);
       } else if (retreatTileId) {
         applyRetreatShock(w, battle.defenderIndex, battle.defenderDivisionIds, battle);
         for (const did of battle.defenderDivisionIds) {

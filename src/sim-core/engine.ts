@@ -46,6 +46,7 @@ import {
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
+import { dailyIndependenceTick, monthlySubjectsTick } from './subjects';
 import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
 import { dailyFocusTick } from './systems/focus';
@@ -56,7 +57,7 @@ import { dailyWarTick } from './systems/war';
 import { monthlyTradeInfluenceTick } from './tradeInfluence';
 import type { PlayerCommand, WorldState } from './types';
 import { monthlyUnscTick } from './unsc';
-import { computeVictoryStatus, dailyVictoryLossTick } from './victory';
+import { computeVictoryStatus, dailyVictoryLossTick, monthlyVictoryHoldTick, sampleVictoryNumbers } from './victory';
 
 export const CAMPAIGN_DAYS = totalCampaignDays();
 
@@ -92,6 +93,7 @@ export function stepDay(w: WorldState): void {
   dailyTheaterAndCombatTick(w);
   dailyShadowWarTick(w);
   dailyWarTick(w);
+  dailyIndependenceTick(w);
   dailyPeaceConferenceTick(w);
   dailyMercenaryBankruptcyCheck(w);
   dailyVictoryLossTick(w);
@@ -110,6 +112,7 @@ export function stepDay(w: WorldState): void {
     weeklyOccupationTick(w);
     militaryProductionTick(w);
     weeklyDeterrenceTick(w);
+    sampleVictoryNumbers(w);
     refreshDailyPoliticalPowerGain(w);
   }
   if ((w.day + 1) % 30 === 0) {
@@ -135,8 +138,10 @@ export function stepDay(w: WorldState): void {
     monthlyCrisesTick(w);
     monthlyPulseTick(w);
     monthlyNemesisTick(w);
+    monthlySubjectsTick(w);
     runMonthlyAiTick(w);
     refreshDailyPoliticalPowerGain(w);
+    monthlyVictoryHoldTick(w);
     w.victory = computeVictoryStatus(w);
   }
   w.day++;

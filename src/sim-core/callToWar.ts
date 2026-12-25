@@ -4,7 +4,9 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { canDeclareWar, startWar } from './actions';
+import { assessWar } from './ai/warRisk';
 import { emitEvent, getCause, setCause } from './causality';
+import { SUBJECT } from './subjectRules';
 import { favorsOwed, spendFavor } from './favors';
 import { enqueueWarCall } from './pulse';
 import { coalitionWarIsOn } from './systems/iraq';
@@ -12,7 +14,7 @@ import { treeNames } from './systems/treeValues';
 import { CAUSE_SLOT, type NewspaperChoice, type WorldState } from './types';
 import { addRelation, findWar } from './util';
 
-export type WarCallReason = 'bloc' | 'guarantee' | 'coalition' | 'ally';
+export type WarCallReason = 'bloc' | 'guarantee' | 'coalition' | 'ally' | 'overlord';
 
 export interface WarCall {
   /** The nation asked to fight. */
@@ -23,6 +25,8 @@ export interface WarCall {
   reason: WarCallReason;
   intensity: number;
   causeId?: number;
+  /** A war the history of the decision trees plans: its willing allies come without weighing the risk. */
+  planned?: boolean;
 }
 
 const REASON_AR: Record<WarCallReason, string> = {
@@ -30,10 +34,11 @@ const REASON_AR: Record<WarCallReason, string> = {
   guarantee: 'الضمان الدفاعي الذي منحته لها',
   coalition: 'ائتلاف دولي يتشكل ضد المعتدي',
   ally: 'نداء حليف',
+  overlord: 'واجب الدولة التابعة في الدفاع عن الدولة المهيمنة',
 };
 
 /** Relations lost with the caller when the player stays out. Nobody is owed a coalition. */
-export const REFUSAL_COST: Record<WarCallReason, number> = { bloc: 25, guarantee: 35, coalition: 0, ally: 12 };
+export const REFUSAL_COST: Record<WarCallReason, number> = { bloc: 25, guarantee: 35, coalition: 0, ally: 12, overlord: SUBJECT.refuseOverlordCall };
 
 function refusalCost(w: WorldState, member: number, caller: number, reason: WarCallReason): number {
   return REFUSAL_COST[reason] * (reason === 'ally' && favorsOwed(w, caller, member) > 0 ? 2 : 1);
@@ -59,9 +64,13 @@ export function joinWarOrAsk(w: WorldState, call: WarCall): boolean {
   // A nation that declared itself neutral in the Iraq war is left out of it without a question.
   if (treeNames(w, member, 'neutralIn', w.ids[enemy]) && coalitionWarIsOn(w)) return false;
   if (treeNames(w, member, 'neutralIn', w.ids[caller]) && coalitionWarIsOn(w)) return false;
-  if (member !== w.player) return join(w, call);
-
   const war = findWar(w, caller, enemy);
+  if (member !== w.player) {
+    // Helping an ally attack is a choice, and it is weighed like a war of its own.
+    if (reason === 'ally' && !call.planned && war?.attacker === caller && !assessWar(w, member, enemy, [caller]).go) return false;
+    return join(w, call);
+  }
+
   if (!war) return false;
   const callerAr = COUNTRIES[caller].nameAr;
   const enemyAr = COUNTRIES[enemy].nameAr;

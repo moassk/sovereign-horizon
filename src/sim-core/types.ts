@@ -494,6 +494,10 @@ export interface War {
   /** Phase 4-A: Casus Belli used to start this war (or 'surprise' for unjustified war). */
   casusBelliType?: CasusBelliType | 'surprise';
   isSurpriseWar?: boolean;
+  /** The attacker is a subject fighting its overlord for freedom. */
+  isIndependenceWar?: boolean;
+  /** What an AI attacker expected on the day it declared. */
+  aiRisk?: { net: number; winChance: number };
   /** Phase 4-A: Per-country battle wins & casualties inflicted for Peace Conference War Score. */
   contributions?: Record<number, WarContribution>;
   /** Losses of each nation in this war's division battles (absent until the first battle). */
@@ -506,6 +510,12 @@ export interface BattleLosses {
   armor: number;
   artillery: number;
   supportGear: number;
+  /** Wounded who came back to the ranks. */
+  recovered?: number;
+  /** Pieces taken from divisions that surrendered to this nation. */
+  captured?: number;
+  /** Divisions this nation lost whole. */
+  divisions?: number;
 }
 
 // Phase 4-A & P2.10: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries
@@ -627,6 +637,10 @@ export interface FrontPlan {
   arrowEnd: string;
   state: FrontPlanState;
   bonusPct: number;
+  /** The plan covers the whole border, new tiles included. */
+  wholeBorder?: boolean;
+  /** Divisions the player moved by hand: they rejoin when the plan is started again. */
+  releasedDivisionIds?: number[];
 }
 
 export type DivisionStatusKind = 'ready' | 'moving' | 'fighting' | 'retreating' | 'recovering';
@@ -766,6 +780,14 @@ export interface PuppetRelation {
   puppetIndex: number;
   startedDay: number;
   active: boolean;
+  /** 0 fully bound .. 100 free. */
+  autonomy: number;
+  /** The last autonomy step the news reported. */
+  newsStep?: number;
+  /** Nations that back its independence, each for a year. */
+  supporters?: { country: number; untilDay: number }[];
+  /** How it ended. */
+  freedBy?: FreedomPathId | 'released';
 }
 
 export interface WarReparationTreaty {
@@ -1512,6 +1534,8 @@ export type PlayerCommand =
   | { type: 'pauseFrontPlan'; country: number; planId: number }
   | { type: 'deleteFrontPlan'; country: number; planId: number }
   | { type: 'occupyZone'; country: number; divisionIds: number[]; zoneId: string }
+  | { type: 'acceptCeasefire'; country: number; warId: number }
+  | { type: 'refuseCeasefire'; country: number; warId: number }
   | { type: 'transportDivisions'; country: number; divisionIds: number[]; portZoneId: string }
   | { type: 'enactGovDecision'; country: number; decisionId: string }
   | { type: 'takeLoan'; country: number; amountB: number }
@@ -1526,6 +1550,43 @@ export type PlayerCommand =
   | { type: 'supportIndependence'; country: number; subject: number }
   | { type: 'startResearch'; country: number; itemId: string }
   | { type: 'cancelResearch'; country: number; itemId: string };
+
+/** What the three victory paths measure for one nation. Yes/no values are 0 or 1. */
+export interface VictoryNumbers {
+  gdpShare: number;
+  debt: number;
+  stability: number;
+  members: number;
+  leads: number;
+  strongest: number;
+  passages: number;
+  seaZones: number;
+  armyRank: number;
+  armyPower: number;
+  armyShare: number;
+  capitalKept: number;
+}
+
+/** A nation's numbers at the start of the campaign. */
+export interface VictoryStart {
+  gdpShare: number;
+  members: number;
+  armyRank: number;
+  armyPower: number;
+  armyShare: number;
+  passages: number;
+  seaZones: number;
+  /** It already met the security path, or any path, in 2000. */
+  metSecurity: boolean;
+  metAny: boolean;
+}
+
+export interface VictoryHold {
+  /** Days in a row the conditions of each path have held. */
+  days: Record<Exclude<VictoryPath, 'none'>, number>;
+  /** The running month: its samples are averaged at its end. */
+  month: { fromDay: number; samples: number; sum: Partial<Record<keyof VictoryNumbers, number>> };
+}
 
 export interface SimStats {
   warsStarted: number;
@@ -1565,6 +1626,8 @@ export interface SimStats {
   scorchedEarthActions: number;
   mercenariesHired: number;
   mercenariesDisbanded: number;
+  subjectsMade: number;
+  subjectsFreed: number;
 }
 
 export type AidKind = 'cash' | 'ammo';
@@ -1774,7 +1837,7 @@ export interface WorldState {
   warsWon: Uint16Array;
   /** Consecutive days with stability < 10 (180 days = Internal Collapse loss). */
   lowStabilityDays: Uint16Array;
-  /** True if player suffered a decisive military defeat / capital fall. */
+  /** Deprecated: a military defeat makes the player a subject and ends nothing. Always false in new games. */
   playerMilitaryDefeat: boolean;
   /** True after player opts into Freeplay past campaign end. */
   freeplayMode: boolean;
@@ -1810,6 +1873,12 @@ export interface WorldState {
   /** Zones signed over in a peace treaty, by zone id. */
   annexedZones: Record<string, AnnexedZone>;
   /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
+  /** Where every nation stood in 2000, by country index. */
+  victoryStart: VictoryStart[];
+  frontPlans: FrontPlan[];
+  nextFrontPlanId: number;
+  /** How long the player has held each victory path. */
+  victoryHold: VictoryHold;
   actionCooldowns: Record<string, number>;
   /** Oil price at the last shock in the news; 0 before the first. */
   lastOilShockPrice: number;

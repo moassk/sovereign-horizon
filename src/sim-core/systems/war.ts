@@ -2,6 +2,7 @@
  * DAILY TICK — Active wars: division & officer combat balance,
  * missile/drone/interceptor ammo economy, and adjacency/projection factor.
  */
+import { independenceTooYoung } from '../actions';
 import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
 import { awardCombatXp } from '../generals';
@@ -128,6 +129,7 @@ function applyWarWearinessAndStability(
 
 /** A side at the end of its strength stops the war on the current lines. It does not lose by it. */
 function tryNegotiatedPeace(w: WorldState, war: War, warDays: number): boolean {
+  if (independenceTooYoung(w, war)) return false;
   const sides = [war.attacker, war.defender];
   const spent = sides.some((c) => w.warWeariness[c] >= 100);
   if (!spent) {
@@ -164,7 +166,8 @@ function resolveWar(w: WorldState, war: War): void {
     const refused = hasRefusedCeasefireOffer(w, war.id);
     if (!refused) {
       stopFighting(w, war, 'max_duration');
-      return;
+      // An offer on the player's desk does not stop the war: it goes on until the answer.
+      if (!w.wars.includes(war)) return;
     }
   }
 

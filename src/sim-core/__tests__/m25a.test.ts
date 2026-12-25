@@ -1,6 +1,8 @@
+import { finalizePeaceConference, openPeaceConference } from '../peaceConference';
+import { overlordOf } from '../subjects';
 import { deployFleet } from '../naval';
 import { EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT } from '../types';
-import { evaluateCountryVictory, VICTORY_MIN_DAY } from '../victory';
+import { evaluateCountryVictory, holdDaysRequired, VICTORY_MIN_DAY } from '../victory';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -67,6 +69,9 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     w1.gdpBillions[sau] = 4500;
     w1.debtToGdp[sau] = 48;
     w1.stability[sau] = 82;
+    // Met today is not enough: the conditions have to hold for a year (E10).
+    expect(computeVictoryStatus(w1).outcome).toBe('ongoing');
+    w1.victoryHold.days.economic = holdDaysRequired(w1, sau);
     const v1 = computeVictoryStatus(w1);
     expect(v1.outcome).toBe('victory');
     expect(v1.achieved).toBe(true);
@@ -90,7 +95,9 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
       w2.alliances[ally * w2.n + sau] = 1;
     }
     w2.equipmentStockpile[sau * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX.fighters] = 100_000;
+    w2.victoryHold.days.bloc = holdDaysRequired(w2, sau);
     const v2 = computeVictoryStatus(w2);
+    expect(evaluateCountryVictory(w2, sau).achievedPath).toBe('bloc');
     expect(v2.allianceMembers).toBeGreaterThanOrEqual(5);
     expect(v2.outcome).toBe('victory');
     expect(v2.path).toBe('bloc');
@@ -106,11 +113,14 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(computeVictoryStatus(w3).outcome).toBe('ongoing');
     deployFleet(w3, sau, 'strait_of_hormuz', 30, 0, 'supremacy');
     deployFleet(w3, sau, 'bab_el_mandeb', 30, 0, 'supremacy');
+    expect(evaluateCountryVictory(w3, sau).achievedPath).toBe('military');
+    w3.victoryHold.days.military = holdDaysRequired(w3, sau);
     const v3 = computeVictoryStatus(w3);
     expect(v3.chokepointsHeld).toBe(2);
     expect(v3.outcome).toBe('victory');
     expect(v3.path).toBe('military');
     w3.capitalLost[sau] = 1;
+    w3.victoryHold.days.military = 0;
     expect(computeVictoryStatus(w3).militaryPct).toBeLessThan(100);
 
     // P1.3: Tier-1 AI reaching 100% Economic Hegemon must NEVER end the player's campaign
@@ -129,7 +139,7 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(vAi.topAiRival?.pct).toBe(100);
   });
 
-  it('triggers both Loss Conditions: Internal Collapse (180 days <10 stability) and Military Collapse', () => {
+  it('loses the campaign to Internal Collapse (180 days <10 stability), and a surrender makes the player a subject', () => {
     // Loss 1: Internal Collapse after 180 consecutive days of stability < 10
     const w1 = createWorld(20000101);
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
@@ -155,14 +165,17 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     // Minor war lost without losing capital/75% zones => no defeat
     endWar(w2, war!, 'defender');
     expect(computeVictoryStatus(w2).outcome).toBe('ongoing');
-    // Now capture capital => military collapse
+    // A surrender with the capital lost makes the player a subject: the campaign goes on (E2B).
     const war2 = startWar(w2, sau, irq);
     expect(war2).not.toBeNull();
     w2.zoneControl['SAU_riyadh'] = irq;
-    endWar(w2, war2!, 'defender');
+    const conf = openPeaceConference(w2, sau, war2!, irq);
+    expect(conf).not.toBeNull();
+    finalizePeaceConference(w2, conf!.id);
     const v2 = computeVictoryStatus(w2);
-    expect(v2.outcome).toBe('defeat');
-    expect(v2.defeatReason).toBe('military_collapse');
+    expect(v2.outcome).toBe('ongoing');
+    expect(v2.defeatReason).toBe('none');
+    expect(overlordOf(w2, sau)).toBe(irq);
   });
 
   it('simulates Economic Cycles (BOOM/STABLE/SLOWDOWN/RECESSION) affecting budget, growth, causality, and newspaper', () => {

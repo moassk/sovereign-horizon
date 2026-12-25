@@ -18,6 +18,11 @@ export function enemiesAtWar(w: WorldState, c: number): number[] {
   return out;
 }
 
+/** Did `c` choose its war with `enemy` itself? The dated wars of the decision trees are not its choice. */
+export function startedBy(w: WorldState, c: number, enemy: number): boolean {
+  return w.wars.some((war) => war.attacker === c && war.defender === enemy && war.aiRisk !== undefined);
+}
+
 export function myFront(w: WorldState, c: number, enemy: number): number {
   for (const war of w.wars) {
     if (war.attacker === c && war.defender === enemy) return war.front;

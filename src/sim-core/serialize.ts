@@ -57,12 +57,13 @@ import type {
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
+import { SUBJECT } from './subjectRules';
 import { exportPlainState, importPlainState, type PlainState } from './plainState';
 import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 38;
+export const SAVE_VERSION = 41;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -295,7 +296,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
       demands: pc.demands.map((d) => ({ ...d })),
     })),
     nextPeaceConferenceId: w.nextPeaceConferenceId,
-    puppets: (w.puppets ?? []).map((p) => ({ ...p })),
+    puppets: structuredClone(w.puppets),
     warReparations: (w.warReparations ?? []).map((r) => ({ ...r })),
     demilitarized: (w.demilitarized ?? []).map((dm) => ({ ...dm })),
     nextTreatyId: w.nextTreatyId,
@@ -567,7 +568,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     }));
   }
   if (data.nextPeaceConferenceId !== undefined) w.nextPeaceConferenceId = data.nextPeaceConferenceId;
-  if (Array.isArray(data.puppets)) w.puppets = data.puppets.map((p) => ({ ...p }));
+  if (Array.isArray(data.puppets)) {
+    // Before version 39 a puppet had no autonomy yet.
+    w.puppets = data.puppets.map((p) => ({ ...structuredClone(p), autonomy: p.autonomy ?? SUBJECT.autonomyStart }));
+  }
   if (Array.isArray(data.warReparations)) w.warReparations = data.warReparations.map((r) => ({ ...r }));
   if (Array.isArray(data.demilitarized)) w.demilitarized = data.demilitarized.map((dm) => ({ ...dm }));
   if (data.nextTreatyId !== undefined) w.nextTreatyId = data.nextTreatyId;
@@ -922,6 +926,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     scorchedEarthActions: st?.scorchedEarthActions ?? 0,
     mercenariesHired: st?.mercenariesHired ?? 0,
     mercenariesDisbanded: st?.mercenariesDisbanded ?? 0,
+    subjectsMade: st?.subjectsMade ?? 0,
+    subjectsFreed: st?.subjectsFreed ?? 0,
   };
   w.commands = [];
   if (!data.treasury || !data.monthlyIncome || !data.politicalPower) {

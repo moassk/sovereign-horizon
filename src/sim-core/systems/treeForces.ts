@@ -58,6 +58,6 @@ export function callWillingAllies(w: WorldState, c: number, inGroup: (o: number,
     .sort((a, b) => rel(w, b, c) - rel(w, a, c) || a - b)
     .slice(0, MAX_WILLING);
   for (const member of willing) {
-    joinWarOrAsk(w, { member, caller: c, enemy, reason: 'ally', intensity: 0.5, causeId: getCause(w, c, CAUSE_SLOT.war) ?? undefined });
+    joinWarOrAsk(w, { member, caller: c, enemy, reason: 'ally', intensity: 0.5, planned: true, causeId: getCause(w, c, CAUSE_SLOT.war) ?? undefined });
   }
 }

@@ -52,6 +52,21 @@ export const ENCIRCLEMENT_DESTROY_DAYS = 7;
 export const REINFORCE_STRENGTH_PER_DAY = 1;
 /** Organization a standing division regains in a day. */
 export const ORG_RECOVERY_PER_DAY = 1.5;
+/** A division fully dug in recovers this much faster; one on the march keeps only a part. */
+export const ENTRENCHED_RECOVERY_BONUS = 0.5;
+export const MARCH_RECOVERY_SHARE = 0.25;
+const FULL_ENTRENCH_DAYS = 15;
+
+/** Organization a division recovers in a quiet day. */
+export function orgRecoveryPerDay(div: Pick<DivisionUnit, 'targetZoneId' | 'entrenchDays'>): number {
+  if (div.targetZoneId) return ORG_RECOVERY_PER_DAY * MARCH_RECOVERY_SHARE;
+  return ORG_RECOVERY_PER_DAY * (1 + ENTRENCHED_RECOVERY_BONUS * Math.min(1, (div.entrenchDays ?? 0) / FULL_ENTRENCH_DAYS));
+}
+
+/** Share of a surrendered division's equipment that the winner can use. */
+export const CAPTURED_GEAR_SHARE = 0.4;
+/** Strength an encircled division loses in a day. */
+export const ENCIRCLED_STRENGTH_LOSS = 3;
 /** Supply of an encircled division (the lowest value the supply formula gives). */
 export const ENCIRCLED_SUPPLY = 10;
 /** Below this supply a division is cut off and loses organization every day. */
@@ -864,9 +879,39 @@ export function isDivisionEncircled(w: WorldState, c: number, div: Pick<Division
   return touchesEnemy;
 }
 
-/** Removes a destroyed division: nothing returns to the manpower pool or the equipment stockpile. */
-function destroyDivision(w: WorldState, c: number, index: number, verb = 'تدمير'): void {
+/** The enemy that closed the pocket: the one holding most of the zones around it. */
+function captorOf(w: WorldState, c: number, div: DivisionUnit): number {
+  const held = new Map<number, number>();
+  for (const n of getStrategicZoneById(div.zoneId)?.landNeighbors ?? []) {
+    const owner = getZoneOwner(w, n);
+    if (owner !== c && findWar(w, c, owner)) held.set(owner, (held.get(owner) ?? 0) + 1);
+  }
+  return [...held].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
+}
+
+/** Books a lost division in its war and hands part of its equipment to the winner. */
+function bookLostDivision(w: WorldState, c: number, div: DivisionUnit, captor: number): void {
+  const war = captor >= 0 ? findWar(w, c, captor) : undefined;
+  if (!war) return;
+  const empty = () => ({ men: 0, infantryGear: 0, armor: 0, artillery: 0, supportGear: 0 });
+  war.casualties ??= {};
+  const lost = (war.casualties[c] ??= empty());
+  const won = (war.casualties[captor] ??= empty());
+  lost.divisions = (lost.divisions ?? 0) + 1;
+  if (div.isMercenary) return;
+  for (const t of GEAR_TYPES) {
+    const pieces = Math.round((div.stats.equipmentCost[t] * div.strength) / 100);
+    const taken = Math.floor(pieces * CAPTURED_GEAR_SHARE);
+    lost[t] += pieces;
+    won.captured = (won.captured ?? 0) + taken;
+    addEquipment(w, captor, t, taken);
+  }
+}
+
+/** Removes a lost division: nothing returns to its own nation; a captor takes part of its equipment. */
+function destroyDivision(w: WorldState, c: number, index: number, verb = 'تدمير', captor = -1): void {
   const [removed] = w.divisions[c].splice(index, 1);
+  bookLostDivision(w, c, removed, captor);
   const general = w.generals?.[c]?.find((g) => g.id === removed.generalId);
   if (general) general.assignedDivisionIds = general.assignedDivisionIds.filter((id) => id !== removed.id);
   if (removed.isMercenary) {
@@ -888,9 +933,9 @@ function destroyDivision(w: WorldState, c: number, index: number, verb = 'تدم
 }
 
 /** An encircled division that can no longer fight surrenders and is lost. */
-export function surrenderDivision(w: WorldState, c: number, divisionId: number): void {
+export function surrenderDivision(w: WorldState, c: number, divisionId: number, captor = -1): void {
   const index = w.divisions[c]?.findIndex((d) => d.id === divisionId) ?? -1;
-  if (index >= 0) destroyDivision(w, c, index, 'استسلام');
+  if (index >= 0) destroyDivision(w, c, index, 'استسلام', captor);
 }
 
 const GEAR_TYPES = ['infantryGear', 'armor', 'artillery', 'supportGear'] as const;
@@ -937,12 +982,13 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
       }
       if (encircled) {
         div.encircledDays = (div.encircledDays ?? 0) + 1;
+        div.strength = r1(Math.max(1, div.strength - ENCIRCLED_STRENGTH_LOSS));
       } else if (div.encircledDays) {
         div.encircledDays = 0;
       }
-      if (encircled && div.organization <= 0) {
-        destroyDivision(w, c, i, 'استسلام');
-      } else if (div.strength <= 0 || (div.encircledDays ?? 0) >= ENCIRCLEMENT_DESTROY_DAYS) {
+      if (encircled && (div.organization <= 0 || div.encircledDays! >= ENCIRCLEMENT_DESTROY_DAYS)) {
+        destroyDivision(w, c, i, 'استسلام', captorOf(w, c, div));
+      } else if (div.strength <= 0) {
         destroyDivision(w, c, i);
       } else if (div.strength < 100 && !div.isMercenary && !div.encircledDays && !fighting.has(div.id)) {
         reinforceDivision(w, c, div);

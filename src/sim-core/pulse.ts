@@ -8,7 +8,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { resolveOffer } from './offers';
-import { acceptCeasefireOffer, refuseCeasefireOffer } from './peaceConference';
+import { acceptCeasefireOffer, getPendingCeasefireOffer, refuseCeasefireOffer } from './peaceConference';
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
 import { resolveWarCall } from './callToWar';
@@ -955,5 +955,18 @@ export function resolveNewspaperChoice(
   setCause(w, c, CAUSE_SLOT.gdp, id);
   setCause(w, c, CAUSE_SLOT.stability, id);
   setCause(w, c, CAUSE_SLOT.diplomacy, id);
+  return true;
+}
+
+/** The player's answer to a ceasefire offer from outside the news window: it settles the question there too. */
+export function answerCeasefireOffer(w: WorldState, c: number, warId: number, accept: boolean): boolean {
+  if (c !== w.player || !getPendingCeasefireOffer(w, warId)) return false;
+  const key = `ceasefire_${warId}`;
+  if (w.activeNewspaper?.key === key) {
+    return resolveNewspaperChoice(w, c, w.activeNewspaper.id, `ceasefire:${accept ? 'accept' : 'refuse'}:${warId}`);
+  }
+  w.newspaperQueue = w.newspaperQueue.filter((n) => n.key !== key);
+  if (accept) acceptCeasefireOffer(w, warId);
+  else refuseCeasefireOffer(w, warId);
   return true;
 }

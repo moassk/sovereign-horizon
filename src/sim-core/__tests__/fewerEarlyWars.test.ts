@@ -21,6 +21,8 @@ describe('P2.9 — Fewer early wars (AI requires world tension AND valid Casus B
     const w = createWorld(20262901);
     w.player = -1;
     w.politicalPower[usa] = 200;
+    // A prize worth the war, so that only tension and the casus belli decide here (E11 weighs the rest).
+    w.gdpBillions[irq] = 4000;
 
     // 1. Low tension, no CB -> blocked
     setWorldTension(w, 6);

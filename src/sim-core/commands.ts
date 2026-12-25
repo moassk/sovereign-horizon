@@ -98,7 +98,17 @@ import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
+import { answerCeasefireOffer } from './pulse';
+import { deleteFrontPlan, pauseFrontPlan, releaseFromPlan, setFrontPlan, startFrontPlan } from './frontPlans';
 import { occupyZone } from './occupyOrders';
+import {
+  declareIndependence,
+  freeSubject,
+  independenceBlockAr,
+  overlordOf,
+  requestAutonomy,
+  supportIndependence,
+} from './subjects';
 import { decisionBlock, treeDecision } from './systems/treeRules';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
@@ -367,7 +377,13 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'proposePeace': {
         // Read before the offer: making it starts the next pause.
-        const waiting = valid(w, cmd.target) ? cooldownReasonAr(w, 'peace', c, cmd.target) : undefined;
+        const war = valid(w, cmd.target) ? findWar(w, c, cmd.target) : undefined;
+        const waiting =
+          war && act.independenceTooYoung(w, war)
+            ? 'حرب الاستقلال لا تتوقف بالتفاوض في سنتها الأولى.'
+            : valid(w, cmd.target)
+              ? cooldownReasonAr(w, 'peace', c, cmd.target)
+              : undefined;
         attempt(
           'PEACE_REFUSED',
           () => valid(w, cmd.target) && act.proposePeace(w, c, cmd.target),
@@ -650,6 +666,7 @@ export function applyCommands(w: WorldState): void {
             const whole = !cmd.airdrop && !cmd.targetTileId && owner >= 0 && owner !== c && findWar(w, c, owner);
             const div = w.divisions[c]?.find((d) => d.id === cmd.divisionId);
             if (div) delete div.occupyZoneId;
+            releaseFromPlan(w, c, [cmd.divisionId]);
             const result = whole
               ? occupyZone(w, c, [cmd.divisionId], cmd.targetZoneId)
               : moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
@@ -665,12 +682,58 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'OCCUPY_REJECTED',
           () => {
+            releaseFromPlan(w, c, cmd.divisionIds);
             const result = occupyZone(w, c, cmd.divisionIds, cmd.zoneId);
             why = result.reasonAr ?? why;
             return result.ok;
           },
           () => why,
         );
+        break;
+      }
+      case 'setFrontPlan':
+      case 'startFrontPlan':
+      case 'pauseFrontPlan':
+      case 'deleteFrontPlan': {
+        const result =
+          cmd.type === 'setFrontPlan'
+            ? setFrontPlan(w, c, cmd)
+            : cmd.type === 'startFrontPlan'
+              ? startFrontPlan(w, c, cmd.planId)
+              : cmd.type === 'pauseFrontPlan'
+                ? pauseFrontPlan(w, c, cmd.planId)
+                : deleteFrontPlan(w, c, cmd.planId);
+        if (!result.ok) refuse(w, c, 'FRONT_PLAN_REFUSED', result.reasonAr ?? GENERIC);
+        break;
+      }
+      case 'acceptCeasefire':
+      case 'refuseCeasefire':
+        attempt(
+          'NO_CEASEFIRE_OFFER',
+          () => answerCeasefireOffer(w, c, cmd.warId, cmd.type === 'acceptCeasefire'),
+          () => 'لا يوجد عرض وقف إطلاق نار قائم في هذه الحرب.',
+        );
+        break;
+      case 'requestAutonomy': {
+        const answer = requestAutonomy(w, c);
+        if (!answer.ok) refuse(w, c, 'AUTONOMY_REFUSED', answer.reasonAr ?? GENERIC);
+        break;
+      }
+      case 'declareIndependence': {
+        const why = independenceBlockAr(w, c);
+        attempt('INDEPENDENCE_REFUSED', () => declareIndependence(w, c), () => why ?? GENERIC);
+        break;
+      }
+      case 'releaseSubject':
+        attempt(
+          'RELEASE_REFUSED',
+          () => overlordOf(w, cmd.subject) === c && freeSubject(w, cmd.subject, 'released'),
+          () => 'هذه الدولة ليست تابعة لك.',
+        );
+        break;
+      case 'supportIndependence': {
+        const answer = supportIndependence(w, c, cmd.subject);
+        if (!answer.ok) refuse(w, c, 'SUPPORT_REFUSED', answer.reasonAr ?? GENERIC);
         break;
       }
       case 'assignFrontline':
@@ -692,18 +755,10 @@ export function applyCommands(w: WorldState): void {
       case 'assignAirMission':
         attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
         break;
-      case 'setFrontPlan':
-      case 'startFrontPlan':
-      case 'pauseFrontPlan':
-      case 'deleteFrontPlan':
       case 'transportDivisions':
       case 'enactGovDecision':
       case 'takeLoan':
       case 'repayLoan':
-      case 'requestAutonomy':
-      case 'declareIndependence':
-      case 'releaseSubject':
-      case 'supportIndependence':
       case 'startResearch':
       case 'cancelResearch':
         refuse(w, c, 'COMING_SOON', COMING_SOON_AR);

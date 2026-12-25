@@ -3,10 +3,10 @@
  * status and loan quotes. Nothing here changes the world.
  */
 import { getTile, getZoneTiles } from '../data/tiles';
-import { ORG_RECOVERY_PER_DAY, REINFORCE_STRENGTH_PER_DAY } from './divisions';
+import { orgRecoveryPerDay, REINFORCE_STRENGTH_PER_DAY } from './divisions';
 import { getEquipmentCount } from './equipment';
 import { STABILITY_WARNING_AT } from './stabilityWarning';
-import { INTERNAL_COLLAPSE_DAYS, REGIONAL_ALLIANCE_SIZE, VICTORY_PATH_LABELS_AR } from './victory';
+import { holdDaysRequired, INTERNAL_COLLAPSE_DAYS, measureVictory, VICTORY_PATH_LABELS_AR, victoryConditions } from './victory';
 import { divisionTileId, getZoneOwner } from './theater';
 import type {
   AnnexedZone,
@@ -14,8 +14,6 @@ import type {
   DivisionUnit,
   LoanQuoteView,
   StabilityWarningView,
-  SubjectStateView,
-  VictoryConditionView,
   VictoryProgressView,
   WorldState,
   ZoneProgressView,
@@ -68,7 +66,7 @@ function daysToFull(w: WorldState, div: DivisionUnit): number | null {
   }
   const shock = div.noRecoveryUntilDay === undefined ? 0 : Math.max(0, div.noRecoveryUntilDay - w.day + 1);
   const orgGap = Math.max(0, div.stats.organization - div.organization);
-  const orgDays = orgGap > 0 ? shock + Math.ceil(orgGap / ORG_RECOVERY_PER_DAY) : 0;
+  const orgDays = orgGap > 0 ? shock + Math.ceil(orgGap / orgRecoveryPerDay(div)) : 0;
   return Math.max(orgDays, Math.ceil((missing * 100) / REINFORCE_STRENGTH_PER_DAY));
 }
 
@@ -118,68 +116,17 @@ export function buildStabilityWarning(w: WorldState, c: number): StabilityWarnin
   };
 }
 
-/** Today a subject is only an ally by treaty: the terms and the ways out arrive with E2B. */
-export function buildSubjectStates(w: WorldState): SubjectStateView[] {
-  return w.puppets
-    .filter((p) => p.active)
-    .map((p) => ({
-      subjectIndex: p.puppetIndex,
-      overlordIndex: p.overlordIndex,
-      startedDay: p.startedDay,
-      autonomy: 20,
-      terms: { incomeSharePct: 0, maxMilSpendPct: 100, textAr: [] },
-      factors: [],
-      freedomPaths: (['peaceful', 'war', 'overlordFall'] as const).map((id) => ({
-        id,
-        available: false,
-        reasonAr: COMING_SOON_AR,
-      })),
-    }));
-}
-
 /** The player's three victory paths. The hold and the 2000 values of armies and alliances arrive with E10. */
 export function buildVictoryProgress(w: WorldState): VictoryProgressView[] {
-  const v = w.victory;
   const p = w.player;
-  const share2000 = Math.round((w.initialGdp[p] / Math.max(1, w.market.worldGdp0)) * 1000) / 10;
-  const atLeast = (
-    labelAr: string,
-    now: number,
-    target: number,
-    unit: VictoryConditionView['unit'],
-    value2000: number | null = null,
-  ): VictoryConditionView => ({ labelAr, value2000, now, target, unit, met: now >= target });
-  const atMost = (labelAr: string, now: number, target: number, unit: VictoryConditionView['unit']): VictoryConditionView => ({
-    labelAr,
-    value2000: null,
-    now,
-    target,
-    unit,
-    met: now <= target,
-  });
-  const path = (id: VictoryProgressView['path'], conditions: VictoryConditionView[]): VictoryProgressView => ({
-    path: id,
-    labelAr: VICTORY_PATH_LABELS_AR[id],
-    met: conditions.every((c) => c.met),
-    conditions,
-    daysHeld: 0,
-    daysRequired: 0,
-  });
-  return [
-    path('economic', [
-      atLeast('الحصة من الناتج العالمي', v.gdpSharePct, v.targetGdpSharePct, 'pct', share2000),
-      atMost('الدين من الناتج', Math.round(w.debtToGdp[p]), 60, 'pct'),
-      atLeast('الاستقرار', Math.round(w.stability[p]), 70, 'pct'),
-    ]),
-    path('bloc', [
-      atLeast('أعضاء التحالف', v.allianceMembers, REGIONAL_ALLIANCE_SIZE, 'count'),
-      atLeast('قيادة التحالف', Number(v.leadsAlliance), 1, 'score'),
-      atLeast('أقوى تحالف في المنطقة', Number(v.inStrongestAlliance), 1, 'score'),
-    ]),
-    path('military', [
-      atLeast('الممرات الأساسية', v.chokepointsHeld, v.chokepointsTotal, 'count'),
-      atMost('ترتيب الجيش', v.milRank, 3, 'rank'),
-      atLeast('العاصمة لم تسقط', Number(v.capitalKept), 1, 'score'),
-    ]),
-  ];
+  const conditions = victoryConditions(w, p, measureVictory(w, p));
+  const daysRequired = holdDaysRequired(w, p);
+  return (['economic', 'bloc', 'military'] as const).map((path) => ({
+    path,
+    labelAr: VICTORY_PATH_LABELS_AR[path],
+    met: conditions[path].every((c) => c.met),
+    conditions: conditions[path],
+    daysHeld: Math.min(daysRequired, w.victoryHold.days[path]),
+    daysRequired,
+  }));
 }

@@ -754,7 +754,8 @@ export function dailyStrandedDivisionTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     for (const g of w.generals[c] ?? []) {
       const enemy = g.planTargetIndex;
-      if (enemy === undefined) continue;
+      // A front plan keeps its own reserves behind the line.
+      if (enemy === undefined || w.frontPlans.some((p) => p.countryIndex === c && p.generalIds.includes(g.id))) continue;
       for (const div of w.divisions[c]) {
         if (!g.assignedDivisionIds.includes(div.id) || div.targetZoneId) continue;
         if ((div.entrenchDays ?? 0) < MAX_IDLE_OFF_FRONT_DAYS || isFrontZone(w, c, enemy, div.zoneId)) continue;

@@ -79,15 +79,15 @@ export function buildWarReport(w: WorldState, war: War): WarReport {
       artillery: figure(w, c, losses?.artillery ?? 0),
       infantryGear: figure(w, c, losses?.infantryGear ?? 0),
       losses: {
-        killed: figure(w, c, losses?.men ?? 0),
-        recovered: figure(w, c, 0),
+        killed: figure(w, c, (losses?.men ?? 0) - (losses?.recovered ?? 0)),
+        recovered: figure(w, c, losses?.recovered ?? 0),
         equipmentLost: figure(
           w,
           c,
           losses ? losses.infantryGear + losses.armor + losses.artillery + losses.supportGear : 0,
         ),
-        equipmentCaptured: figure(w, c, 0),
-        divisionsDestroyed: figure(w, c, 0),
+        equipmentCaptured: figure(w, c, losses?.captured ?? 0),
+        divisionsDestroyed: figure(w, c, losses?.divisions ?? 0),
       },
     };
   };
