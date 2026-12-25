@@ -6,7 +6,6 @@
 import { startWar } from './actions';
 import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
-import { deployTrainedDivision } from './divisions';
 import { liberateNation } from './occupation';
 import { endOccupation, gaugeTarget, occupied, PSE_ID, readWay, shiftGauge } from './palestineState';
 import { GAUGES, PALESTINE, WAY_AR, type LiberationWay } from './palestineRules';
@@ -54,31 +53,6 @@ export function liberate(w: WorldState, way: LiberationWay | 'fall'): void {
   report(w, 'palestine_free', 'فلسطين حرة', `${FREE_BODY_AR[way]} انفتح فرع «بعد التحرر» في شجرة القرارات.`);
 }
 
-/** The defence both sides find on their own land, until the war ends. */
-const warDefense = (w: WorldState, nation: number, enemy: string, pct: number) =>
-  w.treeState.mods.push({ nation, effects: { borderDefense: { [enemy]: pct }, liberationWar: true }, from: w.day, until: -1, started: true });
-
-const RESERVE_AR = 'فرقة احتياط';
-
-function callUpReserves(w: WorldState): void {
-  const i = isr(w);
-  const zones = getNationZones(w, i).filter((z) => getZoneOwner(w, z.id) === i);
-  const [infantry, armoured] = w.divisionTemplates[i];
-  const { reserves } = PALESTINE;
-  for (let k = 0; k < reserves.infantry + reserves.armoured; k++) {
-    const template = k < reserves.infantry ? infantry : armoured;
-    deployTrainedDivision(w, i, template, `${RESERVE_AR} ${k + 1}`, zones[k % Math.max(1, zones.length)]?.id);
-  }
-}
-
-function sendReservesHome(w: WorldState): void {
-  const i = isr(w);
-  w.treeState.mods = w.treeState.mods.filter((m) => m.effects.liberationWar === undefined);
-  const reserves = new Set(w.divisions[i].filter((d) => d.nameAr.startsWith(RESERVE_AR)).map((d) => d.id));
-  w.divisions[i] = w.divisions[i].filter((d) => !reserves.has(d.id));
-  for (const g of w.generals[i] ?? []) g.assignedDivisionIds = g.assignedDivisionIds.filter((id) => !reserves.has(id));
-}
-
 /** Decision 62. The allies who can fight are called; there is no way back. */
 export function startLiberationWar(w: WorldState): War | null {
   const [c, enemy] = [pse(w), isr(w)];
@@ -89,9 +63,9 @@ export function startLiberationWar(w: WorldState): War | null {
     reasonAr: 'حرب استقلال',
   });
   if (!war) return null;
-  callUpReserves(w);
-  warDefense(w, enemy, 'PSE', PALESTINE.israeliDefense);
-  warDefense(w, c, 'ISR', Math.round(w.palestine.gauges.force * PALESTINE.ownDefensePerForce));
+  // Streets, hills and an organised people make its land hard to take, until the war ends.
+  const pct = Math.round(w.palestine.gauges.force * PALESTINE.ownDefensePerForce);
+  w.treeState.mods.push({ nation: c, effects: { borderDefense: { ISR: pct }, liberationWar: true }, from: w.day, until: -1, started: true });
   for (let o = 0; o < w.n; o++) {
     if (o === c || o === enemy || !isAllied(w, c, o)) continue;
     // An ally at peace with Israel weighs the war first, and may stay out of it.
@@ -110,7 +84,7 @@ export function startLiberationWar(w: WorldState): War | null {
 export function settleLiberationWar(w: WorldState, war: War, outcome: 'attacker' | 'defender' | 'peace'): void {
   const [c, enemy] = [pse(w), isr(w)];
   if (!occupied(w) || findWar(w, c, enemy) || ![war.attacker, war.defender].every((x) => x === c || x === enemy)) return;
-  sendReservesHome(w);
+  w.treeState.mods = w.treeState.mods.filter((m) => m.effects.liberationWar === undefined);
   const won = outcome === (war.attacker === c ? 'attacker' : 'defender') || (outcome === 'peace' && holdsIndependence(w, c));
   if (won) return liberate(w, 'military');
   liberateNation(w, c, enemy);

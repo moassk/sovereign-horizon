@@ -58,11 +58,7 @@ export const PALESTINE = {
   divisionsAllowed: 2,
   forcePerDivision: 4,
   forceFromDivisions: 16,
-  /** The reserves Israel calls up for the war of independence, and sends home after it. */
-  reserves: { armoured: 2, infantry: 4 },
-  /** Percent added to the defence of Israeli land in that war: fortified lines and American supplies. */
-  israeliDefense: 200,
-  /** Percent added to the defence of Palestinian land in it, for each point of force: streets, tunnels and hills. */
+  /** Percent added to the defence of Palestinian land in the war of independence, for each point of force: streets, tunnels and hills. */
   ownDefensePerForce: 5,
   free: { stability: 12, growth: 1.2, arab: 15, pressure: 10 },
   lostWar: { unity: -15, resilience: -20, recognition: -10, force: -30, pressure: 25 } as Partial<Record<Gauge, number>>,

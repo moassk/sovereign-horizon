@@ -59,6 +59,17 @@ export function aiTrainDivision(w: WorldState, c: number): void {
 const FILLED_STRENGTH = 90;
 const ARMY_BUDGET_SHARE = 0.95;
 
+/** Neighbours at war with this much more army than its own make a nation stand on the defensive. */
+export const OUTNUMBERED = 1.5;
+
+/** Attacking on every border at once wears out the smaller army; it digs in and holds instead. */
+export function isOutnumbered(w: WorldState, c: number, enemies: readonly number[]): boolean {
+  const army = (n: number) => w.divisions[n].reduce((sum, d) => sum + d.strength * d.stats.totalBattalions, 0);
+  const near = enemies.filter((e) => isAdjacent(w, c, e));
+  // One enemy is a duel: there the odds of each battle decide.
+  return near.length > 1 && near.reduce((sum, e) => sum + army(e), 0) > army(c) * OUTNUMBERED;
+}
+
 /** Daily orders of one AI nation at war: the same line command the player's front plans use. */
 export function aiWarOrders(w: WorldState, c: number): void {
   const enemies = enemiesAtWar(w, c);
@@ -73,7 +84,7 @@ export function aiWarOrders(w: WorldState, c: number): void {
     for (const d of expeditionDivisions(w, c, enemy)) abroad.add(d);
     aiExpeditionOrders(w, c, enemy);
   }
-  commandLine(w, c, abroad.size > 0 ? w.divisions[c].filter((d) => !abroad.has(d)) : w.divisions[c], enemies, { goals, attack: true });
+  commandLine(w, c, abroad.size > 0 ? w.divisions[c].filter((d) => !abroad.has(d)) : w.divisions[c], enemies, { goals, attack: !isOutnumbered(w, c, enemies) });
 }
 
 /** Holding conquered land costs money and calm: an AI that can no longer bear it lets the nations go. */

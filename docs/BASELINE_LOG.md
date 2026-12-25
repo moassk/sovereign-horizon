@@ -981,3 +981,20 @@
   - `avgMaxInflationPct`: `8.3` → `7.6`
   - `worldTensionPerYear`: `[23.9,40.1,45.4,72.2,55.4,36.1,34.2,21,17.7,13.5]` → `[25.2,30.7,47.6,76.7,54.3,37.4,27.9,17.2,16.5,13.4]`
 - **Reason:** Palestine has four zones and its own dated history, the occupation replaces the ordinary war between Israel and Palestine, its AI follows history through its tree, and an AI in recovery repays its debt with its surplus.
+
+## E14b - the Israeli army of 2000
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2.05` → `2.15`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `40.3` → `40.35`
+  - `avgSanctionsImposed`: `19.2` → `19.6`
+  - `avgFocusesCompleted`: `215.65` → `215.2`
+  - `avgWorldGdpT`: `50.26` → `50.51`
+  - `avgStability`: `79.1` → `80`
+  - `avgOilPriceUsd`: `35.1` → `38.6`
+  - `avgMaxInflationPct`: `7.6` → `8`
+  - `worldTensionPerYear`: `[25.2,30.7,47.6,76.7,54.3,37.4,27.9,17.2,16.5,13.4]` → `[25.2,32.5,47.5,74.8,55.9,41.1,32.3,17.3,16.1,13.8]`
+- **Reason:** Israel starts with 10 divisions (6 armoured, 4 infantry) instead of 6, and an AI outnumbered by several neighbours together holds its line instead of attacking on all of them.

@@ -45,7 +45,6 @@ const DEFENDED_ZONE: Record<string, Record<string, string>> = {
   SAU: { south: 'SAU_asir', YEM: 'SAU_asir', east: 'SAU_eastern' },
   IRQ: { baghdad: 'IRQ_baghdad' },
   PSE: { ISR: 'all' },
-  ISR: { PSE: 'all' },
 };
 
 /** Percent added to the defence of one zone by borderDefense effects. */

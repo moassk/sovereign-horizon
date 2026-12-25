@@ -455,6 +455,8 @@ export const STANDING_DIVISIONS_2000: Readonly<
   TUR: { armoured: 6, infantry: 12, strengthPct: 85 },
   IRN: { armoured: 4, infantry: 13, strengthPct: 75 },
   IRQ: { armoured: 6, infantry: 17, strengthPct: 60 },
+  // Three active divisions and the reserves it can call up within days.
+  ISR: { armoured: 6, infantry: 4, strengthPct: 90 },
 };
 
 /** Initializes default templates and realistic Year-2000 standing divisions for every nation. */

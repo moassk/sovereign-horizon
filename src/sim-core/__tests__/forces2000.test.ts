@@ -50,6 +50,7 @@ const TABLE_B: Record<string, readonly [number, number, number]> = {
   TUR: [6, 12, 85],
   IRN: [4, 13, 75],
   IRQ: [6, 17, 60],
+  ISR: [6, 4, 90],
 };
 
 describe('P2.11 — year-2000 divisions', () => {

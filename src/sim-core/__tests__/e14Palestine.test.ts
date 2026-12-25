@@ -1,7 +1,8 @@
 /** E14: Palestine under occupation, its gauges, its tree and the three ways out. */
 import { describe, expect, it } from 'vitest';
 import { NATION_TREES } from '../../data/trees';
-import { canDeclareWar, endWar } from '../actions';
+import { canDeclareWar, endWar, startWar } from '../actions';
+import { isOutnumbered } from '../ai/warAi';
 import { getTrainDivisionQuote, queueDivisionTraining } from '../divisions';
 import { computeCashflow } from '../economy';
 import { stepDay } from '../engine';
@@ -15,7 +16,7 @@ import { buildResearchView, startResearch } from '../research';
 import { exportWorldState, importWorldState } from '../serialize';
 import { applyTreeEffects } from '../systems/treeEffects';
 import { aiChoices, conditionHolds, decisionBlock } from '../systems/treeRules';
-import { findTilePath } from '../theater';
+import { findTilePath, getZoneOwner } from '../theater';
 import { getActiveLeadershipView } from '../succession';
 import type { WorldState } from '../types';
 import { createWorld } from '../world';
@@ -148,11 +149,8 @@ describe('E14 the ways out', () => {
     const won = palestine();
     const war = startLiberationWar(won.w)!;
     expect(war.isIndependenceWar).toBe(true);
-    const reserves = () => won.w.divisions[won.isr].filter((d) => d.nameAr.startsWith('فرقة احتياط')).length;
-    expect(reserves()).toBe(6);
     endWar(won.w, war, 'peace');
     expect(won.w.palestine).toMatchObject({ status: 'free', freedBy: 'military' });
-    expect(reserves()).toBe(0);
 
     const lost = palestine();
     setGauges(lost.w, { force: 75, unity: 75 });
@@ -161,6 +159,26 @@ describe('E14 the ways out', () => {
     expect(lost.w.palestine.anchors.force).toBeLessThan(50);
     expect(lost.w.treeState.mods.some((m) => m.effects.liberationWar)).toBe(false);
   });
+});
+
+describe('E14b the Israeli army', () => {
+  it('has the size of 2000 and stands on the defensive when neighbours outnumber it together', () => {
+    const { w, isr } = palestine();
+    expect(w.divisions[isr]).toHaveLength(10);
+    const [egy, syr, jor] = ['EGY', 'SYR', 'JOR'].map((id) => w.index[id]);
+    expect(isOutnumbered(w, isr, [egy])).toBe(false);
+    expect(isOutnumbered(w, isr, [syr, jor])).toBe(false);
+    w.divisions[isr] = w.divisions[isr].slice(0, 8);
+    expect(isOutnumbered(w, isr, [egy, syr])).toBe(true);
+  });
+
+  it('is not overrun in a month by Egypt and Syria', () => {
+    const { w, isr } = palestine();
+    w.player = -1;
+    for (const id of ['EGY', 'SYR']) startWar(w, w.index[id], isr, [], 0.9, true);
+    for (let d = 0; d < 45; d++) stepDay(w);
+    expect(getZoneOwner(w, 'ISR_capital')).toBe(isr);
+  }, 30_000);
 });
 
 describe('E14 the tree', () => {
