@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Newspaper, PauseCircle, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { PauseCircle, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import { formatSimDateAr, NEWS_AR, UI_AR } from '../i18n/ar';
 import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
@@ -103,7 +103,8 @@ export function NewspaperModal() {
   const sendCommand = useSimStore((s) => s.sendCommand);
   const fileNews = useSimStore((s) => s.fileNews);
   const dropNews = useSimStore((s) => s.dropNews);
-  const [reading, setReading] = useState(false);
+  const reading = useSimStore((s) => s.newsInboxOpen);
+  const setReading = useSimStore((s) => s.setNewsInboxOpen);
 
   const decision = active && newsNeedsDecision(active) ? active : null;
   const current = reading ? inbox[0] : undefined;
@@ -143,21 +144,6 @@ export function NewspaperModal() {
 
   return (
     <>
-      {inbox.length > 0 && !open && (
-        <button
-          type="button"
-          onClick={() => setReading(true)}
-          aria-label={NEWS_AR.unread(inbox.length)}
-          title={NEWS_AR.unread(inbox.length)}
-          className="fixed left-24 top-[84px] z-30 flex h-10 items-center gap-1.5 rounded-lg border border-gold/60 bg-surface/95 px-2.5 text-gold shadow-lg transition duration-150 hover:bg-panel"
-        >
-          <Newspaper size={18} />
-          <span className="rounded-full bg-gold px-1.5 text-[11px] font-bold tabular-nums text-surface">
-            {inbox.length}
-          </span>
-        </button>
-      )}
-
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 p-4 backdrop-blur-sm"

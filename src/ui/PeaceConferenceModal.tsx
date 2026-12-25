@@ -47,7 +47,7 @@ export function PeaceConferenceModal() {
       <button
         type="button"
         onClick={() => setMinimized(false)}
-        className="fixed top-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/70 bg-[#0b1120]/95 px-4 py-2 text-xs font-extrabold text-amber-200 shadow-2xl backdrop-blur-md transition hover:bg-amber-950/80"
+        className="fixed top-[104px] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/70 bg-[#0b1120]/95 px-4 py-2 text-xs font-extrabold text-amber-200 shadow-2xl backdrop-blur-md transition hover:bg-amber-950/80"
       >
         <Scale size={14} className="text-amber-300" />
         <span>مؤتمر سلام نشط ضد {countryNameAr(activeConf.loserIndex)}</span>

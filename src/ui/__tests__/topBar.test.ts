@@ -5,7 +5,8 @@ vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: (
 import type { CountryDetailView } from '../../sim-core';
 import { KeyboardManager } from '../keyboard';
 import { registerStoreEscapeChain, useSimStore } from '../store';
-import { compactNumber, topBarAlerts } from '../TopBar';
+import { compactNumber, formatSignedDelta, topBarAlerts } from '../TopBar';
+import { menuStripAlerts } from '../MenuStrip';
 
 const detail = (over: Partial<CountryDetailView>) =>
   ({
@@ -45,5 +46,29 @@ describe('top bar', () => {
     expect(manager.handleKeyDown({ key: 'Escape' })).toBe(true);
     expect(useSimStore.getState().politicsOpen).toBe(false);
     off();
+  });
+
+  it('computes menu strip alerts including idle divisions, low supply, and unread news', () => {
+    const d = detail({
+      divisions: [
+        { id: 1, generalId: null, targetZoneId: null, supplyStatus: 80 } as never,
+        { id: 2, generalId: 10, targetZoneId: null, supplyStatus: 40 } as never,
+        { id: 3, generalId: null, targetZoneId: 'SAU_RIYADH', supplyStatus: 95 } as never,
+      ],
+      supplyThroughput: 90,
+    });
+    const alerts = menuStripAlerts(d, [{ id: 99 } as never]);
+    expect(alerts.noFocus).toBe(true);
+    expect(alerts.idleFactories).toBe(true);
+    expect(alerts.idleDivisionIds).toEqual([1]);
+    expect(alerts.lowSupplyCount).toBe(1);
+    expect(alerts.lowSupply).toBe(true);
+    expect(alerts.unreadNewsCount).toBe(1);
+  });
+
+  it('formats signed deltas with explicit plus or minus', () => {
+    expect(formatSignedDelta(2.45, '%', 1)).toBe('+2.5%');
+    expect(formatSignedDelta(-3, '', 0)).toBe('-3');
+    expect(formatSignedDelta(0, '%', 0)).toBe('+0%');
   });
 });
