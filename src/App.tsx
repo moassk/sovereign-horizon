@@ -6,6 +6,7 @@ import { ArmyBar } from './ui/ArmyBar';
 import { BlocsModal } from './ui/BlocsModal';
 import { CausalityPanel } from './ui/CausalityPanel';
 import { CountrySelectOverlay } from './ui/CountrySelectOverlay';
+import { FocusCompleteCard } from './ui/FocusCompleteCard';
 import { FocusTreeModal } from './ui/FocusTreeModal';
 import { InfluenceMarketModal } from './ui/InfluenceMarketModal';
 import { InspectorDrawer } from './ui/InspectorDrawer';
@@ -60,6 +61,7 @@ export function App() {
           <ArmyBar />
           <LensBar />
           <FocusTreeModal />
+          <FocusCompleteCard />
           <TankCustomizerModal />
           <InfluenceMarketModal />
           <BlocsModal />

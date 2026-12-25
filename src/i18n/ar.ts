@@ -1298,3 +1298,28 @@ export const U6_AR = {
     supportFreedom: 'دعم الاستقلال',
   },
 } as const;
+
+export const U7_AR = {
+  searchPlaceholder: 'ابحث عن قرار في الشجرة...',
+  opensOn: (date: string) => `يفتح في: ${date}`,
+  finishedTitle: 'أُنجز قرار وطني',
+  chooseNext: 'اختر التالي',
+  govTitle: 'القرارات السياسية والحكومية',
+  govComingSoon: 'القرارات الحكومية قيد التجهيز (قريبًا — E7).',
+  govCategories: {
+    internal: 'داخلي',
+    economy: 'اقتصاد',
+    army: 'جيش',
+    diplomacy: 'دبلوماسية',
+    gcc: 'مجلس التعاون',
+  },
+  enact: 'تنفيذ',
+  cooldown: (days: number) => `تهدئة ${daysAr(days)}`,
+  loansTitle: 'القروض السيادية',
+  currentLoanDebt: 'رصيد القروض القائم',
+  interestRate: 'الفائدة',
+  newDebtRatio: 'الدين بعد القرض',
+  takeLoan: 'أخذ قرض',
+  repayLoan: 'سداد قرض',
+  loansComingSoon: 'نظام القروض قريبًا (E7).',
+} as const;

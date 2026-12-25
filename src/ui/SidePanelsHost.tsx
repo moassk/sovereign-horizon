@@ -18,6 +18,7 @@ import { EconomyPolicyTab } from './EconomyPolicyTab';
 import { ResourcesSection } from './InfluenceMarketModal';
 import { MilitaryTab } from './MilitaryTab';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
+import { GovDecisionsAndLoansPanel } from './panels/GovDecisionsAndLoansPanel';
 import { useSimStore, type SidePanelId } from './store';
 
 const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
@@ -60,7 +61,10 @@ export function SidePanelsHost() {
       onClose={() => setActive(null)}
     >
       {active === 'policies' && (
-        <EconomyPolicyTab countryIndex={playerCountry} isPlayer section="policies" />
+        <div className="space-y-3">
+          <GovDecisionsAndLoansPanel />
+          <EconomyPolicyTab countryIndex={playerCountry} isPlayer section="policies" />
+        </div>
       )}
 
       {active === 'trade' && (

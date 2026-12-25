@@ -118,3 +118,18 @@
   - إضافة `src/ui/__tests__/u6Windows.test.ts` (3 اختبارات).
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U7 — شجرة القرارات الموحّدة والقرارات السياسية والقروض
+- **ما تغير:**
+  - **شجرة القرارات على لوحة واحدة ([FileTreeModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/FileTreeModal.tsx)):**
+    - جمع كافة الفروع والأقمار الصناعية جنبًا إلى جنب على لوحة واحدة قابلة للسحب والتكبير والتصغير بدون تبويبات.
+    - أزرار قفز للكاميرا لكل فرع (السياسة، الاقتصاد، الجيش، العالم، الأقمار) مع مربع بحث يميّز القرار المطابق ويقفز إليه مباشرة.
+    - عرض سبب القفل الدقيق مع تاريخ الفتح (`treeOpensOn`) للقرارات المؤرّخة.
+  - **بطاقة إنجاز القرار ([FocusCompleteCard.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/FocusCompleteCard.tsx)):** بطاقة زاوية غير موقِفة للعبة تعرض صورة القرار وتأثيراته الحقيقية مع صوت تأكيد وزر «اختر التالي».
+  - **القرارات الحكومية والقروض ([GovDecisionsAndLoansPanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/GovDecisionsAndLoansPanel.tsx)):**
+    - لوحة القرارات الحكومية مصنفة حسب الفئة (`داخلي، اقتصاد، جيش، دبلوماسية، مجلس التعاون`) مع التكلفة والمدة والتهدئة والسبب، مربوطة بأمر `enactGovDecision`.
+    - بطاقة القروض السيادية داخل لوحة السياسات (المبلغ، الفائدة، الدين بعد القرض، أخذ قرض وسداد قرض) مربوطة بـ `takeLoan` و `repayLoan`.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u7Decisions.test.ts`.
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.
