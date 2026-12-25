@@ -38,7 +38,8 @@ export function PeaceConferenceModal() {
   if (!activeConf) return null;
 
   const playerVictor = activeConf.victors.find((v) => v.countryIndex === playerCountry) ?? null;
-  const isPlayerLoser = activeConf.loserIndex === playerCountry;
+  const isCeasefire = Boolean(activeConf.ceasefire);
+  const isPlayerLoser = !isCeasefire && activeConf.loserIndex === playerCountry;
   const zoneIds = Object.keys(activeConf.zoneOccupiers);
   const daysLeft = Math.max(0, activeConf.deadlineDay - day);
 
@@ -50,7 +51,9 @@ export function PeaceConferenceModal() {
         className="fixed top-[104px] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/70 bg-[#0b1120]/95 px-4 py-2 text-xs font-extrabold text-amber-200 shadow-2xl backdrop-blur-md transition hover:bg-amber-950/80"
       >
         <Scale size={14} className="text-amber-300" />
-        <span>مؤتمر سلام نشط ضد {countryNameAr(activeConf.loserIndex)}</span>
+        <span>
+          {isCeasefire ? 'مؤتمر وقف إطلاق النار' : `مؤتمر سلام نشط ضد ${countryNameAr(activeConf.loserIndex)}`}
+        </span>
         {playerVictor && (
           <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px]">
             {playerVictor.remainingWarScore} نقطة
@@ -109,10 +112,15 @@ export function PeaceConferenceModal() {
             </div>
             <div>
               <h2 className="font-editorial text-base font-bold text-slate-50">
-                {PEACE_AR.title(countryNameAr(activeConf.loserIndex))}
+                {isCeasefire ? 'وقف إطلاق نار' : PEACE_AR.title(countryNameAr(activeConf.loserIndex))}
               </h2>
               <div className="text-[11px] text-amber-200/85">
-                {isPlayerLoser ? PEACE_AR.introLoser : PEACE_AR.intro} {PEACE_AR.deadline(daysLeft)}
+                {isCeasefire
+                  ? 'تسوية لوقف إطلاق النار على خطوط التماس الحالية دون طرف مهزوم.'
+                  : isPlayerLoser
+                    ? PEACE_AR.introLoser
+                    : PEACE_AR.intro}{' '}
+                {PEACE_AR.deadline(daysLeft)}
               </div>
             </div>
           </div>
@@ -173,6 +181,8 @@ export function PeaceConferenceModal() {
               <div className="space-y-1.5 border-t border-slate-800 pt-3">
                 <div className="text-xs font-extrabold text-slate-200">مطالب على الدولة كلها</div>
 
+                {!isCeasefire && (
+                  <>
                 <button
                   type="button"
                   disabled={hasClaimType('puppetNation') || playerVictor.remainingWarScore < PEACE_DEMAND_BASE_COSTS.puppetNation}
@@ -196,6 +206,8 @@ export function PeaceConferenceModal() {
                   <span className="text-[11px]">{PEACE_DEMAND_BASE_COSTS.puppetNation} نقطة</span>
                 </button>
                 <p className="text-[11px] leading-snug text-slate-400"><Bidi>{demandNote('puppetNation')}</Bidi></p>
+                  </>
+                )}
 
                 <button
                   type="button"

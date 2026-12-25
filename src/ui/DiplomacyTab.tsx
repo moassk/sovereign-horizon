@@ -689,7 +689,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       }
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => {
-                        setPending(surpriseWarAction(playerCountry, countryIndex));
+                        setPending(surpriseWarAction(playerCountry, countryIndex, playerDetail?.warJoiners?.[countryIndex]));
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
                     >
