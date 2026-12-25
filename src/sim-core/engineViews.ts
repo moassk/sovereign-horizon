@@ -5,6 +5,7 @@
 import { getTile, getZoneTiles } from '../data/tiles';
 import { ORG_RECOVERY_PER_DAY, REINFORCE_STRENGTH_PER_DAY } from './divisions';
 import { getEquipmentCount } from './equipment';
+import { STABILITY_WARNING_AT } from './stabilityWarning';
 import { INTERNAL_COLLAPSE_DAYS, REGIONAL_ALLIANCE_SIZE, VICTORY_PATH_LABELS_AR } from './victory';
 import { divisionTileId, getZoneOwner } from './theater';
 import type {
@@ -107,8 +108,6 @@ export function buildLoanQuotes(w: WorldState, c: number): LoanQuoteView[] {
     reasonAr: COMING_SOON_AR,
   }));
 }
-
-export const STABILITY_WARNING_AT = 20;
 
 export function buildStabilityWarning(w: WorldState, c: number): StabilityWarningView {
   const daysUnder10 = w.lowStabilityDays[c];

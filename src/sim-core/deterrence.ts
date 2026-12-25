@@ -11,7 +11,7 @@ import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause, setCause } from './causality';
 import { countOccupiedZonesByCountry, getExpansionOverextensionMultiplier } from './occupation';
 import { triggerDeterrenceNewspaper } from './pulse';
-import { getCountryStrategicZones, getStrategicZoneById } from './theater';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneSovereign } from './theater';
 import {
   CAUSE_SLOT,
   DETERRENCE_DOCTRINES,
@@ -400,7 +400,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
     for (const zoneId in w.zoneControl) {
       const owner = w.zoneControl[zoneId];
       const zone = getStrategicZoneById(zoneId);
-      if (zone && zone.countryIndex !== owner) {
+      if (zone && getZoneSovereign(w, zoneId) !== owner) {
         if (!occupiedCounts) occupiedCounts = new Map();
         occupiedCounts.set(owner, (occupiedCounts.get(owner) ?? 0) + 1);
       }

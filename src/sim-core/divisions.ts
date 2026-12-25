@@ -778,6 +778,7 @@ export function queueDivisionTraining(
     manpowerCommitted: stats.manpowerCost,
     equipmentCommitted: { ...eq },
     startedDay: w.day,
+    template: structuredClone(tpl),
   };
   w.divisionTrainingQueue[c].push(order);
   return order;
@@ -966,6 +967,7 @@ export function dailyDivisionTrainingTick(w: WorldState): void {
       if (order.daysDone >= order.totalDays) {
         q.splice(i, 1);
         const tpl =
+          order.template ??
           w.divisionTemplates[c].find((t) => t.id === order.templateId) ?? createDefaultDivisionTemplates()[0];
         const stats = computeDivisionStats(tpl, w.customTankStats[c], w.industryLevel[c]);
         // New units muster at the capital while it is held.

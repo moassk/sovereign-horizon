@@ -84,7 +84,8 @@ export const VICTORY_PATH_LABELS_AR: Record<Exclude<VictoryPath, 'none'>, string
 export const DEFEAT_REASON_LABELS_AR: Record<Exclude<DefeatReason, 'none'>, string> = {
   internal_collapse: 'الانهيار الداخلي',
   military_collapse: 'السقوط العسكري',
-  ai_victory: 'تفوق منافس دولي في سباق السيادة',
+  /** Deprecated: no AI nation can end the campaign. Kept for old saves. */
+  ai_victory: 'تقدم مؤشر التطور لدولة كبرى',
 };
 
 export function createEmptyVictoryStatus(): VictoryStatus {

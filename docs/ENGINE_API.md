@@ -86,7 +86,14 @@ Three sizes, in USD billions. `available` is false with `قريبًا` until E7.
 { "active": true, "daysUnder10": 30, "daysLeft": 150 }
 ```
 
-### `treeOpensOn` ✅ (E0)
+### `cooldowns` ✅ (E1)
+Diplomatic steps the player must wait for. `kind`: `peace` or `relations`. A command given too early is refused with the days left.
+
+```json
+[{ "kind": "relations", "target": 48, "daysLeft": 17 }]
+```
+
+### `treeOpensOn` ✅ (E0, real dates of three Saudi decisions in E1)
 `Record<decisionId, 'yyyy-mm-dd'>`, only for the tree decisions with an opening date. While it is early, `treeBlocks[id]` is `{ "kind": "early", "date": "2016-04-25" }`.
 
 ```json

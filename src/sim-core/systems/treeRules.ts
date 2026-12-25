@@ -72,6 +72,11 @@ export function conditionHolds(w: WorldState, c: number, condition: string | und
   return false;
 }
 
+/** The first day a decision may be taken, when it has one. */
+export function opensOnDate(node: TreeDecision): string | undefined {
+  return [node.opens, node.opensOn].filter((d) => d !== undefined).sort().at(-1);
+}
+
 export type TreeBlock =
   | { kind: 'done' | 'active' | 'open' }
   | { kind: 'rival'; id: string }
@@ -97,7 +102,8 @@ export function decisionBlock(w: WorldState, c: number, node: TreeDecision): Tre
     return { kind: 'needs', ids: node.requiresAny };
   }
   const today = isoDate(w.day);
-  if (node.opens && today < node.opens) return { kind: 'early', date: node.opens };
+  const opens = opensOnDate(node);
+  if (opens && today < opens) return { kind: 'early', date: opens };
   if (node.closes && today > node.closes) return { kind: 'late', date: node.closes };
   if (!conditionHolds(w, c, node.showIf)) return { kind: 'condition', condition: node.showIf! };
   return { kind: 'open' };

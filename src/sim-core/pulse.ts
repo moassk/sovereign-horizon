@@ -23,6 +23,7 @@ import {
   type NewspaperCategory,
   type NewspaperChoice,
   type NewspaperEvent,
+  type War,
   type WorldState,
 } from './types';
 import { computeArmsLeverage } from './unsc';
@@ -106,6 +107,64 @@ export function newsNeedsDecision(
   return ev.category === 'war' && sides.some((c) => w.adjacency[w.player].includes(c));
 }
 
+const PLAIN_ACK: NewspaperChoice = {
+  id: 'ack_neutral',
+  labelAr: 'اطلعت على الخبر',
+  descAr: 'خبر للعلم فقط، لا يغيّر شيئًا في دولتك.',
+  effectsSummaryAr: 'لا شيء',
+};
+
+/** News for information only: a finished war, a finished decision, a warning. */
+export function enqueueNotice(
+  w: WorldState,
+  payload: {
+    key: string;
+    category: NewspaperCategory;
+    headlineAr: string;
+    subheadlineAr: string;
+    bodyAr: string;
+    countryIndex: number;
+    targetIndex?: number;
+    triggerEventId?: number;
+  },
+): boolean {
+  return enqueueNewspaper(w, { ...payload, choices: [PLAIN_ACK] });
+}
+
+/** How a war the player fought ended: 1 the attacker won, -1 the defender won, 0 peace. */
+export function triggerWarEndedNewspaper(w: WorldState, war: War, outcome: -1 | 0 | 1, triggerEventId: number): void {
+  if (war.attacker !== w.player && war.defender !== w.player) return;
+  const enemy = war.attacker === w.player ? war.defender : war.attacker;
+  const enemyAr = COUNTRIES[enemy].nameAr;
+  const won = outcome !== 0 && (outcome === 1) === (war.attacker === w.player);
+  const result = outcome === 0 ? 'توقف القتال بالاتفاق' : won ? 'انتهت بانتصار دولتك' : 'انتهت بخسارة دولتك';
+  const days = Math.max(0, w.day - war.startDay);
+  enqueueNotice(w, {
+    key: `war_end_${war.id}`,
+    category: 'war',
+    headlineAr: outcome === 0 ? `السلام مع ${enemyAr}` : won ? `انتصرت على ${enemyAr}` : `خسرت الحرب أمام ${enemyAr}`,
+    subheadlineAr: result,
+    bodyAr: `استمرت الحرب بينك وبين ${enemyAr} ${days} يومًا. ${result}.`,
+    countryIndex: w.player,
+    targetIndex: enemy,
+    triggerEventId,
+  });
+}
+
+/** A decision of the player's own tree is finished. */
+export function triggerDecisionDoneNewspaper(w: WorldState, c: number, id: string, nameAr: string, givesAr: string, triggerEventId: number): void {
+  if (c !== w.player) return;
+  enqueueNotice(w, {
+    key: `decision_done_${id}`,
+    category: 'geopolitics',
+    headlineAr: `اكتمل القرار: ${nameAr}`,
+    subheadlineAr: givesAr,
+    bodyAr: `انتهى العمل على «${nameAr}». النتيجة: ${givesAr}. يمكنك الآن اختيار القرار التالي.`,
+    countryIndex: c,
+    triggerEventId,
+  });
+}
+
 function enqueueNewspaper(
   w: WorldState,
   payload: {
@@ -142,6 +201,8 @@ function enqueueNewspaper(
     choices: payload.choices,
   };
   ev.needsDecision = newsNeedsDecision(w, ev);
+  // News that asks nothing of the player has one plain button.
+  if (!ev.needsDecision && ev.choices.length > 1) ev.choices = [PLAIN_ACK];
   if (w.activeNewspaper === null) w.activeNewspaper = ev;
   else w.newspaperQueue.push(ev);
   return true;
@@ -446,11 +507,13 @@ export function triggerOilShockNewspaper(
   oilPrice: number,
   direction: 'spike' | 'crash',
   triggerEventId?: number,
+  previousPrice = 0,
 ): void {
   if (w.player < 0) return;
   const isSpike = direction === 'spike';
+  const since = previousPrice > 0 ? ` كان السعر $${previousPrice.toFixed(1)} في الصدمة السابقة.` : '';
   enqueueNewspaper(w, {
-    key: `oil_${direction}_${Math.floor(w.day / 365)}`,
+    key: `oil_${direction}_${w.day}`,
     category: 'economy',
     headlineAr: isSpike
       ? `صدمة طاقة عالمية: برميل النفط يقفز إلى $${oilPrice.toFixed(1)}!`
@@ -459,8 +522,8 @@ export function triggerOilShockNewspaper(
       ? 'قرارات أوبك وتوترات الإمداد تشعل التضخم لدى المستوردين وتنعش خزائن المصدّرين'
       : 'فائض المعروض يضغط على ميزانيات الدول النفطية ويخفف كلفة الطاقة على الاقتصادات الصناعية',
     bodyAr: isSpike
-      ? `تجاوز سعر النفط العالمي حاجز $${oilPrice.toFixed(1)} للبرميل، ما يرفع إيرادات مصدّري الطاقة ويضغط بشدة على معدلات التضخم والنمو في الدول المستوردة.`
-      : `تراجع سعر النفط العالمي إلى $${oilPrice.toFixed(1)} للبرميل، مما يقلص عوائد الطاقة للدول المنتجة ويمنح الاقتصادات المستوردة متنفساً ضد التضخم.`,
+      ? `تجاوز سعر النفط العالمي حاجز $${oilPrice.toFixed(1)} للبرميل، ما يرفع إيرادات مصدّري الطاقة ويضغط بشدة على معدلات التضخم والنمو في الدول المستوردة.${since}`
+      : `تراجع سعر النفط العالمي إلى $${oilPrice.toFixed(1)} للبرميل، مما يقلص عوائد الطاقة للدول المنتجة ويمنح الاقتصادات المستوردة متنفساً ضد التضخم.${since}`,
     countryIndex: w.player,
     triggerEventId,
     choices: [
@@ -658,7 +721,7 @@ export function dailyPulseTick(w: WorldState): void {
         category: 'geopolitics',
         headlineAr: `تحوّل تاريخي في الاقتصاد العالمي: ${leaderName} تتصدر الناتج المحلي عالمياً!`,
         subheadlineAr: 'إعادة رسم خريطة القوى العظمى والنفوذ التجاري الدولي',
-        bodyAr: `تجاوزت ${leaderName} كافة الاقتصادات الكبرى لتصبح أكبر اقتصاد في العالم، في لحظة مفصلية تعيد تشكيل التحالفات وموازين سباق القطب الاقتصادي.`,
+        bodyAr: `تجاوزت ${leaderName} كافة الاقتصادات الكبرى لتصبح أكبر اقتصاد في العالم، في لحظة مفصلية تعيد تشكيل التحالفات وموازين الاقتصاد العالمي.`,
         countryIndex: topIdx,
         choices: [
           {

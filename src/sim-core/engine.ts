@@ -46,6 +46,7 @@ import {
 import { dailyPulseTick, monthlyPulseTick } from './pulse';
 import { dailyShadowWarTick, monthlyShadowWarTick } from './shadowWar';
 import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './strategicResources';
+import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
@@ -94,6 +95,7 @@ export function stepDay(w: WorldState): void {
   dailyPeaceConferenceTick(w);
   dailyMercenaryBankruptcyCheck(w);
   dailyVictoryLossTick(w);
+  dailyStabilityWarningTick(w);
   dailyPulseTick(w);
 
   if (isWeekBoundary(w.day)) {

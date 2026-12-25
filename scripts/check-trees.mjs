@@ -25,7 +25,7 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
     if (!t.branches?.[d.branch]) err(f, `"${d.name}": القسم "${d.branch}" غير موجود`);
     if (!existsSync(`public/assets/focus/${d.icon}.webp`)) err(f, `"${d.name}": صورة "${d.icon}" غير موجودة`);
     for (const r of [...(d.requires ?? []), ...(d.requiresAny ?? [])]) if (!dec.has(r)) err(f, `"${d.name}": يحتاج قرارًا غير موجود "${r}"`);
-    for (const k of ['opens', 'closes']) if (d[k] && !isDate(d[k])) err(f, `"${d.name}": التاريخ ${d[k]} غلط، اكتبه مثل 2005-12-21`);
+    for (const k of ['opens', 'opensOn', 'closes']) if (d[k] && !isDate(d[k])) err(f, `"${d.name}": التاريخ ${d[k]} غلط، اكتبه مثل 2005-12-21`);
     const view = d.branch === 'society' ? 'economy' : d.branch;
     const c = `${view}:${d.col}:${d.row}`;
     if (cells.has(c)) err(f, `"${d.name}" و"${cells.get(c)}" في نفس المكان (col ${d.col}, row ${d.row})`);
@@ -58,6 +58,16 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
     st.set(id, 1); (dec.get(id).requires ?? []).forEach(walk); st.set(id, 2);
   };
   ds.forEach((d) => walk(d.id));
+  // أول يوم ممكن لكل قرار، بعد ما يلزمه: لازم يكون قبل إغلاقه وقبل نهاية 2039.
+  const firstDay = (id, seen = new Set()) => {
+    const d = dec.get(id);
+    if (!d || seen.has(id)) return 0;
+    const next = new Set([...seen, id]);
+    const end = (r) => firstDay(r, next) + (dec.get(r)?.days ?? 0) * 86400000;
+    const any = (d.requiresAny ?? []).map(end);
+    return Math.max(Date.parse('2000-01-01'), Date.parse(d.opens ?? '2000-01-01'), Date.parse(d.opensOn ?? '2000-01-01'), ...(d.requires ?? []).map(end), any.length ? Math.min(...any) : 0);
+  };
+  for (const d of ds) if (firstDay(d.id) > Date.parse(d.closes ?? '2039-12-31')) err(f, `"${d.name}": ما يمكن الوصول له قبل ${d.closes ?? 'نهاية اللعبة'}`);
   const groups = new Set(ds.map((d) => d.choiceGroup).filter(Boolean));
   const max = ds.filter((d) => !d.choiceGroup).length + groups.size;
   console.log(`• ${f}: ${ds.length} قرارًا (${max} في اللعبة الواحدة)، ${evs.length} حدثًا`);

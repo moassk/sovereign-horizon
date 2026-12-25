@@ -57,11 +57,12 @@ import type {
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
+import { exportPlainState, importPlainState, type PlainState } from './plainState';
 import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -69,7 +70,7 @@ export function isSupportedSaveVersion(version: unknown): boolean {
   return Number.isInteger(version) && (version as number) >= MIN_SAVE_VERSION && (version as number) <= SAVE_VERSION;
 }
 
-export interface SerializedWorldState {
+export interface SerializedWorldState extends Partial<PlainState> {
   version: number;
   savedAtIso?: string;
   seed: number;
@@ -272,6 +273,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     .map((l) => ({ ...l }));
   return {
     version: SAVE_VERSION,
+    ...exportPlainState(w),
     seed: w.seed,
     campaignMode: w.campaignMode,
     rngState: w.rng.s,
@@ -418,6 +420,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
       q.map((o) => ({
         ...o,
         equipmentCommitted: { ...o.equipmentCommitted },
+        ...(o.template ? { template: structuredClone(o.template) } : {}),
       })),
     ),
     nextDivisionId: w.nextDivisionId,
@@ -739,6 +742,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
         ? q.map((o) => ({
             ...o,
             equipmentCommitted: { ...o.equipmentCommitted },
+            ...(o.template ? { template: structuredClone(o.template) } : {}),
           }))
         : [],
     );
@@ -926,6 +930,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   if (!data.resourceProd) {
     recomputeStrategicResources(w);
   }
+  importPlainState(w, data);
   // Saves from before version 37 do not say which news waits for a decision.
   for (const news of [w.activeNewspaper, ...w.newspaperQueue]) {
     if (news) news.needsDecision ??= newsNeedsDecision(w, news);

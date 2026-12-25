@@ -5,13 +5,14 @@ import type {
   TankCalculatedStats,
   TankDesignConfig,
 } from '../data/profiles/extendedTypes';
-import { decisionBlock, nationTree, type TreeBlock } from './systems/treeRules';
+import { decisionBlock, nationTree, opensOnDate, type TreeBlock } from './systems/treeRules';
 import type { Lease } from './types';
 import { getResourcePrice } from './strategicResources';
 import { STRATEGIC_RESOURCES, type Pledge, type StrategicResourceId } from './types';
 import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
+import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
 import { divisionCapabilities } from './combat';
@@ -228,6 +229,8 @@ export interface CountryDetailView {
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
   victoryProgress?: VictoryProgressView[];
+  /** Diplomatic steps the player has to wait for. */
+  cooldowns?: { kind: CooldownKind; target: number; daysLeft: number }[];
   foggedTiles?: string[];
   /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
   railLinks?: [string, string][];
@@ -616,7 +619,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
   const tree = nationTree(w, w.player);
   if (tree) {
-    detail.treeOpensOn = Object.fromEntries(tree.decisions.flatMap((d) => (d.opens ? [[d.id, d.opens]] : [])));
+    detail.treeOpensOn = Object.fromEntries(tree.decisions.flatMap((d) => (opensOnDate(d) ? [[d.id, opensOnDate(d)!]] : [])));
   }
   if (tree) detail.treeBlocks = Object.fromEntries(tree.decisions.map((d) => [d.id, decisionBlock(w, w.player, d)]));
   detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
@@ -647,6 +650,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.loanQuotes = buildLoanQuotes(w, w.player);
   detail.loanDebtB = 0;
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
+  detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));
