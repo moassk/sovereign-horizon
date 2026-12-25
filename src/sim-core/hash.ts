@@ -216,6 +216,7 @@ export function hashWorld(w: WorldState): string {
     w.nextFleetId,
     w.nextAirAssignmentId,
     Object.keys(w.zoneControl).length,
+    textSum(JSON.stringify(Object.entries(w.annexedZones).sort(([a], [b]) => (a < b ? -1 : 1)))),
     Object.keys(w.tileControl)
       .sort()
       .reduce((acc, id, i) => acc + textSum(id) * (i + 1) + w.tileControl[id] * 43, 0),

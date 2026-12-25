@@ -26,7 +26,7 @@ import {
   type WorldState,
 } from './types';
 import { computeArmsLeverage } from './unsc';
-import { addRelation, adjustWorldTension, clamp } from './util';
+import { addRelation, adjustWorldTension, clamp, isAllied } from './util';
 
 export interface EconomicCycleModifiers {
   phase: EconomicCyclePhase;
@@ -88,6 +88,24 @@ export function computeGdpRanks(w: WorldState): Int16Array {
   return ranks;
 }
 
+/** Choices put to the player's own nation: its tree, a crisis at home, an offer or a call to war. */
+const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|dilemma|recession)[:_]/;
+
+/**
+ * True only when the news concerns the player's nation (it is a party, or an ally or a neighbour of
+ * one at war, or it is about the nation's own tree and economy) and its choices differ in effect.
+ */
+export function newsNeedsDecision(
+  w: WorldState,
+  ev: Pick<NewspaperEvent, 'category' | 'countryIndex' | 'targetIndex' | 'choices'>,
+): boolean {
+  if (w.player < 0 || new Set(ev.choices.map((c) => c.effectsSummaryAr)).size < 2) return false;
+  if (ev.choices.some((c) => ADDRESSED_CHOICE.test(c.id))) return true;
+  const sides = [ev.countryIndex, ev.targetIndex].filter((c) => c >= 0);
+  if (sides.includes(w.player) || sides.some((c) => isAllied(w, w.player, c))) return true;
+  return ev.category === 'war' && sides.some((c) => w.adjacency[w.player].includes(c));
+}
+
 function enqueueNewspaper(
   w: WorldState,
   payload: {
@@ -123,6 +141,7 @@ function enqueueNewspaper(
       : {}),
     choices: payload.choices,
   };
+  ev.needsDecision = newsNeedsDecision(w, ev);
   if (w.activeNewspaper === null) w.activeNewspaper = ev;
   else w.newspaperQueue.push(ev);
   return true;
@@ -131,7 +150,7 @@ function enqueueNewspaper(
 /** A question must not wait behind plain news nobody has opened. */
 export function bringQuestionForward(w: WorldState, key: string): void {
   const current = w.activeNewspaper;
-  if (!current || current.choices.length > 1) return;
+  if (!current || current.needsDecision) return;
   const at = w.newspaperQueue.findIndex((n) => n.key === key);
   if (at < 0) return;
   w.activeNewspaper = w.newspaperQueue.splice(at, 1)[0];

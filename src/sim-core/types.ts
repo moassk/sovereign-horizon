@@ -95,6 +95,8 @@ export interface NewspaperEvent {
   /** Optional causal event ID that triggered this newspaper item (`triggerEventId -> newspaper_decision`). */
   triggerEventId?: number;
   choices: NewspaperChoice[];
+  /** Concerns the player's nation and offers choices that really differ: it opens and holds the pause lock. */
+  needsDecision?: boolean;
 }
 
 export interface NewspaperHistoryEntry {
@@ -594,6 +596,166 @@ export interface PeaceConference {
   zoneOccupiers: Record<string, number>;
   demands: PeaceDemand[];
   nextDemandId: number;
+}
+
+/** Land that changed hands by treaty: it is the new owner's own ground, not occupied ground. */
+export interface AnnexedZone {
+  owner: number;
+  /** The nation that signed it away. */
+  from: number;
+  day: number;
+}
+
+export type FrontPlanState = 'preparing' | 'attacking' | 'paused';
+
+/** A front line and its attack arrow, held by one general or, for several, by the field marshal. */
+export interface FrontPlan {
+  id: number;
+  countryIndex: number;
+  /** Officers whose divisions follow the plan; more than one means the field marshal leads it. */
+  generalIds: number[];
+  /** The officer in command: the only general, or the field marshal. */
+  commanderId: number;
+  targetIndex: number;
+  /** Own tiles the divisions hold, in order along the front. */
+  frontTiles: string[];
+  goalTiles: string[];
+  /** Tiles where the attack arrow starts and ends. */
+  arrowStart: string;
+  arrowEnd: string;
+  state: FrontPlanState;
+  bonusPct: number;
+}
+
+export type DivisionStatusKind = 'ready' | 'moving' | 'fighting' | 'retreating' | 'recovering';
+
+export interface DivisionStatusView {
+  divisionId: number;
+  status: DivisionStatusKind;
+  /** Days until organization and strength are full at today's pace; null when the stock cannot pay for it. */
+  daysToFull: number | null;
+}
+
+/** Tiles of one zone held by someone other than the zone's owner. */
+export interface ZoneProgressView {
+  zoneId: string;
+  /** Who holds these tiles. */
+  countryIndex: number;
+  heldTiles: number;
+  totalTiles: number;
+  cityHeld: boolean;
+}
+
+export const GOV_DECISION_CATEGORIES = ['internal', 'economy', 'army', 'diplomacy', 'gcc'] as const;
+export type GovDecisionCategory = (typeof GOV_DECISION_CATEGORIES)[number];
+
+export interface GovDecisionView {
+  id: string;
+  nameAr: string;
+  category: GovDecisionCategory;
+  /** Political power. */
+  cost: number;
+  days: number;
+  cooldownDays: number;
+  effectsAr: string;
+  available: boolean;
+  /** Why it cannot be taken now. */
+  reasonAr?: string;
+  /** Days left while under way, and days left before it can be taken again. */
+  daysLeft?: number;
+  cooldownLeft?: number;
+}
+
+export interface LoanQuoteView {
+  /** USD billions. */
+  amountB: number;
+  interestPct: number;
+  newDebtPct: number;
+  available: boolean;
+  reasonAr?: string;
+}
+
+export type FreedomPathId = 'peaceful' | 'war' | 'overlordFall';
+
+export interface FreedomPathView {
+  id: FreedomPathId;
+  available: boolean;
+  /** Why it is closed today. */
+  reasonAr?: string;
+}
+
+/** A nation bound to the victor of a war, as either side sees it. */
+export interface SubjectStateView {
+  subjectIndex: number;
+  overlordIndex: number;
+  startedDay: number;
+  /** 0 fully bound .. 100 free. */
+  autonomy: number;
+  terms: {
+    /** Share of the subject's monthly income that goes to the overlord. */
+    incomeSharePct: number;
+    /** Cap on military spending, percent of GDP. */
+    maxMilSpendPct: number;
+    textAr: string[];
+  };
+  /** What moves autonomy, in points a month. */
+  factors: { labelAr: string; perMonth: number }[];
+  freedomPaths: FreedomPathView[];
+}
+
+export interface StabilityWarningView {
+  /** Stability is at 20 or less. */
+  active: boolean;
+  daysUnder10: number;
+  /** Days until the internal collapse; null while stability is 10 or more. */
+  daysLeft: number | null;
+}
+
+export interface VictoryConditionView {
+  labelAr: string;
+  /** Null when the number has no 2000 value to compare with. */
+  value2000: number | null;
+  now: number;
+  target: number;
+  unit: 'pct' | 'count' | 'rank' | 'score';
+  met: boolean;
+}
+
+/** How far the player is on one victory path. */
+export interface VictoryProgressView {
+  path: Exclude<VictoryPath, 'none'>;
+  labelAr: string;
+  /** All conditions hold today. */
+  met: boolean;
+  conditions: VictoryConditionView[];
+  daysHeld: number;
+  daysRequired: number;
+}
+
+export type ResearchCategory = 'artillery' | 'tanks' | 'air' | 'helicopters' | 'navy' | 'industry';
+
+export interface ResearchItemView {
+  id: string;
+  nameAr: string;
+  category: ResearchCategory;
+  lineAr: string;
+  year: number;
+  /** Days it takes if started today. */
+  daysNow: number;
+  timing: 'early' | 'onTime' | 'late';
+  effectAr: string;
+  state: 'done' | 'active' | 'open' | 'locked';
+  reasonAr?: string;
+  /** While active. */
+  daysLeft?: number;
+}
+
+export interface ResearchView {
+  slots: number;
+  slotsUsed: number;
+  pointsPerMonth: number;
+  sources: { labelAr: string; points: number }[];
+  items: ResearchItemView[];
 }
 
 export interface PuppetRelation {
@@ -1326,7 +1488,38 @@ export type PlayerCommand =
       fighters: number;
       casBombers: number;
     }
-  | { type: 'recallAirMission'; country: number; assignmentId: number };
+  | { type: 'recallAirMission'; country: number; assignmentId: number }
+  | {
+      type: 'setFrontPlan';
+      country: number;
+      targetCountry: number;
+      /** One general, or several under the field marshal. */
+      generalIds: number[];
+      /** Absent: every own tile touching the target. */
+      frontTiles?: string[];
+      /** Absent: the enemy zones behind the front. */
+      goalTiles?: string[];
+      /** Changes an existing plan in place of drawing a new one. */
+      planId?: number;
+    }
+  | { type: 'startFrontPlan'; country: number; planId: number }
+  | { type: 'pauseFrontPlan'; country: number; planId: number }
+  | { type: 'deleteFrontPlan'; country: number; planId: number }
+  | { type: 'occupyZone'; country: number; divisionIds: number[]; zoneId: string }
+  | { type: 'transportDivisions'; country: number; divisionIds: number[]; portZoneId: string }
+  | { type: 'enactGovDecision'; country: number; decisionId: string }
+  | { type: 'takeLoan'; country: number; amountB: number }
+  | { type: 'repayLoan'; country: number; amountB: number }
+  /** The player's subject state asks its overlord for more autonomy. */
+  | { type: 'requestAutonomy'; country: number }
+  /** The player's subject state fights for its freedom. */
+  | { type: 'declareIndependence'; country: number }
+  /** An overlord lets a subject go. */
+  | { type: 'releaseSubject'; country: number; subject: number }
+  /** A rival of the overlord backs a subject. */
+  | { type: 'supportIndependence'; country: number; subject: number }
+  | { type: 'startResearch'; country: number; itemId: string }
+  | { type: 'cancelResearch'; country: number; itemId: string };
 
 export interface SimStats {
   warsStarted: number;
@@ -1608,6 +1801,8 @@ export interface WorldState {
   demilitarized: DemilitarizationTreaty[];
   nextTreatyId: number;
   zoneOccupation: Record<string, ZoneOccupationState>;
+  /** Zones signed over in a peace treaty, by zone id. */
+  annexedZones: Record<string, AnnexedZone>;
   mercenaryContracts: MercenaryContract[];
   nextMercenaryContractId: number;
 

@@ -22,6 +22,18 @@ export interface WarSideReport {
   armor: Figure;
   artillery: Figure;
   infantryGear: Figure;
+  /** The balance of the war so far, all under the same fog of war as the rest. */
+  losses: WarLosses;
+}
+
+export interface WarLosses {
+  killed: Figure;
+  /** Wounded who returned to the ranks. */
+  recovered: Figure;
+  /** Rifles, armor, guns and support gear together. */
+  equipmentLost: Figure;
+  equipmentCaptured: Figure;
+  divisionsDestroyed: Figure;
 }
 
 export interface WarReport {
@@ -66,6 +78,17 @@ export function buildWarReport(w: WorldState, war: War): WarReport {
       armor: figure(w, c, losses?.armor ?? 0),
       artillery: figure(w, c, losses?.artillery ?? 0),
       infantryGear: figure(w, c, losses?.infantryGear ?? 0),
+      losses: {
+        killed: figure(w, c, losses?.men ?? 0),
+        recovered: figure(w, c, 0),
+        equipmentLost: figure(
+          w,
+          c,
+          losses ? losses.infantryGear + losses.armor + losses.artillery + losses.supportGear : 0,
+        ),
+        equipmentCaptured: figure(w, c, 0),
+        divisionsDestroyed: figure(w, c, 0),
+      },
     };
   };
   return { warId: war.id, sides: [side(war.attacker), side(war.defender)] };

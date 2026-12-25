@@ -8,6 +8,7 @@ import { rebuildCausalLinks } from './causality';
 import type {
   ActiveBattle,
   ActiveFocusState,
+  AnnexedZone,
   AirZoneAssignment,
   ArmsMarketDeal,
   BlocState,
@@ -56,10 +57,11 @@ import type {
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
+import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 36;
+export const SAVE_VERSION = 37;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -191,6 +193,7 @@ export interface SerializedWorldState {
   generals?: MilitaryOfficer[][];
   nextOfficerId?: number;
   zoneControl?: Record<string, number>;
+  annexedZones?: Record<string, AnnexedZone>;
   tileControl?: Record<string, number>;
   zoneLogisticsDamage?: Record<string, number>;
   activeBattles?: ActiveBattle[];
@@ -433,6 +436,7 @@ export function exportWorldState(w: WorldState): SerializedWorldState {
     ),
     nextOfficerId: w.nextOfficerId,
     zoneControl: { ...w.zoneControl },
+    annexedZones: Object.fromEntries(Object.entries(w.annexedZones).map(([k, v]) => [k, { ...v }])),
     tileControl: { ...w.tileControl },
     zoneLogisticsDamage: { ...w.zoneLogisticsDamage },
     activeBattles: w.activeBattles.map((b) => ({
@@ -761,6 +765,9 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   }
   if (data.nextOfficerId !== undefined) w.nextOfficerId = data.nextOfficerId;
   if (data.zoneControl) w.zoneControl = { ...data.zoneControl };
+  if (data.annexedZones) {
+    w.annexedZones = Object.fromEntries(Object.entries(data.annexedZones).map(([k, v]) => [k, { ...v }]));
+  }
   if (data.tileControl) w.tileControl = { ...data.tileControl };
   if (data.zoneLogisticsDamage) w.zoneLogisticsDamage = { ...data.zoneLogisticsDamage };
   if (Array.isArray(data.activeBattles)) {
@@ -918,6 +925,10 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   }
   if (!data.resourceProd) {
     recomputeStrategicResources(w);
+  }
+  // Saves from before version 37 do not say which news waits for a decision.
+  for (const news of [w.activeNewspaper, ...w.newspaperQueue]) {
+    if (news) news.needsDecision ??= newsNeedsDecision(w, news);
   }
   return w;
 }

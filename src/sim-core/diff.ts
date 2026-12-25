@@ -20,6 +20,15 @@ import { kitStock, TERRAIN_FOCUSES } from './terrainPrep';
 import { marchEtaDays } from './combat';
 import { buildBattleReport, buildWarReport, type BattleReport, type WarReport } from './warReport';
 import { getBuildingCount } from './construction';
+import {
+  buildAnnexedZones,
+  buildDivisionStatus,
+  buildLoanQuotes,
+  buildStabilityWarning,
+  buildSubjectStates,
+  buildVictoryProgress,
+  buildZoneProgress,
+} from './engineViews';
 import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
 import { getLandTiles } from '../data/tiles';
 import { getTileOwner } from './theater';
@@ -46,6 +55,16 @@ import { getCountryStrategicResourceSummary } from './strategicResources';
 import { crisisViews } from './crises';
 import { getActiveLeadershipView } from './succession';
 import type {
+  AnnexedZone,
+  DivisionStatusView,
+  FrontPlan,
+  GovDecisionView,
+  LoanQuoteView,
+  ResearchView,
+  StabilityWarningView,
+  SubjectStateView,
+  VictoryProgressView,
+  ZoneProgressView,
   ActiveBattle,
   ActiveFocusState,
   ActiveLeaderSummary,
@@ -197,6 +216,18 @@ export interface CountryDetailView {
     penalties: Record<TerrainObstacle, number>;
   }[];
   hostileZones?: string[];
+  /** Player detail only: see docs/ENGINE_API.md. */
+  frontPlans?: FrontPlan[];
+  divisionStatus?: DivisionStatusView[];
+  govDecisions?: GovDecisionView[];
+  loanQuotes?: LoanQuoteView[];
+  /** USD billions still owed on loans taken with takeLoan. */
+  loanDebtB?: number;
+  stabilityWarning?: StabilityWarningView;
+  /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
+  treeOpensOn?: Record<string, string>;
+  research?: ResearchView;
+  victoryProgress?: VictoryProgressView[];
   foggedTiles?: string[];
   /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
   railLinks?: [string, string][];
@@ -313,6 +344,12 @@ export interface WorldSnapshot {
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
   tileControl: Record<string, number>;
+  /** Tiles held inside zones that still belong to someone else. */
+  zoneProgress: ZoneProgressView[];
+  /** Every subject state of the world. */
+  subjectStates: SubjectStateView[];
+  /** Land that is its holder's own by treaty: no stripes, no old border. */
+  annexedZones: Record<string, AnnexedZone>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crises: CrisisView[];
@@ -366,6 +403,12 @@ export interface WorldDelta {
   airAssignments: AirZoneAssignment[];
   zoneControl: Record<string, number>;
   tileControl: Record<string, number>;
+  /** Tiles held inside zones that still belong to someone else. */
+  zoneProgress: ZoneProgressView[];
+  /** Every subject state of the world. */
+  subjectStates: SubjectStateView[];
+  /** Land that is its holder's own by treaty: no stripes, no old border. */
+  annexedZones: Record<string, AnnexedZone>;
   lastCommandError: CommandErrorNotice | null;
   nemesis: NemesisState;
   crises: CrisisView[];
@@ -572,6 +615,9 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   ) as Record<StrategicResourceId, number>;
   detail.pledges = w.pledges.filter((p) => p.owner === w.player || p.partner === w.player).map((p) => ({ ...p }));
   const tree = nationTree(w, w.player);
+  if (tree) {
+    detail.treeOpensOn = Object.fromEntries(tree.decisions.flatMap((d) => (d.opens ? [[d.id, d.opens]] : [])));
+  }
   if (tree) detail.treeBlocks = Object.fromEntries(tree.decisions.map((d) => [d.id, decisionBlock(w, w.player, d)]));
   detail.leases = w.leases.filter((l) => l.tenant === w.player).map((l) => ({ ...l }));
   // Zones where a bridge or a military road would help, and the state of each.
@@ -595,6 +641,14 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.hostileZones = enemies.size === 0 ? [] : [
     ...new Set(getLandTiles().filter((t) => t.id === t.zoneId && enemies.has(getTileOwner(w, t.id))).map((t) => t.id)),
   ];
+  detail.frontPlans = [];
+  detail.divisionStatus = buildDivisionStatus(w, w.player);
+  detail.govDecisions = [];
+  detail.loanQuotes = buildLoanQuotes(w, w.player);
+  detail.loanDebtB = 0;
+  detail.stabilityWarning = buildStabilityWarning(w, w.player);
+  detail.victoryProgress = buildVictoryProgress(w);
+  detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));
   detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
   // The player's rail lines and supply hubs, drawn at near zoom.
@@ -732,6 +786,9 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
         tileControl: { ...w.tileControl },
+        zoneProgress: buildZoneProgress(w),
+        subjectStates: buildSubjectStates(w),
+        annexedZones: buildAnnexedZones(w),
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crises: crisisViews(w),
@@ -830,6 +887,9 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         airAssignments: (w.airAssignments ?? []).map((a) => ({ ...a })),
         zoneControl: { ...(w.zoneControl ?? {}) },
         tileControl: { ...w.tileControl },
+        zoneProgress: buildZoneProgress(w),
+        subjectStates: buildSubjectStates(w),
+        annexedZones: buildAnnexedZones(w),
         lastCommandError: w.lastCommandError ? { ...w.lastCommandError } : null,
         nemesis: { ...w.nemesis },
         crises: crisisViews(w),

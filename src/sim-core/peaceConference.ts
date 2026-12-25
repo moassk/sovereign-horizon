@@ -824,6 +824,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
     if (d.type === 'annexZone' && d.zoneId) {
       annexedZoneIds.add(d.zoneId);
       w.zoneControl[d.zoneId] = d.claimantIndex;
+      w.annexedZones[d.zoneId] = { owner: d.claimantIndex, from: loser, day: w.day };
       // Transfer proportional GDP & strategic resource share
       const loserZonesCount = Math.max(1, getCountryStrategicZones(loser).length);
       const gdpTransfer = r2(Math.min(w.gdpBillions[loser] * 0.25, w.gdpBillions[loser] / (loserZonesCount * 2.5)));
@@ -884,6 +885,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   for (const zoneId of Object.keys(conf.zoneOccupiers)) {
     if (!annexedZoneIds.has(zoneId)) {
       delete w.zoneControl[zoneId];
+      delete w.annexedZones[zoneId];
       if (w.zoneOccupation[zoneId] && !w.zoneOccupation[zoneId].scorched) {
         delete w.zoneOccupation[zoneId];
       }
