@@ -43,7 +43,7 @@ import {
   type War,
   type WorldState,
 } from './types';
-import { clamp } from './util';
+import { clamp, treasuryFloor } from './util';
 
 export const ALLY_CONTEST_SURCHARGE = 2.5;
 export const PEACE_TREATY_DURATION_DAYS = 1095; // 3 years
@@ -983,8 +983,8 @@ export function settleMonthlyWarReparationsTick(w: WorldState): void {
     // Transfer percentage of monthly income (or available treasury floor)
     const baseIncome = Math.max(0.5, w.monthlyIncome[payer]);
     const payment = r2(clamp(baseIncome * rep.treasurySharePct, 0.1, 45));
-    w.treasury[payer] = r2(clamp(w.treasury[payer] - payment, -500, 100_000));
-    w.treasury[receiver] = r2(clamp(w.treasury[receiver] + payment, -500, 100_000));
+    w.treasury[payer] = r2(clamp(w.treasury[payer] - payment, treasuryFloor(w, payer), 100_000));
+    w.treasury[receiver] = r2(clamp(w.treasury[receiver] + payment, treasuryFloor(w, receiver), 100_000));
 
     // Transfer percentage of strategic resource production into receiver's stockpile
     const pBase = payer * STRATEGIC_RESOURCE_COUNT;

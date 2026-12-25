@@ -57,6 +57,7 @@ import type {
 } from './types';
 import { createEmptyVictoryStatus } from './victory';
 import { initializeTreasuryAndPoliticalPower } from './economy';
+import { calibrateUpkeep } from './upkeep';
 import { SUBJECT } from './subjectRules';
 import { repairTiles } from './mapUpgrade';
 import { exportPlainState, importPlainState, type PlainState } from './plainState';
@@ -64,7 +65,7 @@ import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 43;
+export const SAVE_VERSION = 44;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -938,6 +939,7 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     recomputeStrategicResources(w);
   }
   importPlainState(w, data);
+  if (!data.upkeepWage) calibrateUpkeep(w);
   repairTiles(w);
   // Saves from before version 37 do not say which news waits for a decision.
   for (const news of [w.activeNewspaper, ...w.newspaperQueue]) {

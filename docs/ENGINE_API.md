@@ -79,6 +79,23 @@ Three sizes (2, 5 and 10% of yearly GDP), in USD billions. `interestPct` is what
 { "loanQuotes": [{ "amountB": 3.8, "interestPct": 3.4, "newDebtPct": 89.2, "available": true }], "loanDebtB": 0 }
 ```
 
+### `moneyTrouble` ✅ (E8)
+The step of a bankruptcy: `level` 0 none, 1 warning, 2 dearer credit (overdraft over 3% of GDP), 3 lower readiness and stability (over 8%). The Arabic texts come only above 0. Each new step also arrives as news.
+
+```json
+{ "level": 2, "overdraftB": 7.1, "titleAr": "الأسواق ترفع الفائدة عليك", "effectAr": "الفائدة على الدين كله زادت 1.5 نقطة.", "helpAr": "ارفع الضرائب أو خفض الإنفاق، أو سرّح جزءًا من الجيش، أو خذ قرضًا." }
+```
+
+### `forceUpkeep` ✅ (E8)
+Monthly cost of the forces in USD billions. The military budget (`budgetB`) pays first; `extraB` is taken from the treasury on top and is already inside `cashflowBreakdown.military`.
+
+```json
+{ "divisionsB": 0.42, "shipsB": 0.05, "aircraftB": 0.11, "totalB": 0.58, "budgetB": 1.36, "extraB": 0 }
+```
+
+### `cashflowBreakdown` (new fields, E8)
+`contractsNet`: what resource contracts bring or cost, now inside `income`, `domestic`, `net` and `monthlyNet`. `upkeepExtra`: the same number as `extraB`. A resource quote may now refuse with «المشتري لا يحتاج…», and its price falls with what the seller already sells.
+
 ### `stabilityWarning` ✅ (E0)
 `{ active, daysUnder10, daysLeft }`. `active` at stability 20 or less. `daysLeft` counts down to the internal collapse and is `null` while stability is 10 or more. The warning news itself arrives in E1.
 

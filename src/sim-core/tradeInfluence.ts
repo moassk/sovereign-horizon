@@ -23,7 +23,7 @@ import {
   type WorldState,
 } from './types';
 import { hasActiveUnscMeasure, isUnderAnySanctions } from './unsc';
-import { addRelation, clamp, findWar, hasSanctions, leaderBonuses, rel } from './util';
+import { addRelation, clamp, findWar, hasSanctions, leaderBonuses, rel, treasuryFloor } from './util';
 
 /** Units per month of one quick-import contract. */
 export const QUICK_IMPORT_AMOUNT = 8;
@@ -547,7 +547,7 @@ export function buyArmsPackage(w: WorldState, buyer: number, packageId: string):
     0.08,
     2.2,
   );
-  w.treasury[seller] = Math.round(clamp(w.treasury[seller] + costBillions * 0.75, -500, 100_000) * 100) / 100;
+  w.treasury[seller] = Math.round(clamp(w.treasury[seller] + costBillions * 0.75, treasuryFloor(w, seller), 100_000) * 100) / 100;
   w.debtToGdp[seller] = clamp(w.debtToGdp[seller] - revenueBenefitPct, 0, 300);
   w.stimulus[seller] = clamp(w.stimulus[seller] + 0.15, 0, 5);
 
@@ -736,7 +736,7 @@ export function executeCustomTankExportSale(
   w.debtToGdp[buyer] = clamp(w.debtToGdp[buyer] + buyerCostDebtPct, 0, 300);
   addEquipment(w, exp, 'armor', -TANK_EXPORT_BATCH);
   addEquipment(w, buyer, 'armor', TANK_EXPORT_BATCH);
-  w.treasury[exp] = Math.round(clamp(w.treasury[exp] + listing.priceBillions * 0.75, -500, 100_000) * 100) / 100;
+  w.treasury[exp] = Math.round(clamp(w.treasury[exp] + listing.priceBillions * 0.75, treasuryFloor(w, exp), 100_000) * 100) / 100;
 
   w.debtToGdp[exp] = clamp(w.debtToGdp[exp] - exporterRevenuePct, 0, 300);
   w.stimulus[exp] = clamp(w.stimulus[exp] + 0.35, 0, 5);

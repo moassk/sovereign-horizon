@@ -25,7 +25,7 @@ import { dailyDivisionTrainingTick } from './divisions';
 import {
   dailyPoliticalPowerTick,
   refreshDailyPoliticalPowerGain,
-  settleMonthlyTreasuryTick,
+  dailyCashAccrualTick, settleMonthlyTreasuryTick,
   weeklyEconomyTick,
 } from './economy';
 import { weeklyEquipmentProductionTick } from './equipment';
@@ -49,6 +49,7 @@ import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './st
 import { dailyIndependenceTick, monthlySubjectsTick } from './subjects';
 import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
+import { dailyMoneyWarningTick } from './moneyTrouble';
 import { dailyGovDecisionsTick } from './govDecisions';
 import { dailyFocusTick } from './systems/focus';
 import { marketTick } from './systems/market';
@@ -100,6 +101,8 @@ export function stepDay(w: WorldState): void {
   dailyMercenaryBankruptcyCheck(w);
   dailyVictoryLossTick(w);
   dailyStabilityWarningTick(w);
+  dailyCashAccrualTick(w);
+  dailyMoneyWarningTick(w);
   dailyPulseTick(w);
 
   if (isWeekBoundary(w.day)) {

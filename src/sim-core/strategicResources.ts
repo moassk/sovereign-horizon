@@ -25,7 +25,7 @@ import {
   type WorldState,
 } from './types';
 import { hasActiveUnscMeasure } from './unsc';
-import { clamp, findWar, hasSanctions } from './util';
+import { clamp, findWar, hasSanctions, treasuryFloor } from './util';
 
 export interface CoreResourceBaseline {
   oil: number;
@@ -258,6 +258,42 @@ export interface ResourceTradeQuote {
   reasonAr?: string;
 }
 
+/** Units sold at which a seller's next unit brings a quarter of the market price. */
+const PRICE_DEPTH = 20;
+/** Every nation may import this much of a resource for its reserves, whatever it needs. */
+const RESERVE_IMPORTS = 10;
+
+const soldBy = (w: WorldState, exporter: number, resource: StrategicResourceId): number =>
+  w.resourceTrades.reduce((sum, t) => sum + (t.active && t.exporterIndex === exporter && t.resource === resource ? t.amount : 0), 0);
+
+/**
+ * The amount as the market values it: the more a nation already sells of a resource, the less each
+ * new unit brings. Selling without end brings no more than PRICE_DEPTH units at full price.
+ */
+const saleVolume = (sold: number, amount: number): number =>
+  PRICE_DEPTH * ((sold + amount) / (PRICE_DEPTH + sold + amount) - sold / (PRICE_DEPTH + sold));
+
+/** What a nation would still import: its shortage and a quarter of its use, less what it already buys. */
+export function importDemand(w: WorldState, c: number, ri: number): number {
+  const i = c * STRATEGIC_RESOURCE_COUNT + ri;
+  const resource = STRATEGIC_RESOURCES[ri];
+  const bought = w.resourceTrades.reduce((sum, t) => sum + (t.active && t.importerIndex === c && t.resource === resource ? t.amount : 0), 0);
+  const need = w.resourceCons[i] * 1.25 - (w.resourceNet[i] + w.resourceCons[i] - bought);
+  return Math.max(0, Math.floor(Math.max(RESERVE_IMPORTS, need) - bought));
+}
+
+/** What resource contracts bring a nation each month, and what they cost it. */
+export function contractFlows(w: WorldState, c: number): { salesB: number; purchasesB: number } {
+  let salesB = 0;
+  let purchasesB = 0;
+  for (const t of w.resourceTrades ?? []) {
+    if (!t.active) continue;
+    if (t.exporterIndex === c) salesB += t.monthlyCostBillions;
+    if (t.importerIndex === c) purchasesB += t.monthlyCostBillions;
+  }
+  return { salesB, purchasesB };
+}
+
 export function getResourceTradeQuote(
   w: WorldState,
   importer: number,
@@ -268,7 +304,8 @@ export function getResourceTradeQuote(
   const cleanAmount = Math.round(clamp(amount, 1, 80));
   const civFactoriesNeeded = Math.max(1, Math.ceil(cleanAmount / 8));
   const unitPrice = getResourcePrice(w, resource);
-  const monthlyCostBillions = r2(cleanAmount * unitPrice);
+  const ri = STRATEGIC_RESOURCE_INDEX[resource];
+  const monthlyCostBillions = r2(unitPrice * saleVolume(soldBy(w, exporter, resource), cleanAmount));
 
   if (importer < 0 || exporter < 0 || importer >= w.n || exporter >= w.n || importer === exporter) {
     return {
@@ -280,7 +317,6 @@ export function getResourceTradeQuote(
     };
   }
 
-  const ri = STRATEGIC_RESOURCE_INDEX[resource];
   const exporterSurplus = Math.max(0, w.resourceNet[exporter * STRATEGIC_RESOURCE_COUNT + ri]);
 
   if (isResourceTradeBlocked(w, importer, exporter)) {
@@ -299,6 +335,19 @@ export function getResourceTradeQuote(
       monthlyCostBillions,
       exporterSurplus,
       reasonAr: `فائض الدولة المصدّرة غير كافٍ (المتاح ${r2(exporterSurplus)})`,
+    };
+  }
+  const demand = importDemand(w, importer, ri);
+  if (cleanAmount > demand) {
+    return {
+      canCreate: false,
+      civFactoriesNeeded,
+      monthlyCostBillions,
+      exporterSurplus,
+      reasonAr:
+        demand > 0
+          ? `المشتري لا يحتاج أكثر من ${demand} من ${STRATEGIC_RESOURCE_META[resource].nameAr}`
+          : `المشتري لا يحتاج ${STRATEGIC_RESOURCE_META[resource].nameAr} الآن`,
     };
   }
   const availCiv = getAvailableCivilianFactories(w, importer);
@@ -448,7 +497,7 @@ export function monthlyStrategicResourcesTick(w: WorldState): void {
       continue;
     }
     w.treasury[tr.importerIndex] = r2(w.treasury[tr.importerIndex] - tr.monthlyCostBillions);
-    w.treasury[tr.exporterIndex] = r2(clamp(w.treasury[tr.exporterIndex] + tr.monthlyCostBillions, -500, 100_000));
+    w.treasury[tr.exporterIndex] = r2(clamp(w.treasury[tr.exporterIndex] + tr.monthlyCostBillions, treasuryFloor(w, tr.exporterIndex), 100_000));
   }
 
   // Prune old inactive contracts to keep state compact

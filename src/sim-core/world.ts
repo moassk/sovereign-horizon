@@ -1,4 +1,5 @@
 import { ADJACENCY } from '../data/adjacency';
+import { calibrateUpkeep } from './upkeep';
 import { initialFactoryLines } from './production';
 import { ARMY_XP_START } from './terrainPrep';
 import { COUNTRIES } from '../data/countries';
@@ -276,6 +277,9 @@ export function createWorld(
     govDecisions: [],
     govReadyDay: {},
     loans: {},
+    upkeepWage: [],
+    cashAccrual: { country: -1, days: 0, netB: 0 },
+    moneyWarned: 0,
     lastOilShockPrice: 0,
     stabilityWarned: false,
     tileControl: {},
@@ -562,6 +566,7 @@ export function createWorld(
 
   w.victoryStart = recordVictoryStart(w);
   w.victory = computeVictoryStatus(w);
+  calibrateUpkeep(w);
   initializeTreasuryAndPoliticalPower(w, true, true);
   recomputeStrategicResources(w);
   if (w.player >= 0) {

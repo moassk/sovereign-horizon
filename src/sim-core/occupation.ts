@@ -30,7 +30,7 @@ import {
   type WorldState,
   type ZoneOccupationState,
 } from './types';
-import { addRelation, clamp, findWar, isAtWar } from './util';
+import { addRelation, clamp, findWar, isAtWar, treasuryFloor } from './util';
 
 export const SCORCHED_EARTH_PP_COST = 25;
 export const LOOT_WORLD_TENSION_SPIKE = 10;
@@ -396,7 +396,7 @@ export function lootZone(w: WorldState, actor: number, zoneId: string): LootZone
 
   // Immediate one-time Treasury + Equipment + Strategic Resources windfall
   w.treasury[actor] = r2(w.treasury[actor] + treasuryGainB);
-  w.treasury[victim] = r2(Math.max(-500, w.treasury[victim] - treasuryGainB * 0.45));
+  w.treasury[victim] = r2(Math.max(treasuryFloor(w, victim), w.treasury[victim] - treasuryGainB * 0.45));
   addEquipment(w, actor, 'infantryGear', Math.round(120 * urbanBonus));
   addEquipment(w, actor, 'armor', Math.round(16 * urbanBonus));
   addEquipment(w, actor, 'artillery', Math.round(14 * urbanBonus));
@@ -711,7 +711,7 @@ export function weeklyOccupationTick(w: WorldState): void {
 
     // Treasury administration cost (overflowing onto sovereign debt if treasury is depleted)
     const prevTreasury = w.treasury[occupier];
-    w.treasury[occupier] = r2(Math.max(-500, prevTreasury - profile.totalWeeklyAdminCostB));
+    w.treasury[occupier] = r2(Math.max(treasuryFloor(w, occupier), prevTreasury - profile.totalWeeklyAdminCostB));
     if (prevTreasury < profile.totalWeeklyAdminCostB) {
       const uncovered = profile.totalWeeklyAdminCostB - Math.max(0, prevTreasury);
       const debtHit = clamp((uncovered / Math.max(10, w.gdpBillions[occupier])) * 100, 0, 1.5);

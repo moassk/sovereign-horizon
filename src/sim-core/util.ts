@@ -34,6 +34,9 @@ export function adjustWorldTension(w: WorldState, delta: number, _reason?: strin
   return setWorldTension(w, current + delta);
 }
 
+/** A treasury may be overdrawn by at most a year of GDP; the steps of moneyTrouble.ts come long before. */
+export const treasuryFloor = (w: WorldState, c: number): number => -Math.max(1, w.gdpBillions[c]);
+
 /** What a declaration of war really adds to world tension: leaders who calm the world soften it. */
 export function warTensionDelta(w: WorldState, attacker: number, target: number, base: number): number {
   return base * (1 - clamp(leaderBonuses(w, attacker).tensionReduction + leaderBonuses(w, target).tensionReduction, 0, 0.35));

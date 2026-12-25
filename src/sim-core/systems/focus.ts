@@ -17,7 +17,7 @@ import { addEquipment } from '../equipment';
 import { triggerDecisionDoneNewspaper } from '../pulse';
 import { promoteIndustryLevel, unlockSatellite } from '../industry';
 import { CAUSE_SLOT, type WorldState } from '../types';
-import { addRelation, clamp } from '../util';
+import { addRelation, clamp, treasuryFloor } from '../util';
 
 export interface DecisionCostInfo {
   treasuryB: number;
@@ -109,7 +109,7 @@ export function completeActiveDecision(w: WorldState, c: number): boolean {
     if (fx.unrestRate) w.stability[c] = clamp(w.stability[c] - fx.unrestRate * 35, 0, 100);
     if (fx.taxRevenue) {
       w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + fx.taxRevenue * 3.0, -4, 10);
-      w.treasury[c] = Math.round(clamp(w.treasury[c] + w.gdpBillions[c] * fx.taxRevenue * 0.12, -500, 100_000) * 100) / 100;
+      w.treasury[c] = Math.round(clamp(w.treasury[c] + w.gdpBillions[c] * fx.taxRevenue * 0.12, treasuryFloor(w, c), 100_000) * 100) / 100;
     }
     if (fx.investmentRate) w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + fx.investmentRate * 3.8, -4, 10);
     if (fx.industrialCapacity) {

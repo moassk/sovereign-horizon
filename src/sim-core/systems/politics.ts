@@ -5,6 +5,7 @@ import { emitEvent, getCause, setCause } from '../causality';
 import { getConscriptionModifiers } from '../manpower';
 import { nextGaussian } from '../rng';
 import { getCyberPoliticsModifiers } from '../shadowWar';
+import { moneyStabilityPenalty } from '../moneyTrouble';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { clamp, isAllied, leaderBonuses, sanctionsWeightOn } from '../util';
 
@@ -69,7 +70,8 @@ export function monthlyPoliticsTick(w: WorldState): void {
         debtPenalty -
         taxPenalty -
         warPenalty -
-        conscriptionStabPenalty,
+        conscriptionStabPenalty -
+        moneyStabilityPenalty(w, i),
       0,
       95,
     );

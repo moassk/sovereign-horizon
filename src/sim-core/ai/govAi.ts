@@ -1,14 +1,14 @@
 /** The AI's government decisions and loans: the need of the month first, by simple rules. */
 import { computeCashflow } from '../economy';
 import { enactGovDecision, govBlockAr, govDecisionsOf } from '../govDecisions';
-import { LOAN_GDP_SHARES, loanDebtB, repayLoan, takeLoan } from '../loans';
+import { LOAN_GDP_SHARES, loanDebtB, MAX_LOANS_GDP_SHARE, repayLoan, takeLoan } from '../loans';
 import type { WorldState } from '../types';
 import { threat } from './assess';
 
 /** Political power it always keeps for diplomacy. */
 const PP_RESERVE = 30;
 /** It borrows only below this debt, and pays back once it has this many months of spending in cash. */
-const BORROW_MAX_DEBT = 80;
+const BORROW_MAX_DEBT = 100;
 const MONTHS_TO_REPAY = 6;
 
 /** What it wants, most urgent first. */
@@ -33,14 +33,16 @@ function aiLoans(w: WorldState, c: number, atWar: boolean): void {
     return;
   }
   // A war or an empty treasury is a reason to borrow; a bad month alone is not.
-  if (w.debtToGdp[c] >= BORROW_MAX_DEBT || loanDebtB(w, c) > 0) return;
-  if (w.treasury[c] < monthly * (atWar ? 1 : 0.25)) takeLoan(w, c, w.gdpBillions[c] * LOAN_GDP_SHARES[0]);
+  const reserve = monthly * (atWar ? 1 : 0.25);
+  if (w.debtToGdp[c] >= BORROW_MAX_DEBT || w.treasury[c] >= reserve) return;
+  const gdp = w.gdpBillions[c];
+  takeLoan(w, c, Math.min(gdp * LOAN_GDP_SHARES[2], gdp * MAX_LOANS_GDP_SHARE - loanDebtB(w, c), Math.max(gdp * LOAN_GDP_SHARES[0], reserve - w.treasury[c])));
 }
 
-/** Once a month, major and regional powers. */
+/** Once a month: every nation covers its overdraft, the major and regional powers also decide. */
 export function aiGovernment(w: WorldState, c: number, atWar: boolean): void {
-  if (w.aiTier[c] > 2) return;
   aiLoans(w, c, atWar);
+  if (w.aiTier[c] > 2) return;
   if (w.govDecisions.some((g) => g.country === c)) return;
   const open = govDecisionsOf(w, c);
   for (const id of wishes(w, c, atWar)) {

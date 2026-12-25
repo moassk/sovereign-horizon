@@ -54,7 +54,8 @@ import {
 import { getDeterrenceCountrySummary } from './deterrence';
 import { isCountryDemilitarized } from './diplomacyWar';
 import { getSpecialForcesStatus } from './divisions';
-import { computeCashflow, computePoliticalPowerBreakdown } from './economy';
+import { buildMoneyTrouble } from './moneyTrouble';
+import { computeCashflow, computeForceUpkeep, computePoliticalPowerBreakdown } from './economy';
 import { getCountryEquipmentRecord, getCountryEquipmentWeeklyProdRecord } from './equipment';
 import { getIndustryUpgradeQuote, getUnlockedSatellites } from './industry';
 import { getConscriptionLaw, getCountryMaxManpower } from './manpower';
@@ -124,6 +125,8 @@ import type {
   UnscResolution,
   VetoProtection,
   VictoryStatus,
+  ForceUpkeep,
+  MoneyTroubleView,
   War,
   WarReparationTreaty,
   WorldState,
@@ -233,6 +236,10 @@ export interface CountryDetailView {
   loanQuotes?: LoanQuoteView[];
   /** USD billions still owed on loans taken with takeLoan. */
   loanDebtB?: number;
+  /** Monthly cost of the army, and who pays for it. */
+  forceUpkeep?: ForceUpkeep;
+  /** The step of a bankruptcy, with what it does and what helps. */
+  moneyTrouble?: MoneyTroubleView;
   stabilityWarning?: StabilityWarningView;
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
@@ -674,6 +681,8 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.govDecisions = buildGovDecisions(w, w.player);
   detail.loanQuotes = buildLoanQuotes(w, w.player);
   detail.loanDebtB = loanDebtB(w, w.player);
+  detail.forceUpkeep = computeForceUpkeep(w, w.player);
+  detail.moneyTrouble = buildMoneyTrouble(w, w.player);
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
   detail.warJoiners = playerWarJoiners(w);
   detail.ceasefireOffers = getPendingCeasefireOffers(w);

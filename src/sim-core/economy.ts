@@ -26,11 +26,15 @@ import {
   CAUSE_SLOT,
   FLAG,
   type BudgetPillarLevel,
+  type ForceUpkeep,
   type MonthlyCashflowBreakdown,
   type PoliticalPowerBreakdown,
   type WorldState,
 } from './types';
-import { clamp, leaderBonuses, militaryPower, sanctionsWeightOn } from './util';
+import { contractFlows } from './strategicResources';
+import { moneyInterestPoints } from './moneyTrouble';
+import { forceUpkeep } from './upkeep';
+import { clamp, leaderBonuses, militaryPower, sanctionsWeightOn, treasuryFloor } from './util';
 
 export const PP_COSTS = {
   improveRelations: 15,
@@ -158,7 +162,7 @@ export function canAffordWithCredit(w: WorldState, c: number, costBillions: numb
 
 /** Interest bill as % of GDP. */
 export function interestCost(w: WorldState, c: number): number {
-  const rate = sovereignInterestRate(w.debtToGdp[c], w.inflation[c]);
+  const rate = sovereignInterestRate(w.debtToGdp[c], w.inflation[c]) + moneyInterestPoints(w, c);
   return (w.debtToGdp[c] * rate) / 100;
 }
 
@@ -168,103 +172,30 @@ function oilPriceSwing(w: WorldState, c: number): number {
   return swing * Math.max(0, 1 + treeValue(w, c, 'oilDependence') / 100);
 }
 
+const bookkeeping = (w: WorldState, c: number) =>
+  computeBudgetAndCashflowCore(
+    w, c, leaderBonuses(w, c), getEconomicCycleModifiers(w.economicCycle), sanctionsWeightOn(w, c), getCyberEconomicModifiers(w, c),
+  );
+
 /** Primary + interest fiscal balance as % of GDP (positive = surplus, negative = deficit). */
 export function computeBudget(w: WorldState, c: number): number {
-  const leader = leaderBonuses(w, c);
-  const cycleMod = getEconomicCycleModifiers(w.economicCycle);
-  const skimRate = corruptionTaxSkimRate(w.corruption[c]);
-  const infraMul = corruptionInfraCostMul(w.corruption[c]);
-
-  const oilRatioBonus = oilPriceSwing(w, c);
-  const energyRev =
-    Math.max(0, w.energyBalance[c] / 100) *
-    (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
-    (1 + leader.energyIncomeBonus) *
-    (1 + treeValue(w, c, 'oilIncome') / 100);
-  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul * (1 + treeValue(w, c, 'taxIncome') / 100);
-  const taxRev = grossTaxRev * (1 - skimRate);
-  const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
-  const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
-  const conscription = getConscriptionModifiers(w, c);
-  const revenue = (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul;
-
-  const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
-  const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
-  const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
-  const effInfraSpend = w.infraInvestment[c] * infraMul;
-  const pillarDelta = pillarBudgetCostDelta(w, c);
-  const cyber = getCyberEconomicModifiers(w, c);
-  const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
-
-  const spending =
-    effBaseSpend +
-    effMilSpend +
-    effInfraSpend +
-    pillarDelta +
-    cyber.budgetDrag +
-    detUpkeep +
-    w.stimulus[c] +
-    w.warExposure[c] * 1.6 +
-    interestCost(w, c);
-  return revenue - spending;
+  return bookkeeping(w, c).budgetBalance;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
- * Pure deterministic monthly (30-day) cashflow breakdown in USD Billions.
- * Splits monthly expenses into military upkeep, investments, and domestic spending.
+ * Monthly (30-day) cashflow at today's settings, in USD Billions, with resource contracts and the
+ * upkeep of an army larger than its budget.
  */
 export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown {
-  const leader = leaderBonuses(w, c);
-  const cycleMod = getEconomicCycleModifiers(w.economicCycle);
-  const skimRate = corruptionTaxSkimRate(w.corruption[c]);
-  const infraMul = corruptionInfraCostMul(w.corruption[c]);
+  return bookkeeping(w, c).cashflow;
+}
 
-  const oilRatioBonus = oilPriceSwing(w, c);
-  const energyRev =
-    Math.max(0, w.energyBalance[c] / 100) *
-    (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
-    (1 + leader.energyIncomeBonus) *
-    (1 + treeValue(w, c, 'oilIncome') / 100);
-  const grossTaxRev = w.taxLevel[c] * (1 + leader.taxIncomeBonus) * cycleMod.taxYieldMul * (1 + treeValue(w, c, 'taxIncome') / 100);
-  const taxRev = grossTaxRev * (1 - skimRate);
-  const tradeRev = leader.tradeIncomeBonus * 10 + (w.investmentIncomePct ? w.investmentIncomePct[c] : 0);
-  const sanctionHit = sanctionsWeightOn(w, c) * 0.06;
-  const conscription = getConscriptionModifiers(w, c);
-  const revenuePct = Math.max(
-    0,
-    (taxRev + energyRev + tradeRev) * (1 - 0.45 * w.warDamage[c] - sanctionHit) * conscription.incomeMul,
-  );
-
-  const airLinkDiscount = getDefenseBlocAirUpkeepDiscount(w, c) * 0.35;
-  const totalDefDiscount = clamp(leader.defenseEfficiency + leader.armyUpkeepDiscount + airLinkDiscount, -0.2, 0.4);
-  const effMilSpend = w.milSpendPct[c] * (1 - totalDefDiscount);
-  const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
-  const milPct = Math.max(0, effMilSpend + detUpkeep + w.warExposure[c] * 1.6);
-
-  const effInfraSpend = w.infraInvestment[c] * infraMul;
-  const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c] * 0.45);
-
-  const effBaseSpend = w.baseSpending[c] * (1 - clamp(leader.adminEfficiency * 0.5, 0, 0.2));
-  const pillarDelta = pillarBudgetCostDelta(w, c);
-  const cyber = getCyberEconomicModifiers(w, c);
-  const domesticPct = Math.max(
-    0,
-    effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interestCost(w, c),
-  );
-
-  // Convert annual % of GDP into monthly (30-day) USD Billions
-  const monthlyGdpScale = w.gdpBillions[c] / 1200;
-  const mercUpkeep = getMercenaryMonthlyUpkeepB(w, c);
-  const income = r2(revenuePct * monthlyGdpScale);
-  const military = r2(milPct * monthlyGdpScale + mercUpkeep);
-  const investments = r2(investPct * monthlyGdpScale);
-  const domestic = r2(domesticPct * monthlyGdpScale);
-  const expenses = r2(military + investments + domestic);
-  const net = r2(income - expenses);
-  return { income, expenses, military, investments, domestic, net };
+/** What the forces cost and who pays: the military budget first, the treasury for the rest. */
+export function computeForceUpkeep(w: WorldState, c: number): ForceUpkeep {
+  const { extraB, budgetB } = bookkeeping(w, c);
+  return { ...forceUpkeep(w, c), budgetB: r2(budgetB), extraB: r2(extraB) };
 }
 
 export function syncCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown {
@@ -275,17 +206,34 @@ export function syncCashflow(w: WorldState, c: number): MonthlyCashflowBreakdown
   return cf;
 }
 
-/** Deterministic 30-day treasury settlement across all nations (mercenary upkeep is settled separately with bankruptcy check). */
+/** The part of a month's balance settled here: mercenaries and resource contracts have their own day. */
+function nationalNet(w: WorldState, c: number, cf: MonthlyCashflowBreakdown): number {
+  return cf.net + getMercenaryMonthlyUpkeepB(w, c) - (cf.contractsNet ?? 0);
+}
+
+/** Adds today to the player's month, so that a tax raised for one day brings one day of it. */
+export function dailyCashAccrualTick(w: WorldState): void {
+  const p = w.player;
+  if (p < 0) return;
+  if (w.cashAccrual.country !== p) w.cashAccrual = { country: p, days: 0, netB: 0 };
+  w.cashAccrual.days++;
+  w.cashAccrual.netB += nationalNet(w, p, computeCashflow(w, p)) / 30;
+}
+
+/** Deterministic 30-day treasury settlement across all nations. */
 export function settleMonthlyTreasuryTick(w: WorldState): void {
   for (let i = 0; i < w.n; i++) {
-    const cf = syncCashflow(w, i);
-    const mercUpkeep = getMercenaryMonthlyUpkeepB(w, i);
-    const nationalNet = r2(cf.net + mercUpkeep);
-    if (isCreditRefused(w, i) && w.treasury[i] + nationalNet < 0) {
+    let net = nationalNet(w, i, syncCashflow(w, i));
+    const { country, days, netB } = w.cashAccrual;
+    if (i === country && i === w.player && days > 0) {
+      net = (netB * 30) / days;
+      w.cashAccrual = { country, days: 0, netB: 0 };
+    }
+    if (isCreditRefused(w, i) && w.treasury[i] + net < 0) {
       w.treasury[i] = r2(Math.min(w.treasury[i], 0));
       continue;
     }
-    w.treasury[i] = r2(clamp(w.treasury[i] + nationalNet, -500, 100_000));
+    w.treasury[i] = r2(clamp(w.treasury[i] + net, treasuryFloor(w, i), 100_000));
   }
 }
 
@@ -410,7 +358,7 @@ function computeBudgetAndCashflowCore(
   cycleMod: ReturnType<typeof getEconomicCycleModifiers>,
   sanctionWeight: number,
   cyber: ReturnType<typeof getCyberEconomicModifiers>,
-): { budgetBalance: number; cashflow: MonthlyCashflowBreakdown } {
+): { budgetBalance: number; cashflow: MonthlyCashflowBreakdown; budgetB: number; extraB: number } {
   const skimRate = corruptionTaxSkimRate(w.corruption[c]);
   const infraMul = corruptionInfraCostMul(w.corruption[c]);
 
@@ -435,10 +383,15 @@ function computeBudgetAndCashflowCore(
   const pillarDelta = pillarBudgetCostDelta(w, c);
   const detUpkeep = w.deterrenceDoctrine ? getDeterrenceCombatModifiers(w, c).fiscalUpkeepPct : 0;
   const interest = interestCost(w, c);
+  const monthlyGdpScale = w.gdpBillions[c] / 1200;
+
+  const budgetB = (effMilSpend + detUpkeep) * monthlyGdpScale;
+  const extraB = Math.max(0, forceUpkeep(w, c).totalB - budgetB);
 
   const spending =
     effBaseSpend +
     effMilSpend +
+    extraB / monthlyGdpScale +
     effInfraSpend +
     pillarDelta +
     cyber.budgetDrag +
@@ -452,18 +405,24 @@ function computeBudgetAndCashflowCore(
   const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c] * 0.45);
   const domesticPct = Math.max(0, effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interest);
 
-  const monthlyGdpScale = w.gdpBillions[c] / 1200;
   const mercUpkeep = getMercenaryMonthlyUpkeepB(w, c);
-  const income = r2(revenuePct * monthlyGdpScale);
-  const military = r2(milPct * monthlyGdpScale + mercUpkeep);
+  const contracts = contractFlows(w, c);
+  const income = r2(revenuePct * monthlyGdpScale + contracts.salesB);
+  const military = r2(milPct * monthlyGdpScale + mercUpkeep + extraB);
   const investments = r2(investPct * monthlyGdpScale);
-  const domestic = r2(domesticPct * monthlyGdpScale);
+  const domestic = r2(domesticPct * monthlyGdpScale + contracts.purchasesB);
   const expenses = r2(military + investments + domestic);
   const net = r2(income - expenses);
 
   return {
     budgetBalance: revenue - spending,
-    cashflow: { income, expenses, military, investments, domestic, net },
+    cashflow: {
+      income, expenses, military, investments, domestic, net,
+      contractsNet: r2(contracts.salesB - contracts.purchasesB),
+      upkeepExtra: r2(extraB),
+    },
+    budgetB,
+    extraB,
   };
 }
 

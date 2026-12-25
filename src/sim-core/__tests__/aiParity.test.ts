@@ -7,7 +7,7 @@ import { addEquipment, getEquipmentCount } from '../equipment';
 import { getImportQuote } from '../imports';
 import { createWorld, runDays } from '../index';
 import { NEW_LINE_EFFICIENCY } from '../production';
-import { getResourceTradeQuote, recomputeStrategicResources } from '../strategicResources';
+import { cancelResourceTrade, getResourceTradeQuote, recomputeStrategicResources } from '../strategicResources';
 import { TRAINING_XP_COST } from '../terrainPrep';
 import { divisionTileId, getBorderTiles } from '../theater';
 import { STRATEGIC_RESOURCE_COUNT, type WorldState } from '../types';
@@ -122,6 +122,8 @@ describe('AI parity — resources', () => {
     const [deal] = w.resourceTrades;
     expect(deal).toMatchObject({ importerIndex: buyer, exporterIndex: seller, resource: 'oil', active: true });
     expect(deal.amount).toBeLessThanOrEqual(Math.ceil(copy[buyer * STRATEGIC_RESOURCE_COUNT]));
+    // The quote of the day it was signed: each sale lowers the price of the next.
+    cancelResourceTrade(w, buyer, deal.id);
     expect(deal.monthlyCostBillions).toBe(getResourceTradeQuote(w, buyer, seller, 'oil', deal.amount).monthlyCostBillions);
   });
 

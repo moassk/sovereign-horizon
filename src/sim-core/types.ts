@@ -1645,12 +1645,39 @@ export interface Favor {
 }
 
 export interface MonthlyCashflowBreakdown {
+  /** Resource sales included. */
   income: number;
   expenses: number;
   military: number;
   investments: number;
+  /** Resource purchases included. */
   domestic: number;
   net: number;
+  /** What resource contracts bring (+) or cost (-) each month; already inside the figures above. */
+  contractsNet?: number;
+  /** What the army costs beyond its budget; already inside `military`. */
+  upkeepExtra?: number;
+}
+
+/** Monthly cost of the armed forces, in USD billions. */
+export interface ForceUpkeep {
+  divisionsB: number;
+  shipsB: number;
+  aircraftB: number;
+  totalB: number;
+  /** The military budget pays this much of it. */
+  budgetB: number;
+  /** The rest, taken from the treasury on top of the budget. */
+  extraB: number;
+}
+
+export interface MoneyTroubleView {
+  /** 0 none, 1 warning, 2 dearer credit, 3 lower readiness and stability. */
+  level: 0 | 1 | 2 | 3;
+  overdraftB: number;
+  titleAr?: string;
+  effectAr?: string;
+  helpAr?: string;
 }
 
 export interface PoliticalPowerBreakdown {
@@ -1896,6 +1923,12 @@ export interface WorldState {
   govReadyDay: Record<string, number>;
   /** USD billions still owed on government loans, by country index. */
   loans: Record<number, number>;
+  /** Upkeep of the army for each dollar of income per person, by country (upkeep.ts). */
+  upkeepWage: number[];
+  /** The player's balance so far this month, day by day, so that a setting changed for one day counts for one day. */
+  cashAccrual: { country: number; days: number; netB: number };
+  /** The last step of a bankruptcy the player was told about. */
+  moneyWarned: number;
   /** Oil price at the last shock in the news; 0 before the first. */
   lastOilShockPrice: number;
   /** The low-stability warning was given; it rearms above 25. */

@@ -22,6 +22,7 @@ import {
   type TerrainPenalty,
 } from './terrainPenalty';
 import { getTile, getZoneTiles, type LandTile } from '../data/tiles';
+import { moneyReadiness } from './moneyTrouble';
 import { seaRoute, voyageDays } from './seaTransport';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
@@ -263,7 +264,7 @@ export function computeSideCombatPower(
     total += planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
 
-  return Math.max(0, total);
+  return Math.max(0, total * moneyReadiness(w, countryIndex));
 }
 
 /** Attack bonus by the number of directions the attack comes from (index = directions). */
