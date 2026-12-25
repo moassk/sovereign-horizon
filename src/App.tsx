@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { UI_AR } from './i18n/ar';
+import { MAP_CONTROLS_AR, UI_AR } from './i18n/ar';
 import { WorldMap } from './map/WorldMap';
 import { ArmyBar } from './ui/ArmyBar';
 import { BlocsModal } from './ui/BlocsModal';
@@ -37,6 +37,9 @@ export function App() {
   const dismissSimError = useSimStore((s) => s.dismissSimError);
   const toast = useSimStore((s) => s.toast);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
+  const legacyMapControls = useSimStore((s) => s.legacyMapControls);
+  const mapControlsHintSeen = useSimStore((s) => s.mapControlsHintSeen);
+  const dismissMapControlsHint = useSimStore((s) => s.dismissMapControlsHint);
   const day = useSimStore((s) => s.day);
   const lastAutosaveMonthRef = useRef(0);
 
@@ -98,6 +101,22 @@ export function App() {
           <StabilityWarningModal />
           <PeaceConferenceModal />
           <VictoryModal />
+          {!legacyMapControls && !mapControlsHintSeen && (
+            <div
+              dir="rtl"
+              data-testid="map-controls-hint"
+              className="pointer-events-auto fixed top-[104px] left-1/2 z-40 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/65 bg-surface/98 px-3.5 py-2 text-[11px] font-bold text-slate-100 shadow-2xl backdrop-blur-md"
+            >
+              <span>{MAP_CONTROLS_AR.hintText}</span>
+              <button
+                type="button"
+                onClick={dismissMapControlsHint}
+                className="shrink-0 rounded-lg border border-gold/60 bg-gold/20 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-gold/35"
+              >
+                {MAP_CONTROLS_AR.hintDismiss}
+              </button>
+            </div>
+          )}
         </>
       )}
 

@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, U9_AR, UI_AR, moneyAr } from '../i18n/ar';
+import { ECON_CYCLE_SHORT_AR, formatSimDateAr, HUD_AR, MENU_STRIP_AR, U9_AR, UI_AR, moneyAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
@@ -594,7 +594,7 @@ export function TopBar() {
           title={isolateNumbers(`${cycleMod.labelAr} · النمو ${cycleMod.growthDelta >= 0 ? '+' : ''}${cycleMod.growthDelta}% · الضرائب ${Math.round(cycleMod.taxYieldMul * 100)}%`)}
         >
           <Activity size={12} className="shrink-0" />
-          <span>{cycleMod.shortLabelAr}</span>
+          <span>{ECON_CYCLE_SHORT_AR[economicCycle] ?? cycleMod.shortLabelAr}</span>
         </div>
 
         <div ref={victoryPopoverRef} className="relative shrink-0">

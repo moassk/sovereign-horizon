@@ -521,11 +521,11 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
             {/* HOI4-style layout: Support column + Battalion columns on one side, 3-group stats + terrain + showcase on the other */}
             <div className={wide ? 'grid grid-cols-1 gap-3 md:grid-cols-[1.35fr_1fr]' : 'space-y-3'}>
               <div className="space-y-2.5">
-                <div className="grid grid-cols-[1fr_2.4fr] gap-2">
+                <div className="grid grid-cols-[1fr_2.2fr] gap-4">
                   {/* Support Companies Column (4 slots) */}
                   <div className="space-y-1">
                     <div className="text-[11px] font-bold text-emerald-300">
-                      {DESIGNER_U8_AR.supportCol} ({draftSupport.length}/{MAX_SUPPORT_COMPANIES})
+                      سرايا الدعم ({draftSupport.length}/{MAX_SUPPORT_COMPANIES})
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {ALL_SUPPORT.map((sType) => {
@@ -558,7 +558,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                   {/* 3×3 Battalion Columns with + cells (9 slots) */}
                   <div className="space-y-1">
                     <div className="text-[11px] font-bold text-slate-300">
-                      {DESIGNER_U8_AR.battalionCols} ({draftBattalions.length}/{MAX_BATTALIONS_PER_DIVISION})
+                      الكتائب القتالية ({draftBattalions.length}/{MAX_BATTALIONS_PER_DIVISION})
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {draftGrid.map((bType, idx) => {
@@ -648,9 +648,9 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                     {(
                       [
                         ['medical', 'الإسناد الطبي', `/assets/tech/medical_${techEraYear}.webp`, true],
-                        ['radio', 'الراديو والاتصالات', `/assets/tech/radio_${techEraYear}.webp`, true],
-                        ['armor', 'الدبابة الرئيسية', `/assets/tech/tank_${techEraYear}.webp`, false],
-                        ['air', 'المقاتلة الجوية', `/assets/tech/fighter_${techEraYear}.webp`, false],
+                        ['radio', 'الاتصالات', `/assets/tech/radio_${techEraYear}.webp`, true],
+                        ['armor', 'الدبابة', `/assets/tech/tank_${techEraYear}.webp`, false],
+                        ['air', 'المقاتلة', `/assets/tech/fighter_${techEraYear}.webp`, false],
                       ] as const
                     ).map(([kind, label, src, isSupport]) => (
                       <div
