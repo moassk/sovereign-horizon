@@ -96,6 +96,7 @@ import { endAccess } from './access';
 import { joinRegionalWar, requestAccess } from './diplomacyRequests';
 import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
+import { COMING_SOON_AR } from './engineViews';
 
 const valid = (w: WorldState, c: number) => Number.isInteger(c) && c >= 0 && c < w.n;
 
@@ -656,6 +657,23 @@ export function applyCommands(w: WorldState): void {
         break;
       case 'assignAirMission':
         attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
+        break;
+      case 'setFrontPlan':
+      case 'startFrontPlan':
+      case 'pauseFrontPlan':
+      case 'deleteFrontPlan':
+      case 'occupyZone':
+      case 'transportDivisions':
+      case 'enactGovDecision':
+      case 'takeLoan':
+      case 'repayLoan':
+      case 'requestAutonomy':
+      case 'declareIndependence':
+      case 'releaseSubject':
+      case 'supportIndependence':
+      case 'startResearch':
+      case 'cancelResearch':
+        refuse(w, c, 'COMING_SOON', COMING_SOON_AR);
         break;
       case 'recallAirMission':
         attempt('AIR_RECALL_REJECTED', () => recallAirMission(w, c, cmd.assignmentId), () => 'تعذر استدعاء السرب.');

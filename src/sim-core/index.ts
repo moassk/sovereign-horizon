@@ -17,6 +17,7 @@ export * from './air';
 export * from './naval';
 export * from './theater';
 export * from './combat';
+export * from './engineViews';
 export * from './diplomacyWar';
 export { ACCESS_DAYS } from './access';
 export type { DealingsView, RequestView } from './diplomacyView';

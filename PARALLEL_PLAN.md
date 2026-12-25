@@ -4,13 +4,23 @@
 
 | | Antigravity (Gemini) | Claude Code |
 | --- | --- | --- |
-| الشغل | الواجهة والخريطة: الجلسات U1 إلى U9 | المحرك: الجلسات E0 إلى E8 |
+| الشغل | الواجهة والخريطة: الجلسات U1 إلى U10 | المحرك: الجلسات E0 إلى E9، ومعها E2B |
 | الفرع | `ui/antigravity` | `engine/claude` |
 | المكان | جهازك، مجلد `sovereign-ui` | السحابة |
 
 ---
 
+نسخة 2 (25 ديسمبر 2026): أضيفت قرارات معاذ النهائية: E2B (الدولة التابعة)، وE9 وU10 (الأبحاث)، والتواريخ، وإنذار الاستقرار، والملحق.
+
 # SHARED RULES (both agents read this first)
+
+## Final user decisions (version 2; they win over older text here, in docs/ROADMAP_RULES.md and in AGENTS.md)
+1. AI nations never win. Only the player's campaign can end. The great powers only show a development indicator, never victory conditions, a race or a "winner".
+2. A nation that loses a war is never erased. It becomes a subject state of the victor and can win its freedom later. The same holds for the player: military defeat no longer ends the campaign.
+3. Internal collapse stays a defeat for the player (stability under 10 for 180 days), with a clear warning when stability falls to 20.
+4. Vision 2030, NEOM and the Aramco IPO open on their real dates. All other internal decisions stay without dates.
+5. The research table is approved. It is in the APPENDIX of this file.
+If a session below was already finished under version 1 of this file, do only what version 2 adds to it.
 
 Read docs/ROADMAP_RULES.md and AGENTS.md too. If they conflict with this file on file lists, branches or stopping, this file wins. All other rules there still apply: Arabic RTL, fully offline, Tauri, sim-core purity, no force push.
 
@@ -41,10 +51,10 @@ The reference is Hearts of Iron IV with the Millennium Dawn mod: its layout and 
 
 ---
 
-# ENGINE SESSIONS (Claude Code) in this order: E0, E1, E2, E3, E4, E6, E5, E7, E8
+# ENGINE SESSIONS (Claude Code) in this order: E0, E1, E2, E2B, E3, E4, E6, E5, E7, E8, E9
 
 ## E0 — Contract (do this first and push it fast: the UI waits for it)
-1. docs/ROADMAP_RULES.md: point to PARALLEL_PLAN.md for ownership and branches. Add these user decisions: side panels keep the map visible; a second menu strip sits under the 56 px top bar; left-drag selects units; annexed land is not occupied land; the ground decides wars; government decisions cost political power (the decision tree stays time-only).
+1. docs/ROADMAP_RULES.md: point to PARALLEL_PLAN.md for ownership and branches. Add these user decisions: side panels keep the map visible; a second menu strip sits under the 56 px top bar; left-drag selects units; annexed land is not occupied land; the ground decides wars; government decisions cost political power (the decision tree stays time-only). Copy in the "Final user decisions" of this file and correct the old rules they replace: the player defeat rule and the 2003 Iraq exception.
 2. Create docs/ENGINE_API.md: every new field and command below with one example each. Keep it current in later sessions.
 3. Add types, exposed data and commands. A command whose system is not built yet is refused with the Arabic reason "قريبًا":
    - News: NewspaperEvent.needsDecision. True only when the news concerns the player's nation (a party, its ally, its neighbor at war, or its own tree and economy) AND its choices have really different effects. The worker's pause lock uses it.
@@ -55,6 +65,10 @@ The reference is Hearts of Iron IV with the Millennium Dawn mod: its layout and 
    - Division status: ready, moving, fighting, retreating, recovering; with estimated days to full strength.
    - War losses for each side: killed, recovered, equipment lost, equipment captured, divisions destroyed.
    - Government decisions list: id, Arabic name, category, cost, days, cooldown, effects text, available, reason. Command: enactGovDecision.
+   - Subject states: overlord, start day, autonomy 0-100, terms, what raises or lowers autonomy, freedom paths with available and reason. Commands: requestAutonomy, declareIndependence, releaseSubject, supportIndependence.
+   - Stability warning: active, days under 10, days left before collapse.
+   - Tree decisions: opensOn (date) when a decision has one.
+   - Research: slots, points per month and their sources, items with category, line, year, days now (early, on time, late), effect text, state and reason. Commands: startResearch, cancelResearch.
    - Loans: quote (amount, interest, new debt, reason if refused). Commands: takeLoan, repayLoan.
 4. City shapes: download https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_urban_areas.geojson (public domain) outside the repo, simplify it, and write public/data/urban_areas.geojson, at most 1.5 MB. Full detail for the Middle East.
 Done when: everything compiles, the old UI still works, the batch is identical, and docs/ENGINE_API.md is on main.
@@ -66,10 +80,14 @@ Done when: everything compiles, the old UI still works, the batch is identical, 
 4. News: set needsDecision correctly everywhere. Distant wars get one plain button. The oil shock news appears only for a real new shock with a different price and text. The end of any war the player was in creates a news item. A finished tree decision creates a notice event.
 5. Peace: annexed zones become the winner's land at once. Clear occupation, tile control, resistance and stripes data for them. Occupied tiles count for war score in proportion to their share of the zone.
 6. Tree icons: open the images in public/assets/focus and change only the "icon" values in src/data/trees/*.json that do not fit the decision (for example the financial market shows a jet, KAUST a tank). List decisions without a fitting image in ENGINE_TO_UI.md.
+7. Dates: add an optional "opensOn" field to tree decisions (tree rules, scripts/check-trees.mjs, docs/TREES_GUIDE.md). Before that date the decision is refused with the Arabic reason and the date. Set only these three in SAU.json: sau_vision 2016-04-25, sau_neom 2017-10-24, sau_aramco 2019-12-11. Check that the whole tree is still reachable.
+8. Stability warning: when the player's stability falls to 20 or less, one clear warning event says what is dragging it down, and that under 10 for 180 days ends the campaign. It can fire again only after stability has been above 25.
+9. AI victory: the engine already never ends the campaign for an AI. Keep that, add a test for it, and rename the AI texts of the engine from victory and race to development ("مؤشر التطور"). Do not change the rules for a player who plays USA, CHN or RUS: the user has not decided that.
 Tests for each item.
 
 ## E2 — The ground decides the war
 Problem: a hidden war.front value and stability end wars, so a player who holds the enemy capital can lose with zero battles.
+0. These rules are about wars. The internal collapse of the player stays as in the Final user decisions.
 1. A nation is defeated only by losing land: the existing capital and zone thresholds.
 2. The side that holds the enemy capital, or more enemy land than it lost, can never be the loser of a peace conference.
 3. Low stability or full war weariness leads to a ceasefire on the current lines, never to a defeat.
@@ -77,6 +95,19 @@ Problem: a hidden war.front value and stability end wars, so a player who holds 
 5. Before a surprise war, the preview lists which nations would join against the player and why.
 6. occupyZone works: divisions spread over the zone's tiles by themselves and take them. Right-clicking a zone uses it.
 Tests: the 2003 Yemen case from docs/DEEP_CRITIC_20H.md (C1) now ends in a Saudi win; Iraq 2003 still works; AI wars still end.
+
+## E2B — Subject states and liberation
+Now: PuppetRelation exists, but it only gives an alliance and better relations. It has no duties and no way out, and a military defeat of the player ends the campaign (playerMilitaryDefeat). The numbers below are starting values for balance: keep them in one constants file.
+1. A nation that surrenders in a war becomes a subject of the main victor (highest war score). Its occupied land goes back to it, except zones annexed in the treaty. The capital zone can never be annexed, so no nation disappears. AI victors prefer a subject over annexing, and annex at most one bordering zone. A ceasefire or a negotiated peace creates no subject.
+2. Terms: 10% of monthly income goes to the overlord, military spending is capped, the overlord may move and base troops there, and the subject cannot declare wars or join blocs against the overlord. It is called into the overlord's defensive wars. Keep its own flag, leader, tree, economy and army.
+3. Autonomy starts at 20 of 100. It rises slowly with stability, GDP and military strength compared to the overlord, and with support from the overlord's rivals. It falls with unrest and with overlord pressure.
+4. Three ways to freedom, none in the first 2 years except c: (a) peaceful, at autonomy 100; (b) an independence war from autonomy 50, which rivals of the overlord may join; winning means holding the own capital and most own zones, or a ceasefire after 1 year on those terms; losing it sets autonomy back to 10; (c) at once when the overlord itself becomes a subject or collapses.
+5. The player: military defeat ends nothing. The campaign goes on as a subject, with the same terms and ways out. The player cannot win while a subject. The only campaign defeat left is internal collapse. Keep playerMilitaryDefeat and the defeat reason for the UI, marked deprecated.
+6. Iraq 2003: when Baghdad falls the regime still changes and the war ends as now, and Iraq also becomes a subject of the USA, for the AI and for the player. All existing tree conditions about the regime keep working.
+7. Subjects do not count toward the 5 members of the regional leadership victory.
+8. The AI uses it from both sides: it raises autonomy, and may fight for independence when the overlord is weak or busy. An overlord may release a subject.
+9. Clear news for: becoming a subject, autonomy steps, independence.
+Tests: Iraq loses to the USA and becomes a subject; a player Iraq keeps playing after defeat and frees itself on path a and on path b; the fall of the overlord frees its subjects; the capital is never annexed; save and load. The batch reports subjects made and freed per 10 years. Baseline update: allowed.
 
 ## E3 — Front lines and attack arrows
 1. setFrontPlan: divisions spread evenly along the front tiles. The field marshal can command a front made of several generals.
@@ -119,15 +150,24 @@ Tests: cost, cooldown, refusal reasons, save and load.
 4. Bankruptcy has steps: a warning, dearer credit, then lower readiness and stability. No hard stop at -500.
 Tests: the tricks C6 and H6 from docs/DEEP_CRITIC_20H.md no longer work; normal Saudi play stays positive but tight; no nation breaks the collapse limit.
 
+## E9 — Research
+1. src/sim-core/research.ts: 2 slots at the start, up to 4. Points come from a fixed share of GDP plus universities, research centers and scholarships abroad (paid yearly, useful after a few years), scaled by stability, with diminishing returns so the largest economies do not run away. Use the existing researchSpeed effect of the trees.
+2. Timing: the days in the APPENDIX count when research starts in its year. Earlier is slower: an item of 209 days takes about 800 when started 2 years early. Later is faster, down to 70% of the days.
+3. Data: copy the APPENDIX exactly into src/data/research/*.json (one file per category, editable by hand), with a check script and docs/RESEARCH_GUIDE.md in simple Arabic. Test that there are 49 items.
+4. Every effect changes a real number in an existing system. If the system does not exist (drones, for example), use the closest existing one, say so in the effect text, and list it in the report. Do not build a new system for it.
+5. Starting research by nation: see the end of the APPENDIX.
+6. The AI fills its slots with simple priorities. No slot stays empty for more than 30 days.
+Tests: early, on time and late; points and stability; one effect per category; save and load. Baseline update: allowed.
+
 ---
 
-# UI SESSIONS (Antigravity) in this order: U1, U2, U3, U4, U5, U6, U7, U8, U9
-U1, U2, U3 and U8 need nothing from the engine. Before U4, U5, U6, U7 and U9 check that docs/ENGINE_API.md is on origin/main. If it is not, do another session first. If a command answers "قريبًا", build the screen anyway and show that reason.
+# UI SESSIONS (Antigravity) in this order: U1, U2, U3, U4, U5, U6, U7, U8, U9, U10
+U1, U2, U3 and U8 need nothing from the engine. Before U4, U5, U6, U7, U9 and U10 check that docs/ENGINE_API.md is on origin/main. If it is not, do another session first. If a command answers "قريبًا", build the screen anyway and show that reason.
 
 ## U1 — Top bar and menu strip
 1. TopBar.tsx keeps one line and 56 px. From the right: flag, political power, stability, manpower, divisions, factories, fuel, supply, ships, then treasury and debt side by side, then date and speeds. Icon plus number at 1280, name too at 1920. No two numbers may look alike.
 2. New src/ui/MenuStrip.tsx, 40 px, directly under the bar. One icon each, with an Arabic name under it at 1920 and a tooltip with the shortcut: القرارات السياسية، الشجرة، الأبحاث (locked, "قريبًا")، الدبلوماسية، التجارة، البناء، الإنتاج العسكري، التجنيد والفرق، المخزون، القادة والخبرة.
-3. Beside it, small alert icons that never pause the game: no tree decision running, idle factories, divisions without orders, low supply, unread news. A click opens the right place.
+3. Beside it, small alert icons that never pause the game: stability at 20 or less (red, with the days left when it is under 10), no tree decision running, idle factories, divisions without orders, low supply, unread news. A click opens the right place.
 4. Every number has a tooltip card: the current value, where it comes from, and what changes it, green for good and red for bad, always with + or -.
 Done when: nothing overlaps at both sizes and every old button still has a place.
 
@@ -166,11 +206,12 @@ Drawing must stay smooth with 100 divisions. Tests for turning a drawn line into
 2. Battle window: show flanking, entrenchment, encirclement, retreat shock, terrain and plan bonus, each with its number and an icon.
 3. Enemy strength is shown as an estimate range, and as "؟" when nothing is known, with a tooltip on how to learn more.
 4. Peace: the map stays visible and demanded zones light up on it. The loser gets a clear screen: you lost, why, what they demand. Never "you can annex" on the loser's own land.
-5. The victory panel in the top bar shows the real conditions from src/sim-core/victory.ts, the same as VictoryPanel.tsx.
+5. The victory panel in the top bar shows the real conditions from src/sim-core/victory.ts, the same as VictoryPanel.tsx. Great powers show only "مؤشر التطور", with no victory conditions and no word about winning or a race.
+6. Subject states: a side panel for a subject (overlord, terms, autonomy bar, what raises and lowers it, the three ways to freedom with their reason when locked) and for an overlord (its subjects, release). On the map a subject keeps its own color and name, with a thin outline in the overlord's color and a small chain icon. When the player loses a war, the screen says: you are now a subject of X, these are the terms, this is how to become free. It is not a game over screen.
 
 ## U7 — One decision tree and government decisions
 1. FocusTreeModal: all branches side by side on one canvas that can be dragged and zoomed. No tabs. Side buttons (السياسة، الاقتصاد، الجيش، العالم) move the camera there. Add a search box. Satellites become one area of the same canvas.
-2. Locked decisions say exactly why, with the opening date.
+2. Locked decisions say exactly why, with the opening date (opensOn in ENGINE_API).
 3. When a decision finishes: a card with its image, two lines and its real effects, a sound, and "اختر التالي". It never pauses the game.
 4. New side panel "القرارات السياسية" for the government decisions of ENGINE_API, grouped by category, with cost, days, cooldown and reason.
 5. A loan card in the policies panel: amount, interest, new debt, take and repay.
@@ -186,3 +227,93 @@ Drawing must stay smooth with 100 divisions. Tests for turning a drawn line into
 2. Autosave every game month in 3 rotating slots of their own, never touching manual slots. Unread news, the guide and the speed survive loading. Saving over a used slot asks first.
 3. The number keys never open windows hidden behind another one.
 4. Play Saudi Arabia for one game year with a war on Yemen, using a real mouse. Fix what you find in UI files. Put engine problems in UI_TO_ENGINE.md.
+5. The stability warning opens once in the center, says why and what helps, and then stays as the red alert icon.
+
+## U10 — Research window
+Do this only when the research part of docs/ENGINE_API.md works (E9). Until then the icon stays locked with "قريبًا".
+1. A large window like the tree: six categories, each line drawn left to right by year for reading ease inside an RTL window, with the slots at the top.
+2. Each item shows year, days if started now, early (amber), on time (green) or late (blue) with a word and not only a color, its effect, and why it is locked.
+3. Start and cancel use the real commands. A finished item gives a small notice and never pauses the game. An empty slot adds an alert icon to the menu strip.
+
+---
+
+# APPENDIX — Approved research table (49 items)
+Each item needs the one before it in the same line. Format: name | year | days | effect. Years are approximate and effects are balance values.
+
+## Artillery (12)
+Line مضاد دروع:
+- صواريخ موجهة بالسلك | 2000 | 150 | ضد الدبابات +10%
+- صواريخ أطلق وانسَ | 2005 | 200 | ضد الدبابات +15%
+- صواريخ تضرب من فوق | 2012 | 220 | ضد الدبابات +15%
+- صواريخ بعيدة خارج خط النظر | 2020 | 260 | ضد الدبابات +15%، وتضرب قبل الاشتباك
+Line دعم:
+- مدفعية ذاتية الحركة حديثة | 2000 | 150 | هجوم المدفعية +10%
+- قذائف موجهة بالأقمار | 2007 | 210 | هجوم المدفعية +12%
+- راجمات دقيقة | 2010 | 220 | هجوم المدفعية +12%، وتضعف التحصين
+- ربط المدفعية بالمسيّرات | 2018 | 240 | هجوم المدفعية +15%
+Line مضاد طيران:
+- صواريخ محمولة على الكتف | 2000 | 120 | ضد الطيران +10%
+- دفاع قصير المدى متحرك | 2004 | 190 | ضد الطيران والمروحيات +12%
+- دفاع متوسط المدى | 2010 | 230 | ضد الطيران +15%
+- دفاع ضد المسيّرات | 2019 | 220 | ضد المسيّرات +25%
+
+## Tanks (5)
+- تحديث الدبابات القديمة | 2000 | 150 | جاهزية الدبابات القديمة +10%
+- مناظير حرارية وتحكم بالنيران | 2003 | 200 | هجوم الدبابات +10%
+- درع مركّب حديث | 2008 | 230 | دفاع الدبابات +12%
+- حماية نشطة | 2015 | 260 | خسائر الدبابات من الصواريخ -20%
+- الدبابة الوطنية الثانية | 2018 | 365 | تفتح تصميم دبابة ثانية
+
+## Air (13)
+Line جو-جو:
+- صواريخ رادارية نشطة | 2000 | 180 | قتال جوي +10%
+- رادار حديث متعدد الأهداف | 2006 | 230 | قتال جوي +12%
+- مقاتلات الجيل 4.5 | 2010 | 270 | قتال جوي +15%
+- مقاتلات شبح | 2016 | 400 | قتال جوي +25%، وصعب كشفها
+Line جو-أرض:
+- قنابل موجهة بالأقمار | 2000 | 160 | ضرب الأرض +10%
+- قنابل صغيرة دقيقة | 2007 | 200 | ضرب الأرض +12%
+- صواريخ من خارج مدى الدفاع | 2013 | 250 | ضرب الأرض +12%، وخسائر أقل
+Line متعدد المهام:
+- طائرات تبدّل مهمتها | 2000 | 200 | مهمتان لنفس الطائرة، كل وحدة بقوة 85%
+- صواريخ مضادة للسفن | 2004 | 200 | تضرب السفن
+- دمج أجهزة الاستشعار | 2014 | 260 | قوة كل مهمة 95%
+Line نقل:
+- رفع حمولة النقل | 2000 | 140 | حمولة +15%
+- تزويد بالوقود في الجو | 2005 | 210 | مدى كل الطائرات +20%
+- نقل استراتيجي ثقيل | 2011 | 240 | حمولة +25%، وتنقل المدرعات
+
+## Helicopters (6)
+Line نقل:
+- مروحيات نقل متوسطة | 2000 | 140 | تنقل المشاة فوق الأنهار والجبال
+- طيران ليلي ومنخفض | 2006 | 190 | خسائر النقل -20%
+- مروحيات نقل ثقيلة | 2013 | 230 | تنقل المدفعية أيضًا
+Line هجومية:
+- مروحيات هجومية | 2000 | 160 | دعم المعارك +10%
+- رادار وصواريخ أطلق وانسَ | 2005 | 220 | ضد الدبابات +15%
+- العمل مع المسيّرات | 2015 | 240 | دعم المعارك +12%، وخسائر أقل
+
+## Navy (5)
+- صواريخ سفن حديثة | 2000 | 170 | هجوم السفن +10%
+- حماية القوافل | 2004 | 180 | خسائر السفن التجارية -20%
+- دفاع جوي للسفن | 2008 | 230 | حماية السفن من الطيران +15%
+- كشف الغواصات | 2012 | 220 | ضد الغواصات +15%
+- إنزال برمائي حديث | 2016 | 240 | هجوم الإنزال +15%
+
+## Industry, health, electricity (8)
+Line صناعة:
+- خطوط إنتاج آلية | 2000 | 180 | كفاءة المصانع +5%
+- تصنيع بالحاسب | 2008 | 230 | كفاءة المصانع +7%
+- مصانع ذكية | 2018 | 280 | كفاءة المصانع +8%
+Line صحة:
+- مستشفيات ميدانية حديثة | 2002 | 170 | ترجع 10% من خسائر الجنود
+- نظام صحي وطني | 2010 | 220 | استقرار +2، قوى بشرية +3%
+Line كهرباء:
+- محطات غاز عالية الكفاءة | 2000 | 180 | كهرباء +10%
+- ربط شبكات الكهرباء | 2009 | 210 | ضرر قصف المحطات -20%
+- طاقة شمسية كبيرة | 2017 | 240 | كهرباء +12%، واستهلاك نفط أقل
+
+## Starting research
+- USA, RUS, CHN start with all military items of the year 2000 done.
+- TUR, EGY, IRN, IRQ start with some of them, matching the weapons they build in the game.
+- SAU, ARE start with no weapon research. They catch up by buying licenses, transferred know-how, scholarships and universities.

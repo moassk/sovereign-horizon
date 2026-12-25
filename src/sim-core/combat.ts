@@ -11,7 +11,7 @@ import { dailyHomecomingTick } from './homecoming';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
-import { RAIL_SPEEDUP } from './divisions';
+import { ORG_RECOVERY_PER_DAY, RAIL_SPEEDUP } from './divisions';
 import { isFriendly } from './fogOfWar';
 import {
   terrainPenalty,
@@ -466,7 +466,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         );
         const shocked = div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay;
         if (!isDefending && !shocked && div.organization < div.stats.organization) {
-          div.organization = r1(Math.min(div.stats.organization, div.organization + 1.5));
+          div.organization = r1(Math.min(div.stats.organization, div.organization + ORG_RECOVERY_PER_DAY));
         }
         continue;
       }

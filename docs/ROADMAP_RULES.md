@@ -1,5 +1,7 @@
 # Sovereign Horizon 2000 — Roadmap rules (read before every task)
 
+**File ownership, branches and session order for the two parallel agents are in `PARALLEL_PLAN.md`; on those points it wins over this file.**
+
 Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline game (Tauri).
 
 ## How a task runs
@@ -36,11 +38,21 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 - If the batch differs and the task does not allow an update, STOP and report; do not "fix" the test.
 
 ## Confirmed design decisions
+- AI nations never win. Only the player's campaign can end. The great powers only show a development indicator («مؤشر التطور»), never victory conditions, a race or a winner.
+- A nation that loses a war is never erased. It becomes a subject state of the victor and can win its freedom later. The same holds for the player: military defeat does not end the campaign.
+- Internal collapse is the only campaign defeat (stability under 10 for 180 days), with a clear warning when stability falls to 20.
+- Vision 2030, NEOM and the Aramco IPO open on their real dates. All other internal decisions stay without dates.
+- The research table in the appendix of `PARALLEL_PLAN.md` is approved.
+- Side panels keep the map visible; big windows never cover it without need.
+- A second menu strip sits under the 56 px top bar.
+- Left-drag on the map selects units.
+- Annexed land is the owner's own land, not occupied land.
+- The ground decides wars: a nation loses only by losing land, never by a hidden number.
+- Government decisions cost political power. The decision tree stays time-only.
 - Commands: every player action sends a typed command to the worker; the UI reacts only to { id, ok: true } or { id, ok: false, reason }. No optimistic success toasts.
 - Pause lock: held by the worker for news that needs the player's decision and for the peace conference; closing the last one restores the previous speed. A new campaign starts paused.
 - Speeds: 1x = 3 s per day, 3x = 1 s per day, 5x = 0.15 s per day (2x and 4x in between).
-- AI never wins and never ends the player's campaign; AI progress is shown only as a development indicator.
-- Player defeat only when the capital falls or 75%+ of the player's zones are lost. One exception: in the 2003 coalition war against Iraq, the fall of Baghdad changes the regime and ends the war; it does not defeat the player or erase Iraq. Every other war keeps the normal rule.
+- A nation surrenders when its capital falls and 65% of its zones are held, or 75% of its zones without the capital. In the 2003 coalition war against Iraq the fall of Baghdad changes the regime and ends the war; Iraq is not erased and becomes a subject of the USA, for the AI and for the player.
 - Player victory (any one, play may continue): (a) Economic: the player nation's share of world GDP reaches 1.5x its 2000 share, debt < 60% of GDP, stability >= 70%. (b) Regional leadership: lead the strongest defensive alliance in the region with 5+ members. (c) Security: control your core strategic chokepoints and be in the top 3 armies, without having lost the capital.
 - War: territory can be attacked only during an official war. At 5 years an AI-only war gets an imposed ceasefire; the player gets a ceasefire offer and may refuse it at a heavy stability and world-tension cost; war weariness pushes toward peace before that.
 - Terrain: nothing is ever blocked. Mountains and rivers only weaken the attacker: infantry 30%, heavy equipment (armor, artillery) 50%; a mixed division takes the average of its battalions. Capabilities subtract points: specialized troops or terrain training (mountain: mountaineers; river: marines or paratroopers) 15; terrain equipment (mountain kit or amphibious equipment) 20; engineer company 10; military road (mountain) or bridge (river) 20; air superiority or attack helicopters (mountain only) 10. Floor: infantry 0%, heavy 10%. Deserts: infantry 50%, heavy 60%, reduced by desert training 15, desert equipment 20 and engineer company 10, same floors. The AI follows the same rules.

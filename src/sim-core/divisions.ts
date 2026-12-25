@@ -50,6 +50,8 @@ export const AIRDROP_MIN_ORG_RATIO = 0.5;
 export const ENCIRCLEMENT_DESTROY_DAYS = 7;
 /** Strength points a damaged division can regain per day. */
 export const REINFORCE_STRENGTH_PER_DAY = 1;
+/** Organization a standing division regains in a day. */
+export const ORG_RECOVERY_PER_DAY = 1.5;
 /** Supply of an encircled division (the lowest value the supply formula gives). */
 export const ENCIRCLED_SUPPLY = 10;
 /** Below this supply a division is cut off and loses organization every day. */
