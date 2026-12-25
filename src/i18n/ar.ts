@@ -615,10 +615,10 @@ arrivesIn: (days: number) => (days <= 1 ? 'يصل غدًا' : days === 2 ? 'يص
 export type UnitLens = 'army' | 'navy' | 'air' | 'supply';
 
 export const UNIT_LENS_AR: Record<UnitLens, string> = {
-  army: 'الجيش',
-  navy: 'البحرية',
-  air: 'الجو',
-  supply: 'الإمداد',
+  army: 'القوات البرية فقط (F1)',
+  navy: 'السفن والأساطيل فقط (F2)',
+  air: 'الطائرات والأجنحة الجوية فقط (F3)',
+  supply: 'الإمداد والسكك الحديدية (F4)',
 };
 
 export const LENS_STRIP_AR = {
@@ -1116,6 +1116,10 @@ export const MENU_STRIP_AR = {
     commanders: { label: 'القادة والخبرة', tip: 'القادة العسكريون وخبرة الجيش (3)' },
   },
   alerts: {
+    lowStability: (stab: number, daysLeft: number | null) =>
+      daysLeft !== null
+        ? `خطر انهيار داخلي! الاستقرار ${stab}% — بقي ${daysAr(daysLeft)} قبل الانهيار (انقر لفتح السياسات)`
+        : `تحذير: الاستقرار منخفض (${stab}%) — انقر لفتح السياسات والميزانية`,
     noFocus: 'لا يوجد قرار وطني قيد التنفيذ — انقر لفتح الشجرة',
     idleFactories: 'مصانع مدنية متوقفة — انقر لبدء مشروع بناء',
     idleDivisions: (n: number) => `${divisionsAr(n)} بلا أوامر — انقر لتحديدها`,
@@ -1180,4 +1184,16 @@ export const SIDE_PANEL_AR = {
     noChange: 'بلا تغيير إضافي',
     enact: 'تفعيل القانون',
   },
+} as const;
+
+export const MAP_CONTROLS_AR = {
+  settingTitle: 'التحكم القديم بالخريطة (السحب الأيسر للتحريك)',
+  settingDesc:
+    'عند الإيقاف (الافتراضي): اسحب بالزر الأيسر لتحديد الفرق، وحرّك الخريطة بالسحب الأيمن أو الأوسط أو الأسهم أو حافة الشاشة. عند التفعيل: يعود السحب الأيسر لتحريك الخريطة مع Shift+سحب للتحديد.',
+  modeNew: 'الوضع الجديد (سحب أيسر للتحديد)',
+  modeLegacy: 'الوضع القديم (سحب أيسر للتحريك)',
+  hintText:
+    'تلميح التحكم: اسحب بالزر الأيسر لتحديد فرقك · حرّك الخريطة بالسحب الأيمن أو الأوسط أو الأسهم أو حافة الشاشة · نقرة يمينية سريعة للتحرك.',
+  hintDismiss: 'فهمت',
+  mergedFleets: (count: number) => `${count} أساطيل`,
 } as const;

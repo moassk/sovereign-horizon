@@ -142,6 +142,8 @@ interface SimStore {
   autoPauseNewspaper: boolean;
   portraitMode: PortraitRenderMode;
   reducedEffects: boolean;
+  legacyMapControls: boolean;
+  mapControlsHintSeen: boolean;
   quickGuideDismissed: boolean;
   guideProgress: QuickGuideProgress;
 
@@ -237,6 +239,8 @@ interface SimStore {
   setAutoPauseNewspaper: (enabled: boolean) => void;
   setPortraitMode: (mode: PortraitRenderMode) => void;
   setReducedEffects: (enabled: boolean) => void;
+  setLegacyMapControls: (enabled: boolean) => void;
+  dismissMapControlsHint: () => void;
   resetSettings: () => void;
   dismissQuickGuide: () => void;
   selectEvent: (eventId: number | null) => void;
@@ -315,6 +319,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   autoPauseNewspaper: INITIAL_SETTINGS.autoPauseNewspaper,
   portraitMode: INITIAL_SETTINGS.portraitMode,
   reducedEffects: INITIAL_SETTINGS.reducedEffects,
+  legacyMapControls: INITIAL_SETTINGS.legacyMapControls,
+  mapControlsHintSeen: INITIAL_SETTINGS.mapControlsHintSeen,
   quickGuideDismissed: false,
   guideProgress: { ...INITIAL_GUIDE },
 
@@ -855,6 +861,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       autoPauseNewspaper: st.autoPauseNewspaper,
       portraitMode: st.portraitMode,
       reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
     });
   },
 
@@ -868,6 +876,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       autoPauseNewspaper: st.autoPauseNewspaper,
       portraitMode: st.portraitMode,
       reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
     });
   },
 
@@ -881,6 +891,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       autoPauseNewspaper: enabled,
       portraitMode: st.portraitMode,
       reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
     });
   },
 
@@ -893,6 +905,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
       autoPauseNewspaper: st.autoPauseNewspaper,
       portraitMode: mode,
       reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
     });
   },
 
@@ -905,6 +919,36 @@ export const useSimStore = create<SimStore>((set, get) => ({
       autoPauseNewspaper: st.autoPauseNewspaper,
       portraitMode: st.portraitMode,
       reducedEffects: enabled,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
+    });
+  },
+
+  setLegacyMapControls(enabled) {
+    set({ legacyMapControls: enabled });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+      legacyMapControls: enabled,
+      mapControlsHintSeen: st.mapControlsHintSeen,
+    });
+  },
+
+  dismissMapControlsHint() {
+    set({ mapControlsHintSeen: true });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: true,
     });
   },
 

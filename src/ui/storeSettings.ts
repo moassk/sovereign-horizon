@@ -6,6 +6,8 @@ export interface PersistedSettings {
   autoPauseNewspaper: boolean;
   portraitMode: PortraitRenderMode;
   reducedEffects: boolean;
+  legacyMapControls: boolean;
+  mapControlsHintSeen: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'sh2000_settings_v1';
@@ -16,6 +18,8 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   autoPauseNewspaper: true,
   portraitMode: 'auto',
   reducedEffects: false,
+  legacyMapControls: false,
+  mapControlsHintSeen: false,
 };
 
 export function loadPersistedSettings(): PersistedSettings {
@@ -37,6 +41,14 @@ export function loadPersistedSettings(): PersistedSettings {
       portraitMode: parsed.portraitMode === 'svg_only' ? 'svg_only' : 'auto',
       reducedEffects:
         typeof parsed.reducedEffects === 'boolean' ? parsed.reducedEffects : DEFAULT_SETTINGS.reducedEffects,
+      legacyMapControls:
+        typeof parsed.legacyMapControls === 'boolean'
+          ? parsed.legacyMapControls
+          : DEFAULT_SETTINGS.legacyMapControls,
+      mapControlsHintSeen:
+        typeof parsed.mapControlsHintSeen === 'boolean'
+          ? parsed.mapControlsHintSeen
+          : DEFAULT_SETTINGS.mapControlsHintSeen,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

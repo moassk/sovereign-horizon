@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Award,
   Factory,
@@ -18,7 +19,7 @@ import {
 import type { ReactNode } from 'react';
 import { MENU_STRIP_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
-import type { CountryDetailView, NewspaperEvent } from '../sim-core';
+import { INTERNAL_COLLAPSE_DAYS, type CountryDetailView, type NewspaperEvent } from '../sim-core';
 import { useUnitLens } from './LensBar';
 import { useSimStore, type SidePanelId } from './store';
 
@@ -148,6 +149,8 @@ function AlertButton({ icon, label, count, tone, onClick }: AlertButtonProps) {
 export function MenuStrip() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const fields = useSimStore((s) => s.fields);
+  const victory = useSimStore((s) => s.victory);
   const newsInbox = useSimStore((s) => s.newsInbox);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
   const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
@@ -168,6 +171,12 @@ export function MenuStrip() {
     ? Math.round((activeFocus.daysDone / Math.max(1, activeFocus.durationDays)) * 100)
     : null;
   const alerts = menuStripAlerts(playerDetail, newsInbox);
+  const stability = Math.round(fields.stability[playerCountry] ?? 100);
+  const stabilityWarn = stability <= 20;
+  const collapseDaysLeft =
+    stability < 10
+      ? Math.max(0, INTERNAL_COLLAPSE_DAYS - (victory.lowStabilityDays ?? 0))
+      : null;
   const M = MENU_STRIP_AR.items;
   const A = MENU_STRIP_AR.alerts;
 
@@ -263,6 +272,15 @@ export function MenuStrip() {
         aria-label={MENU_STRIP_AR.alertsLabel}
         className="flex shrink-0 items-center gap-1.5"
       >
+        {stabilityWarn && (
+          <AlertButton
+            icon={<AlertTriangle size={13} />}
+            label={A.lowStability(stability, collapseDaysLeft)}
+            count={collapseDaysLeft !== null ? collapseDaysLeft : undefined}
+            tone="rose"
+            onClick={() => setActiveSidePanel('policies')}
+          />
+        )}
         {alerts.noFocus && (
           <AlertButton
             icon={<Lightbulb size={13} />}
