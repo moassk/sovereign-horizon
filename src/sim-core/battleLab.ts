@@ -88,22 +88,24 @@ function equip(w: WorldState, s: LabScenario, c: number, divs: DivisionUnit[], z
     if (kit) Object.assign(d, { terrainKit: kit, terrainTraining: kit });
     if (s.landing) d.stats.terrainBonus.amphibious = 0.4;
   }
-  if (kit) return;
+  // Helicopters and the air help on every ground but the open desert and the river.
+  if (kit && kit !== 'mountain') return;
   const give = (type: EquipmentType, amount: number) => (w.equipmentStockpile[c * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX[type]] = amount);
   give('attackHeli', divs.length * PER_DIVISION.attackHeli!);
   w.airAssignments.push({ id: 1, countryIndex: c, targetZoneId: zoneId, mission: 'airSuperiority', fighters: 20, casBombers: 0 });
 }
 
 export function measureEqualBattles(s: LabScenario, battles: number, seed = 1): LabResult {
-  const base = createWorld(seed);
-  makeEqual(base);
-  const grounds = groundsFor(base, s);
+  const w = createWorld(seed);
+  makeEqual(w);
+  const grounds = groundsFor(w, s);
+  const owners = { ...w.zoneControl };
   const rng = createRng(seed);
   let wins = 0;
   let days = 0;
   for (let i = 0; i < battles; i++) {
-    const w = base;
-    Object.assign(w, { wars: [], activeBattles: [], airAssignments: [], peaceConferences: [], tileControl: {}, zoneOccupation: {}, events: [], causalLinks: [] });
+    // A captured border is given back before the next battle.
+    Object.assign(w, { wars: [], activeBattles: [], airAssignments: [], peaceConferences: [], tileControl: {}, zoneOccupation: {}, annexedZones: {}, zoneControl: { ...owners }, events: [], causalLinks: [] });
     w.equipmentStockpile.fill(0);
     for (let c = 0; c < w.n; c++) w.divisions[c] = [];
     const { from, to } = grounds[Math.floor(nextFloat(rng) * grounds.length)];
