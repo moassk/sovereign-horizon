@@ -157,6 +157,16 @@ The user wants what he saw in the video: a beaten division does not die. It fall
 4. Fill the war losses data of E0 from real numbers.
 Tests for each. Report attacker win rate before and after. Target 50 to 65%.
 
+## E13 - Developer mode (added 2026-12-25; run it after E4, before E6)
+Goal: the user and both agents reach any game situation in seconds instead of playing for years.
+1. devMode (off by default) and devUsed on the world, in saves and the hash. setDevMode(on). Every dev command is refused with an Arabic reason while devMode is off. The first successful one sets devUsed for good, and such a campaign never records a victory; the progress bars still work.
+2. Typed commands on the normal worker path, each answering ok or an Arabic reason, every input checked: devAdvance, devAdvanceTo (small steps, progress, cancel; a question in the news takes its first option and is listed), devSetNation, devSwitchPlayer, devAddDivision, devSetDivision, devRemoveDivision, devAddEquipment, devAddShips, devStartWar, devEndWar, devSetZoneOwner, devOpenPeace, devFinish, devFireEvent, devReveal (the player's view only). They use the existing functions of each system, never a second set of rules.
+3. Read only data about one AI nation: its plan, last decisions with reasons, last war assessment ("قريبًا" until E11 and E12 exist).
+4. src/sim-core/devScenarios.ts and devLoadScenario: iraq_2003, player_loses_war, player_is_subject, stability_20, near_collapse, near_victory, big_battle, encirclement, peace_as_winner, landing, bankrupt, news_with_decision. One that needs a missing system answers "قريبًا" and is completed in the session that builds it.
+5. scripts/dev-scenario.ts (npx tsx): start a scenario or a save, run N days, print the key numbers as JSON.
+6. "Developer mode" in docs/ENGINE_API.md with one example for each command, and docs/DEV_MODE.md in simple Arabic.
+Tests: each command works and refuses bad input; all refused while off; the batch numbers do not change; save and load; same seed and commands give the same hash; each finished scenario runs 60 days.
+
 ## E6 — Natural tile shapes and correct capitals
 The user says our tiles look ugly: straight Voronoi cells.
 1. scripts/build-tiles.mjs: borders between tiles become natural irregular lines. Follow mountains, rivers and coasts where they exist, otherwise use a fixed-seed noise. Two neighbors share exactly the same line: no gaps, no overlaps.
@@ -278,6 +288,14 @@ Do this only when the research part of docs/ENGINE_API.md works (E9). Until then
 1. A large window like the tree: six categories, each line drawn left to right by year for reading ease inside an RTL window, with the slots at the top.
 2. Each item shows year, days if started now, early (amber), on time (green) or late (blue) with a word and not only a color, its effect, and why it is locked.
 3. Start and cancel use the real commands. A finished item gives a small notice and never pauses the game. An empty slot adds an alert icon to the menu strip.
+
+## U11 - Developer panel (needs E13 on main)
+1. A switch for the developer mode in the settings, off by default, and a clear «وضع المطور» mark while it is on or was used (`devUsed`).
+2. A panel with the commands of E13 in groups: time, nation, army, war and land, finish and events, view. Show the Arabic reason of a refusal.
+3. A list of the scenarios with one button each; the ones not ready show «قريبًا».
+4. Time jumps show progress and a cancel button, and list the choices taken for the player.
+5. A read only view of one AI nation: plan, last decisions, last war assessment.
+Everything it needs is in the "Developer mode" section of docs/ENGINE_API.md. The panel uses commands only and never changes the world by itself.
 
 ---
 
