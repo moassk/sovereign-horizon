@@ -87,12 +87,13 @@ function beyond(next: number, done: number): number {
 const stronger = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) ? b : a);
 
 /**
- * One happening can stand in several nations' files under the same date. World tension, and the
- * relations of one pair of nations, move once for it, as far as the strongest entry says: this drops
- * from `effects` what the other entries of that date have already applied.
+ * One happening can stand in several nations' files under the same date. World tension, the oil
+ * price and the relations of one pair of nations move once for it, as far as the strongest entry
+ * says: this drops from `effects` what the other entries of that date have already applied.
  */
 function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffects): TreeEffects {
   let tension = 0;
+  let oil = 0;
   const pairs = new Map<number, number>();
   const pair = (a: number, b: number) => (a < b ? a * w.n + b : b * w.n + a);
   for (const tree of Object.values(NATION_TREES)) {
@@ -102,6 +103,7 @@ function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffec
       if (other.date !== event.date || other.id === event.id || fired === undefined || fired < 0) continue;
       const done = strengthened(w, actor, other, (other.options ? other.options[fired].effects : other.effects) ?? {});
       if (typeof done.worldTension === 'number') tension = stronger(tension, done.worldTension);
+      if (typeof done.oilPrice === 'number') oil = stronger(oil, done.oilPrice);
       for (const [who, delta] of Object.entries((done.relations ?? {}) as Record<string, number>)) {
         for (const o of relationTargets(w, actor, who)) pairs.set(pair(actor, o), stronger(pairs.get(pair(actor, o)) ?? 0, delta));
       }
@@ -109,6 +111,7 @@ function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffec
   }
   const out: TreeEffects = { ...effects };
   if (typeof out.worldTension === 'number') out.worldTension = beyond(out.worldTension, tension);
+  if (typeof out.oilPrice === 'number') out.oilPrice = beyond(out.oilPrice, oil);
   if (out.relations && pairs.size > 0) {
     const left: Record<string, number> = {};
     for (const [who, delta] of Object.entries(out.relations as Record<string, number>)) {
