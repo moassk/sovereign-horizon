@@ -3,29 +3,29 @@
   "runs": 20,
   "days": 3650,
   "years": 10,
-  "elapsedMs": 151876,
+  "elapsedMs": 66655,
   "invalidRuns": 0,
   "avgWarsStarted": 2,
   "avgWarsActive": 0,
   "worldTensionPerYear": [
-    22.2,
-    39.8,
-    33.7,
-    48.6,
-    41.8,
-    29.6,
-    35.2,
-    29.5,
-    32.6,
-    27.2
+    23.1,
+    42.1,
+    48.9,
+    70.6,
+    49.6,
+    31.8,
+    25.5,
+    15.2,
+    15.4,
+    14
   ],
-  "avgAlliancesFormed": 193.95,
-  "avgSanctionsImposed": 20.55,
-  "avgFocusesCompleted": 181.6,
-  "avgWorldGdpT": 48.54,
-  "avgStability": 74.7,
-  "avgOilPriceUsd": 34.7,
-  "avgMaxInflationPct": 9,
+  "avgAlliancesFormed": 239.85,
+  "avgSanctionsImposed": 19.5,
+  "avgFocusesCompleted": 194.15,
+  "avgWorldGdpT": 48.01,
+  "avgStability": 79.1,
+  "avgOilPriceUsd": 37.9,
+  "avgMaxInflationPct": 7.7,
   "collapses": {
     "rule": "stability < 10 for 180 consecutive days",
     "totalCollapseEvents": 0,
@@ -43,7 +43,7 @@
     "anyAchievedRatePct": {
       "economic": 100,
       "bloc": 100,
-      "military": 85
+      "military": 100
     },
     "avgFirstWinDay": 1827,
     "winnersByNation": {
@@ -52,1257 +52,1364 @@
     "avgPeakProgressPct": {
       "economic": 100,
       "bloc": 100,
-      "military": 99.6
+      "military": 100
     }
   },
   "inflationOnset": {
     "thresholdPct": 12,
     "startedAboveThresholdAtDay0": 9,
-    "runsWithNewOnset": 8,
-    "newOnsetRunRatePct": 40,
-    "avgNationsCrossingPerRun": 1.75,
-    "earliestFirstOnsetDay": 308,
-    "medianFirstOnsetDay": 1022,
-    "avgFirstOnsetDay": 1145,
-    "topOnsetNations": {
-      "PRK": {
-        "runs": 6,
-        "ratePct": 30,
-        "avgOnsetDay": 922
-      },
-      "ERI": {
-        "runs": 5,
-        "ratePct": 25,
-        "avgOnsetDay": 546
-      },
-      "ECU": {
-        "runs": 4,
-        "ratePct": 20,
-        "avgOnsetDay": 618
-      },
-      "SUR": {
-        "runs": 3,
-        "ratePct": 15,
-        "avgOnsetDay": 653
-      },
-      "GHA": {
-        "runs": 2,
-        "ratePct": 10,
-        "avgOnsetDay": 452
-      },
-      "MWI": {
-        "runs": 2,
-        "ratePct": 10,
-        "avgOnsetDay": 455
-      },
-      "UKR": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 350
-      },
-      "TJK": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 350
-      },
-      "NAM": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 357
-      },
-      "MDA": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 357
-      },
-      "BDI": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 378
-      },
-      "ZMB": {
-        "runs": 1,
-        "ratePct": 5,
-        "avgOnsetDay": 385
-      }
-    }
+    "runsWithNewOnset": 0,
+    "newOnsetRunRatePct": 0,
+    "avgNationsCrossingPerRun": 0,
+    "earliestFirstOnsetDay": null,
+    "medianFirstOnsetDay": null,
+    "avgFirstOnsetDay": null,
+    "topOnsetNations": {}
   },
   "nations": {
     "SAU": {
-      "gdpB": 382.7,
-      "inflationPct": 2.33,
-      "debtToGdpPct": 0.01,
-      "stability": 85,
-      "armySize": 63.3
+      "gdpB": 404.65,
+      "inflationPct": 2.29,
+      "debtToGdpPct": 0.29,
+      "stability": 87.04,
+      "armySize": 63,
+      "factories": 47.8
     },
     "USA": {
-      "gdpB": 12889.07,
-      "inflationPct": 4.77,
-      "debtToGdpPct": 89.36,
-      "stability": 63.91,
-      "armySize": 265.5
+      "gdpB": 12375.83,
+      "inflationPct": 4.49,
+      "debtToGdpPct": 85.17,
+      "stability": 59.73,
+      "armySize": 217.5,
+      "factories": 56.8
     },
     "CHN": {
-      "gdpB": 3202.24,
-      "inflationPct": 2.86,
-      "debtToGdpPct": 21.31,
-      "stability": 80.35,
-      "armySize": 168
+      "gdpB": 3285.37,
+      "inflationPct": 2.82,
+      "debtToGdpPct": 18.82,
+      "stability": 82.93,
+      "armySize": 199.8,
+      "factories": 54.55
     },
     "RUS": {
-      "gdpB": 444.91,
-      "inflationPct": 3.19,
+      "gdpB": 435.24,
+      "inflationPct": 2.56,
       "debtToGdpPct": 0,
-      "stability": 80.71,
-      "armySize": 168
+      "stability": 83.6,
+      "armySize": 168,
+      "factories": 50
     },
     "TUR": {
-      "gdpB": 439.35,
-      "inflationPct": 4.83,
-      "debtToGdpPct": 31.5,
-      "stability": 79.36,
-      "armySize": 108
+      "gdpB": 402.11,
+      "inflationPct": 4.21,
+      "debtToGdpPct": 0,
+      "stability": 76.68,
+      "armySize": 108,
+      "factories": 47.45
     },
     "EGY": {
-      "gdpB": 168.01,
-      "inflationPct": 3.61,
-      "debtToGdpPct": 26.17,
-      "stability": 80.73,
-      "armySize": 72
+      "gdpB": 172.38,
+      "inflationPct": 3.77,
+      "debtToGdpPct": 37.94,
+      "stability": 83.22,
+      "armySize": 72,
+      "factories": 20.55
     },
     "IRN": {
-      "gdpB": 133.13,
-      "inflationPct": 8.11,
-      "debtToGdpPct": 38.12,
-      "stability": 60.09,
-      "armySize": 102
+      "gdpB": 114.53,
+      "inflationPct": 7.38,
+      "debtToGdpPct": 0.09,
+      "stability": 60.11,
+      "armySize": 102,
+      "factories": 32.55
     },
     "DEU": {
-      "gdpB": 3048.28,
-      "inflationPct": 4.74,
-      "debtToGdpPct": 66.08,
-      "stability": 71.73,
-      "armySize": 62.7
+      "gdpB": 3083.44,
+      "inflationPct": 5.13,
+      "debtToGdpPct": 62.78,
+      "stability": 70.71,
+      "armySize": 72.3,
+      "factories": 52
     },
     "FRA": {
-      "gdpB": 2187.15,
-      "inflationPct": 4.66,
-      "debtToGdpPct": 69.2,
-      "stability": 72.19,
-      "armySize": 62.7
+      "gdpB": 2252.59,
+      "inflationPct": 4.71,
+      "debtToGdpPct": 57.92,
+      "stability": 73.69,
+      "armySize": 68.1,
+      "factories": 52
     },
     "GBR": {
-      "gdpB": 2693.59,
-      "inflationPct": 4.06,
-      "debtToGdpPct": 63.72,
-      "stability": 73.8,
-      "armySize": 81.9
+      "gdpB": 2740.94,
+      "inflationPct": 4.32,
+      "debtToGdpPct": 57.71,
+      "stability": 75.11,
+      "armySize": 94.5,
+      "factories": 53
     },
     "IND": {
-      "gdpB": 1181.37,
-      "inflationPct": 4.32,
-      "debtToGdpPct": 35.68,
-      "stability": 80.41,
-      "armySize": 107.7
+      "gdpB": 1189.35,
+      "inflationPct": 4.59,
+      "debtToGdpPct": 21.45,
+      "stability": 81.62,
+      "armySize": 102.9,
+      "factories": 50
     },
     "JPN": {
-      "gdpB": 6758.55,
-      "inflationPct": 4.99,
-      "debtToGdpPct": 36.85,
-      "stability": 70.58,
-      "armySize": 82.8
+      "gdpB": 6289.41,
+      "inflationPct": 4.92,
+      "debtToGdpPct": 55.03,
+      "stability": 69.15,
+      "armySize": 115.5,
+      "factories": 49.95
     },
     "BRA": {
-      "gdpB": 1262.57,
-      "inflationPct": 3.12,
-      "debtToGdpPct": 52.24,
-      "stability": 82.53,
-      "armySize": 61.2
+      "gdpB": 1261.52,
+      "inflationPct": 2.7,
+      "debtToGdpPct": 31.66,
+      "stability": 82.97,
+      "armySize": 89.1,
+      "factories": 50
     },
     "ISR": {
-      "gdpB": 205.98,
-      "inflationPct": 5.27,
-      "debtToGdpPct": 76.7,
-      "stability": 65.27,
-      "armySize": 36
+      "gdpB": 209.44,
+      "inflationPct": 5.51,
+      "debtToGdpPct": 56.92,
+      "stability": 71.57,
+      "armySize": 6,
+      "factories": 27.7
     },
     "ARE": {
-      "gdpB": 210.42,
-      "inflationPct": 2.57,
-      "debtToGdpPct": 13.74,
-      "stability": 84.35,
-      "armySize": 18
+      "gdpB": 217.23,
+      "inflationPct": 2.69,
+      "debtToGdpPct": 9.65,
+      "stability": 84.31,
+      "armySize": 14.7,
+      "factories": 40.7
     },
     "KOR": {
-      "gdpB": 773.7,
-      "inflationPct": 4.51,
-      "debtToGdpPct": 52.56,
-      "stability": 69.36,
-      "armySize": 33.6
+      "gdpB": 775.71,
+      "inflationPct": 4.42,
+      "debtToGdpPct": 17.72,
+      "stability": 69.69,
+      "armySize": 41.1,
+      "factories": 47.8
     },
     "PAK": {
-      "gdpB": 107.78,
-      "inflationPct": 6.09,
-      "debtToGdpPct": 88.72,
-      "stability": 63.22,
-      "armySize": 30.9
+      "gdpB": 111.26,
+      "inflationPct": 5.16,
+      "debtToGdpPct": 39.35,
+      "stability": 75.16,
+      "armySize": 18.6,
+      "factories": 15.95
     },
     "IDN": {
-      "gdpB": 257.12,
-      "inflationPct": 2.37,
-      "debtToGdpPct": 30.4,
-      "stability": 78.99,
-      "armySize": 18
+      "gdpB": 261.28,
+      "inflationPct": 2.27,
+      "debtToGdpPct": 26.46,
+      "stability": 82.68,
+      "armySize": 28.8,
+      "factories": 20.15
     },
     "MEX": {
-      "gdpB": 1012.43,
-      "inflationPct": 3.03,
-      "debtToGdpPct": 37.23,
-      "stability": 77.13,
-      "armySize": 18
+      "gdpB": 1014.27,
+      "inflationPct": 3.02,
+      "debtToGdpPct": 13.59,
+      "stability": 78.49,
+      "armySize": 40.5,
+      "factories": 45
     },
     "CAN": {
-      "gdpB": 1052.21,
-      "inflationPct": 2.46,
-      "debtToGdpPct": 49.04,
-      "stability": 77.59,
-      "armySize": 18
+      "gdpB": 1047.8,
+      "inflationPct": 2.17,
+      "debtToGdpPct": 38.48,
+      "stability": 77.53,
+      "armySize": 33,
+      "factories": 45
     },
     "AUS": {
-      "gdpB": 565.46,
-      "inflationPct": 3.43,
-      "debtToGdpPct": 11.37,
-      "stability": 76.24,
-      "armySize": 18
+      "gdpB": 584.14,
+      "inflationPct": 3.7,
+      "debtToGdpPct": 9.96,
+      "stability": 76.54,
+      "armySize": 29.7,
+      "factories": 45
     },
     "ITA": {
-      "gdpB": 1490.1,
-      "inflationPct": 3.94,
-      "debtToGdpPct": 65.74,
-      "stability": 71.6,
-      "armySize": 41.4
+      "gdpB": 1484.52,
+      "inflationPct": 3.8,
+      "debtToGdpPct": 39.83,
+      "stability": 70.68,
+      "armySize": 57.9,
+      "factories": 48
     },
     "ESP": {
-      "gdpB": 810.32,
-      "inflationPct": 4.19,
-      "debtToGdpPct": 71.32,
-      "stability": 72.71,
-      "armySize": 18.6
+      "gdpB": 816.7,
+      "inflationPct": 4.12,
+      "debtToGdpPct": 38.23,
+      "stability": 71.57,
+      "armySize": 27.3,
+      "factories": 45
     },
     "POL": {
-      "gdpB": 246.83,
-      "inflationPct": 4.01,
-      "debtToGdpPct": 51.48,
-      "stability": 74.24,
-      "armySize": 18
+      "gdpB": 252.32,
+      "inflationPct": 4.5,
+      "debtToGdpPct": 38.13,
+      "stability": 76.3,
+      "armySize": 21.3,
+      "factories": 24.35
     },
     "UKR": {
-      "gdpB": 48.86,
-      "inflationPct": 4,
-      "debtToGdpPct": 40.72,
-      "stability": 75.97,
-      "armySize": 18
+      "gdpB": 48.46,
+      "inflationPct": 3.67,
+      "debtToGdpPct": 7.17,
+      "stability": 79.59,
+      "armySize": 18,
+      "factories": 15
     },
     "QAT": {
-      "gdpB": 30.78,
-      "inflationPct": 2.64,
-      "debtToGdpPct": 17.54,
-      "stability": 82.3,
-      "armySize": 18
+      "gdpB": 32.03,
+      "inflationPct": 2.55,
+      "debtToGdpPct": 25.31,
+      "stability": 82.31,
+      "armySize": 17.4,
+      "factories": 37.8
     },
     "IRQ": {
-      "gdpB": 34.75,
-      "inflationPct": 3.68,
-      "debtToGdpPct": 3.85,
-      "stability": 76.21,
-      "armySize": 138
+      "gdpB": 37.72,
+      "inflationPct": 3.23,
+      "debtToGdpPct": 2.24,
+      "stability": 89.59,
+      "armySize": 133.2,
+      "factories": 13.35
     },
     "SYR": {
-      "gdpB": 27.65,
-      "inflationPct": 4.43,
-      "debtToGdpPct": 40.66,
-      "stability": 74.53,
-      "armySize": 18
+      "gdpB": 28.15,
+      "inflationPct": 4.5,
+      "debtToGdpPct": 28.36,
+      "stability": 79.8,
+      "armySize": 18,
+      "factories": 30.4
     },
     "DZA": {
-      "gdpB": 91,
-      "inflationPct": 2.51,
-      "debtToGdpPct": 15.51,
-      "stability": 81.6,
-      "armySize": 18
+      "gdpB": 97.68,
+      "inflationPct": 2.7,
+      "debtToGdpPct": 19.28,
+      "stability": 86.75,
+      "armySize": 18.9,
+      "factories": 23.85
     },
     "MAR": {
-      "gdpB": 59.07,
-      "inflationPct": 3.95,
-      "debtToGdpPct": 36.37,
-      "stability": 74.85,
-      "armySize": 18
+      "gdpB": 61.48,
+      "inflationPct": 4.01,
+      "debtToGdpPct": 33.29,
+      "stability": 77.91,
+      "armySize": 18,
+      "factories": 15.45
     },
     "NGA": {
-      "gdpB": 114.29,
-      "inflationPct": 2.99,
-      "debtToGdpPct": 7.61,
-      "stability": 80.57,
-      "armySize": 18
+      "gdpB": 119.72,
+      "inflationPct": 2.85,
+      "debtToGdpPct": 17.83,
+      "stability": 85.06,
+      "armySize": 18.6,
+      "factories": 16.05
     },
     "ZAF": {
-      "gdpB": 220.49,
-      "inflationPct": 3.71,
-      "debtToGdpPct": 28.32,
-      "stability": 76.52,
-      "armySize": 18
+      "gdpB": 224.46,
+      "inflationPct": 4.14,
+      "debtToGdpPct": 10.41,
+      "stability": 79.18,
+      "armySize": 21.3,
+      "factories": 29.15
     },
     "ETH": {
-      "gdpB": 12.68,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 77.13,
-      "stability": 76.14,
-      "armySize": 18
+      "gdpB": 12.88,
+      "inflationPct": 3.77,
+      "debtToGdpPct": 36.89,
+      "stability": 81.69,
+      "armySize": 18,
+      "factories": 10
     },
     "ARG": {
-      "gdpB": 403.16,
-      "inflationPct": 3.31,
-      "debtToGdpPct": 61.61,
-      "stability": 75.88,
-      "armySize": 18
+      "gdpB": 406.8,
+      "inflationPct": 3.65,
+      "debtToGdpPct": 29.12,
+      "stability": 75.86,
+      "armySize": 23.1,
+      "factories": 35.65
     },
     "COL": {
-      "gdpB": 145.25,
-      "inflationPct": 3.81,
-      "debtToGdpPct": 13.85,
-      "stability": 77.15,
-      "armySize": 18
+      "gdpB": 151.2,
+      "inflationPct": 4.03,
+      "debtToGdpPct": 10.16,
+      "stability": 79.44,
+      "armySize": 18.9,
+      "factories": 17.6
     },
     "VEN": {
-      "gdpB": 184.38,
-      "inflationPct": 3.2,
-      "debtToGdpPct": 2.09,
-      "stability": 80.29,
-      "armySize": 18
+      "gdpB": 183.98,
+      "inflationPct": 2.63,
+      "debtToGdpPct": 0.83,
+      "stability": 84.24,
+      "armySize": 20.1,
+      "factories": 15.8
     },
     "CHL": {
-      "gdpB": 114.5,
-      "inflationPct": 4.03,
-      "debtToGdpPct": 44.65,
-      "stability": 73.89,
-      "armySize": 18
+      "gdpB": 115.02,
+      "inflationPct": 4.12,
+      "debtToGdpPct": 13.73,
+      "stability": 75.01,
+      "armySize": 18,
+      "factories": 13
     },
     "THA": {
-      "gdpB": 184.79,
-      "inflationPct": 3.8,
-      "debtToGdpPct": 61.25,
-      "stability": 74.4,
-      "armySize": 18
+      "gdpB": 187.04,
+      "inflationPct": 3.88,
+      "debtToGdpPct": 36.63,
+      "stability": 76.29,
+      "armySize": 20.7,
+      "factories": 16
     },
     "VNM": {
-      "gdpB": 47.66,
-      "inflationPct": 3.52,
-      "debtToGdpPct": 13.13,
-      "stability": 77.6,
-      "armySize": 18
+      "gdpB": 50.84,
+      "inflationPct": 3.83,
+      "debtToGdpPct": 17.69,
+      "stability": 83.06,
+      "armySize": 18,
+      "factories": 10.25
     },
     "MYS": {
-      "gdpB": 137.71,
-      "inflationPct": 3.33,
-      "debtToGdpPct": 20.56,
-      "stability": 77.52,
-      "armySize": 18
+      "gdpB": 140.64,
+      "inflationPct": 3.75,
+      "debtToGdpPct": 21.65,
+      "stability": 79.05,
+      "armySize": 18,
+      "factories": 14
     },
     "PHL": {
-      "gdpB": 125.32,
-      "inflationPct": 3.78,
-      "debtToGdpPct": 54.36,
-      "stability": 74.9,
-      "armySize": 18
+      "gdpB": 127.04,
+      "inflationPct": 4.02,
+      "debtToGdpPct": 33.31,
+      "stability": 77.11,
+      "armySize": 18,
+      "factories": 14
     },
     "BGD": {
-      "gdpB": 81.67,
-      "inflationPct": 3.87,
-      "debtToGdpPct": 46.49,
-      "stability": 76.25,
-      "armySize": 18
+      "gdpB": 84.06,
+      "inflationPct": 4.22,
+      "debtToGdpPct": 36.27,
+      "stability": 80.52,
+      "armySize": 18,
+      "factories": 13
     },
     "KAZ": {
-      "gdpB": 28.09,
-      "inflationPct": 3.89,
-      "debtToGdpPct": 0.13,
-      "stability": 79.93,
-      "armySize": 18
+      "gdpB": 30.2,
+      "inflationPct": 4.26,
+      "debtToGdpPct": 5.85,
+      "stability": 84.59,
+      "armySize": 18,
+      "factories": 35.6
     },
     "NLD": {
-      "gdpB": 563.19,
-      "inflationPct": 4.03,
-      "debtToGdpPct": 79.12,
-      "stability": 69.83,
-      "armySize": 18
+      "gdpB": 562.96,
+      "inflationPct": 3.66,
+      "debtToGdpPct": 52.86,
+      "stability": 72.98,
+      "armySize": 6.3,
+      "factories": 41.8
     },
     "SWE": {
-      "gdpB": 349.78,
-      "inflationPct": 5.37,
-      "debtToGdpPct": 90.99,
-      "stability": 62.28,
-      "armySize": 18
+      "gdpB": 344.78,
+      "inflationPct": 4.09,
+      "debtToGdpPct": 70.26,
+      "stability": 67.68,
+      "armySize": 6,
+      "factories": 25.2
     },
     "NOR": {
-      "gdpB": 254.75,
-      "inflationPct": 2.81,
-      "debtToGdpPct": 22.13,
-      "stability": 78.33,
-      "armySize": 18
+      "gdpB": 259.22,
+      "inflationPct": 2.53,
+      "debtToGdpPct": 23.86,
+      "stability": 79.35,
+      "armySize": 10.8,
+      "factories": 21.15
     },
     "GRC": {
-      "gdpB": 180.3,
-      "inflationPct": 3.66,
-      "debtToGdpPct": 71.31,
-      "stability": 72.99,
-      "armySize": 18
+      "gdpB": 180.27,
+      "inflationPct": 3.83,
+      "debtToGdpPct": 47.5,
+      "stability": 73.69,
+      "armySize": 14.1,
+      "factories": 15.05
     },
     "ROU": {
-      "gdpB": 55.53,
-      "inflationPct": 3.99,
-      "debtToGdpPct": 12.99,
-      "stability": 75.91,
-      "armySize": 18
+      "gdpB": 56.77,
+      "inflationPct": 4.1,
+      "debtToGdpPct": 0.26,
+      "stability": 79.56,
+      "armySize": 18,
+      "factories": 11.6
     },
     "PRK": {
-      "gdpB": 20.49,
-      "inflationPct": 7.3,
-      "debtToGdpPct": 91.03,
-      "stability": 56.83,
-      "armySize": 18
+      "gdpB": 21.58,
+      "inflationPct": 5.85,
+      "debtToGdpPct": 33.88,
+      "stability": 75.1,
+      "armySize": 18,
+      "factories": 12
     },
     "TWN": {
-      "gdpB": 408.83,
-      "inflationPct": 7.17,
-      "debtToGdpPct": 90.68,
-      "stability": 55.29,
-      "armySize": 36
+      "gdpB": 413.62,
+      "inflationPct": 5.04,
+      "debtToGdpPct": 50.21,
+      "stability": 64.78,
+      "armySize": 22.2,
+      "factories": 31.1
     },
     "JOR": {
-      "gdpB": 13.47,
-      "inflationPct": 3.75,
-      "debtToGdpPct": 54.99,
-      "stability": 75.75,
-      "armySize": 18
+      "gdpB": 13.82,
+      "inflationPct": 3.88,
+      "debtToGdpPct": 36.33,
+      "stability": 78.84,
+      "armySize": 7.5,
+      "factories": 9.15
     },
     "LBY": {
-      "gdpB": 62.61,
-      "inflationPct": 2.68,
-      "debtToGdpPct": 12.01,
-      "stability": 81.88,
-      "armySize": 18
+      "gdpB": 66.21,
+      "inflationPct": 2.49,
+      "debtToGdpPct": 10.96,
+      "stability": 85.46,
+      "armySize": 18,
+      "factories": 38
     },
     "KWT": {
-      "gdpB": 59.96,
-      "inflationPct": 3.48,
-      "debtToGdpPct": 22.31,
-      "stability": 79.29,
-      "armySize": 18
+      "gdpB": 60.09,
+      "inflationPct": 3.39,
+      "debtToGdpPct": 26.09,
+      "stability": 79.52,
+      "armySize": 18,
+      "factories": 36.4
     },
     "OMN": {
-      "gdpB": 33.25,
-      "inflationPct": 2.77,
-      "debtToGdpPct": 0.07,
-      "stability": 82.47,
-      "armySize": 18
+      "gdpB": 36.34,
+      "inflationPct": 2.86,
+      "debtToGdpPct": 7.29,
+      "stability": 86.73,
+      "armySize": 13.2,
+      "factories": 13.75
     },
     "YEM": {
-      "gdpB": 14.93,
-      "inflationPct": 3.92,
-      "debtToGdpPct": 13.73,
-      "stability": 78.91,
-      "armySize": 18
+      "gdpB": 15.88,
+      "inflationPct": 4.21,
+      "debtToGdpPct": 21.08,
+      "stability": 84.23,
+      "armySize": 18,
+      "factories": 29.25
     },
     "FJI": {
-      "gdpB": 2.53,
-      "inflationPct": 5.15,
-      "debtToGdpPct": 80.47,
-      "stability": 69.9,
-      "armySize": 6
+      "gdpB": 2.7,
+      "inflationPct": 4.21,
+      "debtToGdpPct": 39.96,
+      "stability": 77.77,
+      "armySize": 6,
+      "factories": 5
     },
     "TZA": {
-      "gdpB": 15.09,
-      "inflationPct": 3.89,
-      "debtToGdpPct": 55.84,
-      "stability": 75.85,
-      "armySize": 6
+      "gdpB": 16.48,
+      "inflationPct": 3.85,
+      "debtToGdpPct": 33.93,
+      "stability": 79.79,
+      "armySize": 6,
+      "factories": 6
     },
     "UZB": {
-      "gdpB": 20.51,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 25.88,
-      "stability": 76.97,
-      "armySize": 6
+      "gdpB": 23.02,
+      "inflationPct": 4.18,
+      "debtToGdpPct": 12.5,
+      "stability": 83.74,
+      "armySize": 6,
+      "factories": 9.65
     },
     "PNG": {
-      "gdpB": 5.28,
-      "inflationPct": 4.03,
-      "debtToGdpPct": 44.82,
-      "stability": 77.01,
-      "armySize": 6
+      "gdpB": 5.83,
+      "inflationPct": 4.38,
+      "debtToGdpPct": 22.95,
+      "stability": 82.35,
+      "armySize": 6,
+      "factories": 14.55
     },
     "COD": {
-      "gdpB": 26.24,
-      "inflationPct": 4.26,
-      "debtToGdpPct": 29.15,
-      "stability": 74.56,
-      "armySize": 6
+      "gdpB": 28.38,
+      "inflationPct": 4.05,
+      "debtToGdpPct": 12.83,
+      "stability": 88.47,
+      "armySize": 6,
+      "factories": 8
     },
     "SOM": {
-      "gdpB": 3.08,
-      "inflationPct": 4.11,
-      "debtToGdpPct": 52.19,
-      "stability": 75.68,
-      "armySize": 6
+      "gdpB": 3.41,
+      "inflationPct": 3.9,
+      "debtToGdpPct": 22.17,
+      "stability": 86.51,
+      "armySize": 6,
+      "factories": 5
     },
     "KEN": {
-      "gdpB": 18.55,
-      "inflationPct": 4.1,
-      "debtToGdpPct": 46.32,
-      "stability": 74.6,
-      "armySize": 6
+      "gdpB": 20.36,
+      "inflationPct": 4.25,
+      "debtToGdpPct": 25.39,
+      "stability": 79.43,
+      "armySize": 6,
+      "factories": 7
     },
     "SDN": {
-      "gdpB": 17.63,
-      "inflationPct": 3.71,
-      "debtToGdpPct": 33.01,
-      "stability": 76.09,
-      "armySize": 6
+      "gdpB": 19.63,
+      "inflationPct": 3.84,
+      "debtToGdpPct": 19.17,
+      "stability": 90.2,
+      "armySize": 6,
+      "factories": 8.15
     },
     "TCD": {
-      "gdpB": 2.09,
-      "inflationPct": 3.9,
-      "debtToGdpPct": 44.23,
-      "stability": 75.51,
-      "armySize": 6
+      "gdpB": 2.33,
+      "inflationPct": 3.87,
+      "debtToGdpPct": 43.26,
+      "stability": 82.95,
+      "armySize": 6,
+      "factories": 5
     },
     "HTI": {
-      "gdpB": 9.94,
-      "inflationPct": 4.2,
-      "debtToGdpPct": 44.77,
-      "stability": 74.61,
-      "armySize": 6
+      "gdpB": 10.91,
+      "inflationPct": 4.34,
+      "debtToGdpPct": 19.96,
+      "stability": 82.27,
+      "armySize": 6,
+      "factories": 6
     },
     "DOM": {
-      "gdpB": 34.91,
-      "inflationPct": 4.35,
-      "debtToGdpPct": 51.37,
-      "stability": 74.09,
-      "armySize": 6
+      "gdpB": 36.95,
+      "inflationPct": 4.45,
+      "debtToGdpPct": 4.89,
+      "stability": 76.84,
+      "armySize": 6,
+      "factories": 7
     },
     "BHS": {
-      "gdpB": 11.54,
-      "inflationPct": 4.4,
-      "debtToGdpPct": 61.38,
-      "stability": 72.81,
-      "armySize": 6
+      "gdpB": 11.92,
+      "inflationPct": 4.14,
+      "debtToGdpPct": 41.82,
+      "stability": 72.47,
+      "armySize": 6,
+      "factories": 6
     },
     "TLS": {
-      "gdpB": 0.61,
-      "inflationPct": 3.78,
-      "debtToGdpPct": 16.19,
-      "stability": 76.88,
-      "armySize": 6
+      "gdpB": 0.67,
+      "inflationPct": 4.09,
+      "debtToGdpPct": 5.96,
+      "stability": 81.88,
+      "armySize": 6,
+      "factories": 5.9
     },
     "LSO": {
-      "gdpB": 1.35,
-      "inflationPct": 3.89,
-      "debtToGdpPct": 69.95,
-      "stability": 76.07,
-      "armySize": 6
+      "gdpB": 1.47,
+      "inflationPct": 4.02,
+      "debtToGdpPct": 33.62,
+      "stability": 79.75,
+      "armySize": 6,
+      "factories": 5
     },
     "URY": {
-      "gdpB": 32.61,
-      "inflationPct": 4.32,
-      "debtToGdpPct": 67.97,
-      "stability": 74.84,
-      "armySize": 6
+      "gdpB": 33.9,
+      "inflationPct": 4.16,
+      "debtToGdpPct": 25.29,
+      "stability": 74.63,
+      "armySize": 6,
+      "factories": 8
     },
     "BOL": {
-      "gdpB": 12.55,
-      "inflationPct": 3.67,
-      "debtToGdpPct": 38.96,
-      "stability": 77.28,
-      "armySize": 6
+      "gdpB": 13.8,
+      "inflationPct": 4.17,
+      "debtToGdpPct": 29.14,
+      "stability": 81.11,
+      "armySize": 6,
+      "factories": 7.35
     },
     "PER": {
-      "gdpB": 72.72,
-      "inflationPct": 3.71,
-      "debtToGdpPct": 53.26,
-      "stability": 75.24,
-      "armySize": 6
+      "gdpB": 80.15,
+      "inflationPct": 4.15,
+      "debtToGdpPct": 29.35,
+      "stability": 79.83,
+      "armySize": 8.7,
+      "factories": 9
     },
     "PAN": {
-      "gdpB": 18.05,
-      "inflationPct": 3.84,
-      "debtToGdpPct": 72.51,
-      "stability": 75.43,
-      "armySize": 6
+      "gdpB": 19.12,
+      "inflationPct": 3.89,
+      "debtToGdpPct": 31.09,
+      "stability": 76.41,
+      "armySize": 6,
+      "factories": 6
     },
     "CRI": {
-      "gdpB": 21.79,
-      "inflationPct": 3.99,
-      "debtToGdpPct": 44.97,
-      "stability": 75.24,
-      "armySize": 6
+      "gdpB": 22.74,
+      "inflationPct": 4.28,
+      "debtToGdpPct": 16.05,
+      "stability": 76.95,
+      "armySize": 6,
+      "factories": 7
     },
     "NIC": {
-      "gdpB": 7.6,
-      "inflationPct": 4.01,
-      "debtToGdpPct": 50.38,
-      "stability": 75.43,
-      "armySize": 6
+      "gdpB": 8.28,
+      "inflationPct": 3.95,
+      "debtToGdpPct": 38.6,
+      "stability": 80.19,
+      "armySize": 6,
+      "factories": 5
     },
     "HND": {
-      "gdpB": 10.73,
-      "inflationPct": 3.9,
-      "debtToGdpPct": 60.16,
-      "stability": 75.71,
-      "armySize": 6
+      "gdpB": 11.54,
+      "inflationPct": 3.99,
+      "debtToGdpPct": 30.05,
+      "stability": 78.77,
+      "armySize": 6,
+      "factories": 6
     },
     "SLV": {
-      "gdpB": 17.42,
-      "inflationPct": 4.11,
-      "debtToGdpPct": 54.68,
-      "stability": 74.07,
-      "armySize": 6
+      "gdpB": 18.57,
+      "inflationPct": 4.09,
+      "debtToGdpPct": 9.22,
+      "stability": 77.52,
+      "armySize": 6,
+      "factories": 6
     },
     "GTM": {
-      "gdpB": 28.03,
-      "inflationPct": 3.91,
-      "debtToGdpPct": 38.77,
-      "stability": 74.56,
-      "armySize": 6
+      "gdpB": 30,
+      "inflationPct": 4.33,
+      "debtToGdpPct": 3.97,
+      "stability": 77.62,
+      "armySize": 6,
+      "factories": 7
     },
     "BLZ": {
-      "gdpB": 1.21,
-      "inflationPct": 4.26,
-      "debtToGdpPct": 79.97,
-      "stability": 74.64,
-      "armySize": 6
+      "gdpB": 1.28,
+      "inflationPct": 4.1,
+      "debtToGdpPct": 41.36,
+      "stability": 78.24,
+      "armySize": 6,
+      "factories": 4
     },
     "GUY": {
-      "gdpB": 1.05,
-      "inflationPct": 3.69,
-      "debtToGdpPct": 69.48,
-      "stability": 75.61,
-      "armySize": 6
+      "gdpB": 1.12,
+      "inflationPct": 3.96,
+      "debtToGdpPct": 43.95,
+      "stability": 78.86,
+      "armySize": 6,
+      "factories": 4
     },
     "SUR": {
-      "gdpB": 1.34,
-      "inflationPct": 3.97,
-      "debtToGdpPct": 33.09,
-      "stability": 78.05,
-      "armySize": 6
+      "gdpB": 1.41,
+      "inflationPct": 3.74,
+      "debtToGdpPct": 8.53,
+      "stability": 80.97,
+      "armySize": 6,
+      "factories": 4.05
     },
     "ECU": {
-      "gdpB": 26.34,
-      "inflationPct": 3.98,
-      "debtToGdpPct": 25.08,
-      "stability": 77.43,
-      "armySize": 6
+      "gdpB": 28.31,
+      "inflationPct": 3.97,
+      "debtToGdpPct": 5.73,
+      "stability": 82.28,
+      "armySize": 6,
+      "factories": 12.1
     },
     "JAM": {
-      "gdpB": 13.1,
-      "inflationPct": 3.85,
-      "debtToGdpPct": 54.86,
-      "stability": 74.06,
-      "armySize": 6
+      "gdpB": 13.97,
+      "inflationPct": 3.99,
+      "debtToGdpPct": 40.43,
+      "stability": 77.38,
+      "armySize": 6,
+      "factories": 6
     },
     "CUB": {
-      "gdpB": 38.47,
-      "inflationPct": 5.17,
-      "debtToGdpPct": 84.1,
-      "stability": 67.22,
-      "armySize": 6
+      "gdpB": 40.89,
+      "inflationPct": 5.15,
+      "debtToGdpPct": 37.75,
+      "stability": 72.4,
+      "armySize": 6.3,
+      "factories": 9
     },
     "ZWE": {
-      "gdpB": 9.47,
-      "inflationPct": 4.47,
-      "debtToGdpPct": 27.11,
-      "stability": 74.97,
-      "armySize": 6
+      "gdpB": 9.9,
+      "inflationPct": 4.18,
+      "debtToGdpPct": 1.12,
+      "stability": 87.89,
+      "armySize": 6,
+      "factories": 7
     },
     "BWA": {
-      "gdpB": 8.66,
-      "inflationPct": 4.08,
-      "debtToGdpPct": 33.67,
-      "stability": 74.76,
-      "armySize": 6
+      "gdpB": 9.05,
+      "inflationPct": 4.22,
+      "debtToGdpPct": 8.76,
+      "stability": 77.34,
+      "armySize": 6,
+      "factories": 6
     },
     "NAM": {
-      "gdpB": 5.85,
-      "inflationPct": 5.45,
-      "debtToGdpPct": 68.24,
-      "stability": 74.09,
-      "armySize": 6
+      "gdpB": 6.07,
+      "inflationPct": 4.2,
+      "debtToGdpPct": 19.37,
+      "stability": 76.21,
+      "armySize": 6,
+      "factories": 6
     },
     "SEN": {
-      "gdpB": 9.12,
-      "inflationPct": 3.76,
-      "debtToGdpPct": 54.75,
-      "stability": 76.1,
-      "armySize": 6
+      "gdpB": 9.79,
+      "inflationPct": 4,
+      "debtToGdpPct": 34.62,
+      "stability": 79.36,
+      "armySize": 6,
+      "factories": 5
     },
     "MLI": {
-      "gdpB": 4.54,
-      "inflationPct": 3.51,
-      "debtToGdpPct": 63.9,
-      "stability": 75.94,
-      "armySize": 6
+      "gdpB": 4.88,
+      "inflationPct": 3.55,
+      "debtToGdpPct": 44.93,
+      "stability": 79.27,
+      "armySize": 6,
+      "factories": 6
     },
     "MRT": {
-      "gdpB": 2.65,
-      "inflationPct": 5.23,
-      "debtToGdpPct": 102.31,
-      "stability": 68.09,
-      "armySize": 6
+      "gdpB": 2.83,
+      "inflationPct": 3.86,
+      "debtToGdpPct": 50.92,
+      "stability": 81.09,
+      "armySize": 6,
+      "factories": 5
     },
     "BEN": {
-      "gdpB": 5.34,
-      "inflationPct": 3.84,
-      "debtToGdpPct": 60.27,
-      "stability": 75.74,
-      "armySize": 6
+      "gdpB": 5.75,
+      "inflationPct": 4.12,
+      "debtToGdpPct": 31.67,
+      "stability": 79.37,
+      "armySize": 6,
+      "factories": 5
     },
     "NER": {
-      "gdpB": 3.28,
-      "inflationPct": 3.6,
-      "debtToGdpPct": 53.24,
-      "stability": 75.94,
-      "armySize": 6
+      "gdpB": 3.66,
+      "inflationPct": 4,
+      "debtToGdpPct": 33.57,
+      "stability": 82.73,
+      "armySize": 6,
+      "factories": 4
     },
     "CMR": {
-      "gdpB": 14.6,
+      "gdpB": 16.33,
       "inflationPct": 3.66,
-      "debtToGdpPct": 45.61,
-      "stability": 77.26,
-      "armySize": 6
+      "debtToGdpPct": 29.74,
+      "stability": 83.32,
+      "armySize": 6,
+      "factories": 13.55
     },
     "TGO": {
-      "gdpB": 2.21,
-      "inflationPct": 3.71,
-      "debtToGdpPct": 59.66,
-      "stability": 75.15,
-      "armySize": 6
+      "gdpB": 2.41,
+      "inflationPct": 3.72,
+      "debtToGdpPct": 44.48,
+      "stability": 81.58,
+      "armySize": 6,
+      "factories": 5
     },
     "GHA": {
-      "gdpB": 7.51,
-      "inflationPct": 3.87,
-      "debtToGdpPct": 35.66,
-      "stability": 76.15,
-      "armySize": 6
+      "gdpB": 8.17,
+      "inflationPct": 3.97,
+      "debtToGdpPct": 27.57,
+      "stability": 79.88,
+      "armySize": 6,
+      "factories": 5
     },
     "CIV": {
-      "gdpB": 15.52,
-      "inflationPct": 3.52,
-      "debtToGdpPct": 51.21,
-      "stability": 75.56,
-      "armySize": 6
+      "gdpB": 17.07,
+      "inflationPct": 3.54,
+      "debtToGdpPct": 32.75,
+      "stability": 82.47,
+      "armySize": 6,
+      "factories": 6
     },
     "GIN": {
-      "gdpB": 4.41,
-      "inflationPct": 3.89,
-      "debtToGdpPct": 42.98,
-      "stability": 75.8,
-      "armySize": 6
+      "gdpB": 4.87,
+      "inflationPct": 3.81,
+      "debtToGdpPct": 21.46,
+      "stability": 82.05,
+      "armySize": 6,
+      "factories": 6
     },
     "GNB": {
-      "gdpB": 0.59,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 57.21,
-      "stability": 74.88,
-      "armySize": 6
+      "gdpB": 0.65,
+      "inflationPct": 4.27,
+      "debtToGdpPct": 33.71,
+      "stability": 81.39,
+      "armySize": 6,
+      "factories": 5
     },
     "LBR": {
-      "gdpB": 1.31,
-      "inflationPct": 3.83,
-      "debtToGdpPct": 62.2,
-      "stability": 75.49,
-      "armySize": 6
+      "gdpB": 1.42,
+      "inflationPct": 3.87,
+      "debtToGdpPct": 43.17,
+      "stability": 86.6,
+      "armySize": 6,
+      "factories": 5
     },
     "SLE": {
-      "gdpB": 0.89,
-      "inflationPct": 3.51,
-      "debtToGdpPct": 55.63,
-      "stability": 76.24,
-      "armySize": 6
+      "gdpB": 0.97,
+      "inflationPct": 3.65,
+      "debtToGdpPct": 47.9,
+      "stability": 88.56,
+      "armySize": 6,
+      "factories": 5
     },
     "BFA": {
-      "gdpB": 4.49,
-      "inflationPct": 3.69,
-      "debtToGdpPct": 43.8,
-      "stability": 75.77,
-      "armySize": 6
+      "gdpB": 4.99,
+      "inflationPct": 3.99,
+      "debtToGdpPct": 29.08,
+      "stability": 81.03,
+      "armySize": 6,
+      "factories": 5
     },
     "CAF": {
-      "gdpB": 1.34,
-      "inflationPct": 3.78,
-      "debtToGdpPct": 48.83,
-      "stability": 75.03,
-      "armySize": 6
+      "gdpB": 1.48,
+      "inflationPct": 3.88,
+      "debtToGdpPct": 26.32,
+      "stability": 81.48,
+      "armySize": 6,
+      "factories": 4
     },
     "COG": {
-      "gdpB": 4.69,
-      "inflationPct": 3.56,
-      "debtToGdpPct": 58.01,
-      "stability": 78.53,
-      "armySize": 6
+      "gdpB": 5.24,
+      "inflationPct": 3.54,
+      "debtToGdpPct": 28.63,
+      "stability": 84.9,
+      "armySize": 6,
+      "factories": 17.5
     },
     "GAB": {
-      "gdpB": 7.5,
-      "inflationPct": 3.51,
-      "debtToGdpPct": 47.27,
-      "stability": 78.5,
-      "armySize": 6
+      "gdpB": 8.22,
+      "inflationPct": 3.53,
+      "debtToGdpPct": 24.94,
+      "stability": 83.19,
+      "armySize": 6,
+      "factories": 9.9
     },
     "GNQ": {
-      "gdpB": 1.48,
-      "inflationPct": 3.81,
-      "debtToGdpPct": 18.39,
-      "stability": 78.52,
-      "armySize": 6
+      "gdpB": 1.69,
+      "inflationPct": 4,
+      "debtToGdpPct": 11.28,
+      "stability": 84.87,
+      "armySize": 6,
+      "factories": 4.2
     },
     "ZMB": {
-      "gdpB": 5.38,
-      "inflationPct": 3.86,
-      "debtToGdpPct": 34.83,
-      "stability": 75.83,
-      "armySize": 6
+      "gdpB": 5.8,
+      "inflationPct": 3.9,
+      "debtToGdpPct": 23.76,
+      "stability": 81.18,
+      "armySize": 6,
+      "factories": 6
     },
     "MWI": {
-      "gdpB": 2.55,
-      "inflationPct": 3.97,
-      "debtToGdpPct": 34.91,
-      "stability": 76.13,
-      "armySize": 6
+      "gdpB": 2.8,
+      "inflationPct": 4.12,
+      "debtToGdpPct": 22.53,
+      "stability": 81.71,
+      "armySize": 6,
+      "factories": 4
     },
     "MOZ": {
-      "gdpB": 8.41,
-      "inflationPct": 3.8,
-      "debtToGdpPct": 38.71,
-      "stability": 75.63,
-      "armySize": 6
+      "gdpB": 9.52,
+      "inflationPct": 4.16,
+      "debtToGdpPct": 33.44,
+      "stability": 82.05,
+      "armySize": 6,
+      "factories": 5
     },
     "SWZ": {
-      "gdpB": 2.5,
-      "inflationPct": 3.95,
-      "debtToGdpPct": 22.16,
-      "stability": 75.76,
-      "armySize": 6
+      "gdpB": 2.78,
+      "inflationPct": 4.2,
+      "debtToGdpPct": 18.41,
+      "stability": 81.09,
+      "armySize": 6,
+      "factories": 5
     },
     "AGO": {
-      "gdpB": 12.85,
-      "inflationPct": 4.27,
-      "debtToGdpPct": 7.85,
-      "stability": 78.11,
-      "armySize": 6
+      "gdpB": 13.76,
+      "inflationPct": 4.13,
+      "debtToGdpPct": 1.13,
+      "stability": 92.03,
+      "armySize": 6,
+      "factories": 8.85
     },
     "BDI": {
-      "gdpB": 1.31,
-      "inflationPct": 3.84,
-      "debtToGdpPct": 58.8,
-      "stability": 74.9,
-      "armySize": 6
+      "gdpB": 1.43,
+      "inflationPct": 4.08,
+      "debtToGdpPct": 36.03,
+      "stability": 84.88,
+      "armySize": 6,
+      "factories": 6
     },
     "LBN": {
-      "gdpB": 21.84,
-      "inflationPct": 5.6,
-      "debtToGdpPct": 109.07,
-      "stability": 55.47,
-      "armySize": 6
+      "gdpB": 23.61,
+      "inflationPct": 4.98,
+      "debtToGdpPct": 37.77,
+      "stability": 73.87,
+      "armySize": 6,
+      "factories": 9
     },
     "MDG": {
-      "gdpB": 6.91,
-      "inflationPct": 3.88,
-      "debtToGdpPct": 36.58,
-      "stability": 75.74,
-      "armySize": 6
+      "gdpB": 7.59,
+      "inflationPct": 3.86,
+      "debtToGdpPct": 31.81,
+      "stability": 80.48,
+      "armySize": 6,
+      "factories": 5
     },
     "PSE": {
-      "gdpB": 5.81,
-      "inflationPct": 6.94,
-      "debtToGdpPct": 77.27,
-      "stability": 62.28,
-      "armySize": 6
+      "gdpB": 6.15,
+      "inflationPct": 5.1,
+      "debtToGdpPct": 39.58,
+      "stability": 71.49,
+      "armySize": 6,
+      "factories": 6
     },
     "GMB": {
-      "gdpB": 1.18,
-      "inflationPct": 3.71,
-      "debtToGdpPct": 57.47,
-      "stability": 74.58,
-      "armySize": 6
+      "gdpB": 1.28,
+      "inflationPct": 3.67,
+      "debtToGdpPct": 48.88,
+      "stability": 81.19,
+      "armySize": 6,
+      "factories": 4
     },
     "TUN": {
-      "gdpB": 30.63,
-      "inflationPct": 3.72,
-      "debtToGdpPct": 66.07,
-      "stability": 74.74,
-      "armySize": 6
+      "gdpB": 34.21,
+      "inflationPct": 4.06,
+      "debtToGdpPct": 33.78,
+      "stability": 81.14,
+      "armySize": 6,
+      "factories": 8
     },
     "VUT": {
-      "gdpB": 0.45,
-      "inflationPct": 3.64,
-      "debtToGdpPct": 30.44,
-      "stability": 74.88,
-      "armySize": 6
+      "gdpB": 0.49,
+      "inflationPct": 4.07,
+      "debtToGdpPct": 15.33,
+      "stability": 77.98,
+      "armySize": 6,
+      "factories": 4
     },
     "KHM": {
-      "gdpB": 5.58,
-      "inflationPct": 3.7,
-      "debtToGdpPct": 36.2,
-      "stability": 75.85,
-      "armySize": 6
+      "gdpB": 6.22,
+      "inflationPct": 3.89,
+      "debtToGdpPct": 14.9,
+      "stability": 81.8,
+      "armySize": 6,
+      "factories": 6
     },
     "LAO": {
-      "gdpB": 2.52,
-      "inflationPct": 3.98,
-      "debtToGdpPct": 37.53,
-      "stability": 76.92,
-      "armySize": 6
+      "gdpB": 2.8,
+      "inflationPct": 4.08,
+      "debtToGdpPct": 22.04,
+      "stability": 83.28,
+      "armySize": 6,
+      "factories": 4
     },
     "MMR": {
-      "gdpB": 13.08,
-      "inflationPct": 3.62,
-      "debtToGdpPct": 45.75,
-      "stability": 76.85,
-      "armySize": 6
+      "gdpB": 14.7,
+      "inflationPct": 3.94,
+      "debtToGdpPct": 24.15,
+      "stability": 83.73,
+      "armySize": 6,
+      "factories": 7
     },
     "MNG": {
-      "gdpB": 1.65,
-      "inflationPct": 3.81,
-      "debtToGdpPct": 34.02,
-      "stability": 77.45,
-      "armySize": 6
+      "gdpB": 1.82,
+      "inflationPct": 3.98,
+      "debtToGdpPct": 25.78,
+      "stability": 81.74,
+      "armySize": 6,
+      "factories": 7.4
     },
     "BTN": {
-      "gdpB": 0.6,
-      "inflationPct": 3.83,
-      "debtToGdpPct": 28.14,
-      "stability": 77.46,
-      "armySize": 6
+      "gdpB": 0.68,
+      "inflationPct": 3.88,
+      "debtToGdpPct": 21.79,
+      "stability": 82.52,
+      "armySize": 6,
+      "factories": 11.3
     },
     "NPL": {
-      "gdpB": 8.26,
-      "inflationPct": 3.84,
-      "debtToGdpPct": 46.3,
-      "stability": 76.72,
-      "armySize": 6
+      "gdpB": 9.15,
+      "inflationPct": 3.85,
+      "debtToGdpPct": 27.03,
+      "stability": 82.37,
+      "armySize": 6,
+      "factories": 5
     },
     "AFG": {
-      "gdpB": 5.13,
-      "inflationPct": 4.06,
-      "debtToGdpPct": 40.67,
-      "stability": 74.73,
-      "armySize": 6
+      "gdpB": 5.58,
+      "inflationPct": 3.94,
+      "debtToGdpPct": 0.68,
+      "stability": 87.78,
+      "armySize": 6,
+      "factories": 7
     },
     "TJK": {
-      "gdpB": 1.32,
-      "inflationPct": 3.83,
-      "debtToGdpPct": 32.98,
-      "stability": 76.15,
-      "armySize": 6
+      "gdpB": 1.47,
+      "inflationPct": 4.05,
+      "debtToGdpPct": 13.7,
+      "stability": 81.72,
+      "armySize": 6,
+      "factories": 4
     },
     "KGZ": {
-      "gdpB": 2.07,
-      "inflationPct": 3.7,
-      "debtToGdpPct": 39.06,
-      "stability": 76.05,
-      "armySize": 6
+      "gdpB": 2.28,
+      "inflationPct": 3.9,
+      "debtToGdpPct": 43.64,
+      "stability": 80.59,
+      "armySize": 6,
+      "factories": 5
     },
     "TKM": {
-      "gdpB": 7.85,
-      "inflationPct": 3.82,
-      "debtToGdpPct": 7.4,
-      "stability": 81.2,
-      "armySize": 6
+      "gdpB": 9.11,
+      "inflationPct": 4.04,
+      "debtToGdpPct": 8.53,
+      "stability": 87.37,
+      "armySize": 6,
+      "factories": 15.75
     },
     "ARM": {
-      "gdpB": 2.86,
-      "inflationPct": 3.59,
-      "debtToGdpPct": 60.6,
-      "stability": 75.05,
-      "armySize": 6
+      "gdpB": 3.21,
+      "inflationPct": 3.85,
+      "debtToGdpPct": 31.01,
+      "stability": 80.64,
+      "armySize": 6,
+      "factories": 5
     },
     "BLR": {
-      "gdpB": 17.93,
-      "inflationPct": 4.4,
-      "debtToGdpPct": 29.37,
-      "stability": 74.41,
-      "armySize": 6
+      "gdpB": 18.37,
+      "inflationPct": 4.09,
+      "debtToGdpPct": 0.24,
+      "stability": 78.83,
+      "armySize": 6,
+      "factories": 7
     },
     "AUT": {
-      "gdpB": 257.98,
-      "inflationPct": 4.13,
-      "debtToGdpPct": 77.83,
-      "stability": 71.22,
-      "armySize": 6
+      "gdpB": 267.63,
+      "inflationPct": 3.89,
+      "debtToGdpPct": 63.13,
+      "stability": 70.84,
+      "armySize": 6,
+      "factories": 18.6
     },
     "HUN": {
-      "gdpB": 66.11,
-      "inflationPct": 3.91,
-      "debtToGdpPct": 58.89,
-      "stability": 73.38,
-      "armySize": 6
+      "gdpB": 69.78,
+      "inflationPct": 4.08,
+      "debtToGdpPct": 22.4,
+      "stability": 76.18,
+      "armySize": 6,
+      "factories": 9
     },
     "MDA": {
-      "gdpB": 1.94,
-      "inflationPct": 4,
-      "debtToGdpPct": 32.8,
-      "stability": 74.83,
-      "armySize": 6
+      "gdpB": 2.14,
+      "inflationPct": 4.2,
+      "debtToGdpPct": 33.21,
+      "stability": 80.22,
+      "armySize": 6,
+      "factories": 4
     },
     "LTU": {
-      "gdpB": 16.97,
-      "inflationPct": 4.19,
-      "debtToGdpPct": 63.02,
-      "stability": 74.67,
-      "armySize": 6
+      "gdpB": 17.83,
+      "inflationPct": 3.83,
+      "debtToGdpPct": 15.32,
+      "stability": 76.52,
+      "armySize": 6,
+      "factories": 7
     },
     "LVA": {
-      "gdpB": 11.77,
-      "inflationPct": 4.1,
-      "debtToGdpPct": 46.24,
-      "stability": 74.07,
-      "armySize": 6
+      "gdpB": 12.4,
+      "inflationPct": 4.06,
+      "debtToGdpPct": 5.92,
+      "stability": 76.74,
+      "armySize": 6,
+      "factories": 6
     },
     "EST": {
-      "gdpB": 8.55,
-      "inflationPct": 4.22,
-      "debtToGdpPct": 46.07,
-      "stability": 75.01,
-      "armySize": 6
+      "gdpB": 8.97,
+      "inflationPct": 4.11,
+      "debtToGdpPct": 9.23,
+      "stability": 76.71,
+      "armySize": 6,
+      "factories": 5
     },
     "BGR": {
-      "gdpB": 19.39,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 44.4,
-      "stability": 74.56,
-      "armySize": 6
+      "gdpB": 20.87,
+      "inflationPct": 4.17,
+      "debtToGdpPct": 23.68,
+      "stability": 77.89,
+      "armySize": 6,
+      "factories": 8
     },
     "ALB": {
-      "gdpB": 5.32,
-      "inflationPct": 3.86,
-      "debtToGdpPct": 80.38,
-      "stability": 74.28,
-      "armySize": 6
+      "gdpB": 5.69,
+      "inflationPct": 3.83,
+      "debtToGdpPct": 35.23,
+      "stability": 79.05,
+      "armySize": 6,
+      "factories": 5
     },
     "HRV": {
-      "gdpB": 31.41,
-      "inflationPct": 4.04,
-      "debtToGdpPct": 43.37,
-      "stability": 73.51,
-      "armySize": 6
+      "gdpB": 33.37,
+      "inflationPct": 4.37,
+      "debtToGdpPct": 12.14,
+      "stability": 76.19,
+      "armySize": 6,
+      "factories": 8
     },
     "CHE": {
-      "gdpB": 357.98,
-      "inflationPct": 4.46,
-      "debtToGdpPct": 77.25,
-      "stability": 68.27,
-      "armySize": 6
+      "gdpB": 369.23,
+      "inflationPct": 3.98,
+      "debtToGdpPct": 65.97,
+      "stability": 69.9,
+      "armySize": 6,
+      "factories": 25.15
     },
     "LUX": {
-      "gdpB": 29.12,
-      "inflationPct": 4.24,
-      "debtToGdpPct": 47.41,
-      "stability": 70.84,
-      "armySize": 6
+      "gdpB": 30.06,
+      "inflationPct": 4.34,
+      "debtToGdpPct": 43.91,
+      "stability": 69.55,
+      "armySize": 6,
+      "factories": 7
     },
     "BEL": {
-      "gdpB": 306.25,
-      "inflationPct": 3.88,
-      "debtToGdpPct": 86.98,
-      "stability": 70.02,
-      "armySize": 6
+      "gdpB": 316.66,
+      "inflationPct": 3.79,
+      "debtToGdpPct": 57.16,
+      "stability": 72.03,
+      "armySize": 11.4,
+      "factories": 25.6
     },
     "PRT": {
-      "gdpB": 159.7,
-      "inflationPct": 4.06,
-      "debtToGdpPct": 68.16,
-      "stability": 72.51,
-      "armySize": 6
+      "gdpB": 168.24,
+      "inflationPct": 4.28,
+      "debtToGdpPct": 38.6,
+      "stability": 73.19,
+      "armySize": 10.8,
+      "factories": 11
     },
     "IRL": {
-      "gdpB": 132.94,
-      "inflationPct": 4.6,
-      "debtToGdpPct": 66.95,
-      "stability": 71.64,
-      "armySize": 6
+      "gdpB": 137.23,
+      "inflationPct": 4.29,
+      "debtToGdpPct": 45.15,
+      "stability": 70.76,
+      "armySize": 6,
+      "factories": 9
     },
     "SLB": {
-      "gdpB": 0.6,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 24.29,
-      "stability": 75.29,
-      "armySize": 6
+      "gdpB": 0.65,
+      "inflationPct": 4.13,
+      "debtToGdpPct": 30.62,
+      "stability": 79.43,
+      "armySize": 6,
+      "factories": 4
     },
     "NZL": {
-      "gdpB": 74.31,
-      "inflationPct": 4.62,
-      "debtToGdpPct": 71.89,
-      "stability": 72.79,
-      "armySize": 6
+      "gdpB": 75.88,
+      "inflationPct": 4,
+      "debtToGdpPct": 41.16,
+      "stability": 73.08,
+      "armySize": 6,
+      "factories": 9
     },
     "LKA": {
-      "gdpB": 23.61,
-      "inflationPct": 3.99,
-      "debtToGdpPct": 58.79,
-      "stability": 74.05,
-      "armySize": 6
+      "gdpB": 26.27,
+      "inflationPct": 4.02,
+      "debtToGdpPct": 28.6,
+      "stability": 79.84,
+      "armySize": 6,
+      "factories": 9
     },
     "DNK": {
-      "gdpB": 214.89,
-      "inflationPct": 4.28,
-      "debtToGdpPct": 76.07,
+      "gdpB": 221.3,
+      "inflationPct": 3.96,
+      "debtToGdpPct": 58.05,
       "stability": 72.95,
-      "armySize": 6
+      "armySize": 6,
+      "factories": 13.8
     },
     "ISL": {
-      "gdpB": 12.72,
-      "inflationPct": 3.77,
-      "debtToGdpPct": 31.42,
-      "stability": 75.58,
-      "armySize": 6
+      "gdpB": 13.58,
+      "inflationPct": 4.03,
+      "debtToGdpPct": 28.77,
+      "stability": 76.5,
+      "armySize": 6,
+      "factories": 13.8
     },
     "AZE": {
-      "gdpB": 7.91,
-      "inflationPct": 3.72,
-      "debtToGdpPct": 6.69,
-      "stability": 78.17,
-      "armySize": 6
+      "gdpB": 9.1,
+      "inflationPct": 3.91,
+      "debtToGdpPct": 4.85,
+      "stability": 84.34,
+      "armySize": 6,
+      "factories": 6.05
     },
     "GEO": {
-      "gdpB": 4.64,
-      "inflationPct": 3.9,
-      "debtToGdpPct": 56.02,
-      "stability": 75.25,
-      "armySize": 6
+      "gdpB": 5.07,
+      "inflationPct": 3.98,
+      "debtToGdpPct": 29.63,
+      "stability": 80.08,
+      "armySize": 6,
+      "factories": 5
     },
     "BRN": {
-      "gdpB": 8.67,
-      "inflationPct": 5.13,
-      "debtToGdpPct": 59.14,
-      "stability": 74.93,
-      "armySize": 6
+      "gdpB": 9.16,
+      "inflationPct": 4.1,
+      "debtToGdpPct": 8.46,
+      "stability": 79.8,
+      "armySize": 6,
+      "factories": 19.45
     },
     "SVN": {
-      "gdpB": 28.25,
-      "inflationPct": 4.27,
-      "debtToGdpPct": 55.98,
-      "stability": 73.82,
-      "armySize": 6
+      "gdpB": 29.36,
+      "inflationPct": 4.4,
+      "debtToGdpPct": 23.56,
+      "stability": 74.84,
+      "armySize": 6,
+      "factories": 7
     },
     "FIN": {
-      "gdpB": 167.1,
-      "inflationPct": 4.56,
-      "debtToGdpPct": 75.63,
-      "stability": 72.32,
-      "armySize": 6
+      "gdpB": 171.44,
+      "inflationPct": 4.08,
+      "debtToGdpPct": 55.7,
+      "stability": 70.4,
+      "armySize": 6,
+      "factories": 12
     },
     "SVK": {
-      "gdpB": 29.81,
-      "inflationPct": 3.87,
-      "debtToGdpPct": 43.35,
-      "stability": 74.11,
-      "armySize": 6
+      "gdpB": 32.1,
+      "inflationPct": 4.25,
+      "debtToGdpPct": 25.82,
+      "stability": 76.67,
+      "armySize": 6,
+      "factories": 8
     },
     "CZE": {
-      "gdpB": 86.34,
-      "inflationPct": 3.85,
-      "debtToGdpPct": 37.64,
-      "stability": 73.53,
-      "armySize": 6
+      "gdpB": 91.05,
+      "inflationPct": 4.05,
+      "debtToGdpPct": 2.95,
+      "stability": 75.18,
+      "armySize": 8.7,
+      "factories": 10
     },
     "ERI": {
-      "gdpB": 1.01,
-      "inflationPct": 6.97,
-      "debtToGdpPct": 108.03,
-      "stability": 62.74,
-      "armySize": 6
+      "gdpB": 1.07,
+      "inflationPct": 4.13,
+      "debtToGdpPct": 32.16,
+      "stability": 79.65,
+      "armySize": 6,
+      "factories": 7
     },
     "PRY": {
-      "gdpB": 13.15,
-      "inflationPct": 3.87,
-      "debtToGdpPct": 19.96,
-      "stability": 77.02,
-      "armySize": 6
+      "gdpB": 14.33,
+      "inflationPct": 4.37,
+      "debtToGdpPct": 13.21,
+      "stability": 80.34,
+      "armySize": 6,
+      "factories": 9.05
     },
     "CYP": {
-      "gdpB": 14.33,
-      "inflationPct": 5.54,
-      "debtToGdpPct": 87.97,
-      "stability": 70.21,
-      "armySize": 6
+      "gdpB": 14.62,
+      "inflationPct": 4.23,
+      "debtToGdpPct": 46.65,
+      "stability": 72.68,
+      "armySize": 6,
+      "factories": 7
     },
     "DJI": {
-      "gdpB": 0.89,
-      "inflationPct": 6.77,
-      "debtToGdpPct": 103.07,
-      "stability": 64.25,
-      "armySize": 6
+      "gdpB": 0.93,
+      "inflationPct": 3.75,
+      "debtToGdpPct": 41.08,
+      "stability": 76.22,
+      "armySize": 6,
+      "factories": 5
     },
     "UGA": {
-      "gdpB": 9.29,
-      "inflationPct": 3.86,
-      "debtToGdpPct": 41.7,
-      "stability": 75.48,
-      "armySize": 6
+      "gdpB": 10.33,
+      "inflationPct": 3.96,
+      "debtToGdpPct": 21.04,
+      "stability": 81.02,
+      "armySize": 6,
+      "factories": 7
     },
     "RWA": {
-      "gdpB": 3.11,
-      "inflationPct": 3.57,
-      "debtToGdpPct": 46.15,
-      "stability": 75.01,
-      "armySize": 6
+      "gdpB": 3.48,
+      "inflationPct": 3.69,
+      "debtToGdpPct": 33.07,
+      "stability": 81.2,
+      "armySize": 6,
+      "factories": 5
     },
     "BIH": {
-      "gdpB": 8.44,
-      "inflationPct": 3.84,
-      "debtToGdpPct": 35.66,
-      "stability": 75.73,
-      "armySize": 6
+      "gdpB": 9.16,
+      "inflationPct": 4.22,
+      "debtToGdpPct": 19.21,
+      "stability": 79.21,
+      "armySize": 6,
+      "factories": 6
     },
     "MKD": {
-      "gdpB": 5.73,
-      "inflationPct": 3.77,
-      "debtToGdpPct": 52.21,
-      "stability": 74.76,
-      "armySize": 6
+      "gdpB": 6.15,
+      "inflationPct": 4.23,
+      "debtToGdpPct": 28.76,
+      "stability": 78.49,
+      "armySize": 6,
+      "factories": 6
     },
     "SRB": {
-      "gdpB": 13.08,
+      "gdpB": 14.01,
       "inflationPct": 4.23,
-      "debtToGdpPct": 24.4,
-      "stability": 74.13,
-      "armySize": 6
+      "debtToGdpPct": 9.13,
+      "stability": 81.43,
+      "armySize": 6,
+      "factories": 8
     },
     "MNE": {
-      "gdpB": 1.65,
-      "inflationPct": 4.26,
-      "debtToGdpPct": 65.06,
-      "stability": 75.16,
-      "armySize": 6
+      "gdpB": 1.75,
+      "inflationPct": 4.11,
+      "debtToGdpPct": 35.53,
+      "stability": 77.75,
+      "armySize": 6,
+      "factories": 5
     },
     "XKX": {
-      "gdpB": 2.83,
-      "inflationPct": 4.12,
-      "debtToGdpPct": 40.79,
-      "stability": 75.21,
-      "armySize": 6
+      "gdpB": 3.07,
+      "inflationPct": 3.97,
+      "debtToGdpPct": 19.7,
+      "stability": 79.15,
+      "armySize": 6,
+      "factories": 4
     },
     "TTO": {
-      "gdpB": 12.09,
-      "inflationPct": 3.69,
-      "debtToGdpPct": 28.97,
-      "stability": 77.54,
-      "armySize": 6
+      "gdpB": 13.12,
+      "inflationPct": 4.11,
+      "debtToGdpPct": 13.48,
+      "stability": 80.78,
+      "armySize": 6,
+      "factories": 6
     },
     "SSD": {
-      "gdpB": 3.51,
-      "inflationPct": 3.93,
-      "debtToGdpPct": 18.82,
-      "stability": 77.2,
-      "armySize": 6
+      "gdpB": 3.96,
+      "inflationPct": 3.86,
+      "debtToGdpPct": 1.93,
+      "stability": 90.56,
+      "armySize": 6,
+      "factories": 5
     }
   }
 }

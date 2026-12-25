@@ -857,3 +857,21 @@
   - `collapses`: `1` → `0`
   - `worldTensionPerYear`: `[22.2,40.2,34.3,48,40.7,32,35.1,30,30.9,25.2]` → `[22.2,39.8,33.7,48.6,41.8,29.6,35.2,29.5,32.6,27.2]`
 - **Reason:** Every AI nation researches the approved table; finished items change its combat, production, manpower and electricity.
+
+## E12 — plans
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `193.95` → `239.85`
+  - `avgSanctionsImposed`: `20.55` → `19.5`
+  - `avgFocusesCompleted`: `181.6` → `194.15`
+  - `avgWorldGdpT`: `48.54` → `48.01`
+  - `avgStability`: `74.7` → `79.1`
+  - `avgOilPriceUsd`: `34.7` → `37.9`
+  - `avgMaxInflationPct`: `9` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[22.2,39.8,33.7,48.6,41.8,29.6,35.2,29.5,32.6,27.2]` → `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]`
+- **Reason:** Every AI nation plans, budgets and races its rivals; free AI-only boosts and random stability are gone.
