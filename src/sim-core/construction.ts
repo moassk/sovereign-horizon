@@ -370,6 +370,9 @@ export function initializeBuildingsForWorld(
   return { buildings, buildingSlotsMax };
 }
 
+/** Index and demand of every building type that draws power. */
+const POWER_USERS = BUILDING_TYPES.map((type, i) => [i, BUILDING_DEFS[type].powerDemand] as const).filter(([, each]) => each > 0);
+
 /**
  * Power grid efficiency (0.55 .. 1.15) driving factory & radar performance.
  * Vulnerable to active `GRID_DISRUPTION` cyber operations (mitigated by `techComms` company resilience).
@@ -379,17 +382,11 @@ export function getPowerEfficiency(w: WorldState, c: number): number {
   const base = c * BUILDING_TYPE_COUNT;
   const plants = w.buildings[base + BUILDING_INDEX.powerPlant];
   let demand = treeValue(w, c, 'powerDemand');
-  for (let i = 0; i < BUILDING_TYPE_COUNT; i++) {
-    const def = BUILDING_DEFS[BUILDING_TYPES[i]];
-    if (def.powerDemand > 0) {
-      demand += w.buildings[base + i] * def.powerDemand;
-    }
-  }
+  for (const [i, each] of POWER_USERS) demand += w.buildings[base + i] * each;
   const baseCapacity = Math.max(4, plants * 6.0) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
   const gridDisrupted =
     w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
-  const resilience = getCompanyBonuses(w, c).cyberResilience;
-  const disruptionPenalty = gridDisrupted ? 0.35 * (1 - resilience) * (1 - researchValue(w, c, 'gridDamage') / 100) : 0;
+  const disruptionPenalty = gridDisrupted ? 0.35 * (1 - getCompanyBonuses(w, c).cyberResilience) * (1 - researchValue(w, c, 'gridDamage') / 100) : 0;
   const effectiveCapacity = baseCapacity * (1 - disruptionPenalty);
   if (demand <= 0.1) return 1.05;
   const ratio = effectiveCapacity / demand;

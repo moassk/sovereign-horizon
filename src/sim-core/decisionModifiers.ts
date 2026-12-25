@@ -12,14 +12,26 @@ export interface DecisionModifiers {
   commandBonus: number;
 }
 
+type DecisionEffects = NonNullable<ReturnType<typeof getNationContentPack>>['decisionTree'][number]['effects'];
+const effectsByNation = new Map<string, Map<string, DecisionEffects>>();
+
+function effectsOf(nationId: string): Map<string, DecisionEffects> {
+  let known = effectsByNation.get(nationId);
+  if (!known) {
+    known = new Map((getNationContentPack(nationId)?.decisionTree ?? []).map((n) => [n.id, n.effects]));
+    effectsByNation.set(nationId, known);
+  }
+  return known;
+}
+
 export function decisionModifiers(nationId: string, completed: readonly string[]): DecisionModifiers {
   let budget = 0;
   let procurement = 0;
   let intel = 0;
   let command = 0;
-  const tree = getNationContentPack(nationId)?.decisionTree ?? [];
+  const effects = effectsOf(nationId);
   for (const id of completed) {
-    const fx = tree.find((n) => n.id === id)?.effects;
+    const fx = effects.get(id);
     if (!fx) continue;
     budget += fx.defenseBudgetCost ?? 0;
     procurement += fx.defenseProcurementCost ?? 0;

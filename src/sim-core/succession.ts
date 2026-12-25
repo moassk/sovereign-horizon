@@ -153,7 +153,21 @@ export function hasNewHeadOfState(w: WorldState, c: number): boolean {
   return Boolean(current) && current !== resolveLeaderForYear(w.ids[c], 2000)?.id;
 }
 
-export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTraitDeltas {
+const knownDeltas = new Map<string, Readonly<SuccessionTraitDeltas>>();
+
+/** The traits come from fixed data: they only change with the leader or the year, so each sum is made once. */
+export function getSuccessionTraitDeltas(w: WorldState, c: number): Readonly<SuccessionTraitDeltas> {
+  const year = dayToDate(w.day).year;
+  const key = `${w.ids[c]}|${w.activeLeaderIds[c] ?? ''}|${year}`;
+  let deltas = knownDeltas.get(key);
+  if (!deltas) {
+    deltas = sumTraitDeltas(w.ids[c], w.activeLeaderIds[c], year);
+    knownDeltas.set(key, deltas);
+  }
+  return deltas;
+}
+
+function sumTraitDeltas(cid: string, storedId: string | null | undefined, year: number): SuccessionTraitDeltas {
   const out: SuccessionTraitDeltas = {
     stabilityMonthly: 0,
     gdpGrowthPct: 0,
@@ -163,13 +177,10 @@ export function getSuccessionTraitDeltas(w: WorldState, c: number): SuccessionTr
     intelBonus: 0,
     upkeepDiscount: 0,
   };
-  const year = dayToDate(w.day).year;
   // Year 2000 baseline already uses profile.politicalLeaders; apply incremental content-pack deltas after transitions or from ministers
-  const cid = w.ids[c];
   const pack = getNationContentPack(cid);
   if (!pack) return out;
 
-  const storedId = w.activeLeaderIds[c];
   const leader =
     (storedId ? pack.leaders.find((l) => l.id === storedId) : undefined) ??
     resolveLeaderForYear(cid, year);

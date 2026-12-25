@@ -26,7 +26,19 @@ export interface SimDate {
   day: number;
 }
 
+let lastDay = -1;
+let lastDate: Readonly<SimDate> = { year: START_YEAR, month: 0, day: 1 };
+
+/** Asked thousands of times about the same day, so the last answer is kept. */
 export function dayToDate(dayIndex: number): SimDate {
+  if (dayIndex !== lastDay) {
+    lastDate = countDate(dayIndex);
+    lastDay = dayIndex;
+  }
+  return { ...lastDate };
+}
+
+function countDate(dayIndex: number): SimDate {
   let y = START_YEAR;
   let d = Math.max(0, Math.floor(dayIndex));
   while (d >= daysInYear(y)) {

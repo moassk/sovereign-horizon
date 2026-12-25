@@ -29,9 +29,9 @@ export const UPKEEP_ACTIVE_B = 0.001;
 export const UPKEEP_IDLE_B = 0.0004;
 
 export function canProduceLocally(w: WorldState, c: number, item: EquipmentType): boolean {
-  if (treeValue(w, c, 'unlockLocalArms') > 0) return true;
-  if (w.licenses.some((l) => l.country === c && l.item === item)) return true;
-  return !(GCC_IDS.has(w.ids[c]) && GCC_IMPORT_ONLY.has(item) && w.industryLevel[c] < LOCALIZATION_LEVEL);
+  // The cheap question first: only a few nations need a license or a decision for anything.
+  if (!GCC_IDS.has(w.ids[c]) || !GCC_IMPORT_ONLY.has(item) || w.industryLevel[c] >= LOCALIZATION_LEVEL) return true;
+  return treeValue(w, c, 'unlockLocalArms') > 0 || w.licenses.some((l) => l.country === c && l.item === item);
 }
 
 /** The lines every nation starts with: one per item, long established. */

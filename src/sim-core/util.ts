@@ -243,10 +243,24 @@ export function leaderBonuses(w: WorldState, c: number): AggregatedLeaderBonuses
   return out;
 }
 
-export function groundAttack(w: WorldState, c: number): number {
-  const cmd = commanderBonuses(w, c);
+/** What the three parts of the military power have in common. */
+interface PowerInputs {
+  cmd: ReturnType<typeof commanderBonuses>;
+  bld: ReturnType<typeof getBuildingCombatBonuses>;
+  leverage: ReturnType<typeof computeArmsLeverage>;
+  commandBonus: number;
+}
+
+const powerInputs = (w: WorldState, c: number): PowerInputs => ({
+  cmd: commanderBonuses(w, c),
+  bld: getBuildingCombatBonuses(w, c),
+  leverage: computeArmsLeverage(w, c),
+  commandBonus: leaderBonuses(w, c).commandBonus,
+});
+
+export function groundAttack(w: WorldState, c: number, shared: PowerInputs = powerInputs(w, c)): number {
   const tankMul = tankArmorCombatMultiplier(w, c);
-  const bld = getBuildingCombatBonuses(w, c);
+  const { cmd, bld, leverage } = shared;
   const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
@@ -271,20 +285,18 @@ export function groundAttack(w: WorldState, c: number): number {
     noFlyMul;
   s += airPow;
 
-  const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
   const sat = getSatelliteBonuses(w, c);
   const satMul = 1 + sat.reconAttackBonus + sat.commsTempoBonus;
   const detMul = w.strategicMunitions ? getDeterrenceCombatModifiers(w, c).munitionsCombatMul : 1;
-  const command = 1 + leaderBonuses(w, c).commandBonus;
+  const command = 1 + shared.commandBonus;
   return s * (1 + cmd.combat) * reliabilityMul * blocReadiness * satMul * detMul * comp.equipmentQualityMul * command;
 }
 
-export function groundDefense(w: WorldState, c: number): number {
-  const cmd = commanderBonuses(w, c);
+export function groundDefense(w: WorldState, c: number, shared: PowerInputs = powerInputs(w, c)): number {
   const tankMul = tankArmorCombatMultiplier(w, c);
-  const bld = getBuildingCombatBonuses(w, c);
+  const { cmd, bld, leverage } = shared;
   const comp = getCompanyBonuses(w, c);
   const noFlyMul = hasActiveUnscMeasure(w, c, 'NO_FLY_ZONE') ? 0.7 : 1.0;
 
@@ -308,7 +320,6 @@ export function groundDefense(w: WorldState, c: number): number {
     noFlyMul;
   s += airDef;
 
-  const leverage = computeArmsLeverage(w, c);
   const reliabilityMul = 1 - leverage.reliabilityPenalty;
   const blocReadiness = 1 + getDefenseBlocReadinessBonus(w, c);
   const sat = getSatelliteBonuses(w, c);
@@ -317,18 +328,16 @@ export function groundDefense(w: WorldState, c: number): number {
     ? getDeterrenceCombatModifiers(w, c)
     : { munitionsCombatMul: 1, homelandDefenseBonus: 0 };
   const detDefMul = detMod.munitionsCombatMul * (1 + detMod.homelandDefenseBonus + bld.landFortDefenseBonus);
-  return (s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul * comp.equipmentQualityMul) * (1 + leaderBonuses(w, c).commandBonus);
+  return (s * (1 + cmd.combat * 0.85) * reliabilityMul * blocReadiness * satMul * detDefMul * comp.equipmentQualityMul) * (1 + shared.commandBonus);
 }
 
-export function interceptPower(w: WorldState, c: number): number {
+export function interceptPower(w: WorldState, c: number, shared: PowerInputs = powerInputs(w, c)): number {
   const s =
     w.interceptors[c] * 0.08 +
     getEquipmentCount(w, c, 'fighters') * 0.14 +
     getEquipmentCount(w, c, 'supportGear') * 0.01;
-  const cmd = commanderBonuses(w, c);
-  const leverage = computeArmsLeverage(w, c);
   const sat = getSatelliteBonuses(w, c);
-  const bld = getBuildingCombatBonuses(w, c);
+  const { cmd, bld, leverage } = shared;
   return (
     s *
     (1 + cmd.airDefense + bld.antiAirInterceptBonus) *
@@ -353,5 +362,6 @@ export function projectionScore(w: WorldState, c: number): number {
 /** Aggregate composite military power score for UI ranking & AI threat estimation. */
 export function militaryPower(w: WorldState, c: number): number {
   const ammoFactor = 1 + clamp((w.missiles[c] + w.drones[c] * 0.35 + w.interceptors[c] * 0.5) / 800, 0, 0.55);
-  return (groundAttack(w, c) * 0.55 + groundDefense(w, c) * 0.45 + interceptPower(w, c) * 0.35) * ammoFactor;
+  const shared = powerInputs(w, c);
+  return (groundAttack(w, c, shared) * 0.55 + groundDefense(w, c, shared) * 0.45 + interceptPower(w, c, shared) * 0.35) * ammoFactor;
 }
