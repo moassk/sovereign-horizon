@@ -767,3 +767,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[13.9,31.5,25.5,44.2,24.7,19.5,31.2,24.1,23.4,15.4]` → `[13.9,32.6,24.6,41.6,23.8,17.9,30.1,20.7,23.1,15.4]`
 - **Reason:** Only lost land beats a nation, exhaustion ends a war as a ceasefire, and AI victors no longer force a side to lose.
+
+## E2B + E10 + E11 + E3 + E4 baseline
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `6.3` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `46.2` → `49.35`
+  - `avgSanctionsImposed`: `23.15` → `23.05`
+  - `avgFocusesCompleted`: `181.6` → `181.9`
+  - `avgWorldGdpT`: `47.15` → `47.19`
+  - `avgStability`: `74.4` → `74.8`
+  - `avgOilPriceUsd`: `36.1` → `33.5`
+  - `avgMaxInflationPct`: `10` → `9.6`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.9,32.6,24.6,41.6,23.8,17.9,30.1,20.7,23.1,15.4]` → `[13.7,19.9,13.1,26.8,14,12.2,16.7,12.1,14.2,12]`
+- **Reason:** The AI weighs every war before it starts one (E11), so only the two wars of 2003 from the decision trees are left. No nation collapses.
