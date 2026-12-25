@@ -152,7 +152,7 @@ export function PeaceConferenceModal() {
                         {countryNameAr(v.countryIndex)} {isMe && '(دولتك)'}
                       </span>
                       <span className="text-emerald-300">
-                        {v.remainingWarScore} / {v.totalWarScore}
+                        {v.remainingWarScore} من {v.totalWarScore}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">

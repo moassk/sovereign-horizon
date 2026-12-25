@@ -198,13 +198,13 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
             <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">
               <div className="text-slate-400">المصانع المدنية</div>
               <div className="font-bold text-emerald-300">
-                {availableCivFactories} / {totalCivFactories}
+                {availableCivFactories} من {totalCivFactories}
               </div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">
               <div className="text-slate-400">خانات البناء</div>
               <div className="font-bold text-sky-300">
-                {detail?.buildingSlotsUsed ?? 0} / {detail?.buildingSlotsMax ?? 0}
+                {detail?.buildingSlotsUsed ?? 0} من {detail?.buildingSlotsMax ?? 0}
               </div>
             </div>
             <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-1.5">

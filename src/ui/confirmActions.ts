@@ -63,3 +63,13 @@ export function scorchedEarthAction(country: number, zoneId: string, name: strin
     successToast: CONFIRM_AR.scorchDone(name),
   };
 }
+
+export function disbandAction(country: number, divisionId: number, name: string): PendingAction {
+  return {
+    title: CONFIRM_AR.disbandTitle(name),
+    body: CONFIRM_AR.disbandBody,
+    confirmLabel: CONFIRM_AR.disbandConfirm,
+    command: { type: 'disbandDivision', country, divisionId },
+    successToast: CONFIRM_AR.disbandDone(name),
+  };
+}

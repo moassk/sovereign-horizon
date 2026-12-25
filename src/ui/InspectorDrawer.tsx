@@ -212,7 +212,7 @@ export function InspectorDrawer() {
                 <div className="flex items-center justify-between text-xs font-bold text-sky-200">
                   <span>{UI_AR.focusTree}</span>
                   <span className="text-[11px] text-sky-300">
-                    {detail?.completedFocuses.length ?? 0} / {totalFocusNodes} منجز
+                    {detail?.completedFocuses.length ?? 0} من {totalFocusNodes} منجز
                   </span>
                 </div>
                 {activeFocus && activeFocusNameAr ? (
@@ -437,7 +437,7 @@ export function InspectorDrawer() {
                     <span>فصول الأزمات الكبرى (3)</span>
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    {crisisChapters.filter((ch) => ch.state === 'resolved').length} / {crisisChapters.length} منجز
+                    {crisisChapters.filter((ch) => ch.state === 'resolved').length} من {crisisChapters.length} منجز
                   </span>
                 </div>
                 <div className="space-y-1.5">

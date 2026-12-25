@@ -31,7 +31,9 @@ import {
   type DivisionTemplate,
   type SupportCompanyType,
 } from '../sim-core';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { WideModal } from './components/WideModal';
+import { disbandAction, type PendingAction } from './confirmActions';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -225,6 +227,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
   const sendCommand = useSimStore((s) => s.sendCommand);
   const showToast = useSimStore((s) => s.showToast);
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   void dataVersion;
   const detail = isPlayer ? playerDetail : selectedDetail;
@@ -435,7 +438,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                 سقف القوات الخاصة
               </span>
               <span className={`font-mono font-bold ${sfExceeds ? 'text-rose-400' : 'text-violet-300'}`}>
-                {sfUsed} / {sfCap} كتيبة
+                {sfUsed} من {sfCap} كتيبة
                 {draftSfCount > 0 ? ` (+${draftSfCount})` : ''}
               </span>
             </div>
@@ -760,7 +763,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
           <section className="space-y-1.5 rounded-xl border border-slate-700/80 bg-slate-900/85 p-3">
             <div className="flex items-center justify-between text-xs font-bold text-slate-200">
               <span>طابور التدريب</span>
-              <span className="font-mono text-[11px] text-sky-300">{trainingQueue.length} / 8</span>
+              <span className="font-mono text-[11px] text-sky-300">{trainingQueue.length} من 8</span>
             </div>
 
             {trainingQueue.length === 0 ? (
@@ -833,16 +836,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                   {isPlayer && (
                     <button
                       type="button"
-                      onClick={() => {
-                        sendCommand(
-                          {
-                            type: 'disbandDivision',
-                            country: countryIndex,
-                            divisionId: div.id,
-                          },
-                          `تم تسريح ${div.nameAr}`,
-                        );
-                      }}
+                      onClick={() => setPending(disbandAction(countryIndex, div.id, div.nameAr))}
                       className="rounded border border-rose-500/35 bg-rose-500/12 p-1 text-rose-300 hover:bg-rose-500/25"
                       title="تسريح الفرقة"
                     >
@@ -875,6 +869,18 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
         </div>
       )}
       <MilitaryHoverCard info={hoverInfo} />
+      {pending && (
+        <ConfirmDialog
+          title={pending.title}
+          body={pending.body}
+          confirmLabel={pending.confirmLabel}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            sendCommand(pending.command, pending.successToast);
+            setPending(null);
+          }}
+        />
+      )}
     </>
   );
 }
