@@ -93,6 +93,13 @@ Three sizes, in USD billions. `available` is false with `قريبًا` until E7.
 { "sau_vision": "2016-04-25" }
 ```
 
+### `victoryProgress` 🟡 (E0, hold and all 2000 values in E10)
+Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value2000` (or `null`), `now`, `target`, `met`. `unit`: `pct`, `count`, `rank` (lower is better), `score` (1 = yes, 0 = no). `daysRequired` is 0 until E10; then draw the hold bar from `daysHeld` and `daysRequired`.
+
+```json
+[{ "path": "economic", "labelAr": "القطب الاقتصادي", "met": false, "conditions": [{ "labelAr": "الحصة من الناتج العالمي", "value2000": 0.6, "now": 0.7, "target": 0.9, "unit": "pct", "met": false }], "daysHeld": 120, "daysRequired": 365 }]
+```
+
 ### `research` ⏳ (E9)
 `{ slots, slotsUsed, pointsPerMonth, sources, items }`, empty until E9. `category`: `artillery`, `tanks`, `air`, `helicopters`, `navy`, `industry`. `timing`: `early`, `onTime`, `late`. `state`: `done`, `active`, `open`, `locked`.
 

@@ -42,6 +42,9 @@ Base commit: 0a7ad0c. Primary language and layout: Arabic, RTL. Fully offline ga
 - A nation that loses a war is never erased. It becomes a subject state of the victor and can win its freedom later. The same holds for the player: military defeat does not end the campaign.
 - Internal collapse is the only campaign defeat (stability under 10 for 180 days), with a clear warning when stability falls to 20.
 - Vision 2030, NEOM and the Aramco IPO open on their real dates. All other internal decisions stay without dates.
+- A victory condition that a nation already meets in 2000 never counts. The player makes a real leap above the 2000 position and holds it for 1 to 2 years.
+- Every AI nation, not only the great powers, seriously builds its economy and army within its budget.
+- No AI nation starts a foolish war. It weighs gain against sanctions, lost trade, intervention and losses first.
 - The research table in the appendix of `PARALLEL_PLAN.md` is approved.
 - Side panels keep the map visible; big windows never cover it without need.
 - A second menu strip sits under the 56 px top bar.

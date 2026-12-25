@@ -711,6 +711,27 @@ export interface StabilityWarningView {
   daysLeft: number | null;
 }
 
+export interface VictoryConditionView {
+  labelAr: string;
+  /** Null when the number has no 2000 value to compare with. */
+  value2000: number | null;
+  now: number;
+  target: number;
+  unit: 'pct' | 'count' | 'rank' | 'score';
+  met: boolean;
+}
+
+/** How far the player is on one victory path. */
+export interface VictoryProgressView {
+  path: Exclude<VictoryPath, 'none'>;
+  labelAr: string;
+  /** All conditions hold today. */
+  met: boolean;
+  conditions: VictoryConditionView[];
+  daysHeld: number;
+  daysRequired: number;
+}
+
 export type ResearchCategory = 'artillery' | 'tanks' | 'air' | 'helicopters' | 'navy' | 'industry';
 
 export interface ResearchItemView {

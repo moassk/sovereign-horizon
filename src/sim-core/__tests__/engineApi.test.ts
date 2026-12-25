@@ -163,6 +163,15 @@ describe('E0 — the contract with the UI', () => {
     expect(detail().research?.items).toEqual([]);
   });
 
+  it('shows how far the player is on each victory path', () => {
+    const { w, detail } = setup();
+    const paths = detail().victoryProgress!;
+    expect(paths.map((p) => p.path)).toEqual(['economic', 'bloc', 'military']);
+    expect(paths[0].conditions[0].value2000).toBeGreaterThan(0);
+    for (const p of paths) expect(p.met).toBe(p.conditions.every((c) => c.met));
+    expect(w.victory.outcome).toBe('ongoing');
+  });
+
   it('ships city shapes within the size limit, the Gulf included', () => {
     const file = 'public/data/urban_areas.geojson';
     expect(statSync(file).size).toBeLessThanOrEqual(1_500_000);

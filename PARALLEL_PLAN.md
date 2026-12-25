@@ -4,23 +4,26 @@
 
 | | Antigravity (Gemini) | Claude Code |
 | --- | --- | --- |
-| الشغل | الواجهة والخريطة: الجلسات U1 إلى U10 | المحرك: الجلسات E0 إلى E9، ومعها E2B |
+| الشغل | الواجهة والخريطة: الجلسات U1 إلى U10 | المحرك: الجلسات E0 إلى E12، ومعها E2B |
 | الفرع | `ui/antigravity` | `engine/claude` |
 | المكان | جهازك، مجلد `sovereign-ui` | السحابة |
 
 ---
 
-نسخة 2 (25 ديسمبر 2026): أضيفت قرارات معاذ النهائية: E2B (الدولة التابعة)، وE9 وU10 (الأبحاث)، والتواريخ، وإنذار الاستقرار، والملحق.
+نسخة 3 (25 ديسمبر 2026): فيها قرارات معاذ النهائية: E2B (الدولة التابعة)، وE9 وU10 (الأبحاث)، وE10 (الفوز بقفزة حقيقية)، وE11 (حساب المخاطر قبل الحرب)، وE12 (سباق الاقتصاد والجيش)، والتواريخ، وإنذار الاستقرار، والملحق.
 
 # SHARED RULES (both agents read this first)
 
-## Final user decisions (version 2; they win over older text here, in docs/ROADMAP_RULES.md and in AGENTS.md)
+## Final user decisions (version 3; they win over older text here, in docs/ROADMAP_RULES.md and in AGENTS.md)
 1. AI nations never win. Only the player's campaign can end. The great powers only show a development indicator, never victory conditions, a race or a "winner".
 2. A nation that loses a war is never erased. It becomes a subject state of the victor and can win its freedom later. The same holds for the player: military defeat no longer ends the campaign.
 3. Internal collapse stays a defeat for the player (stability under 10 for 180 days), with a clear warning when stability falls to 20.
 4. Vision 2030, NEOM and the Aramco IPO open on their real dates. All other internal decisions stay without dates.
 5. The research table is approved. It is in the APPENDIX of this file.
-If a session below was already finished under version 1 of this file, do only what version 2 adds to it.
+6. A victory condition that a nation already meets in 2000 never counts as a victory. The player must make a real leap above the 2000 position and hold it for 1 to 2 years (E10).
+7. Every AI nation, not only the great powers, seriously builds its economy and army within its budget (E12).
+8. No AI nation starts a foolish war. It weighs gain against sanctions, lost trade, intervention and losses first (E11).
+If a session below was already finished under an older version of this file, do only what version 3 adds to it.
 
 Read docs/ROADMAP_RULES.md and AGENTS.md too. If they conflict with this file on file lists, branches or stopping, this file wins. All other rules there still apply: Arabic RTL, fully offline, Tauri, sim-core purity, no force push.
 
@@ -41,7 +44,7 @@ Read docs/ROADMAP_RULES.md and AGENTS.md too. If they conflict with this file on
 6. Never work in the same folder as the other agent.
 
 ## GATE
-npm run typecheck, npm test, npm run build. The engine agent also runs npm run trees, determinism, save/load, and the 10-year batch. Baseline updates are allowed for the engine agent and logged in docs/BASELINE_LOG.md. Limits: no nation collapses in more than 30% of runs, and AI wars stay between 6 and 9 per 10 years. Never weaken a test to pass. If a gate still fails after 3 honest attempts, do not push that part, log it, and go to the next independent part.
+npm run typecheck, npm test, npm run build. The engine agent also runs npm run trees, determinism, save/load, and the 10-year batch. Baseline updates are allowed for the engine agent and logged in docs/BASELINE_LOG.md. Limits: no nation collapses in more than 30% of runs, and AI wars stay at 9 or less per 10 years. From E11 on, 6 is a hope and not a limit: 3 to 9 passes. Never loosen the war rules to raise the number. Below 3, log it and explain. Never weaken a test to pass. If a gate still fails after 3 honest attempts, do not push that part, log it, and go to the next independent part.
 
 ## Report
 After each session write a short Arabic report: UI in docs/UI_LOG.md, engine in docs/NIGHT_ENGINE.md. List what changed, what you chose, what is unfinished, and screenshots for UI work.
@@ -51,7 +54,7 @@ The reference is Hearts of Iron IV with the Millennium Dawn mod: its layout and 
 
 ---
 
-# ENGINE SESSIONS (Claude Code) in this order: E0, E1, E2, E2B, E3, E4, E6, E5, E7, E8, E9
+# ENGINE SESSIONS (Claude Code) in this order: E0, E1, E2, E2B, E10, E11, E3, E4, E6, E5, E7, E8, E9, E12
 
 ## E0 — Contract (do this first and push it fast: the UI waits for it)
 1. docs/ROADMAP_RULES.md: point to PARALLEL_PLAN.md for ownership and branches. Add these user decisions: side panels keep the map visible; a second menu strip sits under the 56 px top bar; left-drag selects units; annexed land is not occupied land; the ground decides wars; government decisions cost political power (the decision tree stays time-only). Copy in the "Final user decisions" of this file and correct the old rules they replace: the player defeat rule and the 2003 Iraq exception.
@@ -66,6 +69,7 @@ The reference is Hearts of Iron IV with the Millennium Dawn mod: its layout and 
    - War losses for each side: killed, recovered, equipment lost, equipment captured, divisions destroyed.
    - Government decisions list: id, Arabic name, category, cost, days, cooldown, effects text, available, reason. Command: enactGovDecision.
    - Subject states: overlord, start day, autonomy 0-100, terms, what raises or lowers autonomy, freedom paths with available and reason. Commands: requestAutonomy, declareIndependence, releaseSubject, supportIndependence.
+   - Victory progress for each path: the value in 2000, the value now, the target, whether it is met now, days held and days required.
    - Stability warning: active, days under 10, days left before collapse.
    - Tree decisions: opensOn (date) when a decision has one.
    - Research: slots, points per month and their sources, items with category, line, year, days now (early, on time, late), effect text, state and reason. Commands: startResearch, cancelResearch.
@@ -82,7 +86,7 @@ Done when: everything compiles, the old UI still works, the batch is identical, 
 6. Tree icons: open the images in public/assets/focus and change only the "icon" values in src/data/trees/*.json that do not fit the decision (for example the financial market shows a jet, KAUST a tank). List decisions without a fitting image in ENGINE_TO_UI.md.
 7. Dates: add an optional "opensOn" field to tree decisions (tree rules, scripts/check-trees.mjs, docs/TREES_GUIDE.md). Before that date the decision is refused with the Arabic reason and the date. Set only these three in SAU.json: sau_vision 2016-04-25, sau_neom 2017-10-24, sau_aramco 2019-12-11. Check that the whole tree is still reachable.
 8. Stability warning: when the player's stability falls to 20 or less, one clear warning event says what is dragging it down, and that under 10 for 180 days ends the campaign. It can fire again only after stability has been above 25.
-9. AI victory: the engine already never ends the campaign for an AI. Keep that, add a test for it, and rename the AI texts of the engine from victory and race to development ("مؤشر التطور"). Do not change the rules for a player who plays USA, CHN or RUS: the user has not decided that.
+9. AI victory: the engine already never ends the campaign for an AI. Keep that, add a test for it, and rename the AI texts of the engine from victory and race to development ("مؤشر التطور"). The rules for a player who starts strong are in E10.
 Tests for each item.
 
 ## E2 — The ground decides the war
@@ -109,6 +113,35 @@ Now: PuppetRelation exists, but it only gives an alliance and better relations. 
 9. Clear news for: becoming a subject, autonomy steps, independence.
 Tests: Iraq loses to the USA and becomes a subject; a player Iraq keeps playing after defeat and frees itself on path a and on path b; the fall of the overlord frees its subjects; the capital is never annexed; save and load. The batch reports subjects made and freed per 10 years. Baseline update: allowed.
 
+## E10 — Victory needs a real leap (run it right after E2B)
+Now: src/sim-core/victory.ts gives a victory at day 5*365 to whoever meets a path. In 2000 the USA already meets the regional path (8 members), and China and Russia already meet the security path, so the player wins in 2005 without playing. The economic target of the USA (1.5 x 30.7% = 46% of the world) is out of reach.
+The numbers below are starting values: keep them in one constants file.
+1. Store the 2000 value of every victory number for each nation at campaign start: GDP share, alliance members, army rank, army power, share of world army power, sea passages held. Add them to saves and the hash.
+2. Economic: GDP share reaches the 2000 share x 1.5, or the 2000 share + 6 points when that is less. Debt under 60% and stability 70 or more, as now.
+3. Regional leadership: lead the strongest defensive alliance in the region with at least 5 members AND at least 3 more than in 2000. Subject states do not count.
+4. Security: the core passages and a top 3 army, capital never lost, as now. A nation that already met this in 2000 also needs all of: its share of world army power is 1.3 x its 2000 share; one more sea zone under its control than in 2000; and an army rank not worse than in 2000.
+5. Hold: all conditions of one path stay true without a break for 365 days, or 730 days for a nation that met any full path in 2000 (now USA, CHN, RUS). Check at the end of each month with the month's average, so one bad day does not matter. A failed month resets the count to zero. The count may start before 2005, but no victory comes before the first 5 years, as now.
+6. The rule is the same for every nation the player picks. AI nations never win.
+7. An event when a hold starts, at half way, and when it breaks with the reason.
+Tests: for each of the 9 core nations and 5 seeds, a player who gives no orders for 20 years never wins; if one does, raise the target of that path and log it. A scripted leap held long enough wins; a break resets it; save and load in the middle of a hold.
+
+## E11 — The AI weighs a war before it starts one
+Now: tier1.ts scores a war mostly by power ratio and bad relations, and deterrence only subtracts 0.65, so a big advantage beats it. In tier2.ts the branch for a ready casus belli does not check deterrence at all. Nobody counts sanctions, lost trade, losses or the budget.
+1. New src/sim-core/ai/warRisk.ts: assessWar(w, attacker, target) returns the gain, each cost, the chance to win, the net result and a verdict with an Arabic reason. Put everything on one scale, share of the attacker's yearly GDP. It is deterministic, has no side effects, and uses only what the attacker can know (the fog of war estimates).
+2. Gain: land and resources it can realistically take, a subject state, an end to a real threat, tree goals. All multiplied by the chance to win.
+3. Costs:
+   a. Sanctions: the likelihood and size of sanctions by nations and by the UN, from the casus belli, world tension and relations with the major powers, and the trade and import contracts lost with each of them and with the target.
+   b. Intervention: allies, defense blocs, guarantees and overlord of the target, plus possible coalitions, each with its likelihood. Compare its own side with the target AND the likely helpers, not with the target alone.
+   c. Losses: expected soldiers and equipment from strength, terrain, distance, supply and its stockpile; months of war cost against the treasury, debt and stability.
+   d. Diplomacy: relations and influence lost.
+   e. The danger that a hostile neighbor attacks while the army is away.
+4. It declares war only if all are true: net result clearly positive (at least 20% above the costs), chance to win at least 60%, no expected bankruptcy or collapse, and its divisions can reach the target. Check when it starts to justify the war AND again on the day of the declaration, and drop the justification if the answer changed.
+5. All AI war starts go through it: tier 1, tier 2, the nemesis, and offensive calls to war. Defending itself and honoring a defense treaty stay as they are. Dated historical wars in the tree files stay as they are.
+6. When the answer is no, it does something useful instead that month: economy, arms, alliances, influence or sanctions on the target, by what blocked the war.
+7. During a war it repeats the check each month and asks for peace early when continuing costs more than it brings.
+8. Small personality differences by nation profile are fine (about 15%), never enough to turn a clearly bad war into a good one.
+Tests: a weak nation does not attack a strong one; a strong nation does not attack a small one that has a strong ally; a nation that lives from trade does not risk heavy sanctions; a clearly good war still happens; a dropped justification; no AI started war with a negative result in the whole batch. The batch lists each AI war with its result, chance to win and outcome, and how many the attacker lost. Baseline update: allowed.
+
 ## E3 — Front lines and attack arrows
 1. setFrontPlan: divisions spread evenly along the front tiles. The field marshal can command a front made of several generals.
 2. startFrontPlan: they attack together toward the goal tiles, keep the line connected, send reserves to gaps and do not run into encirclement. Capturing tiles moves the line. pause and delete work. Manual orders always win over the plan.
@@ -134,7 +167,7 @@ Tests: no gaps, every tile reachable, city tiles contain their city. Put a pictu
 ## E5 — Sea transport and far wars
 1. transportDivisions: from a friendly port to a friendly or allied port, or a landing on an enemy coast. It needs transport ships and enough naval control on the route, takes real days, and supply follows.
 2. Default fleets for the big navies in more than one sea.
-3. The AI uses it for wars it is part of. The USA and the UK really reach Iraq in 2003.
+3. The AI uses it for wars it is part of. The USA and the UK really reach Iraq in 2003. The reach check of assessWar (E11) counts sea transport too.
 Tests: the USA lands divisions in Kuwait or Saudi Arabia with permission and fights in Iraq; without transports it is refused with a clear reason.
 
 ## E7 — Government decisions and loans
@@ -158,6 +191,17 @@ Tests: the tricks C6 and H6 from docs/DEEP_CRITIC_20H.md no longer work; normal 
 5. Starting research by nation: see the end of the APPENDIX.
 6. The AI fills its slots with simple priorities. No slot stays empty for more than 30 days.
 Tests: early, on time and late; points and stability; one effect per category; save and load. Baseline update: allowed.
+
+## E12 — A real race of economies and armies (last, after E8 and E9)
+Now: only the 15 tier 1 nations pick tree decisions and weigh policies. The 40 tier 2 nations only react to debt and low stability. The 113 tier 3 nations get random stability and a debt limit, and skip aiEconomy. Nobody manages inflation.
+1. Every AI nation has a plan it reviews each 6 months from its real situation: recover (debt, inflation or stability in trouble), grow, catch up with a rival, or arm against a threat. Log the plan and the reason.
+2. Compare with rivals: each nation looks at 2 or 3 neighbors or equals and tries not to fall behind in GDP per person, factories, research and army quality. That is the race. It gives no bonus and no cheat: same rules, costs and limits as the player.
+3. Economy for all tiers: tax, spending, debt payments, inflation, factories, infrastructure, resources and contracts, loans (E7), government decisions (E7), research (E9). Tier 2 nations with a tree also choose decisions. Tier 3 gets a light version of the same rules in place of random numbers.
+4. Army for all tiers within a budget: upkeep (E8) plus orders stay under a share of income that depends on the threat. Quality before number: fill, train and modernize existing divisions before new ones. It shrinks the army when the money does not cover it.
+5. Safety: no new spending in the recover plan except defense in a war, keep a cash reserve, and act at stability 35 and debt 100% before it is a crisis.
+6. Keep it real: poor nations do not become great powers in 10 years. World GDP after 10 years stays within 15% of the old baseline, unless the report shows why not.
+7. Speed: the monthly tick may get at most 15% slower. Spread the reviews over the month if needed.
+Tests: each tier moves through the plans; a threatened nation arms and a safe one grows; inflation and debt come down in recover; no nation with a balanced start collapses in peace. The batch reports by tier: GDP growth, factories, debt, inflation, stability, army strength, collapses, before and after. Collapses must not rise. Baseline update: allowed.
 
 ---
 
@@ -206,7 +250,7 @@ Drawing must stay smooth with 100 divisions. Tests for turning a drawn line into
 2. Battle window: show flanking, entrenchment, encirclement, retreat shock, terrain and plan bonus, each with its number and an icon.
 3. Enemy strength is shown as an estimate range, and as "؟" when nothing is known, with a tooltip on how to learn more.
 4. Peace: the map stays visible and demanded zones light up on it. The loser gets a clear screen: you lost, why, what they demand. Never "you can annex" on the loser's own land.
-5. The victory panel in the top bar shows the real conditions from src/sim-core/victory.ts, the same as VictoryPanel.tsx. Great powers show only "مؤشر التطور", with no victory conditions and no word about winning or a race.
+5. The victory panel in the top bar shows the real conditions from src/sim-core/victory.ts, the same as VictoryPanel.tsx. Great powers show only "مؤشر التطور", with no victory conditions and no word about winning or a race. For the player, each path shows the value in 2000, now, the target, and a hold bar such as "صمدت 120 من 365 يومًا".
 6. Subject states: a side panel for a subject (overlord, terms, autonomy bar, what raises and lowers it, the three ways to freedom with their reason when locked) and for an overlord (its subjects, release). On the map a subject keeps its own color and name, with a thin outline in the overlord's color and a small chain icon. When the player loses a war, the screen says: you are now a subject of X, these are the terms, this is how to become free. It is not a game over screen.
 
 ## U7 — One decision tree and government decisions

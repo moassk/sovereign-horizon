@@ -26,6 +26,7 @@ import {
   buildLoanQuotes,
   buildStabilityWarning,
   buildSubjectStates,
+  buildVictoryProgress,
   buildZoneProgress,
 } from './engineViews';
 import { createViewer, estimate, intelLevel, watchedTiles } from './fogOfWar';
@@ -62,6 +63,7 @@ import type {
   ResearchView,
   StabilityWarningView,
   SubjectStateView,
+  VictoryProgressView,
   ZoneProgressView,
   ActiveBattle,
   ActiveFocusState,
@@ -225,6 +227,7 @@ export interface CountryDetailView {
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
+  victoryProgress?: VictoryProgressView[];
   foggedTiles?: string[];
   /** Player detail only: rail links between held tiles, and the cities with a supply hub. */
   railLinks?: [string, string][];
@@ -644,6 +647,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.loanQuotes = buildLoanQuotes(w, w.player);
   detail.loanDebtB = 0;
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
+  detail.victoryProgress = buildVictoryProgress(w);
   detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));
   detail.battleReports = w.activeBattles.map((battle) => buildBattleReport(w, battle));
