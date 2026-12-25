@@ -1,10 +1,10 @@
 /** Who would enter a war against its attacker, before it is declared. Nothing here changes the world. */
 import { canDeclareWar } from './actions';
 import { powerRatio } from './ai/assess';
-import { isCountryDemilitarized, WORLD_TENSION_THRESHOLDS } from './diplomacyWar';
+import { isCountryDemilitarized, SURPRISE_WAR_TENSION, WORLD_TENSION_THRESHOLDS } from './diplomacyWar';
 import { subjectsOf } from './subjects';
 import type { WorldState } from './types';
-import { findWar, isAllied, rel } from './util';
+import { findWar, isAllied, rel, warTensionDelta } from './util';
 
 export interface WarJoiner {
   country: number;
@@ -14,8 +14,7 @@ export interface WarJoiner {
   certain: boolean;
 }
 
-/** World tension a surprise attack adds before the great powers decide. */
-export const SURPRISE_WAR_TENSION = 18;
+export { SURPRISE_WAR_TENSION };
 
 export function expectedJoiners(w: WorldState, attacker: number, target: number, isSurprise: boolean): WarJoiner[] {
   const joiners = new Map<number, WarJoiner>();
@@ -41,7 +40,7 @@ export function expectedJoiners(w: WorldState, attacker: number, target: number,
   for (const s of subjectsOf(w, target)) {
     if (canJoin(s) || (s !== w.player && !findWar(w, s, attacker))) add(s, 'overlord', 'دولة تابعة لها');
   }
-  const tension = w.worldTension + (isSurprise ? SURPRISE_WAR_TENSION : 0);
+  const tension = w.worldTension + (isSurprise ? warTensionDelta(w, attacker, target, SURPRISE_WAR_TENSION) : 0);
   if (tension >= WORLD_TENSION_THRESHOLDS.coalitionIntervention) {
     let places = isSurprise ? 2 : 1;
     for (let c = 0; c < w.n && places > 0; c++) {

@@ -38,6 +38,9 @@ import {
 
 export { adjustWorldTension, setWorldTension } from './util';
 
+/** World tension a surprise attack adds before the great powers decide. */
+export const SURPRISE_WAR_TENSION = 18;
+
 export const WORLD_TENSION_THRESHOLDS = {
   /** World Tension at which Tier-1 AI may begin justifying a Casus Belli. */
   aiJustifyMin: 16,
@@ -617,7 +620,7 @@ export function declareWarWithCasusBelli(
   const war = startWar(w, attacker, target, [], intensity, false, {
     casusBelliType: 'surprise',
     isSurpriseWar: true,
-    tensionOverrideDelta: 18,
+    tensionOverrideDelta: SURPRISE_WAR_TENSION,
   });
   if (!war) {
     return { ok: false, war: null, isSurprise: true, code: 'WAR_FAILED' };

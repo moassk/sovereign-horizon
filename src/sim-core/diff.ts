@@ -15,7 +15,7 @@ import { zoneNeedsWork } from './construction';
 import { buildSubjectStates } from './subjects';
 import { getPendingCeasefireOffers, type CeasefireOffer } from './peaceConference';
 import { plansOf } from './frontPlans';
-import { playerWarJoiners, type WarJoiner } from './warJoiners';
+import { playerWarJoiners, SURPRISE_WAR_TENSION, type WarJoiner } from './warJoiners';
 import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
@@ -33,6 +33,7 @@ import {
   buildVictoryProgress,
   buildZoneProgress,
 } from './engineViews';
+import { buildSeaTransport, type SeaTransportView } from './seaTransport';
 import { playerEstimate, playerIntelLevel, playerViewer, watchedTiles } from './fogOfWar';
 import { buildAiInsight, buildDevView } from './devView';
 import type { DevAiInsight, DevView } from './devTypes';
@@ -129,7 +130,7 @@ import type {
   CyberOpType,
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
-import { militaryPower } from './util';
+import { militaryPower, warTensionDelta } from './util';
 import { computeVictoryStatus } from './victory';
 
 export const SYNC_FIELDS = [
@@ -225,6 +226,8 @@ export interface CountryDetailView {
   /** Player detail only: see docs/ENGINE_API.md. */
   frontPlans?: FrontPlan[];
   divisionStatus?: DivisionStatusView[];
+  /** Transport ships, voyages under way and where the divisions in port may sail. */
+  seaTransport?: SeaTransportView;
   govDecisions?: GovDecisionView[];
   loanQuotes?: LoanQuoteView[];
   /** USD billions still owed on loans taken with takeLoan. */
@@ -250,6 +253,8 @@ export interface CountryDetailView {
   dev?: DevView;
   /** Developer mode, foreign country only: what moves its AI (E13). */
   aiInsight?: DevAiInsight;
+  /** Selected country only: what a surprise war of the player against it adds to world tension, exactly. */
+  surpriseWarTension?: number;
   /** Present for a foreign country: what the player can ask of it. */
   dealings?: DealingsView;
   /** Player detail only: countries whose land is open to the player's divisions. */
@@ -584,6 +589,9 @@ function buildForeignDetail(w: WorldState, c: number | null | undefined): Countr
     stockpile,
   };
   detail.aiInsight = buildAiInsight(w, target);
+  if (target !== w.player && w.player >= 0) {
+    detail.surpriseWarTension = Math.round(warTensionDelta(w, w.player, target, SURPRISE_WAR_TENSION) * 10) / 10;
+  }
   detail.dealings = buildDealings(w, w.player, target);
   detail.militaryPower = detail.intel.militaryPower[1];
   detail.divisions = detail.divisions.filter((d) => viewer.seesDivision(d)).map((d) => estimatedDivision(w, d));
@@ -661,6 +669,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.dev = buildDevView(w);
   detail.frontPlans = structuredClone(plansOf(w, w.player));
   detail.divisionStatus = buildDivisionStatus(w, w.player);
+  detail.seaTransport = buildSeaTransport(w, w.player);
   detail.govDecisions = [];
   detail.loanQuotes = buildLoanQuotes(w, w.player);
   detail.loanDebtB = 0;

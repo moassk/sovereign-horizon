@@ -9,6 +9,7 @@ import { getReadyCasusBelli } from '../diplomacyWar';
 import { getEquipmentCount } from '../equipment';
 import { estimate } from '../fogOfWar';
 import { TRANSPORT_SHIPS_PER_DIVISION } from '../naval';
+import { canReachBySea } from '../seaTransport';
 import { SUBJECT } from '../subjectRules';
 import { overlordOf } from '../subjects';
 import { GOV, type WorldState } from '../types';
@@ -73,7 +74,7 @@ function canReach(w: WorldState, c: number, target: number): boolean {
     isCoastalCountry(w.ids[c]) &&
     isCoastalCountry(w.ids[target]) &&
     projectionScore(w, c) > 0.45 &&
-    ships >= TRANSPORT_SHIPS_PER_DIVISION * WAR_RISK.farDivisions
+    canReachBySea(w, c, target, WAR_RISK.farDivisions)
   );
 }
 

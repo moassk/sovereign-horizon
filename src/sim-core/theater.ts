@@ -23,6 +23,7 @@ import {
   primarySeaZoneForCountry,
 } from './naval';
 import { getZoneTotalLogisticsDamage } from './occupation';
+import { overseasSupplyFactor } from './seaTransport';
 import { getTile, getZoneTiles } from '../data/tiles';
 import {
   CAUSE_SLOT,
@@ -566,7 +567,7 @@ export function computeDivisionSupplyStatus(w: WorldState, c: number, zoneId: st
   const isOverseas = zone ? zone.countryIndex !== c && !w.adjacency[c]?.includes(zone.countryIndex) : false;
   const convoyEff = isOverseas ? getOverseasConvoyEfficiency(w, c) : 1.0;
   const logisticsDmg = getZoneTotalLogisticsDamage(w, zoneId);
-  const raw = 78 * throughput * convoyEff * (1 - logisticsDmg);
+  const raw = 78 * throughput * convoyEff * (isOverseas ? overseasSupplyFactor(w, c, zoneId) : 1) * (1 - logisticsDmg);
   return Math.round(clamp(raw, 10, 100));
 }
 

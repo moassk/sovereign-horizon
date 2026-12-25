@@ -4,6 +4,7 @@
  */
 import type { TreeEffects } from '../../data/trees';
 import { COUNTRIES } from '../../data/countries';
+import { grantAccess } from '../access';
 import { endWar, startWar } from '../actions';
 import { joinWarOrAsk } from '../callToWar';
 import { addInfluence } from '../tradeInfluence';
@@ -67,6 +68,9 @@ function declareNamedWar(w: WorldState, name: string): void {
     if (id !== attackers[0] && w.index[id] === w.player) {
       joinWarOrAsk(w, { member: w.player, caller: w.index[attackers[0]!], enemy: w.index[target], reason: 'coalition', intensity: 0.9 });
     } else startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
+    // Kuwait was the coalition's base in 2003. A player who leads it keeps the choice.
+    const base = w.index['KWT'];
+    if (name === 'IRQ_coalition' && base !== w.player && !findWar(w, base, w.index[id])) grantAccess(w, w.index[id], base);
   }
 }
 

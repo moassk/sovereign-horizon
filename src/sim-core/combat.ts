@@ -21,7 +21,8 @@ import {
   type TerrainObstacle,
   type TerrainPenalty,
 } from './terrainPenalty';
-import { findSeaPath, getSeaTiles, getTile, getZoneTiles, type LandTile } from '../data/tiles';
+import { getTile, getZoneTiles, type LandTile } from '../data/tiles';
+import { seaRoute, voyageDays } from './seaTransport';
 import { applyCasStrikeInBattle, getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
 import { getBuildingCombatBonuses } from './construction';
@@ -62,7 +63,7 @@ const TERRAIN_MOVE_SPEED_MUL: Record<ZoneTerrain, number> = {
 };
 
 // Mountains and deserts weigh on the attacker instead (terrainPenalty.ts).
-const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
+export const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
   plains: 1.0,
   desert: 1.0,
   coastal: 1.08,
@@ -378,12 +379,7 @@ export const TILE_STEP_SPEEDUP = 5;
 
 /** Sea tiles a troop transport passes between two shores, both ends counted. */
 export function seaVoyageTiles(fromZoneId: string, toZoneId: string): number {
-  const nearest = (zoneId: string) => {
-    const zone = getStrategicZoneById(zoneId)!;
-    const far = (c: [number, number]) => (c[0] - zone.lng) ** 2 + (c[1] - zone.lat) ** 2;
-    return getSeaTiles().reduce((best, t) => (far(t.center) < far(best.center) ? t : best)).id;
-  };
-  return findSeaPath(nearest(fromZoneId), nearest(toZoneId)).length + 1;
+  return seaRoute(fromZoneId, toZoneId).length;
 }
 
 /** Puts a division on the next tile of its way, ending the move when nothing is left. */
@@ -417,14 +413,15 @@ function marchDailyStep(
   fromZoneId: string,
   supplyStatus: number,
 ): number {
+  // Ships do not care for the ground: loading, one day for each sea tile, unloading.
+  if (div.moveSeaZoneId) return Math.ceil(1000 / voyageDays(fromZoneId, next.zoneId)) / 10;
   const speedMul = TERRAIN_MOVE_SPEED_MUL[next.terrain] * clamp(supplyStatus / 100, 0.4, 1);
   const traitSpeed =
     div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
   const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
-  const voyageMul = div.moveSeaZoneId ? 2 / Math.max(2, seaVoyageTiles(fromZoneId, next.zoneId)) : 1;
   // The train only helps while the line ahead stays in friendly hands.
   const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
-  return (div.moveSeaZoneId ? 14 : 18) * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * voyageMul * rail;
+  return 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
 }
 
 /** Days until a marching division reaches the end of its path, if nothing stops it on the way. */

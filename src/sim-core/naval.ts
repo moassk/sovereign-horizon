@@ -189,6 +189,15 @@ export function primarySeaZoneForCountry(countryId: string, geoRegion: string): 
   }
 }
 
+/** Where the big navies stood in 2000, and the share of their ships there. The home fleet comes first. */
+const FLEET_SEAS: Readonly<Record<string, ReadonlyArray<readonly [SeaZoneId, number]>>> = {
+  USA: [['atlantic', 0.35], ['pacific', 0.3], ['arabian_gulf', 0.2], ['mediterranean', 0.15]],
+  GBR: [['atlantic', 0.75], ['arabian_gulf', 0.25]],
+  FRA: [['mediterranean', 0.6], ['atlantic', 0.4]],
+  RUS: [['black_sea', 0.4], ['pacific', 0.3], ['atlantic', 0.3]],
+  CHN: [['south_china_sea', 0.6], ['pacific', 0.4]],
+};
+
 /** Initializes commercial merchant convoy pools and initial standing military fleets for major coastal nations. */
 export function initializeNavalForWorld(
   defs: readonly CountryMetadata[],
@@ -230,19 +239,23 @@ export function initializeNavalForWorld(
     const availTransport = Math.floor(equipmentStockpile[off + 4] ?? 0);
     const availWarships = Math.floor(equipmentStockpile[off + 5] ?? 0);
     if ((d.aiTier === 1 || d.countryId === 'IRQ') && availWarships >= 4) {
-      const seaZoneId = primarySeaZoneForCountry(d.countryId, d.geoRegion);
-      const sz = SEA_ZONE_DEFS[seaZoneId];
-      fleets.push({
-        id: nextFleetId++,
-        countryIndex: c,
-        nameAr: `الأسطول الوطني (${sz.nameAr})`,
-        seaZoneId,
-        lng: sz.lng,
-        lat: sz.lat,
-        warships: Math.max(4, Math.floor(availWarships * 0.5)),
-        transportShips: Math.max(2, Math.floor(availTransport * 0.5)),
-        mission: 'supremacy',
-      });
+      const seas = FLEET_SEAS[d.countryId] ?? [[primarySeaZoneForCountry(d.countryId, d.geoRegion), 1] as const];
+      const warships = Math.max(4, Math.floor(availWarships * 0.5));
+      const transportShips = Math.max(2, Math.floor(availTransport * 0.5));
+      for (const [seaZoneId, share] of seas) {
+        const sz = SEA_ZONE_DEFS[seaZoneId];
+        fleets.push({
+          id: nextFleetId++,
+          countryIndex: c,
+          nameAr: seas[0][0] === seaZoneId ? `الأسطول الوطني (${sz.nameAr})` : `أسطول ${sz.nameAr}`,
+          seaZoneId,
+          lng: sz.lng,
+          lat: sz.lat,
+          warships: Math.floor(warships * share),
+          transportShips: Math.floor(transportShips * share),
+          mission: 'supremacy',
+        });
+      }
     }
   });
 

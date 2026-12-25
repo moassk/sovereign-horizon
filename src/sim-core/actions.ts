@@ -44,6 +44,7 @@ import {
   leaderBonuses,
   projectionScore,
   rel,
+  warTensionDelta,
 } from './util';
 
 export function setPolicies(
@@ -472,9 +473,7 @@ export function startWar(
       addRelation(w, c, a, -28);
     }
   }
-  const tensionCool = 1 - clamp(leaderBonuses(w, a).tensionReduction + leaderBonuses(w, d).tensionReduction, 0, 0.35);
-  const baseTensionDelta = meta?.tensionOverrideDelta ?? 8;
-  adjustWorldTension(w, baseTensionDelta * tensionCool);
+  adjustWorldTension(w, warTensionDelta(w, a, d, meta?.tensionOverrideDelta ?? 8));
   w.stats.warsStarted++;
   triggerWarNewspaper(w, a, d, warReasonAr(meta), eventId, meta?.onBehalfOf);
 

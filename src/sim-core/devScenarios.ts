@@ -137,6 +137,19 @@ const SCENARIOS: Partial<Record<DevScenarioId, Scenario>> = {
       (w) => (capitulationProgress(w, id(w, 'YEM')) < 100 ? [{ type: 'devOpenPeace', loser: id(w, 'YEM') }] : []),
     ],
   },
+  /** Six divisions wait on the quay of Jeddah, with ships and an escort, for an order to land in Yemen. */
+  landing: {
+    player: 'SAU',
+    seed: 20130010,
+    steps: [
+      (w) => [{ type: 'devStartWar', a: id(w, 'SAU'), b: id(w, 'YEM') }],
+      (w) => [
+        { type: 'devAddEquipment', nation: id(w, 'SAU'), equipmentType: 'transportShips', amount: 40 },
+        { type: 'devAddShips', nation: id(w, 'SAU'), seaZoneId: 'red_sea', count: 12 },
+        { type: 'devAddDivision', nation: id(w, 'SAU'), templateId: infantry(w, id(w, 'SAU')), zoneId: 'SAU_jeddah', count: 6 },
+      ],
+    ],
+  },
   bankrupt: {
     player: 'EGY',
     seed: 20130011,

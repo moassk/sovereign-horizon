@@ -86,6 +86,18 @@ Three sizes, in USD billions. `available` is false with `قريبًا` until E7.
 { "active": true, "daysUnder10": 30, "daysLeft": 150 }
 ```
 
+### `seaTransport` ✅ (E5)
+Transport ships (each division takes `perDivision`), voyages under way, and where a division standing in one of the player's ports may sail. `kind` is `port` (own, allied or a host's port) or `landing` (enemy coast). `days` counts from the nearest port `fromZoneId`; `ok: false` comes with `reasonAr`. Order: `transportDivisions`.
+
+```json
+{ "ships": { "total": 160, "busy": 16, "free": 144, "perDivision": 4 },
+  "voyages": [{ "divisionId": 9, "fromZoneId": "USA_east_coast", "toZoneId": "KWT_capital", "daysLeft": 12 }],
+  "destinations": [{ "zoneId": "KWT_capital", "fromZoneId": "USA_east_coast", "kind": "port", "days": 17, "ok": true }] }
+```
+
+### `selectedDetail.surpriseWarTension` ✅ (E5)
+What a surprise war of the player against the selected country adds to world tension, exactly (18 before the leaders' calming effect). Use it instead of a fixed `+18`.
+
 ### `warJoiners` ✅ (E2)
 Who would fight the player after a surprise attack, by target country. A target that would stand alone is absent. `certain: false` means an ally that may be called later. Show it in the confirmation of a surprise war.
 
@@ -144,7 +156,7 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `occupyZone` | ✅ E2 | `{ "type": "occupyZone", "country": 137, "divisionIds": [412, 413], "zoneId": "IRQ_basra" }` |
 | `acceptCeasefire` | ✅ E11 | `{ "type": "acceptCeasefire", "country": 137, "warId": 12 }` |
 | `refuseCeasefire` | ✅ E11 | `{ "type": "refuseCeasefire", "country": 137, "warId": 12 }` |
-| `transportDivisions` | ⏳ E5 | `{ "type": "transportDivisions", "country": 157, "divisionIds": [9], "portZoneId": "KWT_capital" }` |
+| `transportDivisions` | ✅ E5 | `{ "type": "transportDivisions", "country": 157, "divisionIds": [9], "portZoneId": "KWT_capital" }`. All of the divisions sail or none; a refusal comes in `lastCommandError` in Arabic. On an enemy coast it is a landing. |
 | `enactGovDecision` | ⏳ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
 | `takeLoan` | ⏳ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |
 | `repayLoan` | ⏳ E7 | `{ "type": "repayLoan", "country": 137, "amountB": 1 }` |

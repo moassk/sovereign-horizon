@@ -1,9 +1,20 @@
 /** How an army holds and moves a front line. The AI and the front plans of the player share it. */
 import { getTile, getZoneTiles } from '../data/tiles';
+import {
+  ATTACK_HARD_WEIGHT,
+  ATTACK_SOFT_WEIGHT,
+  ATTACKER_WIDTH,
+  ATTACKER_WIDTH_PER_EXTRA_DIRECTION,
+  DEFENDER_WIDTH,
+  DEFENSE_STAT_WEIGHT,
+  ENTRENCH_DEFENSE_PER_DAY,
+  FLANKING_BONUS,
+  TERRAIN_DEFENSE_MUL,
+} from './combat';
 import { createViewer } from './fogOfWar';
 import { divisionTileId, getBorderTiles, getCountryStrategicZones, getTileOwner, moveDivision } from './theater';
 import type { DivisionUnit, WorldState } from './types';
-import { findWar } from './util';
+import { clamp, findWar } from './util';
 
 /** Share of the army held behind the front. */
 export const AI_RESERVE_SHARE = 0.2;
@@ -12,9 +23,28 @@ export const AI_ATTACK_RATIO = 1.4;
 const MIN_FIT_STRENGTH = 25;
 const MIN_ATTACK_ORGANIZATION = 0.5;
 
-function power(d: DivisionUnit): number {
+/** What a division can put into a fight today, by the same measures the battle uses. */
+function fitness(d: DivisionUnit): number {
   const org = d.stats.organization > 0 ? d.organization / d.stats.organization : 0;
-  return d.stats.totalBattalions * (d.strength / 100) * (0.3 + 0.7 * org);
+  return (d.strength / 100) * Math.max(0.15, org) * clamp(d.supplyStatus / 100, 0.35, 1);
+}
+
+const attackPower = (d: DivisionUnit): number =>
+  (d.stats.softAttack * ATTACK_SOFT_WEIGHT + d.stats.hardAttack * ATTACK_HARD_WEIGHT) * fitness(d);
+
+/** Terrain and the holes dug since the division stopped count for the defender. */
+const defencePower = (d: DivisionUnit, tileId: string): number =>
+  (d.stats.defense * DEFENSE_STAT_WEIGHT + d.stats.softAttack * 0.25) * fitness(d) *
+  TERRAIN_DEFENSE_MUL[getTile(tileId)!.terrain] * (1 + (d.entrenchDays ?? 0) * ENTRENCH_DEFENSE_PER_DAY);
+
+/** Only the divisions that fit into the battle count: the rest waits behind them. */
+const front = (powers: number[], width: number): number =>
+  powers.sort((a, b) => b - a).slice(0, width).reduce((sum, p) => sum + p, 0);
+
+function attackStrength(attackers: DivisionUnit[]): number {
+  const sides = new Set(attackers.map(divisionTileId)).size;
+  return front(attackers.map(attackPower), ATTACKER_WIDTH + Math.max(0, sides - 1) * ATTACKER_WIDTH_PER_EXTRA_DIRECTION) *
+    (1 + FLANKING_BONUS[Math.min(4, sides)]);
 }
 
 /** Where a division is, or is going. */
@@ -69,6 +99,35 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
     .filter((t) => enemies.includes(getTileOwner(w, t.id)))
     .map((t) => t.id);
   if (border.length === 0 && attacked.size === 0) return;
+
+  // Defenders are judged only by what this nation can see.
+  const viewer = createViewer(w, c);
+  const defenceOf = (tileId: string) =>
+    front(
+      w.divisions[getTileOwner(w, tileId)]
+        .filter((d) => divisionTileId(d) === tileId && viewer.seesDivision(d))
+        .map((d) => defencePower(d, tileId)),
+      DEFENDER_WIDTH,
+    );
+
+  // An attack still on the march is called off when the target has filled up in the meantime.
+  if (options.attack) {
+    const coming = new Map<string, DivisionUnit[]>();
+    for (const d of army) {
+      const next = d.targetZoneId && !d.moveSeaZoneId ? d.path?.[0] : undefined;
+      if (!next || d.moveProgress >= 100 || !enemies.includes(getTileOwner(w, next))) continue;
+      coming.set(next, [...(coming.get(next) ?? []), d]);
+    }
+    for (const [tileId, attackers] of coming) {
+      if (w.activeBattles.some((b) => b.attackerIndex === c && (b.tileId ?? b.zoneId) === tileId)) continue;
+      if (attackStrength(attackers) >= defenceOf(tileId)) continue;
+      for (const d of attackers) {
+        d.targetZoneId = null;
+        d.moveProgress = 0;
+        delete d.path;
+      }
+    }
+  }
 
   const busy = new Set<number>();
   const free = army.filter(
@@ -128,15 +187,10 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
       else targets.set(next, [d]);
     }
   }
-  // Defenders are judged only by what this nation can see.
-  const viewer = createViewer(w, c);
   const plans = [...targets].map(([tile, attackers]) => {
-    const owner = getTileOwner(w, tile);
-    const defence = w.divisions[owner]
-      .filter((d) => divisionTileId(d) === tile && viewer.seesDivision(d))
-      .reduce((sum, d) => sum + power(d), 0);
+    const defence = defenceOf(tile);
     const sides = new Set(attackers.map(divisionTileId)).size;
-    const attack = attackers.reduce((sum, d) => sum + power(d), 0);
+    const attack = attackStrength(attackers);
     return { tile, attackers, defence, sides, ratio: defence > 0 ? attack / defence : Infinity };
   });
   const goals = options.goals ?? [];
@@ -152,7 +206,7 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
       spare(d) ||
       getTile(divisionTileId(d))!.neighbors.every((n) => n === plan.tile || !enemies.includes(getTileOwner(w, n)));
     let ready = plan.attackers.filter((d) => !busy.has(d.id) && canLeave(d));
-    if (ready.reduce((sum, d) => sum + power(d), 0) < plan.defence * AI_ATTACK_RATIO) continue;
+    if (attackStrength(ready) < plan.defence * AI_ATTACK_RATIO) continue;
     if (plan.defence === 0) ready = ready.slice(0, 1);
     for (const d of ready) send(d, plan.tile);
   }

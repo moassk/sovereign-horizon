@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkTransport } from '../seaTransport';
 import {
   createWorld,
   DEV_SCENARIO_IDS,
@@ -169,7 +170,6 @@ describe('E13 — developer mode', () => {
     }
     expect(hashWorld(w)).toBe(before);
     expect(w.devUsed).toBe(false);
-    expect(send(w, { type: 'devLoadScenario', scenarioId: 'landing' })).toBe('قريبًا');
     expect(send(w, { type: 'devFinish', kind: 'research' })).toBe('قريبًا');
   });
 
@@ -332,8 +332,13 @@ describe('E13 — developer mode', () => {
 });
 
 describe('E13 — scenarios', () => {
-  const ready = DEV_SCENARIO_IDS.filter((s) => s !== 'landing');
+  const ready = DEV_SCENARIO_IDS;
   const expected: Partial<Record<(typeof ready)[number], (w: WorldState) => void>> = {
+    landing: (w) => {
+      const ids = w.divisions[w.player].filter((d) => d.zoneId === 'SAU_jeddah').map((d) => d.id);
+      expect(ids.length).toBeGreaterThanOrEqual(6);
+      expect(checkTransport(w, w.player, 'SAU_jeddah', 'YEM_capital', 6)).toMatchObject({ ok: true, kind: 'landing' });
+    },
     iraq_2003: (w) => expect(findWar(w, w.index.USA, w.index.IRQ)).toBeDefined(),
     player_loses_war: (w) => expect(findWar(w, w.index.IRQ, w.player)).toBeDefined(),
     player_is_subject: (w) => expect(overlordOf(w, w.player)).toBe(w.index.IRQ),

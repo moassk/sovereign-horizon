@@ -1,6 +1,7 @@
 /** What the ground says about a war: who touches whom, who holds what, and who may not lose. */
 import { getZoneTiles } from '../data/tiles';
 import { getBorderTiles, getCountryStrategicZones, getNationZones, getStrategicZoneById, getTileOwner, getZoneOwner } from './theater';
+import { expeditionDivisions } from './seaTransport';
 import type { War, WorldState } from './types';
 import { clamp, isAdjacent } from './util';
 
@@ -30,7 +31,9 @@ export function haveContact(w: WorldState, a: number, d: number): boolean {
 /** Only two AI nations that cannot reach each other fight by the abstract front value. */
 export function usesHiddenFront(w: WorldState, war: War): boolean {
   if (war.attacker === w.player || war.defender === w.player) return false;
-  return !haveContact(w, war.attacker, war.defender);
+  if (haveContact(w, war.attacker, war.defender)) return false;
+  // Troops brought over the sea settle it on the ground as well.
+  return expeditionDivisions(w, war.attacker, war.defender).length === 0 && expeditionDivisions(w, war.defender, war.attacker).length === 0;
 }
 
 function lossPct(w: WorldState, nation: number, holder: number): number {

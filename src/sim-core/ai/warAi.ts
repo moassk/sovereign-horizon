@@ -9,9 +9,11 @@ import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision } from '../system
 import { updateAiPlans } from '../frontPlans';
 import { commandLine } from '../lineCommand';
 import { getZoneSovereign } from '../theater';
-import type { WorldState } from '../types';
-import { findWar } from '../util';
+import { expeditionDivisions } from '../seaTransport';
+import type { DivisionUnit, WorldState } from '../types';
+import { findWar, isAdjacent } from '../util';
 import { enemiesAtWar } from './assess';
+import { aiExpeditionOrders, aiSendExpedition } from './expeditionAi';
 
 export { AI_ATTACK_RATIO, AI_RESERVE_SHARE } from '../lineCommand';
 
@@ -42,7 +44,15 @@ export function aiWarOrders(w: WorldState, c: number): void {
   if (enemies.length === 0 || !w.divisions[c]?.length) return;
   updateAiPlans(w, c, enemies);
   const goals = w.frontPlans.filter((p) => p.countryIndex === c).flatMap((p) => p.goalTiles);
-  commandLine(w, c, w.divisions[c], enemies, { goals, attack: true });
+  // Wars over the sea have their own army: it sails once a week and fights from the host's land.
+  const abroad = new Set<DivisionUnit>();
+  for (const enemy of enemies) {
+    if (isAdjacent(w, c, enemy)) continue;
+    if (w.day % 7 === c % 7) aiSendExpedition(w, c, enemy);
+    for (const d of expeditionDivisions(w, c, enemy)) abroad.add(d);
+    aiExpeditionOrders(w, c, enemy);
+  }
+  commandLine(w, c, abroad.size > 0 ? w.divisions[c].filter((d) => !abroad.has(d)) : w.divisions[c], enemies, { goals, attack: true });
 }
 
 /** Holding conquered land costs money and calm: an AI that can no longer bear it lets the nations go. */

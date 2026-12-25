@@ -34,6 +34,11 @@ export function adjustWorldTension(w: WorldState, delta: number, _reason?: strin
   return setWorldTension(w, current + delta);
 }
 
+/** What a declaration of war really adds to world tension: leaders who calm the world soften it. */
+export function warTensionDelta(w: WorldState, attacker: number, target: number, base: number): number {
+  return base * (1 - clamp(leaderBonuses(w, attacker).tensionReduction + leaderBonuses(w, target).tensionReduction, 0, 0.35));
+}
+
 export function rel(w: WorldState, a: number, b: number): number {
   return w.relations[a * w.n + b];
 }

@@ -86,7 +86,8 @@ function applyLosses(w: WorldState, c: number, frac: number): number {
     if (d.strength <= 0) continue;
     const strLoss = d.strength * f;
     d.strength = Math.max(5, d.strength - strLoss);
-    d.organization = Math.max(5, d.organization - f * 12);
+    // Never lifts a division worn out in a battle back to 5: it has to leave the line and rest.
+    d.organization = Math.min(d.organization, Math.max(5, d.organization - f * 12));
     lost += (strLoss / 100) * Math.max(1, d.stats.totalBattalions);
   }
   return lost;

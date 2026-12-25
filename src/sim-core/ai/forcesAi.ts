@@ -74,7 +74,9 @@ function aiAir(w: WorldState, c: number, enemies: number[]): void {
         enemies
           .flatMap((e) => getCountryStrategicZones(e))
           .find(
-            (z) => enemies.includes(getZoneOwner(w, z.id)) && z.landNeighbors.some((n) => getZoneOwner(w, n) === c),
+            (z) =>
+              enemies.includes(getZoneOwner(w, z.id)) &&
+              z.landNeighbors.some((n) => getZoneOwner(w, n) === c || w.divisions[c].some((d) => d.zoneId === n)),
           )?.id);
   for (const a of w.airAssignments.filter((x) => x.countryIndex === c)) {
     if (a.targetZoneId !== target) recallAirMission(w, c, a.id);

@@ -79,6 +79,7 @@ import {
   createResourceTrade,
   getResourceTradeQuote,
 } from './strategicResources';
+import { transportDivisions } from './seaTransport';
 import { assignFrontline, getZoneOwner, moveDivision } from './theater';
 import {
   buyArmsPackage,
@@ -742,6 +743,22 @@ export function applyCommands(w: WorldState): void {
         if (!answer.ok) refuse(w, c, 'SUPPORT_REFUSED', answer.reasonAr ?? GENERIC);
         break;
       }
+      case 'transportDivisions':
+        {
+          let why = 'تعذر نقل الفرق بحرًا.';
+          attempt(
+            'TRANSPORT_REJECTED',
+            () => {
+              const ids = Array.isArray(cmd.divisionIds) ? cmd.divisionIds.filter(Number.isInteger) : [];
+              const result = transportDivisions(w, c, ids, String(cmd.portZoneId));
+              if (result.ok) releaseFromPlan(w, c, ids);
+              else why = result.reasonAr ?? why;
+              return result.ok;
+            },
+            () => why,
+          );
+        }
+        break;
       case 'assignFrontline':
         attempt(
           'FRONT_REJECTED',
@@ -761,7 +778,6 @@ export function applyCommands(w: WorldState): void {
       case 'assignAirMission':
         attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
         break;
-      case 'transportDivisions':
       case 'enactGovDecision':
       case 'takeLoan':
       case 'repayLoan':

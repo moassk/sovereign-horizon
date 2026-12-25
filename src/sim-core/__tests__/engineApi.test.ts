@@ -32,7 +32,6 @@ describe('E0 — the contract with the UI', () => {
     const { w } = setup();
     const country = w.player;
     const commands: PlayerCommand[] = [
-      { type: 'transportDivisions', country, divisionIds: [], portZoneId: 'x' },
       { type: 'enactGovDecision', country, decisionId: 'x' },
       { type: 'takeLoan', country, amountB: 1 },
       { type: 'repayLoan', country, amountB: 1 },
