@@ -32,7 +32,7 @@ import {
   type WorldState,
 } from './types';
 import { contractFlows } from './strategicResources';
-import { moneyInterestPoints } from './moneyTrouble';
+import { moneyInterestPoints, moneyLevel } from './moneyTrouble';
 import { forceUpkeep } from './upkeep';
 import { clamp, leaderBonuses, militaryPower, sanctionsWeightOn, treasuryFloor } from './util';
 
@@ -139,6 +139,22 @@ export function sovereignInterestRate(debtToGdp: number, inflation: number): num
   return clamp(baseRate + moderateSpread + stressSpread + crisisSpread + inflationPremium, 1.5, 22);
 }
 
+/** Income per person, in USD thousands, between which lenders begin and finish trusting a nation as a rich one. */
+const TRUSTED_INCOME_K = [12, 24] as const;
+/** A rich nation carries its debt as if it were this share of it: it borrows at home and cheaply. */
+const TRUSTED_DEBT_SHARE = 0.6;
+
+/** How heavy a debt of `debtPct` feels for this nation: less than its size for a rich one. */
+export function debtBurden(w: WorldState, c: number, debtPct = w.debtToGdp[c]): number {
+  const incomeK = w.gdpBillions[c] / Math.max(0.05, w.populationM[c]);
+  const trust = clamp((incomeK - TRUSTED_INCOME_K[0]) / (TRUSTED_INCOME_K[1] - TRUSTED_INCOME_K[0]), 0, 1);
+  return debtPct * (1 - (1 - TRUSTED_DEBT_SHARE) * trust);
+}
+
+/** The debt, in percent of GDP, at which markets stop lending to this nation. */
+export const creditLimitPct = (w: WorldState, c: number): number =>
+  Math.min(290, Math.round((CREDIT_REFUSAL_DEBT_THRESHOLD * 100) / Math.max(1, debtBurden(w, c, 100))));
+
 /** Weekly domestic stability erosion caused by sovereign debt stress (0 when debt <= 100%). */
 export function sovereignDebtStabilityDrag(debtToGdp: number): number {
   if (debtToGdp <= DEBT_STRESS_THRESHOLD) return 0;
@@ -149,7 +165,7 @@ export function sovereignDebtStabilityDrag(debtToGdp: number): number {
 
 /** True when sovereign debt exceeds the credit-market refusal threshold. */
 export function isCreditRefused(w: WorldState, c: number): boolean {
-  return w.debtToGdp[c] >= CREDIT_REFUSAL_DEBT_THRESHOLD;
+  return w.debtToGdp[c] >= creditLimitPct(w, c);
 }
 
 /** True if a nation can pay a cost from liquid treasury or borrow while credit markets remain open. */
@@ -162,7 +178,7 @@ export function canAffordWithCredit(w: WorldState, c: number, costBillions: numb
 
 /** Interest bill as % of GDP. */
 export function interestCost(w: WorldState, c: number): number {
-  const rate = sovereignInterestRate(w.debtToGdp[c], w.inflation[c]) + moneyInterestPoints(w, c);
+  const rate = sovereignInterestRate(debtBurden(w, c), w.inflation[c]) + moneyInterestPoints(w, c);
   return (w.debtToGdp[c] * rate) / 100;
 }
 
@@ -183,6 +199,8 @@ export function computeBudget(w: WorldState, c: number): number {
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** Cash is kept to ten thousand dollars: in the smallest nations a whole month is less than ten million. */
+const cash = (v: number) => Math.round(v * 1e5) / 1e5;
 
 /**
  * Monthly (30-day) cashflow at today's settings, in USD Billions, with resource contracts and the
@@ -229,11 +247,16 @@ export function settleMonthlyTreasuryTick(w: WorldState): void {
       net = (netB * 30) / days;
       w.cashAccrual = { country, days: 0, netB: 0 };
     }
-    if (isCreditRefused(w, i) && w.treasury[i] + net < 0) {
-      w.treasury[i] = r2(Math.min(w.treasury[i], 0));
+    const before = w.treasury[i];
+    const after = clamp(before + net, treasuryFloor(w, i), 100_000);
+    const newShortfall = Math.max(0, Math.min(-net, -after));
+    // Bonds, or arrears once nobody lends, cover the month. A deep overdraft is left to the government.
+    if (newShortfall > 0 && (isCreditRefused(w, i) || moneyLevel(w, i) < 2)) {
+      w.debtToGdp[i] = clamp(w.debtToGdp[i] + (newShortfall / Math.max(0.1, w.gdpBillions[i])) * 100, 0, 300);
+      w.treasury[i] = cash(Math.min(before, 0));
       continue;
     }
-    w.treasury[i] = r2(clamp(w.treasury[i] + net, treasuryFloor(w, i), 100_000));
+    w.treasury[i] = cash(after);
   }
 }
 
@@ -243,7 +266,7 @@ export function settleMonthlyTreasuryTick(w: WorldState): void {
  */
 export function creditBlockReason(w: WorldState, c: number, costBillions: number): string | null {
   if (Math.max(0, w.treasury[c]) >= costBillions || !isCreditRefused(w, c)) return null;
-  return `الخزينة لا تكفي (المطلوب ${r2(costBillions)} مليار $) والأسواق ترفض الإقراض لأن الدين بلغ ${Math.round(w.debtToGdp[c])}% (الحد ${CREDIT_REFUSAL_DEBT_THRESHOLD}%).`;
+  return `الخزينة لا تكفي (المطلوب ${r2(costBillions)} مليار $) والأسواق ترفض الإقراض لأن الدين بلغ ${Math.round(w.debtToGdp[c])}% (الحد ${creditLimitPct(w, c)}%).`;
 }
 
 /**
@@ -268,7 +291,7 @@ export function spendTreasuryOrDebt(
       w.lastCommandError = {
         countryIndex: c,
         code: 'CREDIT_REFUSED',
-        messageAr: `رفضت الأسواق الائتمانية الإقراض لأن الدين السيادي بلغ ${Math.round(w.debtToGdp[c])}% (الحد الأقصى ${CREDIT_REFUSAL_DEBT_THRESHOLD}%).`,
+        messageAr: `رفضت الأسواق الائتمانية الإقراض لأن الدين السيادي بلغ ${Math.round(w.debtToGdp[c])}% (الحد الأقصى ${creditLimitPct(w, c)}%).`,
         day: w.day,
       };
     }
@@ -401,17 +424,17 @@ function computeBudgetAndCashflowCore(
 
   const revenuePct = Math.max(0, revenue);
   const milPct = Math.max(0, effMilSpend + detUpkeep + w.warExposure[c] * 1.6);
-  const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c] * 0.45);
+  const investPct = Math.max(0, effInfraSpend + w.debtRepayment[c]);
   const domesticPct = Math.max(0, effBaseSpend + pillarDelta + cyber.budgetDrag + w.stimulus[c] + interest);
 
   const mercUpkeep = getMercenaryMonthlyUpkeepB(w, c);
   const contracts = contractFlows(w, c);
-  const income = r2(revenuePct * monthlyGdpScale + contracts.salesB);
-  const military = r2(milPct * monthlyGdpScale + mercUpkeep + extraB);
-  const investments = r2(investPct * monthlyGdpScale);
-  const domestic = r2(domesticPct * monthlyGdpScale + contracts.purchasesB);
-  const expenses = r2(military + investments + domestic);
-  const net = r2(income - expenses);
+  const income = cash(revenuePct * monthlyGdpScale + contracts.salesB);
+  const military = cash(milPct * monthlyGdpScale + mercUpkeep + extraB);
+  const investments = cash(investPct * monthlyGdpScale);
+  const domestic = cash(domesticPct * monthlyGdpScale + contracts.purchasesB);
+  const expenses = cash(military + investments + domestic);
+  const net = cash(income - expenses);
 
   return {
     budgetBalance: revenue - spending,
@@ -446,7 +469,8 @@ export function initializeTreasuryAndPoliticalPower(
   for (let i = 0; i < w.n; i++) {
     syncCashflow(w, i);
     if (resetTreasury) {
-      w.treasury[i] = r2(clamp(w.gdpBillions[i] * 0.08, 1.5, 500));
+      // The smallest states start with a modest reserve, not with years of income.
+      w.treasury[i] = r2(clamp(w.gdpBillions[i] * 0.08, Math.min(1.5, w.gdpBillions[i] * 0.3), 500));
     }
     const pp = computePoliticalPowerBreakdown(w, i);
     w.dailyPoliticalPowerGain[i] = pp.total;
@@ -511,7 +535,7 @@ export function weeklyEconomyTick(w: WorldState): void {
     const energyNorm = w.energyBalance[i] / 100;
     const energyGrowthImpact = energyNorm * w.globalEnergyCycle * 1.2 + clamp(exportGain * 16, -2.5, 3.2);
     const inflDrag = Math.max(0, w.inflation[i] - 5) * 0.09;
-    const debtDrag = Math.max(0, w.debtToGdp[i] - 115) * 0.02;
+    const debtDrag = Math.max(0, debtBurden(w, i) - 115) * 0.02;
     const stabDrag = Math.max(0, 50 - w.stability[i]) * 0.05;
     const warDrag = w.warExposure[i] * 2.2 + w.warDamage[i] * 22;
     const sanctionDrag = sanctionWeight * 0.95;
@@ -583,14 +607,14 @@ export function weeklyEconomyTick(w: WorldState): void {
     w.monthlyNet[i] = fiscal.cashflow.net;
     const prevDebt = w.debtToGdp[i];
     const nominalGrowth = annualizedGrowth + Math.min(w.inflation[i], 15) * 0.6;
-    const effectiveRepay = w.debtRepayment[i] * (w.budgetBalance[i] > -2 ? 1.0 : 0.45);
-    const annualDebtDelta =
-      -w.budgetBalance[i] - effectiveRepay - (prevDebt * nominalGrowth) / 100;
+    // The balance itself goes to the treasury: what it lacks becomes debt at the monthly settlement,
+    // and what is repaid here has left the treasury. Growth and prices wear the rest away.
+    const annualDebtDelta = -w.debtRepayment[i] - (prevDebt * nominalGrowth) / 100;
     w.debtToGdp[i] = clamp(prevDebt + annualDebtDelta / 52 + nextGaussian(w.rng) * 0.06, 0, 300);
     w.debtTrend[i] = w.debtToGdp[i] - prevDebt;
 
     // High sovereign debt erodes domestic stability; credit refusal blocks further deficit stimulus
-    const debtStabDrag = sovereignDebtStabilityDrag(w.debtToGdp[i]);
+    const debtStabDrag = sovereignDebtStabilityDrag(debtBurden(w, i));
     if (debtStabDrag > 0) {
       w.stability[i] = clamp(w.stability[i] - debtStabDrag, 0, 100);
     }

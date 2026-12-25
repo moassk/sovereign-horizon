@@ -26,6 +26,7 @@ const RIVALS = 3;
 /** Months between two changes of policy outside a recovery. */
 const POLICY_MONTHS = 3;
 const RESERVE_MONTHS = 2;
+const HOARD_MONTHS = 12;
 
 export const PLAN_AR: Record<AiPlanKind, string> = {
   recover: 'التعافي',
@@ -187,7 +188,9 @@ export function planPolicies(w: WorldState, c: number): void {
   } else {
     // Without a cash reserve it saves first: buildings and arms are paid from the treasury.
     const saving = w.treasury[c] < w.monthlyExpenses[c] * RESERVE_MONTHS ? 1.5 : 0;
-    const goal = (kind === 'grow' ? -0.5 : -1.5) + saving;
+    // Cash beyond a year of spending is put to work: lower taxes, more investment and less debt.
+    const hoard = w.treasury[c] > w.monthlyExpenses[c] * HOARD_MONTHS ? 2.5 : 0;
+    const goal = (kind === 'grow' ? -0.5 : -1.5) + saving - hoard;
     const spare = balance - goal;
     if (spare > 0.4) {
       // Under a threat the spare money goes to defense first.
@@ -195,7 +198,8 @@ export function planPolicies(w: WorldState, c: number): void {
       if (spare > 1.2 || behind.includes('research')) edu = 2;
       if (spare > 1.5 && w.corruption[c] > 45) sec = 2;
       if (spare > 2 && infra >= 2.8) tax = toward(tax, 17, 0.6);
-      if (w.debtToGdp[c] > 60) repay = toward(repay, 2.5, 0.3);
+      if (w.debtToGdp[c] > (hoard > 0 ? 20 : 60)) repay = toward(repay, 2.5, 0.3);
+      else repay = toward(repay, 0.4, 0.3);
     } else if (spare < -0.4) {
       tax = toward(tax, 28, 0.8);
       infra = toward(infra, 1.6, 0.2);
