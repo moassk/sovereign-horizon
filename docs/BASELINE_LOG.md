@@ -911,3 +911,21 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]` → `[21.9,38.5,48.8,67.8,47.4,34.5,33.3,22.9,19.1,13.8]`
 - **Reason:** Equal armies win 40-55% of their attacks on open ground; terrain, trenches and equipment decide the rest.
+
+## F3 — old rivalries
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2.15`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `241` → `240.6`
+  - `avgSanctionsImposed`: `19.3` → `20.05`
+  - `avgFocusesCompleted`: `194.9` → `194.4`
+  - `avgWorldGdpT`: `49.02` → `48.6`
+  - `avgStability`: `80` → `79.6`
+  - `avgOilPriceUsd`: `35.9` → `35`
+  - `avgMaxInflationPct`: `7.6` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[21.9,38.5,48.8,67.8,47.4,34.5,33.3,22.9,19.1,13.8]` → `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]`
+- **Reason:** Rivals of the year 2000 move towards war as tension rises; historical events are counted apart.
