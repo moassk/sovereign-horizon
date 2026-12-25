@@ -2,12 +2,14 @@
  * Pure Headless Victory & Loss Engine + Tier-1 AI Victory Race (Milestone M2.5-A).
  *
  * 3 Victory Paths, as docs/ROADMAP_RULES.md states them (tracked for the Player & all Tier-1 AIs):
- *  1) economic — القطب الاقتصادي: world GDP share at least 1.5x the 2000 share, Debt/GDP < 60%,
+ *  1) economic — القطب الاقتصادي: a real jump over the 2000 share of world GDP, Debt/GDP < 60%,
  *     Stability >= 70.
- *  2) bloc — الزعامة الإقليمية: lead a defensive alliance of 5+ members that is the strongest in the region.
+ *  2) bloc — الزعامة الإقليمية: lead the strongest defensive alliance of the region, 5+ members and 3 more
+ *     than in 2000.
  *  3) military — الأمن: hold the core sea chokepoints, rank in the top 3 armies, and never have lost
- *     the capital.
- * No path counts in the first five years, so starting positions alone never win early.
+ *     the capital. A nation that had all that in 2000 has to grow on top of it.
+ * All conditions of one path must hold for a year (two for a nation that met a path in 2000), and no
+ * victory comes in the first five years. The numbers live in victoryRules.ts.
  *
  * One loss condition: الانهيار الداخلي (Internal Collapse), stability < 10 for 180 days in a row.
  * A military defeat makes the player a subject state (subjects.ts). A subject cannot win.
@@ -19,23 +21,29 @@ import { emitEvent, getCause } from './causality';
 import { isCoastalCountry } from './construction';
 import { overlordOf } from './subjects';
 import { getNavalSupremacy, primarySeaZoneForCountry } from './naval';
+import { enqueueNotice } from './pulse';
 import {
   CAUSE_SLOT,
+  SEA_ZONES,
   type AiRivalProgress,
   type DefeatReason,
   type SeaZoneId,
+  type VictoryConditionView,
+  type VictoryNumbers,
   type VictoryPath,
+  type VictoryStart,
   type VictoryStatus,
   type WorldState,
 } from './types';
 import { clamp, countAlliances, militaryPower } from './util';
+import { VICTORY } from './victoryRules';
 
 export const INTERNAL_COLLAPSE_DAYS = 180;
-export const VICTORY_MIN_DAY = 5 * 365;
-export const ECONOMIC_SHARE_MULTIPLE = 1.5;
-export const REGIONAL_ALLIANCE_SIZE = 5;
-/** Naval supremacy over a chokepoint that counts as holding it. */
-export const CHOKEPOINT_SUPREMACY = 0.6;
+export const VICTORY_MIN_DAY = VICTORY.minDay;
+/** Deprecated: read victoryRules.ts. */
+export const ECONOMIC_SHARE_MULTIPLE = VICTORY.shareMultiple;
+export const REGIONAL_ALLIANCE_SIZE = VICTORY.allianceSize;
+export const CHOKEPOINT_SUPREMACY = VICTORY.chokepointSupremacy;
 
 const CHOKEPOINTS: Record<string, readonly SeaZoneId[]> = {
   SAU: ['strait_of_hormuz', 'bab_el_mandeb'],
@@ -163,6 +171,181 @@ function buildGlobalContext(w: WorldState): GlobalContext {
   return { worldGdp: Math.max(1, worldGdp), milPowers, allianceNetworkPowers, maxAlliancePower };
 }
 
+type WinPath = Exclude<VictoryPath, 'none'>;
+const WIN_PATHS: readonly WinPath[] = ['economic', 'bloc', 'military'];
+
+/** What the three paths measure, for one nation today. */
+export function measureVictory(w: WorldState, c: number, ctx?: GlobalContext): VictoryNumbers {
+  const g = ctx ?? buildGlobalContext(w);
+  const region = COUNTRIES[c].geoRegion;
+  const myMil = g.milPowers[c];
+  const members = defenseNetwork(w, c);
+  let armyRank = 1;
+  let worldArmy = 0;
+  let strongest = countAlliances(w, c) >= 1;
+  let leads = strongest;
+  for (let i = 0; i < w.n; i++) {
+    worldArmy += g.milPowers[i];
+    if (i === c) continue;
+    if (g.milPowers[i] > myMil) armyRank++;
+    if (members.includes(i)) {
+      if (g.milPowers[i] > myMil) leads = false;
+    } else if (COUNTRIES[i].geoRegion === region && g.allianceNetworkPowers[i] > g.allianceNetworkPowers[c]) {
+      // Strongest: no alliance of a nation of this region, outside this one, is stronger.
+      strongest = false;
+    }
+  }
+  const holds = (z: SeaZoneId) => getNavalSupremacy(w, c, z) >= VICTORY.chokepointSupremacy;
+  return {
+    gdpShare: w.gdpBillions[c] / g.worldGdp,
+    debt: w.debtToGdp[c],
+    stability: w.stability[c],
+    members: members.length,
+    leads: Number(leads),
+    strongest: Number(strongest),
+    passages: coreChokepoints(w.ids[c], region).filter(holds).length,
+    seaZones: SEA_ZONES.filter(holds).length,
+    armyRank,
+    armyPower: myMil,
+    armyShare: myMil / Math.max(1, worldArmy),
+    capitalKept: w.capitalLost[c] === 0 ? 1 : 0,
+  };
+}
+
+const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits;
+
+/** The conditions of each path for these numbers. The view and the monthly check read the same list. */
+export function victoryConditions(w: WorldState, c: number, now: VictoryNumbers): Record<WinPath, VictoryConditionView[]> {
+  const start = w.victoryStart[c];
+  const atLeast = (labelAr: string, v: number, target: number, unit: VictoryConditionView['unit'], value2000: number | null = null) => ({
+    labelAr, value2000, now: v, target, unit, met: v >= target,
+  });
+  const share = (labelAr: string, v: number, target: number, from: number): VictoryConditionView => ({
+    labelAr, value2000: round(from * 100, 1), now: round(v * 100, 1), target: round(target * 100, 1), unit: 'pct', met: v >= target,
+  });
+  const passages = coreChokepoints(w.ids[c], COUNTRIES[c].geoRegion).length;
+  const rankTarget = start.metSecurity ? Math.min(VICTORY.armyRank, start.armyRank) : VICTORY.armyRank;
+  const armyRank = Math.round(now.armyRank);
+  return {
+    economic: [
+      share('الحصة من الناتج العالمي', now.gdpShare, economicTarget(start), start.gdpShare),
+      {
+        labelAr: 'الدين من الناتج', value2000: null, now: Math.round(now.debt), target: VICTORY.maxDebtPct, unit: 'pct',
+        met: now.debt < VICTORY.maxDebtPct,
+      },
+      { ...atLeast('الاستقرار', Math.round(now.stability), VICTORY.minStability, 'pct'), met: now.stability >= VICTORY.minStability },
+    ],
+    bloc: [
+      atLeast('أعضاء التحالف', Math.round(now.members), membersTarget(start), 'count', start.members),
+      atLeast('قيادة التحالف', Math.round(now.leads), 1, 'score'),
+      atLeast('أقوى تحالف في المنطقة', Math.round(now.strongest), 1, 'score'),
+    ],
+    military: [
+      atLeast('الممرات الأساسية', Math.round(now.passages), passages, 'count', start.passages),
+      { labelAr: 'ترتيب الجيش', value2000: start.armyRank, now: armyRank, target: rankTarget, unit: 'rank', met: armyRank <= rankTarget },
+      atLeast('العاصمة لم تسقط', now.capitalKept === 1 ? 1 : 0, 1, 'score'),
+      ...(start.metSecurity
+        ? [
+            share('الحصة من قوة جيوش العالم', now.armyShare, start.armyShare * VICTORY.armyShareMultiple, start.armyShare),
+            atLeast('المناطق البحرية تحت سيطرتك', Math.round(now.seaZones), start.seaZones + VICTORY.seaZonesMore, 'count', start.seaZones),
+          ]
+        : []),
+    ],
+  };
+}
+
+const economicTarget = (s: VictoryStart) => Math.min(s.gdpShare * VICTORY.shareMultiple, s.gdpShare + VICTORY.sharePointsMore);
+const membersTarget = (s: VictoryStart) => Math.max(VICTORY.allianceSize, s.members + VICTORY.allianceMembersMore);
+
+/** Where every nation stands when the campaign starts: victory is measured against it. */
+export function recordVictoryStart(w: WorldState): VictoryStart[] {
+  const ctx = buildGlobalContext(w);
+  return w.ids.map((id, c) => {
+    const v = measureVictory(w, c, ctx);
+    const metSecurity =
+      v.passages === coreChokepoints(id, COUNTRIES[c].geoRegion).length && v.armyRank <= VICTORY.armyRank;
+    const metRegion = v.members >= VICTORY.allianceSize && v.leads === 1 && v.strongest === 1;
+    return {
+      gdpShare: round(v.gdpShare, 6),
+      members: v.members,
+      armyRank: v.armyRank,
+      armyPower: round(v.armyPower, 2),
+      armyShare: round(v.armyShare, 6),
+      passages: v.passages,
+      seaZones: v.seaZones,
+      metSecurity,
+      metAny: metSecurity || metRegion,
+    };
+  });
+}
+
+export const holdDaysRequired = (w: WorldState, c: number): number =>
+  w.victoryStart[c].metAny ? VICTORY.holdDaysStrong : VICTORY.holdDays;
+
+/** Weekly: adds the player's numbers of today to the month. */
+export function sampleVictoryNumbers(w: WorldState): void {
+  if (w.player < 0) return;
+  const now = measureVictory(w, w.player);
+  const month = w.victoryHold.month;
+  month.samples++;
+  for (const k of Object.keys(now) as (keyof VictoryNumbers)[]) month.sum[k] = round((month.sum[k] ?? 0) + now[k], 6);
+}
+
+function holdNews(w: WorldState, path: WinPath, headlineAr: string, bodyAr: string, kind: 'stability_recovery' | 'stability_drop'): void {
+  const id = emitEvent(w, kind, w.player, -1, [getCause(w, w.player, CAUSE_SLOT.stability)], w.victoryHold.days[path], headlineAr);
+  enqueueNotice(w, {
+    key: `victory_hold_${path}_${w.day}`,
+    category: 'geopolitics',
+    headlineAr,
+    subheadlineAr: `طريق ${VICTORY_PATH_LABELS_AR[path]}`,
+    bodyAr,
+    countryIndex: w.player,
+    triggerEventId: id,
+  });
+}
+
+/** Monthly: a path whose conditions held on average adds the month; a failed month starts over. */
+export function monthlyVictoryHoldTick(w: WorldState): void {
+  const p = w.player;
+  if (p < 0 || w.victory.outcome !== 'ongoing') return;
+  const hold = w.victoryHold;
+  if (hold.month.samples === 0) sampleVictoryNumbers(w);
+  const mean = Object.fromEntries(
+    Object.entries(hold.month.sum).map(([k, v]) => [k, v / hold.month.samples]),
+  ) as unknown as VictoryNumbers;
+  const passed = Math.max(0, w.day - hold.month.fromDay);
+  hold.month = { fromDay: w.day, samples: 0, sum: {} };
+
+  const required = holdDaysRequired(w, p);
+  const conditions = victoryConditions(w, p, mean);
+  for (const path of WIN_PATHS) {
+    const failed = conditions[path].filter((c) => !c.met);
+    const before = hold.days[path];
+    const name = VICTORY_PATH_LABELS_AR[path];
+    if (failed.length > 0) {
+      hold.days[path] = 0;
+      if (before > 0) {
+        const why = failed.map((c) => c.labelAr).join('، ');
+        holdNews(w, path, `انقطع طريق النصر: ${name}`, `صمد الشرط ${before} يومًا ثم انكسر. السبب: ${why}. يبدأ العد من الصفر.`, 'stability_drop');
+      }
+      continue;
+    }
+    hold.days[path] = before + passed;
+    if (before === 0) {
+      holdNews(w, path, `بدأ العد نحو النصر: ${name}`, `تحققت كل الشروط. حافظ عليها ${required} يومًا متتاليًا.`, 'stability_recovery');
+    } else if (before * 2 < required && hold.days[path] * 2 >= required) {
+      holdNews(w, path, `نصف الطريق إلى النصر: ${name}`, `صمدت الشروط ${hold.days[path]} يومًا من ${required}.`, 'stability_recovery');
+    }
+  }
+}
+
+/** The path the player has held long enough, if any. */
+export function heldPath(w: WorldState): VictoryPath {
+  if (w.player < 0 || w.day < VICTORY.minDay) return 'none';
+  const required = holdDaysRequired(w, w.player);
+  return WIN_PATHS.find((path) => w.victoryHold.days[path] >= required) ?? 'none';
+}
+
 export interface CountryVictoryEval {
   achievedPath: VictoryPath;
   economicPct: number;
@@ -198,79 +381,65 @@ export function evaluateCountryVictory(
 
   const gdp = w.gdpBillions[c];
   let gdpRank = 1;
-  const myMil = g.milPowers[c];
-  let milRank = 1;
   let regionalMilRank = 1;
   const region = COUNTRIES[c].geoRegion;
-
   for (let i = 0; i < n; i++) {
     if (i === c) continue;
     if (w.gdpBillions[i] > gdp) gdpRank++;
-    if (g.milPowers[i] > myMil) {
-      milRank++;
-      if (COUNTRIES[i].geoRegion === region) regionalMilRank++;
-    }
+    if (g.milPowers[i] > g.milPowers[c] && COUNTRIES[i].geoRegion === region) regionalMilRank++;
   }
 
   const gdpMultiple = gdp / Math.max(0.1, w.initialGdp[c]);
-  const gdpShare = gdp / g.worldGdp;
-  const initialShare = w.initialGdp[c] / Math.max(1, w.market.worldGdp0);
   const tier = w.aiTier[c];
-  const targetShare = initialShare * ECONOMIC_SHARE_MULTIPLE;
-
+  const start = w.victoryStart[c];
+  const now = measureVictory(w, c, g);
+  const conditions = victoryConditions(w, c, now);
   const eligible = w.day >= VICTORY_MIN_DAY;
+  const done = (path: WinPath) => eligible && conditions[path].every((x) => x.met);
+  const gdpShare = now.gdpShare;
+  const targetShare = economicTarget(start);
 
   // --- Path 1: economic ---
-  const econShare = gdpShare >= targetShare;
-  const econDebt = w.debtToGdp[c] < 60;
-  const econStab = w.stability[c] >= 70;
-  const econDone = eligible && econShare && econDebt && econStab;
+  const econDone = done('economic');
   const economicPct = score(
     econDone,
     clamp(gdpShare / targetShare, 0, 1) * 0.6 +
-      (econDebt ? 0.2 : 0.2 * clamp(1 - (w.debtToGdp[c] - 60) / 70, 0, 1)) +
-      0.2 * clamp(w.stability[c] / 70, 0, 1),
+      (now.debt < VICTORY.maxDebtPct ? 0.2 : 0.2 * clamp(1 - (now.debt - VICTORY.maxDebtPct) / 70, 0, 1)) +
+      0.2 * clamp(now.stability / VICTORY.minStability, 0, 1),
   );
 
   // --- Path 2: regional leadership ---
-  const members = defenseNetwork(w, c);
   const allianceCount = countAlliances(w, c);
-  const netPower = g.allianceNetworkPowers[c];
-  // Strongest: no alliance of a nation of this region, outside this one, is stronger.
-  let inStrongestAlliance = allianceCount >= 1;
-  let leadsAlliance = inStrongestAlliance;
-  for (let i = 0; i < n; i++) {
-    if (i === c) continue;
-    if (members.includes(i)) {
-      if (g.milPowers[i] > myMil) leadsAlliance = false;
-    } else if (COUNTRIES[i].geoRegion === region && g.allianceNetworkPowers[i] > netPower) {
-      inStrongestAlliance = false;
-    }
-  }
-  const allianceMembers = members.length;
-  const blocDone = eligible && leadsAlliance && inStrongestAlliance && allianceMembers >= REGIONAL_ALLIANCE_SIZE;
+  const leadsAlliance = now.leads === 1;
+  const inStrongestAlliance = now.strongest === 1;
+  const allianceMembers = now.members;
+  const blocDone = done('bloc');
   // Influence only nudges the bar toward the goal; it is not one of the conditions.
   let influence = 0;
   for (let o = 0; o < n; o++) if (o !== c && w.aiTier[o] <= 2) influence += w.influence[c * n + o];
   const blocPct = score(
     blocDone,
-    clamp(allianceMembers / REGIONAL_ALLIANCE_SIZE, 0, 1) * 0.45 +
+    clamp(allianceMembers / membersTarget(start), 0, 1) * 0.45 +
       (leadsAlliance ? 0.2 : 0) +
       (inStrongestAlliance ? 0.2 : 0) +
       clamp(influence / 220, 0, 1) * 0.15,
   );
 
   // --- Path 3: security ---
-  const chokepoints = coreChokepoints(w.ids[c], region);
-  const chokepointsHeld = chokepoints.filter((z) => getNavalSupremacy(w, c, z) >= CHOKEPOINT_SUPREMACY).length;
-  const capitalKept = w.capitalLost[c] === 0;
-  const militaryDone = eligible && chokepointsHeld === chokepoints.length && milRank <= 3 && capitalKept;
-  const militaryPct = score(
-    militaryDone,
-    (chokepoints.length ? chokepointsHeld / chokepoints.length : 1) * 0.4 +
-      (milRank <= 3 ? 0.4 : 0.4 * clamp(1 - (milRank - 3) / 18, 0.05, 0.85)) +
-      (capitalKept ? 0.2 : 0),
-  );
+  const chokepointsTotal = coreChokepoints(w.ids[c], region).length;
+  const chokepointsHeld = now.passages;
+  const milRank = now.armyRank;
+  const capitalKept = now.capitalKept === 1;
+  const militaryDone = done('military');
+  const base =
+    (chokepointsTotal ? chokepointsHeld / chokepointsTotal : 1) * 0.4 +
+    (milRank <= 3 ? 0.4 : 0.4 * clamp(1 - (milRank - 3) / 18, 0.05, 0.85)) +
+    (capitalKept ? 0.2 : 0);
+  const growth =
+    (clamp(now.armyShare / Math.max(1e-6, start.armyShare * VICTORY.armyShareMultiple), 0, 1) +
+      clamp(now.seaZones / (start.seaZones + VICTORY.seaZonesMore), 0, 1)) /
+    2;
+  const militaryPct = score(militaryDone, start.metSecurity ? base * 0.6 + growth * 0.4 : base);
 
   // Relations figures kept for the diplomacy summary.
   let highRelKeyNations = 0;
@@ -304,7 +473,7 @@ export function evaluateCountryVictory(
     allianceMembers,
     leadsAlliance,
     chokepointsHeld,
-    chokepointsTotal: chokepoints.length,
+    chokepointsTotal,
     capitalKept,
     highRelKeyNations,
     targetKeyNations,
@@ -411,6 +580,7 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
   let defeatReason = w.victory.defeatReason;
   let winnerCountryIndex = w.victory.winnerCountryIndex;
 
+  const won = heldPath(w);
   if (outcome === 'ongoing') {
     // 1. Check Player Loss Conditions first
     if (w.lowStabilityDays[p] >= INTERNAL_COLLAPSE_DAYS) {
@@ -426,22 +596,30 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
         w.lowStabilityDays[p],
         DEFEAT_REASON_LABELS_AR.internal_collapse,
       );
-    } else if (overlordOf(w, p) === null && pe.achievedPath !== 'none') {
-      // 2. Check Player Victory (3 paths)
+    } else if (overlordOf(w, p) === null && won !== 'none') {
+      // 2. A path held long enough wins
       outcome = 'victory';
       achieved = true;
-      path = pe.achievedPath;
+      path = won;
       winnerCountryIndex = p;
       const winCauses =
-        pe.achievedPath === 'economic'
+        won === 'economic'
           ? [getCause(w, p, CAUSE_SLOT.gdp), getCause(w, p, CAUSE_SLOT.focus)]
-          : pe.achievedPath === 'bloc'
+          : won === 'bloc'
             ? [getCause(w, p, CAUSE_SLOT.diplomacy)]
             : [getCause(w, p, CAUSE_SLOT.war), getCause(w, p, CAUSE_SLOT.focus)];
-      emitEvent(w, 'victory_achieved', p, -1, winCauses, 1, VICTORY_PATH_LABELS_AR[pe.achievedPath]);
+      emitEvent(w, 'victory_achieved', p, -1, winCauses, 1, VICTORY_PATH_LABELS_AR[won]);
     }
     // P1.3: Tier-1 AI progress is tracked only as a development indicator and never ends the player's campaign.
   }
+
+  // A path whose conditions are met still has to hold: only the finished one shows 100.
+  const shown = (id: WinPath, value: number) => (path === id || won === id ? 100 : Math.min(99, value));
+  const pct = {
+    economic: shown('economic', pe.economicPct),
+    bloc: shown('bloc', pe.blocPct),
+    military: shown('military', pe.militaryPct),
+  };
 
   return {
     achieved,
@@ -449,10 +627,10 @@ export function computeVictoryStatus(w: WorldState): VictoryStatus {
     path,
     defeatReason,
     winnerCountryIndex,
-    economicPct: pe.economicPct,
-    blocPct: pe.blocPct,
-    militaryPct: pe.militaryPct,
-    regionalPct: Math.max(pe.blocPct, pe.militaryPct),
+    economicPct: pct.economic,
+    blocPct: pct.bloc,
+    militaryPct: pct.military,
+    regionalPct: Math.max(pct.bloc, pct.military),
     gdpRank: pe.gdpRank,
     gdpSharePct: pe.gdpSharePct,
     targetGdpSharePct: pe.targetGdpSharePct,

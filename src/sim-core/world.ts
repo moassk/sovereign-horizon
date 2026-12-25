@@ -37,7 +37,7 @@ import {
   recomputeStrategicResources,
 } from './strategicResources';
 import { createInitialActiveLeaderIds } from './succession';
-import { computeVictoryStatus, createEmptyVictoryStatus } from './victory';
+import { computeVictoryStatus, createEmptyVictoryStatus, recordVictoryStart } from './victory';
 import {
   BLOCS,
   CAUSE_SLOT_COUNT,
@@ -386,6 +386,8 @@ export function createWorld(
     causalLinks: [],
     nextEventId: 1,
     victory: createEmptyVictoryStatus(),
+    victoryStart: [],
+    victoryHold: { days: { economic: 0, bloc: 0, military: 0 }, month: { fromDay: 0, samples: 0, sum: {} } },
     commands: [],
     stats: {
       warsStarted: 0,
@@ -548,6 +550,7 @@ export function createWorld(
     w.initialHighRelCount[a] = high;
   }
 
+  w.victoryStart = recordVictoryStart(w);
   w.victory = computeVictoryStatus(w);
   initializeTreasuryAndPoliticalPower(w, true, true);
   recomputeStrategicResources(w);

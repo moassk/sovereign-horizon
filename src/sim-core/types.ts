@@ -1537,6 +1537,43 @@ export type PlayerCommand =
   | { type: 'startResearch'; country: number; itemId: string }
   | { type: 'cancelResearch'; country: number; itemId: string };
 
+/** What the three victory paths measure for one nation. Yes/no values are 0 or 1. */
+export interface VictoryNumbers {
+  gdpShare: number;
+  debt: number;
+  stability: number;
+  members: number;
+  leads: number;
+  strongest: number;
+  passages: number;
+  seaZones: number;
+  armyRank: number;
+  armyPower: number;
+  armyShare: number;
+  capitalKept: number;
+}
+
+/** A nation's numbers at the start of the campaign. */
+export interface VictoryStart {
+  gdpShare: number;
+  members: number;
+  armyRank: number;
+  armyPower: number;
+  armyShare: number;
+  passages: number;
+  seaZones: number;
+  /** It already met the security path, or any path, in 2000. */
+  metSecurity: boolean;
+  metAny: boolean;
+}
+
+export interface VictoryHold {
+  /** Days in a row the conditions of each path have held. */
+  days: Record<Exclude<VictoryPath, 'none'>, number>;
+  /** The running month: its samples are averaged at its end. */
+  month: { fromDay: number; samples: number; sum: Partial<Record<keyof VictoryNumbers, number>> };
+}
+
 export interface SimStats {
   warsStarted: number;
   warsEnded: number;
@@ -1822,6 +1859,10 @@ export interface WorldState {
   /** Zones signed over in a peace treaty, by zone id. */
   annexedZones: Record<string, AnnexedZone>;
   /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
+  /** Where every nation stood in 2000, by country index. */
+  victoryStart: VictoryStart[];
+  /** How long the player has held each victory path. */
+  victoryHold: VictoryHold;
   actionCooldowns: Record<string, number>;
   /** Oil price at the last shock in the news; 0 before the first. */
   lastOilShockPrice: number;
