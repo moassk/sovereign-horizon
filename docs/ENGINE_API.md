@@ -86,6 +86,19 @@ Three sizes, in USD billions. `available` is false with `قريبًا` until E7.
 { "active": true, "daysUnder10": 30, "daysLeft": 150 }
 ```
 
+### `warJoiners` ✅ (E2)
+Who would fight the player after a surprise attack, by target country. A target that would stand alone is absent. `certain: false` means an ally that may be called later. Show it in the confirmation of a surprise war.
+
+```json
+{ "102": [{ "country": 157, "reason": "guarantee", "reasonAr": "أعطتها ضمانًا دفاعيًا", "certain": true }] }
+```
+
+### Occupying a whole zone ✅ (E2)
+`occupyZone` spreads the divisions over the zone's tiles and they go on until all of it is taken. `moveDivision` to an enemy zone **without** `targetTileId` now does the same. A division on such an order has `occupyZoneId`. `war.front` of a war the player fights is now the balance of land (−100 to 100), not a hidden value.
+
+### Ceasefire offers ✅ (E2)
+The offer comes as a news question (`ceasefire:accept:<warId>` / `ceasefire:refuse:<warId>`), after 5 years or when a side is exhausted. A conference with `ceasefire: true` has no loser: hide the word «خسر», and `puppetNation` is refused in it.
+
 ### `cooldowns` ✅ (E1)
 Diplomatic steps the player must wait for. `kind`: `peace` or `relations`. A command given too early is refused with the days left.
 
@@ -122,7 +135,7 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `startFrontPlan` | ⏳ E3 | `{ "type": "startFrontPlan", "country": 137, "planId": 1 }` |
 | `pauseFrontPlan` | ⏳ E3 | `{ "type": "pauseFrontPlan", "country": 137, "planId": 1 }` |
 | `deleteFrontPlan` | ⏳ E3 | `{ "type": "deleteFrontPlan", "country": 137, "planId": 1 }` |
-| `occupyZone` | ⏳ E2 | `{ "type": "occupyZone", "country": 137, "divisionIds": [412, 413], "zoneId": "IRQ_basra" }` |
+| `occupyZone` | ✅ E2 | `{ "type": "occupyZone", "country": 137, "divisionIds": [412, 413], "zoneId": "IRQ_basra" }` |
 | `transportDivisions` | ⏳ E5 | `{ "type": "transportDivisions", "country": 157, "divisionIds": [9], "portZoneId": "KWT_capital" }` |
 | `enactGovDecision` | ⏳ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
 | `takeLoan` | ⏳ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |

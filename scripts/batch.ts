@@ -676,6 +676,8 @@ function fmtDelta(curr: number, base: number, decimals = 2): string {
   return `${base.toFixed(decimals)} -> ${curr.toFixed(decimals)} (${sign}${diff.toFixed(decimals)})`;
 }
 
+// A comparison never touches the baseline, but may keep its own numbers in --out.
+if (compareMode && outPath) writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
 if (compareMode) {
   if (!existsSync(comparePath)) {
     console.error(`Baseline file not found: ${comparePath}`);

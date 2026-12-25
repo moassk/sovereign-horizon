@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { dailyOccupyOrdersTick } from './occupyOrders';
 import { treeBorderDefense } from './systems/treeValues';
 import { dailyHomecomingTick } from './homecoming';
 import { weaponCover, weaponMultiplier } from './weapons';
@@ -446,6 +447,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
   dailyHomecomingTick(w);
   dailyFrontPlanningTick(w);
   dailyStrandedDivisionTick(w);
+  dailyOccupyOrdersTick(w);
 
   // 1. Advance active division movement (skips idle divisions in O(1))
   for (let c = 0; c < w.n; c++) {

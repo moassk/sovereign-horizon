@@ -8,6 +8,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { resolveOffer } from './offers';
+import { acceptCeasefireOffer, refuseCeasefireOffer } from './peaceConference';
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
 import { resolveWarCall } from './callToWar';
@@ -90,7 +91,7 @@ export function computeGdpRanks(w: WorldState): Int16Array {
 }
 
 /** Choices put to the player's own nation: its tree, a crisis at home, an offer or a call to war. */
-const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|dilemma|recession)[:_]/;
+const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|ceasefire|dilemma|recession)[:_]/;
 
 /**
  * True only when the news concerns the player's nation (it is a party, or an ally or a neighbour of
@@ -905,6 +906,10 @@ export function resolveNewspaperChoice(
         resolveWarCall(w, c, choiceId);
       } else if (choiceId.startsWith('offer:')) {
         resolveOffer(w, c, choiceId);
+      } else if (choiceId.startsWith('ceasefire:')) {
+        const [, answer, warId] = choiceId.split(':');
+        if (answer === 'accept') acceptCeasefireOffer(w, Number(warId));
+        else refuseCeasefireOffer(w, Number(warId));
       } else if (choiceId.startsWith('deterrence_')) {
         const opp = ev.countryIndex === c ? ev.targetIndex : ev.countryIndex;
         applyDeterrenceNewspaperChoice(w, c, opp, choiceId);

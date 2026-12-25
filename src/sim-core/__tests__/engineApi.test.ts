@@ -36,7 +36,6 @@ describe('E0 — the contract with the UI', () => {
       { type: 'startFrontPlan', country, planId: 1 },
       { type: 'pauseFrontPlan', country, planId: 1 },
       { type: 'deleteFrontPlan', country, planId: 1 },
-      { type: 'occupyZone', country, divisionIds: [], zoneId: 'x' },
       { type: 'transportDivisions', country, divisionIds: [], portZoneId: 'x' },
       { type: 'enactGovDecision', country, decisionId: 'x' },
       { type: 'takeLoan', country, amountB: 1 },
