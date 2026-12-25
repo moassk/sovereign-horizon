@@ -79,7 +79,7 @@ export function WorldTensionGlobe() {
 
   return (
     <div
-      className="fixed top-20 left-3 z-25 flex flex-col items-start gap-2"
+      className="fixed top-[104px] left-3 z-25 flex flex-col items-start gap-2"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

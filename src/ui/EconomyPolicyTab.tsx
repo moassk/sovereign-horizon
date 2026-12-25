@@ -6,7 +6,6 @@ import {
   Building2,
   Coins,
   Factory,
-  Flame,
   Hammer,
   HeartHandshake,
   Landmark,
@@ -14,13 +13,11 @@ import {
   Percent,
   Shield,
   ShieldCheck,
-  Trash2,
   Wallet,
 } from 'lucide-react';
-import { COUNTRY_INDEX_BY_ID, RESOURCES } from '../data';
-import { CONSTRUCTION_UI_AR, countryNameAr, formatPct, moneyAr, ECON_UI_AR } from '../i18n/ar';
+import { RESOURCES } from '../data';
+import { CONSTRUCTION_UI_AR, formatPct, moneyAr, ECON_UI_AR } from '../i18n/ar';
 import {
-  CORE_RESOURCE_BASELINES_2000,
   PILLAR_LEVEL_LABELS_AR,
   PP_COSTS,
   STRATEGIC_RESOURCE_META,
@@ -37,15 +34,18 @@ import {
   EconomyHoverCard,
   type HoverTooltipInfo,
 } from './ConstructionModal';
+import { EconomyResourcesSection } from './panels/EconomyResourcesSection';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
 interface EconomyPolicyTabProps {
   countryIndex: number;
   isPlayer: boolean;
+  /** When set, locks to a single section (used by dedicated side panels) and hides the sub-tab bar. */
+  section?: EconSubTab;
 }
 
-type EconSubTab = 'policies' | 'resources' | 'construction' | 'companies';
+export type EconSubTab = 'policies' | 'resources' | 'construction' | 'companies';
 type SliderPolicyField = 'taxLevel' | 'milSpendPct' | 'infraInvestment' | 'debtRepayment';
 
 const SLIDER_COMMIT_KEYS = new Set([
@@ -61,26 +61,6 @@ const SLIDER_COMMIT_KEYS = new Set([
   ' ',
 ]);
 
-const CORE_EXPORTERS: Array<{ id: string; resource: StrategicResourceId }> = Object.entries(
-  CORE_RESOURCE_BASELINES_2000,
-).flatMap(([id, base]) => {
-  const picks: Array<{ id: string; resource: StrategicResourceId }> = [];
-  if (base.oil >= 55) picks.push({ id, resource: 'oil' });
-  if (base.steel >= 55) picks.push({ id, resource: 'steel' });
-  if (base.aluminum >= 48) picks.push({ id, resource: 'aluminum' });
-  if (base.chromium >= 22) picks.push({ id, resource: 'chromium' });
-  if (base.rareEarths >= 20) picks.push({ id, resource: 'rareEarths' });
-  return picks;
-});
-
-const RESOURCE_COLORS: Record<StrategicResourceId, string> = {
-  oil: 'text-amber-300',
-  steel: 'text-slate-200',
-  aluminum: 'text-sky-300',
-  chromium: 'text-emerald-300',
-  rareEarths: 'text-violet-300',
-};
-
 const PILLAR_LEVELS: BudgetPillarLevel[] = [0, 1, 2];
 
 const TAX_TRIAD_VALUES: Record<BudgetPillarLevel, number> = { 0: 14, 1: 22, 2: 32 };
@@ -93,7 +73,7 @@ function levelFromValue(v: number, lowMax: number, highMin: number): BudgetPilla
   return 1;
 }
 
-export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabProps) {
+export function EconomyPolicyTab({ countryIndex, isPlayer, section }: EconomyPolicyTabProps) {
   const fields = useSimStore((s) => s.fields);
   const marketPrices = useSimStore((s) => s.marketPrices);
   const economicCycle = useSimStore((s) => s.economicCycle);
@@ -104,7 +84,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   const wars = useSimStore((s) => s.wars);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const showToast = useSimStore((s) => s.showToast);
-  const [subTab, setSubTab] = useState<EconSubTab>('policies');
+  const [subTabState, setSubTab] = useState<EconSubTab>('policies');
+  const subTab = section ?? subTabState;
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
   const [sliderDraft, setSliderDraft] = useState<Partial<Record<SliderPolicyField, number>>>({});
   const [constructionOpen, setConstructionOpen] = useState(false);
@@ -480,30 +461,32 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
 
   return (
     <div className="space-y-3">
-      {/* Compact Internal Sub-Tabs (No TopBar overflow) */}
-      <div className="sticky -top-5 z-20 grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
-        {subTabs.map((t) => {
-          const active = subTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setSubTab(t.id);
-                setHoverInfo(null);
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-bold transition ${
-                active
-                  ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200'
-                  : 'border border-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
-              }`}
-            >
-              {t.icon}
-              <span className="truncate"><Bidi>{t.label}</Bidi></span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Compact Internal Sub-Tabs (hidden when hosted in a dedicated side panel) */}
+      {!section && (
+        <div className="sticky -top-5 z-20 grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+          {subTabs.map((t) => {
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setSubTab(t.id);
+                  setHoverInfo(null);
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-bold transition ${
+                  active
+                    ? 'border border-sky-400/50 bg-sky-500/20 text-sky-200'
+                    : 'border border-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                }`}
+              >
+                {t.icon}
+                <span className="truncate"><Bidi>{t.label}</Bidi></span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Budget & Treasury Summary (always visible) */}
       <div className="grid grid-cols-2 gap-2">
@@ -527,7 +510,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
       </div>
 
       {subTab === 'policies' && (
-        <div className="gap-3 space-y-3 lg:columns-2 [&>*]:break-inside-avoid">
+        <div className={section ? 'space-y-3' : 'gap-3 space-y-3 lg:columns-2 [&>*]:break-inside-avoid'}>
           {/* Global Economic Cycle Compact Strip */}
           <div className={`rounded-lg border px-2.5 py-2 text-[11px] ${cycleBadgeTone}`}>
             <div className="flex items-center justify-between font-bold">
@@ -805,171 +788,19 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
 
       {/* SUB-TAB 2: STRATEGIC RESOURCES & TRADE */}
       {subTab === 'resources' && (
-        <div className="gap-3 space-y-2.5 lg:columns-2 [&>*]:break-inside-avoid">
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-            <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-200">
-              <span className="flex items-center gap-1.5">
-                <Flame size={13} className="text-amber-400" />
-                <span>الموارد الاستراتيجية الـ 5 (إنتاج واستهلاك شهري)</span>
-              </span>
-              <span className="text-[11px] text-slate-400">
-                مصانع مدنية متاحة: <strong className="text-emerald-300">{availableCivFactories}</strong>/{totalCivFactories}
-              </span>
-            </div>
-            {underSanctions && (
-              <div className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200">
-                تحذير: تخضع الدولة لعقوبات/حظر يعطّل عقود الاستيراد الجديدة.
-              </div>
-            )}
-            <div className="space-y-1.5">
-              {(detail?.strategicResources ?? []).map((sr) => {
-                const meta = STRATEGIC_RESOURCE_META[sr.resource];
-                const netTone = sr.net < 0 ? 'text-rose-400' : sr.net > 0 ? 'text-emerald-300' : 'text-slate-300';
-                const stockPct = Math.min(100, Math.round((sr.stockpile / Math.max(1, sr.stockpileCap)) * 100));
-                return (
-                  <div
-                    key={sr.resource}
-                    onMouseEnter={() =>
-                      setHoverInfo({
-                        title: meta.nameAr,
-                        subtitle: `إنتاج عام 2000: ${sr.baseProd.toFixed(1)} · سعر السوق الآن ${moneyAr(marketPrice(sr.resource), 2)} للوحدة شهريًا`,
-                        costLabel: `مخزون ${sr.stockpile.toFixed(0)}/${sr.stockpileCap}`,
-                        pros: [
-                          `إنتاج محلي فعلي: ${sr.prod.toFixed(1)} وحدة`,
-                          `واردات نشطة: +${sr.imported.toFixed(1)} وحدة`,
-                          'المخزون يمتص العجز المؤقت ويحمي المصانع العسكرية',
-                        ],
-                        cons: [
-                          `استهلاك محلي: -${sr.cons.toFixed(1)} وحدة`,
-                          sr.deficit > 0
-                            ? `عجز حالي (${sr.deficit.toFixed(1)}) يبطئ الإنتاج الحربي`
-                            : `صادرات نشطة: -${sr.exported.toFixed(1)} وحدة`,
-                        ],
-                      })
-                    }
-                    onMouseLeave={() => setHoverInfo(null)}
-                    className="rounded-lg border border-slate-800/90 bg-slate-950/70 p-2 text-[11px] transition hover:border-sky-500/40"
-                  >
-                    <div className="flex items-center justify-between font-bold">
-                      <span className={RESOURCE_COLORS[sr.resource]}>{meta.nameAr}</span>
-                      <span className={netTone}><Bidi>
-                        الصافي: {sr.net > 0 ? '+' : ''}
-                        {sr.net.toFixed(1)}
-                      </Bidi></span>
-                    </div>
-                    <div className="mt-1 grid grid-cols-3 gap-1 text-[11px] text-slate-400">
-                      <span>إنتاج: <strong className="text-emerald-300">{sr.prod.toFixed(1)}</strong></span>
-                      <span>استهلاك: <strong className="text-rose-300">{sr.cons.toFixed(1)}</strong></span>
-                      <span>مخزون: <strong className="text-slate-200">{sr.stockpile.toFixed(0)}/{sr.stockpileCap}</strong></span>
-                    </div>
-                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className={`h-full rounded-full ${sr.net < 0 ? 'bg-rose-400' : 'bg-emerald-400'}`}
-                        style={{ width: `${stockPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Import Buttons from Surplus Nations */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-            <div className="mb-1.5 text-[11px] font-bold text-slate-200">استيراد سريع من دول الفائض (8 وحدات شهريًا)</div>
-            <div className="grid grid-cols-1 gap-1.5">
-              {CORE_EXPORTERS.filter((e) => COUNTRY_INDEX_BY_ID[e.id] !== countryIndex)
-                .slice(0, 8)
-                .map((exp) => {
-                  const expIdx = COUNTRY_INDEX_BY_ID[exp.id] ?? -1;
-                  const blocked = isTradeBlockedWith(expIdx);
-                  const meta = STRATEGIC_RESOURCE_META[exp.resource];
-                  const monthlyCost = Math.round(8 * marketPrice(exp.resource) * 100) / 100;
-                  const disabled = !isPlayer || blocked || availableCivFactories < 1 || treasury < monthlyCost;
-                  return (
-                    <button
-                      key={`${exp.id}-${exp.resource}`}
-                      type="button"
-                      disabled={disabled}
-                      onMouseEnter={() =>
-                        setHoverInfo({
-                          title: `استيراد ${meta.nameAr} من ${countryNameAr(expIdx)}`,
-                          subtitle: 'عقد شهري ثابت (8 وحدات)',
-                          costLabel: `${moneyAr(monthlyCost, 2)} شهريًا · 1 مصنع مدني`,
-                          monthlyTreasuryDeltaB: -monthlyCost,
-                          pros: [`يرفع صافي ${meta.nameAr} بمقدار +8 وحدات`, 'يقلل عقوبات العجز على المصانع العسكرية'],
-                          cons: [
-                            blocked ? 'محظور بسبب العقوبات أو الحظر الأممي أو الحرب' : 'يخصص مصنعاً مدنياً واحداً من سرعة البناء',
-                            `يخصم ${moneyAr(monthlyCost, 2)} شهرياً من الخزينة`,
-                          ],
-                        })
-                      }
-                      onMouseLeave={() => setHoverInfo(null)}
-                      onClick={() => {
-                        if (disabled) return;
-                        sendCommand(
-                          {
-                            type: 'createResourceTrade',
-                            country: countryIndex,
-                            exporter: expIdx,
-                            resource: exp.resource,
-                            amount: 8,
-                          },
-                          `طلب استيراد 8 ${meta.nameAr} من ${countryNameAr(expIdx)}`,
-                        );
-                      }}
-                      className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-[11px] transition hover:border-sky-400/50 hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      <span className="font-bold text-slate-200">
-                        {countryNameAr(expIdx)} · <span className={RESOURCE_COLORS[exp.resource]}>{meta.nameAr}</span>
-                      </span>
-                      <span className={blocked ? 'text-rose-400' : 'text-emerald-300'}>
-                        {blocked ? 'محظور' : `${moneyAr(monthlyCost, 2)} شهريًا`}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-
-          {/* Active Trade Contracts */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-            <div className="mb-1.5 text-[11px] font-bold text-slate-200">
-              عقود الاستيراد النشطة ({activeImports.length})
-            </div>
-            {activeImports.length === 0 ? (
-              <div className="text-[11px] text-slate-500">لا توجد عقود استيراد نشطة حالياً.</div>
-            ) : (
-              <div className="space-y-1">
-                {activeImports.map((tr) => (
-                  <div
-                    key={tr.id}
-                    className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/70 px-2 py-1 text-[11px]"
-                  >
-                    <span className="text-slate-200"><Bidi>
-                      {STRATEGIC_RESOURCE_META[tr.resource].nameAr} +{tr.amount} ({countryNameAr(tr.exporterIndex)})
-                    </Bidi></span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-300"><Bidi>{moneyAr(-tr.monthlyCostBillions, 2)} شهريًا</Bidi></span>
-                      {isPlayer && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            sendCommand({ type: 'cancelResourceTrade', country: countryIndex, contractId: tr.id })
-                          }
-                          className="text-rose-400 hover:text-rose-300"
-                          title="إلغاء العقد"
-                        >
-                          <Trash2 size={11} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <EconomyResourcesSection
+          countryIndex={countryIndex}
+          isPlayer={isPlayer}
+          detail={detail}
+          treasury={treasury}
+          underSanctions={underSanctions}
+          availableCivFactories={availableCivFactories}
+          totalCivFactories={totalCivFactories}
+          activeImports={activeImports}
+          marketPrice={marketPrice}
+          isTradeBlockedWith={isTradeBlockedWith}
+          setHoverInfo={setHoverInfo}
+        />
       )}
 
       {/* SUB-TABS 3 and 4: construction and companies live in ConstructionModal.tsx */}

@@ -68,6 +68,8 @@ export function InspectorDrawer() {
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const day = useSimStore((s) => s.day);
   const dataVersion = useSimStore((s) => s.dataVersion);
+  const activeSidePanel = useSimStore((s) => s.activeSidePanel);
+  const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
   const fields = useSimStore((s) => s.fields);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
@@ -77,7 +79,7 @@ export function InspectorDrawer() {
   const profile = useMemo(() => (def ? getCountryProfile(def.countryId) : null), [def]);
   const contentPack = useMemo(() => (def ? getNationContentPack(def.countryId) : null), [def]);
 
-  if (selected === null || !def || !profile) return null;
+  if (selected === null || !def || !profile || activeSidePanel !== null || influenceMarketOpen) return null;
 
   const isPlayer = selected === playerCountry;
   const detail = isPlayer ? playerDetail : selectedDetail;
@@ -111,7 +113,7 @@ export function InspectorDrawer() {
     energy > 12 ? UI_AR.energyExporter : energy < -12 ? UI_AR.energyImporter : UI_AR.energyBalanced;
 
   return (
-    <aside className="fixed top-20 right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-border bg-surface/94 shadow-2xl backdrop-blur-md">
+    <aside className="fixed top-[104px] right-3 bottom-3 z-25 flex w-[372px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-border bg-surface/94 shadow-2xl backdrop-blur-md">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
         <div>

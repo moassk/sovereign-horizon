@@ -59,7 +59,7 @@ export function QuickGuideCard() {
   return (
     <section
       aria-label={UI_AR.quickGuide}
-      className="fixed top-[160px] left-3 z-20 w-[252px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-sky-400/35 bg-[#0b1120]/90 shadow-xl backdrop-blur-md"
+      className="fixed top-[184px] left-3 z-20 w-[252px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-sky-400/35 bg-[#0b1120]/90 shadow-xl backdrop-blur-md"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-2">
         <div className="flex items-center gap-1.5">
