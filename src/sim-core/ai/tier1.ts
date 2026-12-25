@@ -21,7 +21,7 @@ import { hasSanctions, isAllied, rel } from '../util';
 import { aiAllies } from './allyAi';
 import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
-import { assessWar, warStillWorthIt } from './warRisk';
+import { warStillWorthIt } from './warRisk';
 import { aiWarMakesSense } from './warSense';
 
 /** Beyond this, being stronger makes a war no more tempting. */
@@ -191,8 +191,7 @@ export function tier1Decide(w: WorldState, c: number): void {
         w.tension / 260 -
         w.warWeariness[c] / 75 -
         (w.gov[c] === GOV.dem ? 0.38 : 0) -
-        // The assessment already counts the target's helpers; only a war it rejects is held back by them.
-        (!assessWar(w, c, t).go && deterrence(w, c, t) > 1 ? 0.65 : 0) +
+        (deterrence(w, c, t) > 1 ? 0.65 : 0) +
         nemMod.warBias +
         noise();
       options.push({
