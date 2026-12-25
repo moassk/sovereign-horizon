@@ -196,3 +196,10 @@ export function causalTrace(
   }
   return { focus, ancestors, descendants, links: traceLinks };
 }
+
+/**
+ * Is the everyday business of a nation (a finished research, a government decision, a new plan)
+ * worth a line in the log? Small nations far from the player would crowd out what matters.
+ */
+export const isWorthLogging = (w: WorldState, c: number): boolean =>
+  c === w.player || w.aiTier[c] <= 2 || (w.player >= 0 && w.adjacency[c].includes(w.player));
