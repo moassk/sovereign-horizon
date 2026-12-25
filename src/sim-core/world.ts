@@ -320,6 +320,7 @@ export function createWorld(
     nextWarId: 1,
 
     worldTension: 6,
+    scriptedTension: 6,
     casusBellis: [],
     nextCasusBelliId: 1,
     defensiveGuarantees: [],
@@ -545,6 +546,7 @@ export function createWorld(
     // Open Chaos / Sandbox mode: deterministic seeded diplomatic reshuffle & elevated baseline tension
     w.tension = 42;
     w.worldTension = 42;
+    w.scriptedTension = 42;
     w.economicCycleNextShiftDay = 300 + Math.floor(nextFloat(w.rng) * 260);
     for (let a = 0; a < n; a++) {
       for (let b = a + 1; b < n; b++) {

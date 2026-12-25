@@ -5,6 +5,7 @@
 import { FROZEN_CONFLICTS } from '../../data/frozenConflicts';
 import { SCENARIO_2000 } from '../../data/scenario2000';
 import { COALITION } from '../systems/iraq';
+import { asHistory, rivalTension } from '../rivalry';
 import { conditionHolds } from '../systems/treeRules';
 import { emitEvent, getCause, setCause } from '../causality';
 import { CAUSE_SLOT, type WorldState } from '../types';
@@ -26,7 +27,7 @@ export function aiWarMakesSense(w: WorldState, c: number, target: number): boole
   if (hasTruce(w, c, target)) return false;
   const [me, them] = [w.ids[c], w.ids[target]];
   const frozen = FROZEN_CONFLICTS.find(({ pair }) => pair.includes(me) && pair.includes(them));
-  if (frozen && w.worldTension < frozen.minTension) return false;
+  if (frozen && rivalTension(w) < frozen.minTension) return false;
   // The crisis decides whether this war comes, and when.
   return !(them === 'IRQ' && COALITION.includes(me) && conditionHolds(w, target, 'iraq_crisis_active'));
 }
@@ -48,7 +49,8 @@ export function monthlyOldQuarrelsTick(w: WorldState): void {
     const before = rel(w, a, b);
     addRelation(w, a, b, -QUARREL_RETURN_PER_MONTH);
     if (before <= INCIDENT_RELATION || rel(w, a, b) > INCIDENT_RELATION) continue;
-    adjustWorldTension(w, INCIDENT_TENSION);
+    // The standing quarrels of the era are its background, not a new crisis.
+    asHistory(w, () => adjustWorldTension(w, INCIDENT_TENSION));
     const id = emitEvent(w, 'border_incident', a, b, [getCause(w, a, CAUSE_SLOT.war)], INCIDENT_TENSION);
     setCause(w, a, CAUSE_SLOT.diplomacy, id);
     setCause(w, b, CAUSE_SLOT.diplomacy, id);

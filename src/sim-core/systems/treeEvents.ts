@@ -2,6 +2,7 @@
  * The dated events of the tree files. Each happens once; a completed decision may change its
  * strength. The player answers events with options; AI nations take the first one.
  */
+import { asHistory } from '../rivalry';
 import { NATION_TREES, type TreeEffects, type TreeEvent } from '../../data/trees';
 import { bringQuestionForward, triggerCrisisChapterNewspaper } from '../pulse';
 import type { NewspaperChoice, WorldState } from '../types';
@@ -126,6 +127,10 @@ function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffec
 }
 
 function fire(w: WorldState, c: number, event: TreeEvent, tensionBefore: number): void {
+  asHistory(w, () => happen(w, c, event, tensionBefore));
+}
+
+function happen(w: WorldState, c: number, event: TreeEvent, tensionBefore: number): void {
   const { factor } = eventStrength(w, c, event);
   if (event.options) {
     if (c === w.player) {
@@ -163,9 +168,10 @@ export function resolveTreeEventChoice(w: WorldState, choiceId: string): void {
     const c = w.index[tree.nation];
     const i = Number(index);
     w.treeState.fired[eventId] = i;
-    if (event.options) applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.options[i].effects), 0));
+    const options = event.options;
+    if (options) asHistory(w, () => applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, options[i].effects), 0)));
     else if (eventId === INVASION) {
-      if (i === 0) launchInvasion(w, c, event);
+      if (i === 0) asHistory(w, () => launchInvasion(w, c, event));
       else w.treeState.flags.push('iraqCrisisEnded');
     }
     // Events that waited for this answer happen on the same day.

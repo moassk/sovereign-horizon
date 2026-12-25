@@ -495,6 +495,8 @@ export interface War {
   /** Phase 4-A: Casus Belli used to start this war (or 'surprise' for unjustified war). */
   casusBelliType?: CasusBelliType | 'surprise';
   isSurpriseWar?: boolean;
+  /** A dated war of the decision trees. */
+  isHistorical?: boolean;
   /** The attacker is a subject fighting its overlord for freedom. */
   isIndependenceWar?: boolean;
   /** What an AI attacker expected on the day it declared. */
@@ -1924,6 +1926,8 @@ export interface WorldState {
   // Phase 4-A: Casus Belli, World Tension, Peace Conferences, Occupation & Mercenaries
   /** Global World Tension (0..100), kept synchronized with legacy `tension`. */
   worldTension: number;
+  /** The part of world tension that dated historical events brought. */
+  scriptedTension: number;
   casusBellis: CasusBelli[];
   nextCasusBelliId: number;
   defensiveGuarantees: DefensiveGuarantee[];
