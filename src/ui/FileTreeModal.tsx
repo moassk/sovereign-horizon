@@ -319,7 +319,8 @@ export function FileTreeModal() {
         <div
           ref={viewportRef}
           onWheel={(e) => {
-            if (!e.ctrlKey && Math.abs(e.deltaY) > 0) {
+            if (Math.abs(e.deltaY) > 0) {
+              e.preventDefault();
               setZoom((z) => Math.max(0.5, Math.min(1.35, Math.round((z + (e.deltaY < 0 ? 0.08 : -0.08)) * 100) / 100)));
             }
           }}

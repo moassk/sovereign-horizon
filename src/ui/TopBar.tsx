@@ -287,7 +287,8 @@ export function TopBar() {
     ? Math.round(divisions.reduce((sum, d) => sum + d.organization, 0) / divisions.length)
     : 0;
   const lowSupplyDivs = divisions.filter((d) => d.supplyStatus < 60).length;
-  const supplyPct = Math.round(playerDetail?.supplyThroughput ?? 100);
+  const rawSupply = playerDetail?.supplyThroughput ?? 1;
+  const supplyPct = Math.round(rawSupply <= 1.5 ? rawSupply * 100 : rawSupply);
   const playerFleetsCount = fleets.filter((f) => f.countryIndex === playerCountry).length;
   const conscriptionLawDef = playerDetail ? CONSCRIPTION_LAW_DEFS[playerDetail.conscriptionLaw] : null;
   const S = MENU_STRIP_AR.stats;
