@@ -6,11 +6,12 @@ import {
   Settings,
   Sliders,
   Sparkles,
+  Terminal,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { TREE_AR, MAP_CONTROLS_AR } from '../i18n/ar';
+import { DEV_UI_AR, TREE_AR, MAP_CONTROLS_AR } from '../i18n/ar';
 import { GRAPHICS_AR, HUD_AR, SHORTCUTS_AR } from '../i18n/ar';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
@@ -26,6 +27,11 @@ export function SettingsModal() {
   const portraitMode = useSimStore((s) => s.portraitMode);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
   const legacyMapControls = useSimStore((s) => s.legacyMapControls);
+  const phase = useSimStore((s) => s.phase);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const devMode = useSimStore((s) => Boolean(s.playerDetail?.dev?.mode));
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
   const campaignMode = useSimStore((s) => s.campaignMode);
   const seed = useSimStore((s) => s.seed);
 
@@ -173,6 +179,52 @@ export function SettingsModal() {
               >
                 {legacyMapControls ? MAP_CONTROLS_AR.modeLegacy : MAP_CONTROLS_AR.modeNew}
               </button>
+            </div>
+          </section>
+
+          {/* Developer Mode (U11) — off by default */}
+          <section className="rounded-xl border border-amber-500/35 bg-slate-900/65 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-200">
+                  <Terminal size={15} className="text-amber-300" />
+                  <span>{DEV_UI_AR.settingTitle}</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">{DEV_UI_AR.settingDesc}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {devMode && phase === 'playing' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setActiveSidePanel('dev');
+                    }}
+                    className="rounded-lg border border-gold/60 bg-gold/20 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-gold/35"
+                  >
+                    {DEV_UI_AR.openPanel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={devMode}
+                  disabled={phase !== 'playing'}
+                  onClick={() =>
+                    sendCommand(
+                      { type: 'setDevMode', country: playerCountry, on: !devMode },
+                      !devMode ? 'تم تفعيل وضع المطور' : 'تم إيقاف وضع المطور',
+                    )
+                  }
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-40 ${
+                    devMode
+                      ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                      : 'border-slate-700 bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {devMode ? 'مفعّل' : 'معطّل'}
+                </button>
+              </div>
             </div>
           </section>
 

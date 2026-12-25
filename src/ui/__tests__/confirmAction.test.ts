@@ -42,6 +42,16 @@ describe('confirmation before a surprise war or a deterrence signal', () => {
     expect(log).toEqual(['cancel', 'modal']);
   });
 
+  it('lists likely war joiners in the surprise war confirmation body', () => {
+    const usa = COUNTRY_INDEX_BY_ID['USA'];
+    const war = surpriseWarAction(sau, isr, [
+      { country: usa, reasonAr: 'أعطتها ضمانًا دفاعيًا', certain: true },
+    ]);
+    expect(war.body).toContain('الدول التي قد تدخل الحرب ضدك');
+    expect(war.body).toContain('أعطتها ضمانًا دفاعيًا');
+    expect(war.body).toContain('مؤكد');
+  });
+
   it('is the only way the panels send those two commands', () => {
     for (const file of ['../DiplomacyTab.tsx', '../MilitaryTab.tsx']) {
       const code = readFileSync(new URL(file, import.meta.url), 'utf8');

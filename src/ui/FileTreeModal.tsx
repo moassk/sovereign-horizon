@@ -339,6 +339,7 @@ export function FileTreeModal() {
           }}
           onMouseUp={() => { dragRef.current = null; }}
           onMouseLeave={() => { dragRef.current = null; }}
+          dir="ltr"
           className="flex-1 cursor-grab overflow-auto active:cursor-grabbing"
         >
           <div

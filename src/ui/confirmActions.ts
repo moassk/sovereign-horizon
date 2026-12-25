@@ -10,11 +10,27 @@ export interface PendingAction {
   successToast: string;
 }
 
-export function surpriseWarAction(country: number, target: number): PendingAction {
+export interface WarJoinerItem {
+  country: number;
+  reasonAr: string;
+  certain: boolean;
+}
+
+export function surpriseWarAction(
+  country: number,
+  target: number,
+  joiners?: readonly WarJoinerItem[],
+): PendingAction {
   const name = countryNameAr(target);
+  const joinersText =
+    joiners && joiners.length > 0
+      ? `\n\nالدول التي قد تدخل الحرب ضدك:\n${joiners
+          .map((j) => `• ${countryNameAr(j.country)} (${j.certain ? 'مؤكد' : 'محتمل'}): ${j.reasonAr}`)
+          .join('\n')}`
+      : '';
   return {
     title: CONFIRM_AR.surpriseWarTitle(name),
-    body: CONFIRM_AR.surpriseWarBody,
+    body: `${CONFIRM_AR.surpriseWarBody}${joinersText}`,
     confirmLabel: CONFIRM_AR.surpriseWarConfirm,
     command: { type: 'declareWar', country, target, allowSurprise: true },
     successToast: CONFIRM_AR.surpriseWarDone(name),

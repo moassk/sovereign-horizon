@@ -1168,6 +1168,7 @@ export const SIDE_PANEL_AR = {
     diplomacy: 'الدبلوماسية والعلاقات',
     commanders: 'القادة والخبرة',
     armyList: 'قائمة فرق الجيش',
+    dev: 'لوحة المطور',
   },
   conscription: {
     title: 'قوانين التجنيد والقوى البشرية',
@@ -1358,4 +1359,40 @@ export const U9_AR = {
   ceasefireRefuse: 'نرفض',
   ceasefireRefuseCost: (stab: number, tension: number) =>
     `كلفة الرفض: -${stab} استقرار، +${tension} توتر عالمي`,
+} as const;
+
+export const DEV_UI_AR = {
+  settingTitle: 'وضع المطور',
+  settingDesc: 'يفتح لوحة المطور (Ctrl+Shift+D) للقفز الزمني وتعديل الدول والحروب والسيناريوهات. استخدامه يوقف تسجيل النصر لهذه الحملة.',
+  openPanel: 'فتح لوحة المطور',
+  badgeUsed: 'وضع المطور',
+  badgeUsedTip: 'استُخدم وضع المطور في هذه الحملة — لن يُسجّل فيها نصر، وتبقى أشرطة التقدم تعمل.',
+  modeOffNotice: 'وضع المطور متوقف في هذه الحملة. فعّله لتنفيذ الأوامر.',
+  enableBtn: 'تفعيل وضع المطور',
+  disableBtn: 'إيقاف وضع المطور',
+  copyBugReport: 'نسخ تقرير خطأ',
+  bugReportCopied: 'تم نسخ تقرير الخطأ إلى الحافظة',
+  sections: {
+    time: 'الوقت',
+    nation: 'الدولة',
+    army: 'الجيش',
+    war: 'الحرب والأرض',
+    events: 'القرارات والأحداث',
+    reveal: 'كشف الخريطة وذكاء الدول',
+    scenarios: 'السيناريوهات الجاهزة',
+  },
+  scenarios: {
+    iraq_2003: 'غزو العراق 2003',
+    player_loses_war: 'خسارة حرب وشيكة',
+    player_is_subject: 'دولة تابعة للعراق',
+    stability_20: 'استقرار 20%',
+    near_collapse: 'قرب الانهيار الداخلي',
+    near_victory: 'قرب النصر العسكري',
+    big_battle: 'معركة كبيرة على الحدود',
+    encirclement: 'حصار فرق عراقية',
+    peace_as_winner: 'مؤتمر سلام (منتصر)',
+    landing: 'إنزال بحري (قريبًا)',
+    bankrupt: 'مصر في أزمة دين 280%',
+    news_with_decision: 'خبر ينتظر قرارًا',
+  } as Record<string, string>,
 } as const;

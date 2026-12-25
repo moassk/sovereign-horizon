@@ -123,19 +123,20 @@ export function NewspaperModal() {
     if (!key.startsWith('stability_warning_')) {
       fileNews(active);
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
     if (!hasDedicatedCard) {
       setCornerNotice(active);
-      timer = setTimeout(() => setCornerNotice((cur) => (cur?.id === active.id ? null : cur)), 5000);
     }
     const only = active.choices[0];
     if (only) {
       sendCommand({ type: 'resolveNewspaperChoice', country: playerCountry, eventId: active.id, choiceId: only.id });
     }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
   }, [active?.id, phase]);
+
+  useEffect(() => {
+    if (!cornerNotice) return;
+    const t = setTimeout(() => setCornerNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [cornerNotice?.id]);
 
   useEffect(() => {
     if (inbox.length === 0) setReading(false);
