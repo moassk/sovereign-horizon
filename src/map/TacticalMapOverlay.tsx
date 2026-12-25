@@ -1168,8 +1168,21 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         <SelectionPanel
           divisions={playerDetail.divisions.filter((d) => selectedDivisionIds.includes(d.id))}
           railMode={railMode}
+          seaTransport={playerDetail.seaTransport}
           onSelect={(ids) => selectDivisions(ids)}
           onToggleRail={() => setRailMode((on) => !on)}
+          onTransport={(portZoneId) => {
+            const tz = getStrategicZoneById(portZoneId);
+            sendCommand(
+              {
+                type: 'transportDivisions',
+                country: playerCountry,
+                divisionIds: selectedDivisionIds,
+                portZoneId,
+              },
+              `انطلقت الفرق بحرًا نحو ${tz?.nameAr ?? portZoneId}`,
+            );
+          }}
           onClear={clearDivisionSelection}
         />
       )}
