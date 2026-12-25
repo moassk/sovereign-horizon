@@ -652,6 +652,9 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
           ? 1
           : Math.round((friendlyFighters / (friendlyFighters + hostileFighters)) * 100) / 100;
 
+    const hasAirRefuel = Boolean(
+      playerDetail.research?.items.some((i) => i.id === 'lift_refuel' && i.state === 'done'),
+    );
     return evaluateAirdropConditions({
       hasParatroopers: true,
       transportPlanes: playerDetail.equipmentStockpile.transportPlanes ?? 0,
@@ -660,6 +663,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       toZone,
       organization: primaryPara.organization,
       maxOrganization: primaryPara.stats.organization,
+      ...(hasAirRefuel ? { maxRangeKm: 1800 } : {}),
     });
   }, [selectedParatroopers, playerDetail, airdropTargetZoneId, wars, playerCountry, airAssignments]);
 

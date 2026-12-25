@@ -669,7 +669,9 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <span className="text-[11px] text-emerald-300"><Bidi>+{CASUS_BELLI_DEFS[readyCb.type].declareTension}% توتر</Bidi></span>
                     </button>
                   </div>
-                ) : (
+                ) : (() => {
+                  const surpriseTension = selectedDetail?.surpriseWarTension ?? 18;
+                  return (
                   <div>
                     <button
                       type="button"
@@ -677,10 +679,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         setHoverInfo({
                           title: 'حرب مفاجئة بدون ذريعة!',
                           subtitle: 'هجوم فوري بعقوبات دولية قاسية',
-                          costLabel: '+18 توتر · -15 استقرار · عقوبات',
+                          costLabel: `+${surpriseTension} توتر · -15 استقرار · عقوبات`,
                           pros: ['هجوم فوري دون انتظار مدة تبرير ذريعة الحرب'],
                           cons: [
-                            'قفزة +18% في التوتر العالمي فوراً',
+                            `قفزة +${surpriseTension}% في التوتر العالمي فوراً`,
                             'خسارة -15 نقطة من الاستقرار الداخلي',
                             'عقوبات اقتصادية تلقائية من القوى العظمى (-20 علاقات)',
                             'احتمال تدخل ائتلاف دفاعي عند ارتفاع التوتر',
@@ -698,11 +700,12 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         حرب مفاجئة
                       </span>
                       <span className="text-[11px] text-rose-300">
-                        +18 توتر · -15 استقرار
+                        <Bidi>+{surpriseTension} توتر · -15 استقرار</Bidi>
                       </span>
                     </button>
                   </div>
-                )}
+                  );
+                })()}
                   </>
                 )}
               </>
