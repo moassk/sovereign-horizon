@@ -12,7 +12,7 @@ import { Bidi } from '../i18n/numberFormat';
 
 /** The strip sits between the lens buttons on the left and whatever is open on the right. */
 function stripPlace(drawerOpen: boolean, battleOpen: boolean): string {
-  return `left-[320px] ${drawerOpen ? 'right-[396px]' : battleOpen ? 'right-[348px]' : 'right-4'}`;
+  return `left-[320px] ${drawerOpen ? 'right-[432px]' : battleOpen ? 'right-[348px]' : 'right-4'}`;
 }
 
 /** Read-only list of the player's fleets, air wings or division supply (lenses F2–F4). */
@@ -22,7 +22,9 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
   const airAssignments = useSimStore((s) => s.airAssignments);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectDivisions = useSimStore((s) => s.selectDivisions);
-  const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
+  const drawerOpen = useSimStore(
+    (s) => s.selectedCountry !== null || s.activeSidePanel !== null || s.influenceMarketOpen,
+  );
   const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
 
   let empty: string = LENS_STRIP_AR.noDivisions;
@@ -142,7 +144,9 @@ function FrontButton({ onClick }: { onClick: () => void }) {
  * assigned division counts, and quick buttons to select divisions or assign a frontline (`assignFrontline`).
  */
 export function ArmyBar() {
-  const drawerOpen = useSimStore((s) => s.selectedCountry !== null);
+  const drawerOpen = useSimStore(
+    (s) => s.selectedCountry !== null || s.activeSidePanel !== null || s.influenceMarketOpen,
+  );
   const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
   const [frontlinePickerOfficerId, setFrontlinePickerOfficerId] = useState<number | null>(null);
 

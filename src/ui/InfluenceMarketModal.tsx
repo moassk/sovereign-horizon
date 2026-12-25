@@ -644,7 +644,7 @@ export function ResourcesSection() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2">
         {(detail?.strategicResources ?? []).map((r) => (
           <div key={r.resource} className="rounded-xl border border-border bg-panel p-2.5 text-[11px]">
             <div className="text-xs font-extrabold text-slate-100">{STRATEGIC_RESOURCE_META[r.resource].nameAr}</div>
@@ -675,7 +675,7 @@ export function ResourcesSection() {
             {TRADE_UI_AR.freeFactories} <strong className="text-emerald-300">{freeFactories}</strong>
           </span>
         </div>
-        <div className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pl-1 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pl-1">
           {offers.map((offer) => {
             const exporter = COUNTRY_INDEX_BY_ID[offer.exporterId];
             if (exporter === undefined) return null;
@@ -757,7 +757,7 @@ export function ResourcesSection() {
 
       <section>
         <h3 className="mb-2 text-xs font-extrabold text-slate-100">{TRADE_UI_AR.prices}</h3>
-        <div className="grid grid-cols-2 gap-1.5 text-[11px] md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
           {RESOURCES.map((r, i) => (
             <div key={r.id} className="flex justify-between rounded-lg border border-border bg-panel px-2.5 py-1.5">
               <span className="text-slate-400">{r.nameAr}</span>

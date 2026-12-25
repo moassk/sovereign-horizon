@@ -1528,7 +1528,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       {!legacyMapControls && !mapControlsHintSeen && (
         <div
           dir="rtl"
-          className="pointer-events-auto fixed bottom-24 left-1/2 z-30 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3.5 py-2 text-[11px] font-bold text-slate-200 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto fixed top-[108px] left-1/2 z-30 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3.5 py-2 text-[11px] font-bold text-slate-200 shadow-2xl backdrop-blur-md"
         >
           <span>{MAP_CONTROLS_AR.hintText}</span>
           <button
