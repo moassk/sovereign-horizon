@@ -11,6 +11,7 @@ import { recordTruce } from './ai/warSense';
 import { triggerCollectiveDefense } from './blocs';
 import { joinWarOrAsk } from './callToWar';
 import { emitEvent, getCause, setCause } from './causality';
+import { demobilize } from './homecoming';
 import {
   adjustWorldTension,
   CASUS_BELLI_DEFS,
@@ -481,6 +482,8 @@ export function endWar(
   const idx = w.wars.indexOf(war);
   if (idx >= 0) w.wars.splice(idx, 1);
   const { attacker: a, defender: d } = war;
+  demobilize(w, a);
+  demobilize(w, d);
   w.warExposure[a] = Math.max(0, w.warExposure[a] - war.intensity);
   w.warExposure[d] = Math.max(0, w.warExposure[d] - war.intensity);
   const outcomeCode = outcome === 'attacker' ? 1 : outcome === 'defender' ? -1 : 0;

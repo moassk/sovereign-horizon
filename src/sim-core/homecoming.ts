@@ -1,6 +1,8 @@
 /**
  * After a peace, soldiers go home by themselves: a division may stand only on its own nation's
  * ground (occupied land it guards included), on an ally's or a host's, or on the ground of a war it is fighting.
+ * The end of a nation's last war also brings back those on an ally's or a host's ground: they were
+ * there for the war. Later it may station troops there again.
  */
 import { mayCross } from './access';
 import { getTile } from '../data/tiles';
@@ -66,18 +68,32 @@ export function sendDivisionHome(w: WorldState, c: number, div: DivisionUnit): v
   div.moveSeaZoneId = !path && isCoastalCountry(countryId) ? primarySeaZoneForCountry(countryId, geoRegion) : null;
 }
 
+function cancelMarch(div: DivisionUnit): void {
+  div.targetZoneId = null;
+  div.moveProgress = 0;
+  div.moveSeaZoneId = null;
+  delete div.path;
+}
+
+const headsHome = (w: WorldState, c: number, div: DivisionUnit) =>
+  div.targetZoneId !== null && getZoneOwner(w, div.targetZoneId) === c;
+
+/** Called when a war of `c` ends: if it was the last one, every division abroad starts for home. */
+export function demobilize(w: WorldState, c: number): void {
+  if (w.wars.some((war) => war.attacker === c || war.defender === c)) return;
+  for (const div of w.divisions[c]) {
+    if (headsHome(w, c, div)) continue;
+    if (div.targetZoneId) cancelMarch(div);
+    if (getTileOwner(w, divisionTileId(div)) !== c) sendDivisionHome(w, c, div);
+  }
+}
+
 /** Daily: calls off marches into countries now at peace and brings the divisions left there home. */
 export function dailyHomecomingTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     for (const div of w.divisions[c]) {
-      const headingHome = div.targetZoneId !== null && getZoneOwner(w, div.targetZoneId) === c;
-      if (headingHome) continue;
-      if (div.targetZoneId && !mayStandIn(w, c, getZoneOwner(w, div.targetZoneId))) {
-        div.targetZoneId = null;
-        div.moveProgress = 0;
-        div.moveSeaZoneId = null;
-        delete div.path;
-      }
+      if (headsHome(w, c, div)) continue;
+      if (div.targetZoneId && !mayStandIn(w, c, getZoneOwner(w, div.targetZoneId))) cancelMarch(div);
       if (!mayStandIn(w, c, getTileOwner(w, divisionTileId(div)))) sendDivisionHome(w, c, div);
     }
   }

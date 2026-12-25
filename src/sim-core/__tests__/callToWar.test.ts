@@ -140,6 +140,41 @@ describe('divisions go home after a peace', () => {
     expect(foreign(w, w.player, yem).length).toBe(0);
   });
 
+  /** The American army waits in France, an ally, while the war with Iraq lasts. */
+  function inFrance() {
+    const w = world('USA');
+    const [irq, fra] = [w.index['IRQ'], w.index['FRA']];
+    w.alliances[w.player * w.n + fra] = w.alliances[fra * w.n + w.player] = 1;
+    startWar(w, w.player, irq, [], 0.8, true);
+    const army = w.divisions[w.player].slice(0, 5);
+    for (const d of army) {
+      d.zoneId = getCountryStrategicZones(fra)[0].id;
+      delete d.tileId;
+    }
+    return { w, irq, fra };
+  }
+
+  it('brings them back from an ally too, once the last war is over', () => {
+    const { w, irq, fra } = inFrance();
+    startWar(w, w.player, w.index['CUB'], [], 0.8, true);
+    endWar(w, findWar(w, w.player, w.index['CUB'])!, 'peace');
+    expect(w.divisions[w.player].slice(0, 5).every((d) => d.targetZoneId === null)).toBe(true);
+    endWar(w, findWar(w, w.player, irq)!, 'peace');
+    runDays(w, 120);
+    expect(foreign(w, w.player, fra).length).toBe(0);
+  });
+
+  it('lets a nation at peace station troops with an ally', () => {
+    const { w, irq, fra } = inFrance();
+    endWar(w, findWar(w, w.player, irq)!, 'peace');
+    runDays(w, 120);
+    const d = w.divisions[w.player][0];
+    d.zoneId = getCountryStrategicZones(fra)[0].id;
+    delete d.tileId;
+    runDays(w, 30);
+    expect(foreign(w, w.player, fra)).toContain(d);
+  });
+
   it('ships them back when no land way is open', () => {
     const w = world('USA');
     const irq = w.index['IRQ'];
