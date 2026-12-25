@@ -9,8 +9,8 @@ describe('4D.1 — terrain effects', () => {
       expect(terrainPenalty(obstacle, 0, []).penaltyPct).toBe(30);
       expect(terrainPenalty(obstacle, 1, []).penaltyPct).toBe(50);
     }
-    expect(terrainPenalty('desert', 0, []).penaltyPct).toBe(50);
-    expect(terrainPenalty('desert', 1, []).penaltyPct).toBe(60);
+    expect(terrainPenalty('desert', 0, []).penaltyPct).toBe(20);
+    expect(terrainPenalty('desert', 1, []).penaltyPct).toBe(30);
   });
 
   it('lowers the penalty by each capability down to the floor', () => {
@@ -21,7 +21,9 @@ describe('4D.1 — terrain effects', () => {
     expect(terrainPenalty('mountain', 1, ['mountaineers', 'engineer', 'airSuperiority']).penaltyPct).toBe(15);
     expect(terrainPenalty('river', 0, ['marines']).penaltyPct).toBe(15);
     expect(terrainPenalty('river', 0, ['airSuperiority']).penaltyPct).toBe(30);
-    expect(terrainPenalty('desert', 0, ['engineer']).penaltyPct).toBe(40);
+    expect(terrainPenalty('desert', 0, ['engineer']).penaltyPct).toBe(10);
+    expect(terrainPenalty('desert', 0, ['engineer', 'desertKit']).penaltyPct).toBe(0);
+    expect(terrainPenalty('desert', 1, ['engineer', 'desertKit']).penaltyPct).toBe(10);
   });
 
   it('averages a mixed division and counts nothing twice', () => {
