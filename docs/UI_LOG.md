@@ -14,3 +14,28 @@
   - إضافة اختبارين في `src/ui/__tests__/topBar.test.ts` لـ `menuStripAlerts` و `formatSignedDelta`.
   - `npm run typecheck` ✅ | `npm test` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U2 — اللوحات الجانبية بدل النوافذ الوسطى وتقسيم الملفات الكبيرة
+- **ما تغير:**
+  - إنشاء [SidePanel.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/components/SidePanel.tsx) بعرض 420px على اليمين أسفل شريط القوائم بحركة انزلاق 180ms (`<= 200ms`) دون خلفية حاجبة، بحيث تبقى الخريطة مرئية وقابلة للتحريك والنقر. تُفتح لوحة واحدة فقط في الوقت نفسه ويغلقها مفتاح `Escape`.
+  - إنشاء [SidePanelsHost.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/SidePanelsHost.tsx) وربط جميع أزرار `MenuStrip` بلوحات جانبية مستقلة، مع تحويل `InfluenceMarketModal` (التجارة والنفوذ) إلى `SidePanel` أيضًا.
+  - تطوير [ConscriptionSection.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/panels/ConscriptionSection.tsx): يعرض القانون الساري حاليًا، وجميع القوانين الأخرى مع الفوارق الدقيقة بالأخضر/الأحمر (القوى البشرية، إنتاج المصانع، دخل الدولة، الاستقرار)، وشرح واضح لمعنى «في الخدمة».
+  - إبقاء `FocusTreeModal` و `DivisionDesignerModal` نوافذ كبيرة كما هو مطلوب.
+  - تقسيم جميع الملفات التي تجاوزت 1000 سطر في `src/ui/`:
+    - `store.ts` (1187 ← 997 سطر) عبر استخراج `storeShortcuts.ts` و `storeSettings.ts`.
+    - `EconomyPolicyTab.tsx` (1001 ← 832 سطر) عبر استخراج `panels/EconomyResourcesSection.tsx`.
+    - `MilitaryTab.tsx` (1967 ← 963 سطر) عبر استخراج `panels/ConscriptionSection.tsx` و `panels/AirAndNavalSection.tsx` و `panels/DefenseIndustrySection.tsx` و `panels/GeneralsAndMercsSection.tsx`.
+- **خريطة نقل عناصر التحكم (لم يُفقد أي عنصر):**
+  - السياسات والميزانية والضرائب ومؤشر الفساد والميزانية الثلاثية ← لوحة `القرارات السياسية` (`policies`).
+  - الموارد الاستراتيجية والاستيراد السريع وعقود التجارة والاستثمار الخارجي وسوق السلاح ← لوحة `التجارة` (`InfluenceMarketModal` كـ `SidePanel`).
+  - البناء والمنشآت وترقية الشركات ← لوحة `البناء` (`construction`).
+  - خطوط الإنتاج، الصناعة الدفاعية L0-L3، مصمّم الدبابة، الأجنحة الجوية، الأساطيل البحرية، الردع النووي ← لوحة `الإنتاج العسكري` (`production`).
+  - قوانين التجنيد، القوى البشرية، مصمّم الفرق والتدريب، المرتزقة ← لوحة `التجنيد والفرق` (`recruitment`).
+  - مخزون المعدات، الإنتاج الأسبوعي، تجهيزات التضاريس، الذخائر الاستراتيجية ← لوحة `المخزون` (`stockpile`).
+  - العلاقات الدبلوماسية والطلبات والضمانات ← لوحة `الدبلوماسية` (`diplomacy`).
+  - المشير، الجنرالات، السمات القيادية، تجنيد جنرال، خبرة الجيش ← لوحة `القادة والخبرة` (`commanders`).
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/sidePanels.test.ts` (3 اختبارات).
+  - التأكد من عدم بقاء أي ملف في `src/ui/` فوق 1000 سطر.
+  - `npm run typecheck` ✅ | `npx vitest run src/ui/__tests__/` (71/71) ✅ | `npm run build` ✅
+- **غير مكتمل:** لا يوجد.

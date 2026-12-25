@@ -15,6 +15,7 @@ import { NewspaperModal } from './ui/NewspaperModal';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
 import { CommandWindows } from './ui/CommandWindows';
+import { SidePanelsHost } from './ui/SidePanelsHost';
 import { SettingsModal } from './ui/SettingsModal';
 import { useSimStore } from './ui/store';
 import { TankCustomizerModal } from './ui/TankCustomizerModal';
@@ -53,6 +54,7 @@ export function App() {
           <WorldTensionGlobe />
           <QuickGuideCard />
           <InspectorDrawer />
+          <SidePanelsHost />
           <CausalityPanel />
           <WarsDrawer />
           <ArmyBar />

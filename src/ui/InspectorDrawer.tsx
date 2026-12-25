@@ -68,6 +68,8 @@ export function InspectorDrawer() {
   const selectedDetail = useSimStore((s) => s.selectedDetail);
   const day = useSimStore((s) => s.day);
   const dataVersion = useSimStore((s) => s.dataVersion);
+  const activeSidePanel = useSimStore((s) => s.activeSidePanel);
+  const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
   const fields = useSimStore((s) => s.fields);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
@@ -77,7 +79,7 @@ export function InspectorDrawer() {
   const profile = useMemo(() => (def ? getCountryProfile(def.countryId) : null), [def]);
   const contentPack = useMemo(() => (def ? getNationContentPack(def.countryId) : null), [def]);
 
-  if (selected === null || !def || !profile) return null;
+  if (selected === null || !def || !profile || activeSidePanel !== null || influenceMarketOpen) return null;
 
   const isPlayer = selected === playerCountry;
   const detail = isPlayer ? playerDetail : selectedDetail;

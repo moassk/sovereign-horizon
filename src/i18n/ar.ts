@@ -1151,3 +1151,33 @@ export const MENU_STRIP_AR = {
     gdpBillions: 'الناتج المحلي',
   },
 } as const;
+
+/** Side panels opened from the secondary menu strip (keeping the map visible and usable). */
+export const SIDE_PANEL_AR = {
+  titles: {
+    policies: 'السياسات والميزانية',
+    trade: 'التجارة والموارد والنفوذ',
+    construction: 'البناء والشركات',
+    production: 'الإنتاج العسكري',
+    recruitment: 'التجنيد والفرق',
+    stockpile: 'المخزون العسكري',
+    diplomacy: 'الدبلوماسية والعلاقات',
+    commanders: 'القادة والخبرة',
+  },
+  conscription: {
+    title: 'قوانين التجنيد والقوى البشرية',
+    currentBadge: 'القانون الساري الآن',
+    otherLaws: 'القوانين الأخرى والفارق عن الحالي',
+    inServiceLabel: 'في الخدمة',
+    inServiceExplain:
+      '«في الخدمة» هم الجنود العاملون حاليًا في فرقك النشطة وقيد التدريب، ويُخصمون من إجمالي القوى البشرية المؤهلة.',
+    availableLabel: 'المتاحون للتجنيد',
+    maxLabel: 'الحد الأقصى المؤهل',
+    manpowerDiff: 'القوى البشرية',
+    factoryDiff: 'إنتاج المصانع',
+    incomeDiff: 'دخل الدولة',
+    stabilityDiff: 'الاستقرار',
+    noChange: 'بلا تغيير إضافي',
+    enact: 'تفعيل القانون',
+  },
+} as const;

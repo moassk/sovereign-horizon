@@ -20,7 +20,7 @@ import { MENU_STRIP_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import type { CountryDetailView, NewspaperEvent } from '../sim-core';
 import { useUnitLens } from './LensBar';
-import { useSimStore } from './store';
+import { useSimStore, type SidePanelId } from './store';
 
 export interface MenuStripAlertState {
   noFocus: boolean;
@@ -149,19 +149,15 @@ export function MenuStrip() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const newsInbox = useSimStore((s) => s.newsInbox);
-  const politicsOpen = useSimStore((s) => s.politicsOpen);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
   const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
-  const commandWindow = useSimStore((s) => s.commandWindow);
-  const inspectorTab = useSimStore((s) => s.inspectorTab);
+  const activeSidePanel = useSimStore((s) => s.activeSidePanel);
   const selectedCountry = useSimStore((s) => s.selectedCountry);
 
-  const setPoliticsOpen = useSimStore((s) => s.setPoliticsOpen);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const setInfluenceMarketOpen = useSimStore((s) => s.setInfluenceMarketOpen);
-  const setCommandWindow = useSimStore((s) => s.setCommandWindow);
+  const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
   const selectCountry = useSimStore((s) => s.selectCountry);
-  const setInspectorTab = useSimStore((s) => s.setInspectorTab);
   const selectDivisions = useSimStore((s) => s.selectDivisions);
   const setUnitLens = useUnitLens((s) => s.setLens);
   const setNewsInboxOpen = useSimStore((s) => s.setNewsInboxOpen);
@@ -175,21 +171,11 @@ export function MenuStrip() {
   const M = MENU_STRIP_AR.items;
   const A = MENU_STRIP_AR.alerts;
 
-  const openDiplomacy = () => {
-    setPoliticsOpen(false);
-    setCommandWindow(null);
-    if (selectedCountry !== playerCountry) selectCountry(playerCountry);
-    setInspectorTab('diplomacy');
-  };
-
-  const openEconomy = () => {
-    setPoliticsOpen(false);
-    setCommandWindow(commandWindow === 'economy' ? null : 'economy');
-  };
-
-  const openForces = () => {
-    setPoliticsOpen(false);
-    setCommandWindow(commandWindow === 'forces' ? null : 'forces');
+  const toggleSidePanel = (panel: SidePanelId) => {
+    if (panel === 'diplomacy' && selectedCountry === null) {
+      selectCountry(playerCountry);
+    }
+    setActiveSidePanel(activeSidePanel === panel ? null : panel);
   };
 
   return (
@@ -203,8 +189,8 @@ export function MenuStrip() {
           icon={<Scale size={14} className="text-violet-300" />}
           label={M.policies.label}
           tip={M.policies.tip}
-          active={politicsOpen}
-          onClick={() => setPoliticsOpen(!politicsOpen)}
+          active={activeSidePanel === 'policies'}
+          onClick={() => toggleSidePanel('policies')}
         />
         <MenuButton
           icon={<Landmark size={14} className="text-sky-400" />}
@@ -225,50 +211,50 @@ export function MenuStrip() {
           icon={<Handshake size={14} className="text-emerald-300" />}
           label={M.diplomacy.label}
           tip={M.diplomacy.tip}
-          active={inspectorTab === 'diplomacy' && selectedCountry !== null && !commandWindow}
-          onClick={openDiplomacy}
+          active={activeSidePanel === 'diplomacy'}
+          onClick={() => toggleSidePanel('diplomacy')}
         />
         <MenuButton
           icon={<ArrowLeftRight size={14} className="text-amber-300" />}
           label={M.trade.label}
           tip={M.trade.tip}
-          active={influenceMarketOpen}
+          active={influenceMarketOpen || activeSidePanel === 'trade'}
           onClick={() => setInfluenceMarketOpen(!influenceMarketOpen)}
         />
         <MenuButton
           icon={<Hammer size={14} className="text-orange-300" />}
           label={M.construction.label}
           tip={M.construction.tip}
-          active={commandWindow === 'economy'}
-          onClick={openEconomy}
+          active={activeSidePanel === 'construction'}
+          onClick={() => toggleSidePanel('construction')}
         />
         <MenuButton
           icon={<Factory size={14} className="text-slate-200" />}
           label={M.production.label}
           tip={M.production.tip}
-          active={commandWindow === 'forces'}
-          onClick={openForces}
+          active={activeSidePanel === 'production'}
+          onClick={() => toggleSidePanel('production')}
         />
         <MenuButton
           icon={<Shield size={14} className="text-emerald-400" />}
           label={M.recruitment.label}
           tip={M.recruitment.tip}
-          active={commandWindow === 'forces'}
-          onClick={openForces}
+          active={activeSidePanel === 'recruitment'}
+          onClick={() => toggleSidePanel('recruitment')}
         />
         <MenuButton
           icon={<Package size={14} className="text-cyan-300" />}
           label={M.stockpile.label}
           tip={M.stockpile.tip}
-          active={commandWindow === 'forces'}
-          onClick={openForces}
+          active={activeSidePanel === 'stockpile'}
+          onClick={() => toggleSidePanel('stockpile')}
         />
         <MenuButton
           icon={<Award size={14} className="text-gold" />}
           label={M.commanders.label}
           tip={M.commanders.tip}
-          active={commandWindow === 'forces'}
-          onClick={openForces}
+          active={activeSidePanel === 'commanders'}
+          onClick={() => toggleSidePanel('commanders')}
         />
       </div>
 
@@ -290,7 +276,7 @@ export function MenuStrip() {
             icon={<Hammer size={13} />}
             label={A.idleFactories}
             tone="amber"
-            onClick={() => setCommandWindow('economy')}
+            onClick={() => setActiveSidePanel('construction')}
           />
         )}
         {alerts.idleDivisionIds.length > 0 && (
