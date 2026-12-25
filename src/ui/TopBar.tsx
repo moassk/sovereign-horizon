@@ -49,6 +49,7 @@ import {
 } from './saveLoad';
 import { useUnitLens } from './LensBar';
 import { VictoryPathsContent } from './VictoryPanel';
+import { TreasuryExtras } from './panels/TreasuryExtras';
 import { useSimStore } from './store';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
@@ -551,6 +552,7 @@ export function TopBar() {
                   />
                 </div>
                 <div className="text-slate-400"><Bidi>{HUD_AR.settlementIn(daysToSettlement)}</Bidi></div>
+                <TreasuryExtras forceUpkeep={playerDetail?.forceUpkeep} moneyTrouble={playerDetail?.moneyTrouble} />
               </>
             }
           />
