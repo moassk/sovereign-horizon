@@ -1391,7 +1391,7 @@ export const DEV_UI_AR = {
     big_battle: 'معركة كبيرة على الحدود',
     encirclement: 'حصار فرق عراقية',
     peace_as_winner: 'مؤتمر سلام (منتصر)',
-    landing: 'إنزال بحري (قريبًا)',
+    landing: 'إنزال بحري',
     bankrupt: 'مصر في أزمة دين 280%',
     news_with_decision: 'خبر ينتظر قرارًا',
   } as Record<string, string>,
