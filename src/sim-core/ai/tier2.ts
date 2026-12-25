@@ -3,12 +3,13 @@
  */
 import * as act from '../actions';
 import { getCause } from '../causality';
-import { canAiDeclareWar, executeAiWarStep } from '../diplomacyWar';
+import { canAiDeclareWar, executeAiWarStep, reviewAiJustifications } from '../diplomacyWar';
 import { offerAllianceToPlayer } from '../offers';
 import { chance } from '../rng';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { hasSanctions, rel } from '../util';
-import { deterrence, enemiesAtWar, myFront, powerRatio, threat } from './assess';
+import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy, threat } from './assess';
+import { warStillWorthIt } from './warRisk';
 import { getNemesisAiModifiers } from './nemesis';
 import { aiWarMakesSense } from './warSense';
 
@@ -32,10 +33,13 @@ export function tier2Decide(w: WorldState, c: number): void {
     w.stimulus[c] = Math.min(2.0, w.stimulus[c] + 0.7);
   }
 
+  reviewAiJustifications(w, c);
+
   // Peace when losing or exhausted
   for (const e of enemies) {
     const losing = myFront(w, c, e) < -15;
-    if ((losing || w.warWeariness[c] > 38 || w.missiles[c] < 3) && chance(w.rng, 0.35)) {
+    const pointless = startedBy(w, c, e) && !warStillWorthIt(w, c, e);
+    if ((losing || pointless || w.warWeariness[c] > 38 || w.missiles[c] < 3) && chance(w.rng, 0.35)) {
       act.proposePeace(w, c, e, [getCause(w, c, CAUSE_SLOT.stability)]);
     }
   }

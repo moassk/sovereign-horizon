@@ -8,6 +8,7 @@
  * - High World Tension unlocks Defensive Guarantees (>= 35) and Major-Power Coalition Interventions (>= 65).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { aiInsteadOfWar, assessWar } from './ai/warRisk';
 import { subjectMayFight } from './subjects';
 import { canDeclareWar, startWar } from './actions';
 import { powerRatio } from './ai/assess';
@@ -432,6 +433,22 @@ export function canAiDeclareWar(w: WorldState, attacker: number, target: number)
   return getReadyCasusBelli(w, attacker, target) !== undefined;
 }
 
+/** An AI that no longer wants the war lets its justification lapse. */
+function dropCasusBellis(w: WorldState, attacker: number, target: number): void {
+  for (const cb of w.casusBellis) {
+    if (cb.attackerIndex !== attacker || cb.targetIndex !== target) continue;
+    if (cb.status === 'justifying' || cb.status === 'ready') cb.status = 'expired';
+  }
+}
+
+/** The monthly second look at a war being justified. */
+export function reviewAiJustifications(w: WorldState, attacker: number): void {
+  for (const cb of w.casusBellis) {
+    if (cb.attackerIndex !== attacker || cb.status !== 'justifying') continue;
+    if (!assessWar(w, attacker, cb.targetIndex).go) dropCasusBellis(w, attacker, cb.targetIndex);
+  }
+}
+
 /**
  * Executes a gated AI war step:
  * - Declares war (without surprise) if tension >= threshold AND a ready Casus Belli exists.
@@ -444,11 +461,19 @@ export function executeAiWarStep(
   target: number,
   intensity = 0.8,
 ): 'declared' | 'justifying' | 'blocked' {
+  // The war is weighed before the justification and again on the day itself (E11).
+  const risk = assessWar(w, attacker, target);
+  if (!risk.go) {
+    dropCasusBellis(w, attacker, target);
+    if (risk.blocker) aiInsteadOfWar(w, attacker, target, risk.blocker);
+    return 'blocked';
+  }
   if (canAiDeclareWar(w, attacker, target)) {
     const res = declareWarWithCasusBelli(w, attacker, target, {
       allowSurprise: false,
       intensity,
     });
+    if (res.war) res.war.aiRisk = { net: risk.net, winChance: risk.winChance };
     return res.ok ? 'declared' : 'blocked';
   }
   if (w.worldTension < getAiJustifyMinWorldTension(w)) return 'blocked';

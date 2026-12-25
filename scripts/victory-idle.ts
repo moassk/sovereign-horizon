@@ -6,7 +6,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createWorld, stepDay } from '../src/sim-core';
 
-const NATIONS = ['SAU', 'USA', 'CHN', 'RUS', 'TUR', 'IRN', 'EGY', 'ISR', 'IRQ'];
+const NATIONS = ['SAU', 'USA', 'CHN', 'RUS', 'TUR', 'IRN', 'EGY', 'ARE', 'IRQ'];
 const arg = (name: string, fallback: number) =>
   Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback);
 const years = arg('years', 20);

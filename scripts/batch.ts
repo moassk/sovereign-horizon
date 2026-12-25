@@ -273,6 +273,8 @@ function runWarLab(i: number): LandBattles {
 let freeWars = 0;
 const seenWars = new WeakSet<object>();
 const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0, resourceTrades: 0, movedLines: 0, terrainReady: 0, subjectsMade: 0, subjectsFreed: 0 };
+/** Every war an AI chose: what it expected and how it ended. */
+const aiWars: { line: string; net: number; lost: boolean }[] = [];
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
 function runSeed(i: number): void {
@@ -320,6 +322,7 @@ function runSeed(i: number): void {
     military: 0,
   };
 
+  const openWars: { id: number; war: (typeof w.wars)[number]; day: number }[] = [];
   let lastEventId = 0;
   let lastYearRecorded = -1;
   for (let d = 0; d < finalDays && !isCampaignOver(w); d++) {
@@ -327,7 +330,20 @@ function runSeed(i: number): void {
     for (const war of w.wars) {
       if (seenWars.has(war)) continue;
       seenWars.add(war);
+      if (war.aiRisk) openWars.push({ id: war.eventId, war, day: w.day });
       if (!war.casusBelliType) freeWars++;
+    }
+    for (let k = openWars.length - 1; k >= 0; k--) {
+      const { id, war, day } = openWars[k];
+      if (w.wars.includes(war)) continue;
+      openWars.splice(k, 1);
+      const end = w.events.findLast((e) => e.kind === 'war_ended' && e.causes.includes(id));
+      const result = end === undefined || end.value === 0 ? 'peace' : end.value > 0 ? 'attacker won' : 'attacker lost';
+      aiWars.push({
+        line: `seed ${seed} day ${day}: ${w.ids[war.attacker]} -> ${w.ids[war.defender]}, expected net ${war.aiRisk!.net}, win ${Math.round(war.aiRisk!.winChance * 100)}%: ${result} after ${w.day - day} days`,
+        net: war.aiRisk!.net,
+        lost: result === 'attacker lost',
+      });
     }
     countHardBattles(w);
     lastEventId = countAttackerWins(w, lastEventId, aiBattles);
@@ -475,6 +491,7 @@ function takeTotals() {
     firstWinDays: firstWinDays.splice(0),
     startedHighInflationCount,
     nationIds,
+    aiWars: aiWars.splice(0),
   };
   invalidRuns = wars = warsActive = alliances = sanctions = focuses = gdpSum = stabSum = oilSum = maxInfSum = freeWars = 0;
   runsWithCollapse = totalCollapseEvents = runsWithNewInflationOnset = totalNationsCrossing12 = 0;
@@ -492,6 +509,7 @@ function takeTotals() {
 type Totals = ReturnType<typeof takeTotals>;
 
 function addTotals(t: Totals): void {
+  aiWars.push(...t.aiWars);
   const v = t.sums;
   invalidRuns += v[0]; wars += v[1]; warsActive += v[2]; alliances += v[3]; sanctions += v[4]; focuses += v[5];
   gdpSum += v[6]; stabSum += v[7]; oilSum += v[8]; maxInfSum += v[9]; freeWars += v[10];
@@ -781,6 +799,8 @@ if (compareMode) {
 console.log(`Wars without a recorded casus belli: ${freeWars}`);
 console.log(`Battles on mountains / across rivers (AI batch + war lab): ${hardBattles.mountain} / ${hardBattles.river}`);
 console.log(`AI use over all runs: ${JSON.stringify(aiUse)}`);
+console.log(`\n=== Wars the AI chose: ${aiWars.length}, lost by the attacker: ${aiWars.filter((x) => x.lost).length}, started with a negative result: ${aiWars.filter((x) => x.net <= 0).length} ===`);
+for (const x of aiWars) console.log(x.line);
 console.log('\n=== Land battles ===');
 console.log(describeLandBattles('AI-only batch', aiBattles));
 console.log(describeLandBattles('Scripted war lab', labBattles));

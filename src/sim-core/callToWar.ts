@@ -4,6 +4,7 @@
  */
 import { COUNTRIES } from '../data/countries';
 import { canDeclareWar, startWar } from './actions';
+import { assessWar } from './ai/warRisk';
 import { emitEvent, getCause, setCause } from './causality';
 import { SUBJECT } from './subjectRules';
 import { favorsOwed, spendFavor } from './favors';
@@ -61,9 +62,13 @@ export function joinWarOrAsk(w: WorldState, call: WarCall): boolean {
   // A nation that declared itself neutral in the Iraq war is left out of it without a question.
   if (treeNames(w, member, 'neutralIn', w.ids[enemy]) && coalitionWarIsOn(w)) return false;
   if (treeNames(w, member, 'neutralIn', w.ids[caller]) && coalitionWarIsOn(w)) return false;
-  if (member !== w.player) return join(w, call);
-
   const war = findWar(w, caller, enemy);
+  if (member !== w.player) {
+    // Helping an ally attack is a choice, and it is weighed like a war of its own.
+    if (reason === 'ally' && war?.attacker === caller && !assessWar(w, member, enemy, [caller]).go) return false;
+    return join(w, call);
+  }
+
   if (!war) return false;
   const callerAr = COUNTRIES[caller].nameAr;
   const enemyAr = COUNTRIES[enemy].nameAr;

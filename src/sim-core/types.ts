@@ -496,6 +496,8 @@ export interface War {
   isSurpriseWar?: boolean;
   /** The attacker is a subject fighting its overlord for freedom. */
   isIndependenceWar?: boolean;
+  /** What an AI attacker expected on the day it declared. */
+  aiRisk?: { net: number; winChance: number };
   /** Phase 4-A: Per-country battle wins & casualties inflicted for Peace Conference War Score. */
   contributions?: Record<number, WarContribution>;
   /** Losses of each nation in this war's division battles (absent until the first battle). */

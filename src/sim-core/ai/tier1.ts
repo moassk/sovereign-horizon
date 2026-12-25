@@ -9,6 +9,7 @@ import { emitEvent, getCause } from '../causality';
 import {
   canAiDeclareWar,
   executeAiWarStep,
+  reviewAiJustifications,
   getAiJustifyMinWorldTension,
   pickBestCasusBelliTypeForAi,
 } from '../diplomacyWar';
@@ -18,8 +19,9 @@ import { chance, nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
 import { aiAllies } from './allyAi';
-import { deterrence, enemiesAtWar, myFront, powerRatio, threat, warTargets } from './assess';
+import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
+import { assessWar, warStillWorthIt } from './warRisk';
 import { aiWarMakesSense } from './warSense';
 
 /** Beyond this, being stronger makes a war no more tempting. */
@@ -104,6 +106,8 @@ export function tier1Decide(w: WorldState, c: number): void {
     },
   });
 
+  reviewAiJustifications(w, c);
+
   // 4. Peace negotiation when exhausted or losing
   for (const e of enemies) {
     const front = myFront(w, c, e);
@@ -114,6 +118,7 @@ export function tier1Decide(w: WorldState, c: number): void {
         (front < -15 ? 0.45 : 0) +
         (w.missiles[c] < 5 ? 0.35 : 0) -
         (front > 20 ? 0.55 : 0) +
+        (startedBy(w, c, e) && !warStillWorthIt(w, c, e) ? 0.6 : 0) +
         noise(),
       run: () => {
         act.proposePeace(w, c, e, [getCause(w, c, CAUSE_SLOT.stability)]);
@@ -186,7 +191,8 @@ export function tier1Decide(w: WorldState, c: number): void {
         w.tension / 260 -
         w.warWeariness[c] / 75 -
         (w.gov[c] === GOV.dem ? 0.38 : 0) -
-        (deterrence(w, c, t) > 1 ? 0.65 : 0) +
+        // The assessment already counts the target's helpers; only a war it rejects is held back by them.
+        (!assessWar(w, c, t).go && deterrence(w, c, t) > 1 ? 0.65 : 0) +
         nemMod.warBias +
         noise();
       options.push({
