@@ -631,6 +631,10 @@ export interface FrontPlan {
   arrowEnd: string;
   state: FrontPlanState;
   bonusPct: number;
+  /** The plan covers the whole border, new tiles included. */
+  wholeBorder?: boolean;
+  /** Divisions the player moved by hand: they rejoin when the plan is started again. */
+  releasedDivisionIds?: number[];
 }
 
 export type DivisionStatusKind = 'ready' | 'moving' | 'fighting' | 'retreating' | 'recovering';
@@ -1865,6 +1869,8 @@ export interface WorldState {
   /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
   /** Where every nation stood in 2000, by country index. */
   victoryStart: VictoryStart[];
+  frontPlans: FrontPlan[];
+  nextFrontPlanId: number;
   /** How long the player has held each victory path. */
   victoryHold: VictoryHold;
   actionCooldowns: Record<string, number>;

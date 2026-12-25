@@ -58,8 +58,8 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 { "killed": [1840, 1840, 1840], "recovered": [0, 0, 0], "equipmentLost": [312, 312, 312], "equipmentCaptured": [0, 0, 0], "divisionsDestroyed": [0, 0, 0] }
 ```
 
-### `frontPlans` ⏳ (E3)
-`FrontPlan[]`, empty until E3. `commanderId` is the only general, or the field marshal when `generalIds` has several. `state`: `preparing`, `attacking`, `paused`.
+### `frontPlans` ✅ (E3)
+`FrontPlan[]`, the player's own plans. A plan may be drawn in peace; `startFrontPlan` needs a war. When every goal tile is taken the plan goes back to `preparing` with the zones behind it as new goals. A division moved by hand leaves its plan (`releasedDivisionIds`) until the next `startFrontPlan`. `wholeBorder: true` when no `frontTiles` were given. A general follows one plan at a time; the field marshal's id in `generalIds` means all generals. `commanderId` is the only general, or the field marshal when `generalIds` has several. `state`: `preparing`, `attacking`, `paused`.
 
 ```json
 [{ "id": 1, "countryIndex": 137, "generalIds": [55], "commanderId": 55, "targetIndex": 71, "frontTiles": ["SAU_hafar", "SAU_arar"], "goalTiles": ["IRQ_basra"], "arrowStart": "SAU_hafar", "arrowEnd": "IRQ_basra", "state": "preparing", "bonusPct": 8 }]
@@ -137,10 +137,10 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 
 | Command | Status | Example |
 | --- | --- | --- |
-| `setFrontPlan` | ⏳ E3 | `{ "type": "setFrontPlan", "country": 137, "targetCountry": 71, "generalIds": [55], "frontTiles": ["SAU_hafar"], "goalTiles": ["IRQ_basra"] }` |
-| `startFrontPlan` | ⏳ E3 | `{ "type": "startFrontPlan", "country": 137, "planId": 1 }` |
-| `pauseFrontPlan` | ⏳ E3 | `{ "type": "pauseFrontPlan", "country": 137, "planId": 1 }` |
-| `deleteFrontPlan` | ⏳ E3 | `{ "type": "deleteFrontPlan", "country": 137, "planId": 1 }` |
+| `setFrontPlan` | ✅ E3 | `{ "type": "setFrontPlan", "country": 137, "targetCountry": 71, "generalIds": [55], "frontTiles": ["SAU_hafar"], "goalTiles": ["IRQ_basra"] }` |
+| `startFrontPlan` | ✅ E3 | `{ "type": "startFrontPlan", "country": 137, "planId": 1 }` |
+| `pauseFrontPlan` | ✅ E3 | `{ "type": "pauseFrontPlan", "country": 137, "planId": 1 }` |
+| `deleteFrontPlan` | ✅ E3 | `{ "type": "deleteFrontPlan", "country": 137, "planId": 1 }` |
 | `occupyZone` | ✅ E2 | `{ "type": "occupyZone", "country": 137, "divisionIds": [412, 413], "zoneId": "IRQ_basra" }` |
 | `acceptCeasefire` | ✅ E11 | `{ "type": "acceptCeasefire", "country": 137, "warId": 12 }` |
 | `refuseCeasefire` | ✅ E11 | `{ "type": "refuseCeasefire", "country": 137, "warId": 12 }` |

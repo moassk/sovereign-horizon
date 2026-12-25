@@ -14,6 +14,7 @@ import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types'
 import { zoneNeedsWork } from './construction';
 import { buildSubjectStates } from './subjects';
 import { getPendingCeasefireOffers, type CeasefireOffer } from './peaceConference';
+import { plansOf } from './frontPlans';
 import { playerWarJoiners, type WarJoiner } from './warJoiners';
 import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
@@ -650,7 +651,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.hostileZones = enemies.size === 0 ? [] : [
     ...new Set(getLandTiles().filter((t) => t.id === t.zoneId && enemies.has(getTileOwner(w, t.id))).map((t) => t.id)),
   ];
-  detail.frontPlans = [];
+  detail.frontPlans = structuredClone(plansOf(w, w.player));
   detail.divisionStatus = buildDivisionStatus(w, w.player);
   detail.govDecisions = [];
   detail.loanQuotes = buildLoanQuotes(w, w.player);

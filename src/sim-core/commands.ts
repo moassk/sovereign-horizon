@@ -99,6 +99,7 @@ import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
 import { answerCeasefireOffer } from './pulse';
+import { deleteFrontPlan, pauseFrontPlan, releaseFromPlan, setFrontPlan, startFrontPlan } from './frontPlans';
 import { occupyZone } from './occupyOrders';
 import {
   declareIndependence,
@@ -665,6 +666,7 @@ export function applyCommands(w: WorldState): void {
             const whole = !cmd.airdrop && !cmd.targetTileId && owner >= 0 && owner !== c && findWar(w, c, owner);
             const div = w.divisions[c]?.find((d) => d.id === cmd.divisionId);
             if (div) delete div.occupyZoneId;
+            releaseFromPlan(w, c, [cmd.divisionId]);
             const result = whole
               ? occupyZone(w, c, [cmd.divisionId], cmd.targetZoneId)
               : moveDivision(w, c, cmd.divisionId, cmd.targetZoneId, Boolean(cmd.airdrop), cmd.targetTileId);
@@ -680,12 +682,28 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'OCCUPY_REJECTED',
           () => {
+            releaseFromPlan(w, c, cmd.divisionIds);
             const result = occupyZone(w, c, cmd.divisionIds, cmd.zoneId);
             why = result.reasonAr ?? why;
             return result.ok;
           },
           () => why,
         );
+        break;
+      }
+      case 'setFrontPlan':
+      case 'startFrontPlan':
+      case 'pauseFrontPlan':
+      case 'deleteFrontPlan': {
+        const result =
+          cmd.type === 'setFrontPlan'
+            ? setFrontPlan(w, c, cmd)
+            : cmd.type === 'startFrontPlan'
+              ? startFrontPlan(w, c, cmd.planId)
+              : cmd.type === 'pauseFrontPlan'
+                ? pauseFrontPlan(w, c, cmd.planId)
+                : deleteFrontPlan(w, c, cmd.planId);
+        if (!result.ok) refuse(w, c, 'FRONT_PLAN_REFUSED', result.reasonAr ?? GENERIC);
         break;
       }
       case 'acceptCeasefire':
@@ -737,10 +755,6 @@ export function applyCommands(w: WorldState): void {
       case 'assignAirMission':
         attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
         break;
-      case 'setFrontPlan':
-      case 'startFrontPlan':
-      case 'pauseFrontPlan':
-      case 'deleteFrontPlan':
       case 'transportDivisions':
       case 'enactGovDecision':
       case 'takeLoan':

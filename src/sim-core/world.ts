@@ -387,6 +387,8 @@ export function createWorld(
     nextEventId: 1,
     victory: createEmptyVictoryStatus(),
     victoryStart: [],
+    frontPlans: [],
+    nextFrontPlanId: 1,
     victoryHold: { days: { economic: 0, bloc: 0, military: 0 }, month: { fromDay: 0, samples: 0, sum: {} } },
     commands: [],
     stats: {
