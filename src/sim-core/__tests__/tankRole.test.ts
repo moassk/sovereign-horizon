@@ -88,8 +88,11 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     }
   });
 
-  it('still needs numbers and support: one armored brigade does not beat one infantry division', () => {
-    for (const terrain of ['plains', 'desert'] as const) {
+  // F2, decided by the user: equal armies win 40 to 55% of their attacks on open ground. Six battalions
+  // with armor now break six of infantry there, but not where the ground helps the defender.
+  it('breaks an infantry division on open ground only: desert, cities and mountains stop one armored brigade', () => {
+    expect(duel(armoredBrigade, infantryDivision, 'plains').attackerWon).toBe(true);
+    for (const terrain of ['desert', 'urban', 'mountain'] as const) {
       expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
     }
   });
@@ -102,9 +105,10 @@ describe('COMB.3 — defense ratio', () => {
     }
   });
 
-  it('gives a standard infantry division about 1.25x its attack on defense', () => {
+  it('lets a standard infantry division attack about as well as it defends before it digs in (F2)', () => {
     const s = computeDivisionStats(infantryDivision);
     const ratio = (s.defense * DEFENSE_STAT_WEIGHT + s.softAttack * 0.25) / (s.softAttack * ATTACK_SOFT_WEIGHT + s.hardAttack * ATTACK_HARD_WEIGHT);
-    expect(ratio).toBeCloseTo(1.25, 1);
+    expect(ratio).toBeGreaterThan(0.85);
+    expect(ratio).toBeLessThan(1);
   });
 });

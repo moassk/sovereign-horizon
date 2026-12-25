@@ -6,6 +6,7 @@ import { emitEvent, getCause, setCause } from '../causality';
 import { getConscriptionModifiers } from '../manpower';
 import { nextGaussian } from '../rng';
 import { getCyberPoliticsModifiers } from '../shadowWar';
+import { driftWorldTension } from '../rivalry';
 import { moneyStabilityPenalty } from '../moneyTrouble';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { clamp, isAllied, leaderBonuses, sanctionsWeightOn } from '../util';
@@ -20,9 +21,7 @@ export function monthlyPoliticsTick(w: WorldState): void {
   // Global tension gently cools when few wars rage; diplomatic leaders dampen global tension slightly
   const activeWarLoad = Math.min(40, w.wars.length * 7);
   const playerTensionCool = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
-  const syncedTension = clamp(w.tension + (20 + activeWarLoad - playerTensionCool - w.tension) * 0.08, 5, 100);
-  w.tension = syncedTension;
-  w.worldTension = Math.round(syncedTension * 100) / 100;
+  driftWorldTension(w, clamp(w.tension + (20 + activeWarLoad - playerTensionCool - w.tension) * 0.08, 5, 100));
 
   for (let i = 0; i < w.n; i++) {
     const leader = leaderBonuses(w, i);

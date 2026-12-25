@@ -79,6 +79,7 @@ import {
   createResourceTrade,
   getResourceTradeQuote,
 } from './strategicResources';
+import { setVictoryConditions } from './victory';
 import { cancelResearch, setScholarships, startResearch } from './research';
 import { enactGovDecision } from './govDecisions';
 import { repayLoan, takeLoan } from './loans';
@@ -797,6 +798,10 @@ export function applyCommands(w: WorldState): void {
         if (!answer.ok) refuse(w, c, 'RESEARCH_REFUSED', answer.reasonAr);
         break;
       }
+      case 'setVictoryConditions':
+        if (typeof cmd.enabled === 'boolean') setVictoryConditions(w, cmd.enabled);
+        else refuse(w, c, 'VICTORY_SETTING_REFUSED', 'قيمة غير صالحة لشروط الفوز.');
+        break;
       case 'setScholarships': {
         const answer = setScholarships(w, c, cmd.level);
         if (!answer.ok) refuse(w, c, 'RESEARCH_REFUSED', answer.reasonAr);

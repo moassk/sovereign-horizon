@@ -52,6 +52,12 @@ describe('E9 — the approved table', () => {
       expect(done(id).length).toBeLessThan(military);
       for (const r of done(id)) expect(item(r).year).toBe(2000);
     }
+    const basic = ['tank_upgrade', 'art_self_propelled', 'air_active_radar', 'strike_guided'];
+    for (const id of ['GBR', 'FRA']) expect(done(id)).toEqual([...basic, 'ship_missiles']);
+    expect(done('DEU')).toEqual(basic);
+    expect(done('JPN')).toEqual(['air_active_radar', 'ship_missiles', 'aa_manpads']);
+    expect(done('ISR')).toEqual([...basic, 'aa_manpads']);
+    expect(done('PSE')).toEqual(['at_wire']);
     for (const id of ['SAU', 'ARE']) expect(done(id)).toHaveLength(0);
   });
 });

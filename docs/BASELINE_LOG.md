@@ -875,3 +875,75 @@
   - `collapses`: `0` → `0`
   - `worldTensionPerYear`: `[22.2,39.8,33.7,48.6,41.8,29.6,35.2,29.5,32.6,27.2]` → `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]`
 - **Reason:** Every AI nation plans, budgets and races its rivals; free AI-only boosts and random stability are gone.
+
+## F1 — starting research
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `239.85` → `242.35`
+  - `avgSanctionsImposed`: `19.5` → `19.15`
+  - `avgFocusesCompleted`: `194.15` → `194.8`
+  - `avgWorldGdpT`: `48.01` → `49.03`
+  - `avgStability`: `79.1` → `79.7`
+  - `avgOilPriceUsd`: `37.9` → `37.4`
+  - `avgMaxInflationPct`: `7.7` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[23.1,42.1,48.9,70.6,49.6,31.8,25.5,15.2,15.4,14]` → `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]`
+- **Reason:** GBR, FRA, DEU, JPN, ISR and PSE start with a few items.
+
+## F2 — defense balance
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `242.35` → `241`
+  - `avgSanctionsImposed`: `19.15` → `19.3`
+  - `avgFocusesCompleted`: `194.8` → `194.9`
+  - `avgWorldGdpT`: `49.03` → `49.02`
+  - `avgStability`: `79.7` → `80`
+  - `avgOilPriceUsd`: `37.4` → `35.9`
+  - `avgMaxInflationPct`: `7.7` → `7.6`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[21.9,38.5,48.8,67.7,46,30.5,31.1,21.2,18.3,13.3]` → `[21.9,38.5,48.8,67.8,47.4,34.5,33.3,22.9,19.1,13.8]`
+- **Reason:** Equal armies win 40-55% of their attacks on open ground; terrain, trenches and equipment decide the rest.
+
+## F3 — old rivalries
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2.15`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `241` → `240.6`
+  - `avgSanctionsImposed`: `19.3` → `20.05`
+  - `avgFocusesCompleted`: `194.9` → `194.4`
+  - `avgWorldGdpT`: `49.02` → `48.6`
+  - `avgStability`: `80` → `79.6`
+  - `avgOilPriceUsd`: `35.9` → `35`
+  - `avgMaxInflationPct`: `7.6` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[21.9,38.5,48.8,67.8,47.4,34.5,33.3,22.9,19.1,13.8]` → `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]`
+- **Reason:** Rivals of the year 2000 move towards war as tension rises; historical events are counted apart.
+
+## F4 — world war
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2.15` → `2.15`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `240.6` → `240.6`
+  - `avgSanctionsImposed`: `20.05` → `20.05`
+  - `avgFocusesCompleted`: `194.4` → `194.4`
+  - `avgWorldGdpT`: `48.6` → `48.6`
+  - `avgStability`: `79.6` → `79.6`
+  - `avgOilPriceUsd`: `35` → `35`
+  - `avgMaxInflationPct`: `7.7` → `7.7`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]` → `[23.5,39.3,47.2,66.5,47.1,34.3,32.1,22.3,19.7,13.5]`
+- **Reason:** A world war needs 90 days above 85 of non-historical tension; quiet campaigns never see one, so the batch does not move.

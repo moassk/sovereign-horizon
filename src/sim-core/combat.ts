@@ -68,7 +68,7 @@ const TERRAIN_MOVE_SPEED_MUL: Record<ZoneTerrain, number> = {
 export const TERRAIN_DEFENSE_MUL: Record<ZoneTerrain, number> = {
   plains: 1.0,
   desert: 1.0,
-  coastal: 1.08,
+  coastal: 1.15,
   urban: 1.25,
   mountain: 1.0,
 };
@@ -148,8 +148,12 @@ export function startOrJoinGroundBattle(
   return battle;
 }
 
-/** Weight of the defense stat: a standard infantry division defends about 1.25x as well as it attacks. */
-export const DEFENSE_STAT_WEIGHT = 0.5;
+/**
+ * Weight of the defense stat. On open ground a standard infantry division defends about as well as it
+ * attacks, so equal armies win 40 to 55% of their attacks there; ground and trenches do the rest
+ * (scripts/battle-lab.ts measures it).
+ */
+export const DEFENSE_STAT_WEIGHT = 0.3;
 export const ATTACK_SOFT_WEIGHT = 0.7;
 export const ATTACK_HARD_WEIGHT = 0.3;
 
@@ -249,7 +253,10 @@ export function computeSideCombatPower(
         terrainMul *= (1 + clamp(div.stats.terrainBonus.airdrop * 0.6, 0.05, 0.3)) * researchMul(w, countryIndex, 'airdropArmor');
       }
     } else {
-      terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
+      // Command of the air takes half the cover of streets and shores away, as it does with trenches.
+      const cover = TERRAIN_DEFENSE_MUL[terrain] - 1;
+      const exposed = cover > 0 && battle && getAirSuperiority(w, battle.attackerIndex, battle.zoneId) > 0.5;
+      terrainMul = (1 + (exposed ? cover / 2 : cover)) * (1 + bld.landFortDefenseBonus * 0.5);
       if (battle) terrainMul *= 1 + treeBorderDefense(w, countryIndex, battle.zoneId) / 100;
     }
 
@@ -323,6 +330,9 @@ const BREAKTHROUGH_TERRAIN: Record<ZoneTerrain, number> = {
   urban: 0.5,
   mountain: 0,
 };
+
+/** Share of the organization loss that armor avoids when it defends open ground. */
+const ARMOR_STEADINESS = 0.35;
 
 /** Men still in the ranks of the given divisions. */
 function sideStrength(w: WorldState, c: number, divIds: number[]): number {
@@ -675,7 +685,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     for (const did of defFront) {
       const d = findDivision(w, battle.defenderIndex, did);
       if (!d) continue;
-      d.organization = r1(Math.max(0, d.organization - defOrgLoss));
+      // Dug-in or not, tanks in the open are hard to shake.
+      const steady = 1 - ARMOR_STEADINESS * getArmorShare(d.stats) * BREAKTHROUGH_TERRAIN[battleTile.terrain];
+      d.organization = r1(Math.max(0, d.organization - defOrgLoss * steady));
       battle.defenderCasualties += takeLosses(battle.defenderIndex, d, defStrLoss);
       d.experience = r1(Math.min(100, d.experience + 0.8));
     }

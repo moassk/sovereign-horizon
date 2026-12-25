@@ -2,6 +2,7 @@
  * One handler per effect key used in the tree files. Keys whose system does not exist yet are listed
  * as pending and shown as "قريبًا". scripts/check-trees.mjs reads both lists from this file.
  */
+import { asHistory } from '../rivalry';
 import type { TreeEffects } from '../../data/trees';
 import { COUNTRIES } from '../../data/countries';
 import { grantAccess } from '../access';
@@ -67,7 +68,10 @@ function declareNamedWar(w: WorldState, name: string): void {
     // A player who leads a partner of the coalition is asked; the leader of a war chose it already.
     if (id !== attackers[0] && w.index[id] === w.player) {
       joinWarOrAsk(w, { member: w.player, caller: w.index[attackers[0]!], enemy: w.index[target], reason: 'coalition', intensity: 0.9 });
-    } else startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
+    } else {
+      const war = startWar(w, w.index[id], w.index[target], [], 0.9, true, { casusBelliType });
+      if (war) war.isHistorical = true;
+    }
     // Kuwait was the coalition's base in 2003. A player who leads it keeps the choice.
     const base = w.index['KWT'];
     if (name === 'IRQ_coalition' && base !== w.player && !findWar(w, base, w.index[id])) grantAccess(w, w.index[id], base);
@@ -187,7 +191,9 @@ export function applyTreeEffects(w: WorldState, c: number, effects: TreeEffects)
 /** Starts delayed effects, ends timed ones and charges the monthly cost of a long war. */
 export function treeModsDailyTick(w: WorldState, firstOfMonth: boolean): void {
   for (const m of [...w.treeState.mods]) {
-    if (!m.started && w.day >= m.from) startMod(w, m);
+    if (m.started || w.day < m.from) continue;
+    if (m.nation === w.player) startMod(w, m);
+    else asHistory(w, () => startMod(w, m));
   }
   w.treeState.mods = w.treeState.mods.filter((m) => {
     if (m.until < 0 || w.day < m.until) return true;

@@ -9,6 +9,7 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { aiInsteadOfWar, assessWar } from './ai/warRisk';
+import { rivalHeat } from './rivalry';
 import { subjectMayFight } from './subjects';
 import { canDeclareWar, startWar } from './actions';
 import { powerRatio } from './ai/assess';
@@ -414,6 +415,8 @@ export function pickBestCasusBelliTypeForAi(
   if (isAdjacent(w, attacker, target)) {
     preferred.push('borderDispute');
   }
+  // Old rivals need no common border to bring up their history.
+  if (rivalHeat(w, attacker, target) > 0) preferred.push('regimeChange');
   // Far from home a claim on resources or a regime convinces nobody outside a sandbox.
   if (isAdjacent(w, attacker, target) || w.campaignMode === 'sandbox') preferred.push('resourceClaim', 'regimeChange');
 

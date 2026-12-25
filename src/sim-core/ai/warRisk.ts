@@ -9,6 +9,7 @@ import { getReadyCasusBelli } from '../diplomacyWar';
 import { getEquipmentCount } from '../equipment';
 import { estimate } from '../fogOfWar';
 import { TRANSPORT_SHIPS_PER_DIVISION } from '../naval';
+import { rivalHeat } from '../rivalry';
 import { canReachBySea } from '../seaTransport';
 import { SUBJECT } from '../subjectRules';
 import { overlordOf } from '../subjects';
@@ -39,6 +40,8 @@ export const WAR_RISK = {
   nuclearCost: 8,
   /** Divisions a landing across the open sea needs ships for. */
   farDivisions: 3,
+  /** What a fully awake old hostility changes (rivalry.ts). */
+  rival: { settle: 14, winChance: 0.22, sanctions: 0.75, helpers: 0.4, debt: 40, stability: 8 },
 } as const;
 
 export type WarBlocker = 'reach' | 'weak' | 'helpers' | 'money' | 'stability' | 'sanctions' | 'cost';
@@ -65,6 +68,8 @@ const REASON_AR: Record<WarBlocker, string> = {
   cost: 'الخسائر أكبر من المكسب',
 };
 
+const RIVAL_GAIN_AR = 'حسم عداء تاريخي';
+
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 function canReach(w: WorldState, c: number, target: number): boolean {
@@ -85,7 +90,7 @@ function sanctionChance(w: WorldState, o: number, c: number, target: number): nu
   return clamp((-rel(w, o, c) - 10) / 90, 0, 0.6) + friend;
 }
 
-function expectedSanctions(w: WorldState, c: number, target: number): { weight: number; trade: number } {
+function expectedSanctions(w: WorldState, c: number, target: number, heat: number): { weight: number; trade: number } {
   let weight = 0;
   let trade = 0;
   const monthly = new Map<number, number>();
@@ -103,6 +108,9 @@ function expectedSanctions(w: WorldState, c: number, target: number): { weight: 
   // The Security Council acts when tension is high, unless the attacker or an ally of it holds a veto.
   const shielded = ['USA', 'GBR', 'FRA', 'RUS', 'CHN'].some((id) => w.index[id] === c || isAllied(w, w.index[id], c));
   if (!shielded) weight += 1.4 * clamp(w.worldTension / 200, 0, 0.5);
+  // In a tense world everyone minds his own quarrels: an old rivalry is punished far less.
+  weight *= 1 - WAR_RISK.rival.sanctions * heat;
+  trade *= 1 - WAR_RISK.rival.sanctions * heat;
   return {
     weight: Math.min(4 - Math.min(4, sanctionsWeightOn(w, c)), weight),
     trade: (trade / Math.max(1, w.gdpBillions[c])) * 100,
@@ -118,9 +126,10 @@ export function assessWar(w: WorldState, c: number, target: number, side: readon
   const near = isAdjacent(w, c, target);
   const mine = militaryPower(w, c) * (near ? 1 : 0.4 + 0.6 * projectionScore(w, c)) + side.reduce((s, o) => s + seen(o), 0);
   const theirs = seen(target);
+  const heat = rivalHeat(w, c, target);
   const helpers = expectedJoiners(w, c, target, false).reduce((sum, j) => {
     const reach = isAdjacent(w, j.country, c) || isAdjacent(w, j.country, target) ? 1 : 0.3 + 0.7 * projectionScore(w, j.country);
-    return sum + seen(j.country) * reach * WAR_RISK.helperChance[j.reason];
+    return sum + seen(j.country) * reach * WAR_RISK.helperChance[j.reason] * (1 - WAR_RISK.rival.helpers * heat);
   }, 0);
   const chanceAt = (enemy: number) => {
     const ratio = mine / Math.max(1, enemy) / WAR_RISK.evenRatio;
@@ -137,10 +146,11 @@ export function assessWar(w: WorldState, c: number, target: number, side: readon
     { labelAr: 'الموارد والطاقة', pct: Math.min(6, (Math.max(0, w.energyBalance[target]) / 100) * size * 10) },
     { labelAr: 'إنهاء تهديدها', pct: hostility * Math.min(1.2, theirs / Math.max(1, mine)) * (near ? 1 : 0.4) * WAR_RISK.threatWorth },
     { labelAr: 'هدف سياسي معلن', pct: getReadyCasusBelli(w, c, target) ? WAR_RISK.goalWorth : WAR_RISK.goalWorth / 2 },
-  ].map((g) => ({ ...g, pct: r1(Math.min(12, g.pct) * boldness(w, c)) }));
+    { labelAr: RIVAL_GAIN_AR, pct: heat * WAR_RISK.rival.settle },
+  ].map((g) => ({ ...g, pct: r1(Math.min(g.labelAr === RIVAL_GAIN_AR ? WAR_RISK.rival.settle : 12, g.pct) * boldness(w, c)) }));
 
   const months = clamp(16 / Math.max(0.2, ratio), 4, 30);
-  const sanctions = expectedSanctions(w, c, target);
+  const sanctions = expectedSanctions(w, c, target, heat);
   const army = w.milSpendPct[c] * 2;
   const sneak = w.adjacency[c]
     .filter((o) => o !== target && !isAllied(w, o, c) && rel(w, c, o) < -45)
@@ -161,12 +171,13 @@ export function assessWar(w: WorldState, c: number, target: number, side: readon
 
   const debtAfter = w.debtToGdp[c] + costs[1].pct + costs[2].pct + sanctionCost / 2 - (w.treasury[c] / gdp) * 100;
   const stabilityAfter = w.stability[c] - months * 0.8 - sanctions.weight * 2.5;
+  const minWinChance = WAR_RISK.minWinChance - WAR_RISK.rival.winChance * heat;
   let blocker: WarBlocker | null = null;
   if (!canReach(w, c, target)) blocker = 'reach';
-  else if (winChance < WAR_RISK.minWinChance) blocker = chanceAt(theirs) >= WAR_RISK.minWinChance ? 'helpers' : 'weak';
-  else if (debtAfter > WAR_RISK.maxDebtAfter) blocker = 'money';
-  else if (stabilityAfter < WAR_RISK.minStabilityAfter) blocker = 'stability';
-  else if (net < cost * WAR_RISK.minMargin || net <= 0) blocker = sanctionCost > cost / 2 ? 'sanctions' : 'cost';
+  else if (winChance < minWinChance) blocker = chanceAt(theirs) >= minWinChance ? 'helpers' : 'weak';
+  else if (debtAfter > WAR_RISK.maxDebtAfter + WAR_RISK.rival.debt * heat) blocker = 'money';
+  else if (stabilityAfter < WAR_RISK.minStabilityAfter - WAR_RISK.rival.stability * heat) blocker = 'stability';
+  else if (net < cost * WAR_RISK.minMargin * (1 - heat) || net <= 0) blocker = sanctionCost > cost / 2 ? 'sanctions' : 'cost';
 
   return {
     winChance: Math.round(winChance * 100) / 100,

@@ -20,6 +20,8 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 /** Keeps `w.worldTension` and legacy `w.tension` strictly synchronized in [0, 100]. */
 export function setWorldTension(w: WorldState, value: number): number {
   const next = round2(clamp(value, 0, 100));
+  // Both parts of the tension cool together (rivalry.ts).
+  if (next < w.worldTension) w.scriptedTension = round2((w.scriptedTension * next) / w.worldTension);
   w.worldTension = next;
   w.tension = next;
   return next;

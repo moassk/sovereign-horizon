@@ -4,7 +4,13 @@ import { FRONT_PLAN_AR, type UnitLens } from '../i18n/ar';
 import type { ConvoyRoute, CountryDetailView, NavalFleet, StrategicZoneDef } from '../sim-core';
 import { fleetTileId } from '../sim-core/naval';
 import type { FrontDrawMode } from '../ui/store';
-import { buildToothedFrontPath, frontPlanStyle, type LngLatPoint } from './frontPlanDraw';
+import {
+  buildToothedFrontPath,
+  ensureMinArrowLength,
+  ensureMinFrontSpan,
+  frontPlanStyle,
+  type LngLatPoint,
+} from './frontPlanDraw';
 import type { SceneMarker } from './markerScene';
 import { markerKey, project, type MovementArrowItem } from './tacticalOverlayHelpers';
 
@@ -122,21 +128,27 @@ export function TacticalSvgLayer({
         />
       )}
       <defs>
-        <marker id="sh-arrow-land" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-          <path d="M0,1 L7,4 L0,7 Z" fill="#22c55e" />
+        <marker id="sh-arrow-land" markerWidth="11" markerHeight="11" refX="8" refY="5.5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1.5,1.5 L9.5,5.5 L1.5,9.5 Z" fill="#22c55e" stroke="#020617" strokeWidth="1.6" strokeLinejoin="round" paintOrder="stroke" />
         </marker>
-        <marker id="sh-arrow-attack" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-          <path d="M0,1 L7,4 L0,7 Z" fill="#ef4444" />
+        <marker id="sh-arrow-attack" markerWidth="13" markerHeight="13" refX="10" refY="6.5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1.5,1.5 L11.5,6.5 L1.5,11.5 Z" fill="#ef4444" stroke="#020617" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" />
         </marker>
-        <marker id="sh-arrow-sea" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-          <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
+        <marker id="sh-arrow-sea" markerWidth="11" markerHeight="11" refX="8" refY="5.5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1.5,1.5 L9.5,5.5 L1.5,9.5 Z" fill="#38bdf8" stroke="#020617" strokeWidth="1.6" strokeLinejoin="round" paintOrder="stroke" />
         </marker>
-        <marker id="sh-arrow-plan" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto" markerUnits="userSpaceOnUse">
-          <path d="M2,2 L16,9 L2,16 Z" fill="#ef4444" />
+        <marker id="sh-arrow-plan-attacking" markerWidth="28" markerHeight="28" refX="21" refY="14" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M3,3 L25,14 L3,25 L8.5,14 Z" fill="#ef4444" stroke="#020617" strokeWidth="3.8" strokeLinejoin="round" paintOrder="stroke" />
+        </marker>
+        <marker id="sh-arrow-plan-preparing" markerWidth="28" markerHeight="28" refX="21" refY="14" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M3,3 L25,14 L3,25 L8.5,14 Z" fill="#f97316" stroke="#020617" strokeWidth="3.8" strokeLinejoin="round" paintOrder="stroke" />
+        </marker>
+        <marker id="sh-arrow-plan-paused" markerWidth="24" markerHeight="24" refX="18" refY="12" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M3,3 L21,12 L3,21 L7.5,12 Z" fill="#fb7185" stroke="#020617" strokeWidth="3.4" strokeLinejoin="round" paintOrder="stroke" />
         </marker>
       </defs>
 
-      {/* Active frontline border highlights */}
+      {/* Active frontline border highlights (thick cyan line with dark outline for satellite readability) */}
       {frontlineSegments.map((seg) => {
         const p1 = project(map, seg.a.lng, seg.a.lat);
         const p2 = project(map, seg.b.lng, seg.b.lat);
@@ -146,20 +158,33 @@ export function TacticalSvgLayer({
         const dx = p2.x - p1.x;
         const dy = p2.y - p1.y;
         const len = Math.max(1, Math.hypot(dx, dy));
-        const nx = (-dy / len) * 26;
-        const ny = (dx / len) * 26;
+        const halfSpan = Math.max(26, Math.min(44, len * 0.4));
+        const nx = (-dy / len) * halfSpan;
+        const ny = (dx / len) * halfSpan;
         return (
-          <line
-            key={`fl-${seg.a.id}-${seg.b.id}`}
-            x1={mx - nx}
-            y1={my - ny}
-            x2={mx + nx}
-            y2={my + ny}
-            stroke="#ef4444"
-            strokeWidth="3.5"
-            strokeDasharray="6 4"
-            strokeOpacity="0.85"
-          />
+          <g key={`fl-${seg.a.id}-${seg.b.id}`} data-frontline-border="">
+            <line
+              x1={mx - nx}
+              y1={my - ny}
+              x2={mx + nx}
+              y2={my + ny}
+              stroke="#020617"
+              strokeWidth="11"
+              strokeLinecap="round"
+              strokeOpacity="0.9"
+            />
+            <line
+              x1={mx - nx}
+              y1={my - ny}
+              x2={mx + nx}
+              y2={my + ny}
+              stroke="#38bdf8"
+              strokeWidth="5.5"
+              strokeDasharray="10 5"
+              strokeLinecap="round"
+              strokeOpacity="0.98"
+            />
+          </g>
         );
       })}
 
@@ -192,7 +217,7 @@ export function TacticalSvgLayer({
           );
         })}
 
-      {/* U5 Front Plans: toothed front line + wide striped attack arrow (army lens only) */}
+      {/* U5 Front Plans: thick dark-outlined toothed front line (cool color) + thick dark-outlined attack arrow (red/orange) */}
       {lens === 'army' &&
         (playerDetail?.frontPlans ?? []).map((plan, idx) => {
         const style = frontPlanStyle(plan.state);
@@ -200,57 +225,86 @@ export function TacticalSvgLayer({
           .map((tid) => getTile(tid)?.center)
           .map((c) => (c ? project(map, c[0], c[1]) : null))
           .filter((p): p is { x: number; y: number } => p !== null);
-        const drawPts =
-          fPts.length === 1
-            ? [
-                { x: fPts[0]!.x - 22, y: fPts[0]!.y },
-                { x: fPts[0]!.x + 22, y: fPts[0]!.y },
-              ]
-            : fPts;
-        const toothed = buildToothedFrontPath(drawPts);
+        const drawPts = ensureMinFrontSpan(fPts, 52);
+        const toothed = buildToothedFrontPath(drawPts, 8, 14);
         const startC = getTile(plan.arrowStart)?.center;
         const endC = getTile(plan.arrowEnd)?.center;
         const pStart = startC ? project(map, startC[0], startC[1]) : null;
-        const pEnd = endC ? project(map, endC[0], endC[1]) : null;
+        const pEndRaw = endC ? project(map, endC[0], endC[1]) : null;
+        const pEnd = pStart && pEndRaw ? ensureMinArrowLength(pStart, pEndRaw, 46) : null;
         const mid = fPts[Math.floor(fPts.length / 2)];
         const divCount =
           playerDetail?.divisions.filter((d) => d.generalId !== null && plan.generalIds.includes(d.generalId)).length ?? 0;
+        const arrowMarkerId =
+          plan.state === 'attacking'
+            ? 'url(#sh-arrow-plan-attacking)'
+            : plan.state === 'paused'
+              ? 'url(#sh-arrow-plan-paused)'
+              : 'url(#sh-arrow-plan-preparing)';
         return (
-          <g key={`plan-${plan.id}`}>
+          <g key={`plan-${plan.id}`} data-front-plan={plan.state}>
             {toothed && (
-              <path
-                d={toothed}
-                fill="none"
-                stroke={style.stroke}
-                strokeWidth={style.width}
-                strokeDasharray={style.dasharray === 'none' ? undefined : style.dasharray}
-                strokeOpacity={0.9}
-              />
+              <>
+                <path
+                  d={toothed}
+                  fill="none"
+                  stroke={style.outlineStroke}
+                  strokeWidth={style.width + 6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity={0.94}
+                />
+                <path
+                  d={toothed}
+                  data-front-line=""
+                  fill="none"
+                  stroke={style.stroke}
+                  strokeWidth={style.width}
+                  strokeDasharray={style.dasharray === 'none' ? undefined : style.dasharray}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity={1}
+                />
+              </>
             )}
             {pStart && pEnd && (
-              <line
-                x1={pStart.x}
-                y1={pStart.y}
-                x2={pEnd.x}
-                y2={pEnd.y}
-                stroke={style.stroke}
-                strokeWidth={9}
-                strokeDasharray={plan.state === 'attacking' ? '10 4' : '6 6'}
-                strokeOpacity={0.75}
-                markerEnd="url(#sh-arrow-plan)"
-              />
+              <>
+                <line
+                  x1={pStart.x}
+                  y1={pStart.y}
+                  x2={pEnd.x}
+                  y2={pEnd.y}
+                  stroke={style.outlineStroke}
+                  strokeWidth={style.arrowWidth + 7}
+                  strokeLinecap="round"
+                  strokeOpacity={0.94}
+                />
+                <line
+                  x1={pStart.x}
+                  y1={pStart.y}
+                  x2={pEnd.x}
+                  y2={pEnd.y}
+                  data-attack-arrow=""
+                  stroke={style.arrowStroke}
+                  strokeWidth={style.arrowWidth}
+                  strokeDasharray={plan.state === 'attacking' ? '14 5' : '10 6'}
+                  strokeLinecap="butt"
+                  strokeOpacity={0.98}
+                  markerEnd={arrowMarkerId}
+                />
+              </>
             )}
             {mid && (
               <text
                 x={mid.x}
-                y={mid.y - 10}
+                y={mid.y - 16}
                 textAnchor="middle"
                 fill="#fde68a"
-                stroke="#0b1120"
-                strokeWidth="3"
+                stroke="#020617"
+                strokeWidth="4.5"
                 paintOrder="stroke"
-                fontSize="11"
-                fontWeight="700"
+                fontSize="12"
+                fontWeight="800"
               >
                 {FRONT_PLAN_AR.armyLabel(divCount, idx + 1)}
               </text>
@@ -259,25 +313,40 @@ export function TacticalSvgLayer({
         );
       })}
 
-      {/* Live drawn front/arrow preview */}
+      {/* Live drawn front/arrow preview (thick dark-outlined stroke) */}
       {drawnPoints.length >= 2 &&
         (() => {
           const screenPts = drawnPoints
             .map((p) => project(map, p.lng, p.lat))
             .filter((p): p is { x: number; y: number } => p !== null);
           if (screenPts.length < 2) return null;
+          if (frontDrawMode === 'arrow') {
+            const pts = screenPts.map((p) => `${p.x},${p.y}`).join(' ');
+            return (
+              <g>
+                <polyline points={pts} fill="none" stroke="#020617" strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.92} />
+                <polyline
+                  points={pts}
+                  fill="none"
+                  stroke="#ef4444"
+                  strokeWidth={10}
+                  strokeDasharray="12 6"
+                  strokeLinejoin="round"
+                  markerEnd="url(#sh-arrow-plan-attacking)"
+                />
+              </g>
+            );
+          }
+          const d = buildToothedFrontPath(screenPts, 8, 14);
           return (
-            <path
-              d={buildToothedFrontPath(screenPts)}
-              fill="none"
-              stroke={frontDrawMode === 'arrow' ? '#ef4444' : '#D4A13E'}
-              strokeWidth={4}
-              strokeDasharray="6 4"
-            />
+            <g>
+              <path d={d} fill="none" stroke="#020617" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.92} />
+              <path d={d} fill="none" stroke="#38bdf8" strokeWidth={6} strokeDasharray="10 5" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
           );
         })()}
 
-      {/* Dashed Movement Arrows: green for move, red for attack, sky for sea */}
+      {/* Dashed Movement Arrows: green for move, red for attack, sky for sea (dark outlined for satellite contrast) */}
       {showUnits &&
         movementArrows.map((arr, idx) => {
           const points = arr.way.map(([lng, lat]) => project(map, lng, lat));
@@ -286,15 +355,17 @@ export function TacticalSvgLayer({
           const line = way.map((p) => `${p.x},${p.y}`).join(' ');
           const done = Math.min(1, arr.progress / 100);
           const strokeColor = arr.isSea ? '#38bdf8' : arr.isAttack ? '#ef4444' : arr.isPlayer ? '#22c55e' : '#94a3b8';
+          const innerWidth = arr.isAttack ? 4.4 : 3.4;
           return (
             <g key={`mv-${arr.id}-${idx}`}>
-              <polyline points={line} fill="none" stroke="#0f172a" strokeWidth="4.2" strokeOpacity="0.65" />
+              <polyline points={line} fill="none" stroke="#020617" strokeWidth={innerWidth + 4.4} strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.9" />
               <polyline
                 points={line}
                 fill="none"
                 stroke={strokeColor}
-                strokeWidth="2.4"
-                strokeDasharray="6 4"
+                strokeWidth={innerWidth}
+                strokeDasharray="8 5"
+                strokeLinecap="round"
                 markerEnd={
                   arr.isSea
                     ? 'url(#sh-arrow-sea)'
@@ -306,10 +377,10 @@ export function TacticalSvgLayer({
               <circle
                 cx={way[0].x + (way[1].x - way[0].x) * done}
                 cy={way[0].y + (way[1].y - way[0].y) * done}
-                r="4"
+                r="5"
                 fill={strokeColor}
-                stroke="#0f172a"
-                strokeWidth="1.5"
+                stroke="#020617"
+                strokeWidth="2"
               />
             </g>
           );

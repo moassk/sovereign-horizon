@@ -495,6 +495,8 @@ export interface War {
   /** Phase 4-A: Casus Belli used to start this war (or 'surprise' for unjustified war). */
   casusBelliType?: CasusBelliType | 'surprise';
   isSurpriseWar?: boolean;
+  /** A dated war of the decision trees. */
+  isHistorical?: boolean;
   /** The attacker is a subject fighting its overlord for freedom. */
   isIndependenceWar?: boolean;
   /** What an AI attacker expected on the day it declared. */
@@ -778,6 +780,33 @@ export interface ResearchView {
   /** What the next slot needs; absent when all are open. */
   nextSlotAr?: string;
   scholarships?: { level: number; maxLevel: number; yearlyCostB: number; abroad: number; textAr: string };
+}
+
+export interface WorldWarBloc {
+  nameAr: string;
+  leader: number;
+  /** The leader included. */
+  members: number[];
+}
+
+export interface WorldWarState {
+  active: boolean;
+  /** -1 before the first one. */
+  startedDay: number;
+  endedDay: number;
+  /** Days in a row on the edge. */
+  tenseDays: number;
+  eventId: number;
+  blocs: WorldWarBloc[];
+}
+
+export interface WorldWarView {
+  active: boolean;
+  startedDay: number;
+  /** Two or three while it is on, empty otherwise. */
+  blocs: WorldWarBloc[];
+  /** Index in `blocs`, -1 when the player stands aside. */
+  playerBloc: number;
 }
 
 export type AiPlanKind = 'recover' | 'grow' | 'catchUp' | 'arm';
@@ -1585,6 +1614,7 @@ export type PlayerCommand =
   | { type: 'startResearch'; country: number; itemId: string }
   | { type: 'cancelResearch'; country: number; itemId: string }
   /** Students sent abroad every year: level 0 to 2. */
+  | { type: 'setVictoryConditions'; country: number; enabled: boolean }
   | { type: 'setScholarships'; country: number; level: number }
   | DevCommand;
 
@@ -1923,6 +1953,9 @@ export interface WorldState {
   // Phase 4-A: Casus Belli, World Tension, Peace Conferences, Occupation & Mercenaries
   /** Global World Tension (0..100), kept synchronized with legacy `tension`. */
   worldTension: number;
+  /** The part of world tension that dated historical events brought. */
+  scriptedTension: number;
+  worldWar: WorldWarState;
   casusBellis: CasusBelli[];
   nextCasusBelliId: number;
   defensiveGuarantees: DefensiveGuarantee[];
@@ -1939,6 +1972,8 @@ export interface WorldState {
   /** `kind:from:to` -> first day the step is allowed again (cooldowns.ts). */
   /** Where every nation stood in 2000, by country index. */
   victoryStart: VictoryStart[];
+  /** Free play is false: the paths are still measured, but no victory ends the campaign. */
+  victoryEnabled: boolean;
   frontPlans: FrontPlan[];
   nextFrontPlanId: number;
   /** Developer mode (E13): whether it is on, and whether any of its orders was ever used. */

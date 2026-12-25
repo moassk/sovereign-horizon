@@ -52,7 +52,7 @@ export function lineToTileIds(
 /** Builds an SVG path string with perpendicular teeth along a polyline (HOI4-style front line). */
 export function buildToothedFrontPath(
   points: readonly ScreenPoint[],
-  toothHeight = 5,
+  toothHeight = 8,
   spacing = 14,
 ): string {
   if (points.length < 2) return '';
@@ -81,34 +81,90 @@ export function buildToothedFrontPath(
   return d;
 }
 
-/** Visual style for front plans: preparing, attacking, and paused differ in both shape (dash) and color. */
+/**
+ * Ensures a polyline or vector stays clearly visible on the map even at far zoom levels
+ * by enforcing a minimum screen-pixel span around its midpoint (for fronts) or from start (for arrows).
+ */
+export function ensureMinFrontSpan(points: readonly ScreenPoint[], minPx = 48): ScreenPoint[] {
+  if (points.length === 0) return [];
+  if (points.length === 1) {
+    const p = points[0]!;
+    const half = minPx / 2;
+    return [
+      { x: p.x - half, y: p.y },
+      { x: p.x + half, y: p.y },
+    ];
+  }
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const span = Math.hypot(last.x - first.x, last.y - first.y);
+  if (span >= minPx) return [...points];
+  const mx = (first.x + last.x) / 2;
+  const my = (first.y + last.y) / 2;
+  const ux = span > 0.01 ? (last.x - first.x) / span : 1;
+  const uy = span > 0.01 ? (last.y - first.y) / span : 0;
+  const half = minPx / 2;
+  return [
+    { x: mx - ux * half, y: my - uy * half },
+    { x: mx + ux * half, y: my + uy * half },
+  ];
+}
+
+export function ensureMinArrowLength(start: ScreenPoint, end: ScreenPoint, minPx = 44): ScreenPoint {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const len = Math.hypot(dx, dy);
+  if (len >= minPx) return end;
+  const ux = len > 0.01 ? dx / len : 1;
+  const uy = len > 0.01 ? dy / len : 0;
+  return { x: start.x + ux * minPx, y: start.y + uy * minPx };
+}
+
+/**
+ * Visual style for front plans:
+ * - Front line uses cool/defensive colors (cyan / emerald / bright silver) with dark outline.
+ * - Attack arrow uses warm/offensive colors (orange-red / crimson / rose) with dark outline.
+ * Preparing, attacking, and paused differ in both shape (dash) and color.
+ */
 export function frontPlanStyle(state: FrontPlan['state']): {
   stroke: string;
+  arrowStroke: string;
+  outlineStroke: string;
   dasharray: string;
   width: number;
+  arrowWidth: number;
   labelAr: string;
 } {
   switch (state) {
     case 'attacking':
       return {
         stroke: '#22c55e',
+        arrowStroke: '#ef4444',
+        outlineStroke: '#020617',
         dasharray: 'none',
-        width: 5,
+        width: 7,
+        arrowWidth: 12,
         labelAr: FRONT_PLAN_AR.states.attacking,
       };
     case 'paused':
       return {
-        stroke: '#94a3b8',
-        dasharray: '2 6',
-        width: 3,
+        stroke: '#e2e8f0',
+        arrowStroke: '#fb7185',
+        outlineStroke: '#020617',
+        dasharray: '3 6',
+        width: 5.5,
+        arrowWidth: 9.5,
         labelAr: FRONT_PLAN_AR.states.paused,
       };
     case 'preparing':
     default:
       return {
-        stroke: '#f59e0b',
-        dasharray: '8 4',
-        width: 4,
+        stroke: '#38bdf8',
+        arrowStroke: '#f97316',
+        outlineStroke: '#020617',
+        dasharray: '10 5',
+        width: 6.5,
+        arrowWidth: 11,
         labelAr: FRONT_PLAN_AR.states.preparing,
       };
   }

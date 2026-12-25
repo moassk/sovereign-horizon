@@ -289,6 +289,8 @@ export function sampleVictoryNumbers(w: WorldState, milPowers?: Float64Array): v
 }
 
 function holdNews(w: WorldState, path: WinPath, headlineAr: string, bodyAr: string, kind: 'stability_recovery' | 'stability_drop'): void {
+  // In free play there is no clock to report.
+  if (!w.victoryEnabled) return;
   const id = emitEvent(w, kind, w.player, -1, [getCause(w, w.player, CAUSE_SLOT.stability)], w.victoryHold.days[path], headlineAr);
   enqueueNotice(w, {
     key: `victory_hold_${path}_${w.day}`,
@@ -336,10 +338,26 @@ export function monthlyVictoryHoldTick(w: WorldState): void {
   }
 }
 
+/**
+ * Turns the victory conditions on or off in the middle of a campaign. Off is free play: a campaign
+ * that was already won goes on. On again, a hold that was already complete starts over, so the
+ * switch itself never ends the campaign.
+ */
+export function setVictoryConditions(w: WorldState, enabled: boolean): void {
+  if (w.victoryEnabled === enabled) return;
+  w.victoryEnabled = enabled;
+  if (!enabled) {
+    if (w.victory.outcome === 'victory') Object.assign(w.victory, { outcome: 'ongoing', achieved: false, path: 'none', winnerCountryIndex: -1 });
+    return;
+  }
+  const required = holdDaysRequired(w, w.player);
+  for (const path of WIN_PATHS) if (w.victoryHold.days[path] >= required) w.victoryHold.days[path] = 0;
+}
+
 /** The path the player has held long enough, if any. */
 export function heldPath(w: WorldState): VictoryPath {
   // A campaign that used the developer mode never records a victory.
-  if (w.player < 0 || w.devUsed || w.day < VICTORY.minDay) return 'none';
+  if (w.player < 0 || w.devUsed || !w.victoryEnabled || w.day < VICTORY.minDay) return 'none';
   const required = holdDaysRequired(w, w.player);
   return WIN_PATHS.find((path) => w.victoryHold.days[path] >= required) ?? 'none';
 }

@@ -2,6 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
+import { blocWarTooYoung, worldWarDefenders } from './worldWar';
 import { accessUntil, endAccess } from './access';
 import { treeNames } from './systems/treeValues';
 import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
@@ -482,6 +483,9 @@ export function startWar(
       joinWarOrAsk(w, { member, caller: d, enemy, reason: 'bloc', intensity: 0.65, causeId });
     });
     triggerGuaranteesAndCoalitions(w, a, d, eventId, Boolean(meta?.isSurpriseWar));
+    for (const member of worldWarDefenders(w, a, d)) {
+      joinWarOrAsk(w, { member, caller: d, enemy: a, reason: 'bloc', intensity: 0.65, causeId: eventId });
+    }
     for (const subject of subjectsOf(w, d)) {
       joinWarOrAsk(w, { member: subject, caller: d, enemy: a, reason: 'overlord', intensity: 0.65, causeId: eventId });
     }
@@ -540,7 +544,7 @@ export function proposePeace(
   causes: Array<number | null> = [],
 ): boolean {
   const war = findWar(w, from, to);
-  if (!war || independenceTooYoung(w, war) || cooldownDaysLeft(w, 'peace', from, to) > 0) return false;
+  if (!war || independenceTooYoung(w, war) || blocWarTooYoung(w, war) || cooldownDaysLeft(w, 'peace', from, to) > 0) return false;
   startCooldown(w, 'peace', from, to);
   const other = war.attacker === from ? war.defender : war.attacker;
   const fromFront = war.attacker === from ? war.front : -war.front;
