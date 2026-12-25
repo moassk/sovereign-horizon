@@ -168,9 +168,10 @@ export function buildScene(
       .sort((a, b) => rank(a.stack) - rank(b.stack))
       .forEach(({ x, y, zones, stack }) => {
         const width = counterWidth(stack.divs.length, stack.divs.some((d) => d.supplyStatus < 50));
-        const box: Box = near ? [x - width / 2, y - 78, x + width / 2, y] : centred(x, y, width, 38);
-        // Tight maxShift keeps resting counters inside their own country borders.
-        markers.push({ x, y, box, maxShift: near ? 42 : 24, data: { kind: 'counter', stack, zones, width } });
+        const padW = width + 6;
+        const box: Box = near ? [x - padW / 2, y - 80, x + padW / 2, y + 2] : centred(x, y, padW, 42);
+        // Enough shift room so opposing/friendly counters in crowded fronts (e.g. Yemen) never overlap.
+        markers.push({ x, y, box, maxShift: near ? 120 : 96, data: { kind: 'counter', stack, zones, width } });
       });
   }
 

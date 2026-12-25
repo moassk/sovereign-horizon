@@ -56,6 +56,7 @@ export type SidePanelId =
   | 'diplomacy'
   | 'commanders'
   | 'armyList'
+  | 'research'
   | 'dev';
 export type FrontDrawMode = 'front' | 'arrow' | null;
 

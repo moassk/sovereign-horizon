@@ -84,7 +84,8 @@ export function FileTreeModal() {
   const [search, setSearch] = useState('');
   const [zoom, setZoom] = useState(0.92);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     if (!picked || !open) return undefined;
@@ -315,7 +316,7 @@ export function FileTreeModal() {
           {links.some((l) => l.any) && <LinkLegend dashed text={TREE_AR.legendAny} />}
         </div>
 
-        {/* Single Draggable & Zoomable Canvas */}
+        {/* Single Draggable & Zoomable Canvas (pan only — never select text or images) */}
         <div
           ref={viewportRef}
           onWheel={(e) => {
@@ -325,22 +326,35 @@ export function FileTreeModal() {
             }
           }}
           onMouseDown={(e) => {
-            if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+            if (e.button !== 0) return;
             const el = viewportRef.current;
             if (!el) return;
-            dragRef.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+            e.preventDefault();
+            suppressClickRef.current = false;
+            dragRef.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
           }}
           onMouseMove={(e) => {
             const d = dragRef.current;
             const el = viewportRef.current;
             if (!d || !el) return;
-            el.scrollLeft = d.left - (e.clientX - d.x);
-            el.scrollTop = d.top - (e.clientY - d.y);
+            e.preventDefault();
+            const dx = e.clientX - d.x;
+            const dy = e.clientY - d.y;
+            if (!d.moved && Math.hypot(dx, dy) > 5) {
+              d.moved = true;
+              suppressClickRef.current = true;
+            }
+            if (d.moved) {
+              el.scrollLeft = d.left - dx;
+              el.scrollTop = d.top - dy;
+            }
           }}
           onMouseUp={() => { dragRef.current = null; }}
           onMouseLeave={() => { dragRef.current = null; }}
+          onDragStart={(e) => e.preventDefault()}
           dir="ltr"
-          className="flex-1 cursor-grab overflow-auto active:cursor-grabbing"
+          style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
+          className="flex-1 cursor-grab select-none overflow-auto active:cursor-grabbing"
         >
           <div
             dir="ltr"
@@ -418,7 +432,14 @@ export function FileTreeModal() {
                     key={node.id}
                     type="button"
                     dir="rtl"
-                    onClick={() => setPicked(node.id)}
+                    onClick={() => {
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        return;
+                      }
+                      setPicked(node.id);
+                    }}
+                    draggable={false}
                     title={isolateNumbers(
                       [node.name, `${TREE_AR.gives}: ${node.gives}`, `${TREE_AR.cost}: ${node.cost}`, reason(node, block)].filter(Boolean).join('\n'),
                     )}
