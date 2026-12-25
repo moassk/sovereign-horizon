@@ -1,0 +1,5 @@
+[
+  {"id": "goodwill_tour", "nameAr": "جولة على دول الجوار", "category": "diplomacy", "cost": 30, "days": 30, "cooldownDays": 240, "once": {"relationsNeighbours": 8}},
+  {"id": "foreign_aid", "nameAr": "مساعدات خارجية", "category": "diplomacy", "cost": 35, "days": 45, "cooldownDays": 365, "once": {"relations": {"majors": 4}, "relationsNeighbours": 4, "treasuryPctGdp": -0.2}},
+  {"id": "peace_initiative", "nameAr": "مبادرة سلام في الأمم المتحدة", "category": "diplomacy", "cost": 45, "days": 60, "cooldownDays": 365, "once": {"worldTension": -3, "relations": {"majors": 3}}}
+]

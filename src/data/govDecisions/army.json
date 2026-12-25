@@ -1,0 +1,7 @@
+[
+  {"id": "reserve_call", "nameAr": "استدعاء الاحتياط", "category": "army", "cost": 30, "days": 20, "cooldownDays": 365, "once": {"manpowerPct": 5, "stability": -2}},
+  {"id": "big_exercises", "nameAr": "مناورات عسكرية كبرى", "category": "army", "cost": 30, "days": 30, "cooldownDays": 180, "once": {"armyXp": 5, "treasuryPctGdp": -0.1}, "lasting": {"days": 180, "effects": {"divisionOrg": 3}}},
+  {"id": "arms_shifts", "nameAr": "ورديات إضافية في المصانع الحربية", "category": "army", "cost": 40, "days": 30, "cooldownDays": 365, "once": {"treasuryPctGdp": -0.2}, "lasting": {"days": 365, "effects": {"militaryFactoryEfficiency": 8}}},
+  {"id": "veterans_care", "nameAr": "رعاية الجرحى والمحاربين", "category": "army", "cost": 25, "days": 45, "cooldownDays": 270, "needs": {"warWearinessAbove": 5}, "once": {"warWeariness": -6, "stability": 1, "treasuryPctGdp": -0.1}},
+  {"id": "air_defense_alert", "nameAr": "رفع جاهزية الدفاع الجوي", "category": "army", "cost": 30, "days": 10, "cooldownDays": 180, "once": {"treasuryPctGdp": -0.05}, "lasting": {"days": 180, "effects": {"airDefense": 10}}}
+]

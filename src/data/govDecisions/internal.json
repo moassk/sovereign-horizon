@@ -1,0 +1,8 @@
+[
+  {"id": "anti_corruption", "nameAr": "حملة مكافحة الفساد", "category": "internal", "cost": 50, "days": 60, "cooldownDays": 365, "needs": {"corruptionAbove": 10}, "once": {"corruption": -5, "stability": -1}},
+  {"id": "national_dialogue", "nameAr": "حوار وطني", "category": "internal", "cost": 40, "days": 45, "cooldownDays": 270, "once": {"stability": 4}},
+  {"id": "media_campaign", "nameAr": "حملة إعلامية وطنية", "category": "internal", "cost": 25, "days": 20, "cooldownDays": 180, "needs": {"warWearinessAbove": 5}, "once": {"warWeariness": -8, "stability": 1}},
+  {"id": "police_reform", "nameAr": "تعزيز الأمن الداخلي", "category": "internal", "cost": 35, "days": 60, "cooldownDays": 365, "once": {"stability": 2, "treasuryPctGdp": -0.1}, "lasting": {"days": 365, "effects": {"terrorRisk": -20}}},
+  {"id": "general_pardon", "nameAr": "عفو عام", "category": "internal", "cost": 45, "days": 15, "cooldownDays": 540, "once": {"stability": 5, "corruption": 2}},
+  {"id": "faster_paperwork", "nameAr": "تسريع المعاملات الحكومية", "category": "internal", "cost": 40, "days": 90, "cooldownDays": 365, "once": {"corruption": -1}, "lasting": {"days": 365, "effects": {"domesticDecisionSpeed": 10}}}
+]

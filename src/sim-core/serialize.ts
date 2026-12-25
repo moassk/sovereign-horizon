@@ -64,7 +64,7 @@ import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 42;
+export const SAVE_VERSION = 43;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 

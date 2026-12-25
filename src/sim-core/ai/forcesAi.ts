@@ -19,6 +19,7 @@ import { MERCENARY_CONTRACT_TYPES, type BuildingType, type NavalFleet, type Worl
 import { COUNTRIES } from '../../data';
 import { enemiesAtWar, MAX_DEBT_PCT, threat } from './assess';
 import { aiEconomy } from './economyAi';
+import { aiGovernment } from './govAi';
 import { aiTerrainPrep } from './terrainAi';
 
 /** Cash the AI keeps back: it builds only with this many times the price in hand. */
@@ -133,5 +134,6 @@ export function aiForces(w: WorldState, c: number): void {
   aiZoneWorks(w, c, enemies);
   aiTerrainPrep(w, c, enemies);
   aiEconomy(w, c, enemies.length > 0);
+  aiGovernment(w, c, enemies.length > 0);
   w.lastCommandError = error;
 }

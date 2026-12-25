@@ -65,18 +65,18 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 [{ "id": 1, "countryIndex": 137, "generalIds": [55], "commanderId": 55, "targetIndex": 71, "frontTiles": ["SAU_hafar", "SAU_arar"], "goalTiles": ["IRQ_basra"], "arrowStart": "SAU_hafar", "arrowEnd": "IRQ_basra", "state": "preparing", "bonusPct": 8 }]
 ```
 
-### `govDecisions` ⏳ (E7)
-`GovDecisionView[]`, empty until E7. `category`: `internal`, `economy`, `army`, `diplomacy`, `gcc`. `cost` is political power.
+### `govDecisions` ✅ (E7)
+`GovDecisionView[]`: 20 for every nation, 28 for Saudi Arabia. `category`: `internal`, `economy`, `army`, `diplomacy`, `gcc`. `cost` is political power; money is inside `effectsAr`. At most 2 run at once. `daysLeft` while under way, `cooldownLeft` until it opens again (counted from the day it was taken). Order: `enactGovDecision`.
 
 ```json
-[{ "id": "anti_corruption", "nameAr": "حملة مكافحة الفساد", "category": "internal", "cost": 40, "days": 60, "cooldownDays": 365, "effectsAr": "-5 فساد إداري", "available": false, "reasonAr": "القوة السياسية غير كافية (المطلوب 40، المتوفر 12)." }]
+[{ "id": "anti_corruption", "nameAr": "حملة مكافحة الفساد", "category": "internal", "cost": 50, "days": 60, "cooldownDays": 365, "effectsAr": "-5 فساد إداري · -1 استقرار", "available": false, "reasonAr": "القوة السياسية غير كافية (المطلوب 50، المتوفر 12)." }]
 ```
 
-### `loanQuotes` and `loanDebtB` ⏳ (E7)
-Three sizes, in USD billions. `available` is false with `قريبًا` until E7. `loanDebtB` is what is still owed.
+### `loanQuotes` and `loanDebtB` ✅ (E7)
+Three sizes (2, 5 and 10% of yearly GDP), in USD billions. `interestPct` is what the whole debt will pay after the loan. `takeLoan` accepts any amount up to the largest; `repayLoan` pays at most what is owed. Refused at 160% debt or when 30% of GDP is owed on loans. `loanDebtB` is what is still owed.
 
 ```json
-{ "loanQuotes": [{ "amountB": 3.8, "interestPct": 6.4, "newDebtPct": 89.2, "available": false, "reasonAr": "قريبًا" }], "loanDebtB": 0 }
+{ "loanQuotes": [{ "amountB": 3.8, "interestPct": 3.4, "newDebtPct": 89.2, "available": true }], "loanDebtB": 0 }
 ```
 
 ### `stabilityWarning` ✅ (E0)
@@ -157,9 +157,9 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `acceptCeasefire` | ✅ E11 | `{ "type": "acceptCeasefire", "country": 137, "warId": 12 }` |
 | `refuseCeasefire` | ✅ E11 | `{ "type": "refuseCeasefire", "country": 137, "warId": 12 }` |
 | `transportDivisions` | ✅ E5 | `{ "type": "transportDivisions", "country": 157, "divisionIds": [9], "portZoneId": "KWT_capital" }`. All of the divisions sail or none; a refusal comes in `lastCommandError` in Arabic. On an enemy coast it is a landing. |
-| `enactGovDecision` | ⏳ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
-| `takeLoan` | ⏳ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |
-| `repayLoan` | ⏳ E7 | `{ "type": "repayLoan", "country": 137, "amountB": 1 }` |
+| `enactGovDecision` | ✅ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
+| `takeLoan` | ✅ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |
+| `repayLoan` | ✅ E7 | `{ "type": "repayLoan", "country": 137, "amountB": 1 }` |
 | `requestAutonomy` | ✅ E2B | `{ "type": "requestAutonomy", "country": 71 }` |
 | `declareIndependence` | ✅ E2B | `{ "type": "declareIndependence", "country": 71 }` |
 | `releaseSubject` | ✅ E2B | `{ "type": "releaseSubject", "country": 157, "subject": 71 }` |

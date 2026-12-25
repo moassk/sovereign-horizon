@@ -79,6 +79,8 @@ import {
   createResourceTrade,
   getResourceTradeQuote,
 } from './strategicResources';
+import { enactGovDecision } from './govDecisions';
+import { repayLoan, takeLoan } from './loans';
 import { transportDivisions } from './seaTransport';
 import { assignFrontline, getZoneOwner, moveDivision } from './theater';
 import {
@@ -778,9 +780,17 @@ export function applyCommands(w: WorldState): void {
       case 'assignAirMission':
         attempt('AIR_ASSIGN_REJECTED', () => assignAirMission(w, c, cmd.targetZoneId, cmd.mission, cmd.fighters, cmd.casBombers), () => 'تعذر إرسال السرب الجوي.');
         break;
-      case 'enactGovDecision':
+      case 'enactGovDecision': {
+        const answer = enactGovDecision(w, c, cmd.decisionId);
+        if (!answer.ok) refuse(w, c, 'GOV_DECISION_REFUSED', answer.reasonAr ?? GENERIC);
+        break;
+      }
       case 'takeLoan':
-      case 'repayLoan':
+      case 'repayLoan': {
+        const answer = (cmd.type === 'takeLoan' ? takeLoan : repayLoan)(w, c, cmd.amountB);
+        if (!answer.ok) refuse(w, c, 'LOAN_REFUSED', answer.reasonAr ?? GENERIC);
+        break;
+      }
       case 'startResearch':
       case 'cancelResearch':
         refuse(w, c, 'COMING_SOON', COMING_SOON_AR);

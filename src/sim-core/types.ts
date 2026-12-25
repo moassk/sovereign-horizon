@@ -1890,6 +1890,12 @@ export interface WorldState {
   /** How long the player has held each victory path. */
   victoryHold: VictoryHold;
   actionCooldowns: Record<string, number>;
+  /** Government decisions under way. */
+  govDecisions: { country: number; id: string; endsDay: number }[];
+  /** `country:decision` -> the day it may be taken again. */
+  govReadyDay: Record<string, number>;
+  /** USD billions still owed on government loans, by country index. */
+  loans: Record<number, number>;
   /** Oil price at the last shock in the news; 0 before the first. */
   lastOilShockPrice: number;
   /** The low-stability warning was given; it rearms above 25. */

@@ -12,7 +12,6 @@ import type {
   AnnexedZone,
   DivisionStatusView,
   DivisionUnit,
-  LoanQuoteView,
   StabilityWarningView,
   VictoryProgressView,
   WorldState,
@@ -90,21 +89,6 @@ export function buildDivisionStatus(w: WorldState, c: number): DivisionStatusVie
             : 'recovering';
     return { divisionId: div.id, status, daysToFull: days };
   });
-}
-
-/** Loan sizes offered, as a share of yearly GDP. */
-const LOAN_GDP_SHARES = [0.02, 0.05, 0.1] as const;
-
-/** What each loan would cost today. The commands themselves arrive with the loan system. */
-export function buildLoanQuotes(w: WorldState, c: number): LoanQuoteView[] {
-  const gdp = Math.max(0.1, w.gdpBillions[c]);
-  return LOAN_GDP_SHARES.map((share) => ({
-    amountB: Math.round(gdp * share * 10) / 10,
-    interestPct: Math.round((3 + w.debtToGdp[c] * 0.04) * 10) / 10,
-    newDebtPct: Math.round((w.debtToGdp[c] + share * 100) * 10) / 10,
-    available: false,
-    reasonAr: COMING_SOON_AR,
-  }));
 }
 
 export function buildStabilityWarning(w: WorldState, c: number): StabilityWarningView {

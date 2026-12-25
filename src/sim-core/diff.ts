@@ -28,11 +28,12 @@ import { getBuildingCount } from './construction';
 import {
   buildAnnexedZones,
   buildDivisionStatus,
-  buildLoanQuotes,
   buildStabilityWarning,
   buildVictoryProgress,
   buildZoneProgress,
 } from './engineViews';
+import { buildGovDecisions } from './govDecisions';
+import { buildLoanQuotes, loanDebtB } from './loans';
 import { buildSeaTransport, type SeaTransportView } from './seaTransport';
 import { playerEstimate, playerIntelLevel, playerViewer, watchedTiles } from './fogOfWar';
 import { buildAiInsight, buildDevView } from './devView';
@@ -670,9 +671,9 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.frontPlans = structuredClone(plansOf(w, w.player));
   detail.divisionStatus = buildDivisionStatus(w, w.player);
   detail.seaTransport = buildSeaTransport(w, w.player);
-  detail.govDecisions = [];
+  detail.govDecisions = buildGovDecisions(w, w.player);
   detail.loanQuotes = buildLoanQuotes(w, w.player);
-  detail.loanDebtB = 0;
+  detail.loanDebtB = loanDebtB(w, w.player);
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
   detail.warJoiners = playerWarJoiners(w);
   detail.ceasefireOffers = getPendingCeasefireOffers(w);

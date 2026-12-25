@@ -32,9 +32,6 @@ describe('E0 — the contract with the UI', () => {
     const { w } = setup();
     const country = w.player;
     const commands: PlayerCommand[] = [
-      { type: 'enactGovDecision', country, decisionId: 'x' },
-      { type: 'takeLoan', country, amountB: 1 },
-      { type: 'repayLoan', country, amountB: 1 },
       { type: 'startResearch', country, itemId: 'x' },
       { type: 'cancelResearch', country, itemId: 'x' },
     ];
@@ -123,13 +120,13 @@ describe('E0 — the contract with the UI', () => {
     expect(status(a.id)?.daysToFull).toBeNull();
   });
 
-  it('quotes loans and leaves the lists of later systems empty', () => {
+  it('offers loans and government decisions from the first day', () => {
     const { detail } = setup();
     const view = detail();
     expect(view.frontPlans).toEqual([]);
-    expect(view.govDecisions).toEqual([]);
+    expect(view.govDecisions!.length).toBeGreaterThan(20);
     expect(view.loanDebtB).toBe(0);
-    expect(view.loanQuotes!.every((q) => q.amountB > 0 && !q.available && q.reasonAr === 'قريبًا')).toBe(true);
+    expect(view.loanQuotes!.every((q) => q.amountB > 0 && q.available && q.reasonAr === undefined)).toBe(true);
   });
 
   it('warns of an internal collapse and counts the days left', () => {

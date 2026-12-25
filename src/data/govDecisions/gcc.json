@@ -1,0 +1,10 @@
+[
+  {"id": "hajj_season", "nameAr": "تنظيم موسم الحج", "category": "gcc", "cost": 30, "days": 30, "cooldownDays": 330, "nations": ["SAU"], "once": {"relations": {"islamic": 5}, "stability": 2, "treasuryPctGdp": 0.2}},
+  {"id": "saudi_jobs", "nameAr": "توطين الوظائف", "category": "gcc", "cost": 40, "days": 90, "cooldownDays": 365, "nations": ["SAU"], "once": {"stability": 3}, "lasting": {"days": 365, "effects": {"workforce": 5}}},
+  {"id": "gulf_summit", "nameAr": "قمة خليجية", "category": "gcc", "cost": 35, "days": 20, "cooldownDays": 270, "nations": ["SAU"], "once": {"relations": {"gcc": 10}}},
+  {"id": "gulf_radar_link", "nameAr": "ربط الرادارات الخليجية", "category": "gcc", "cost": 45, "days": 60, "cooldownDays": 365, "nations": ["SAU"], "once": {"relations": {"gcc": 3}, "treasuryPctGdp": -0.1}, "lasting": {"days": 365, "effects": {"airDefense": 12}}},
+  {"id": "opec_talks", "nameAr": "تنسيق الإنتاج مع أوبك", "category": "gcc", "cost": 45, "days": 30, "cooldownDays": 270, "nations": ["SAU"], "once": {"oilPrice": 5}},
+  {"id": "family_support", "nameAr": "دعم الأسر السعودية", "category": "gcc", "cost": 40, "days": 30, "cooldownDays": 365, "nations": ["SAU"], "once": {"stability": 5, "treasuryPctGdp": -0.5}},
+  {"id": "desalination", "nameAr": "توسعة تحلية المياه", "category": "gcc", "cost": 35, "days": 90, "cooldownDays": 365, "nations": ["SAU"], "once": {"treasuryPctGdp": -0.3}, "lasting": {"days": 365, "effects": {"growth": 0.3}}},
+  {"id": "southern_border", "nameAr": "تأمين الحدود الجنوبية", "category": "gcc", "cost": 35, "days": 30, "cooldownDays": 365, "nations": ["SAU"], "once": {"treasuryPctGdp": -0.1}, "lasting": {"days": 365, "effects": {"borderDefense": {"south": 10}, "terrorRisk": -10}}}
+]

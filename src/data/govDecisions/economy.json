@@ -1,0 +1,8 @@
+[
+  {"id": "tax_collection", "nameAr": "تحسين تحصيل الضرائب", "category": "economy", "cost": 40, "days": 60, "cooldownDays": 365, "once": {"stability": -2}, "lasting": {"days": 365, "effects": {"taxIncome": 5}}},
+  {"id": "price_subsidies", "nameAr": "دعم أسعار السلع", "category": "economy", "cost": 35, "days": 30, "cooldownDays": 270, "needs": {"inflationAbove": 3}, "once": {"inflation": -2, "stability": 2, "treasuryPctGdp": -0.4}},
+  {"id": "raise_rates", "nameAr": "رفع سعر الفائدة", "category": "economy", "cost": 40, "days": 30, "cooldownDays": 270, "needs": {"inflationAbove": 4}, "once": {"inflation": -4}, "lasting": {"days": 270, "effects": {"growth": -0.4}}},
+  {"id": "small_business", "nameAr": "دعم المشاريع الصغيرة", "category": "economy", "cost": 45, "days": 90, "cooldownDays": 365, "once": {"treasuryPctGdp": -0.3}, "lasting": {"days": 365, "effects": {"growth": 0.4}}},
+  {"id": "austerity", "nameAr": "ترشيد الإنفاق الحكومي", "category": "economy", "cost": 40, "days": 60, "cooldownDays": 365, "needs": {"debtAbove": 30}, "once": {"debt": -3, "stability": -3}, "lasting": {"days": 365, "effects": {"growth": -0.2}}},
+  {"id": "investment_forum", "nameAr": "منتدى الاستثمار", "category": "economy", "cost": 50, "days": 45, "cooldownDays": 365, "needs": {"stabilityAbove": 40}, "once": {"treasuryPctGdp": 0.3}, "lasting": {"days": 180, "effects": {"growth": 0.2}}}
+]
