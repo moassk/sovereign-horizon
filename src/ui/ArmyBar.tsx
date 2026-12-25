@@ -12,7 +12,7 @@ import { Bidi } from '../i18n/numberFormat';
 
 /** The strip sits between the lens buttons on the left and whatever is open on the right. */
 function stripPlace(drawerOpen: boolean, battleOpen: boolean): string {
-  return `left-[320px] ${drawerOpen ? 'right-[432px]' : battleOpen ? 'right-[348px]' : 'right-4'}`;
+  return `left-[290px] ${drawerOpen ? 'right-[428px]' : battleOpen ? 'right-[348px]' : 'right-4'}`;
 }
 
 /** Read-only list of the player's fleets, air wings or division supply (lenses F2–F4). */
@@ -93,32 +93,49 @@ function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
   );
 }
 
-/** Whole name, rank and level, then division count, front, order, readiness and supply. */
+/** Compact commander card: name, division count + front button, and one short status line; full details in tooltip. */
 function CommanderText({
   title,
   fallbackRank,
   level,
   status,
+  planBonusText,
   onFront,
 }: {
   title: string;
   fallbackRank: string;
   level: number;
   status: CommanderStatus;
+  planBonusText?: string;
   onFront: () => void;
 }) {
   const { rank, name } = splitRank(title);
+  const fullTip = [
+    `${rank || fallbackRank} ${name} · ${PLAIN_LABEL_AR.level(level)}`,
+    `${divisionsAr(status.divisions)} · ${status.order}`,
+    `${COMMANDER_AR.readiness} ${status.readiness}% · ${COMMANDER_AR.supply} ${status.supply}%`,
+    `${COMMANDER_AR.front}: ${status.front}`,
+    ...(planBonusText ? [planBonusText] : []),
+  ].join('\n');
   return (
-    <span data-commander="status" className="flex max-w-[190px] flex-col text-[11px] leading-[15px] text-slate-300">
-      <span className={`font-bold ${fallbackRank === COMMANDER_AR.marshal ? 'text-amber-200' : 'text-slate-100'}`}>{name}</span>
-      <span className="text-slate-400"><Bidi>{rank || fallbackRank} · {PLAIN_LABEL_AR.level(level)}</Bidi></span>
-      <span><Bidi>{divisionsAr(status.divisions)} · {status.order}</Bidi></span>
-      <span title={COMMANDER_AR.statusTitle}>
-        <Bidi>{COMMANDER_AR.readiness} {status.readiness}% · {COMMANDER_AR.supply} {status.supply}%</Bidi>
+    <span
+      data-commander="status"
+      title={fullTip}
+      className="flex min-w-0 max-w-[132px] flex-col text-[11px] leading-[15px] text-slate-300"
+    >
+      <span
+        className={`truncate font-bold ${fallbackRank === COMMANDER_AR.marshal ? 'text-amber-200' : 'text-slate-100'}`}
+      >
+        {name}
       </span>
-      <span className="flex items-center gap-1">
-        <span>{COMMANDER_AR.front}: {status.front}</span>
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <span className="truncate text-slate-200">
+          <Bidi>{divisionsAr(status.divisions)}</Bidi>
+        </span>
         <FrontButton onClick={onFront} />
+      </span>
+      <span className="truncate text-[11px] text-slate-400">
+        <Bidi>{status.order}</Bidi>
       </span>
     </span>
   );
@@ -253,7 +270,7 @@ export function ArmyBar() {
             `تم إسناد الفرقة إلى ${officerName(gen.nameAr)}`,
           );
         }}
-        className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
+        className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1 transition ${
           isDropTarget
             ? 'border-emerald-400 bg-emerald-500/20 ring-2 ring-emerald-400/50'
             : isSelected
@@ -288,28 +305,24 @@ export function ArmyBar() {
             <Bidi>{divCount}/{MAX_DIVISIONS_PER_GENERAL}</Bidi>
           </span>
         </button>
-        <div className="flex flex-col gap-0.5">
-          <CommanderText
-            title={gen.nameAr}
-            fallbackRank={COMMANDER_AR.general}
-            level={gen.level}
-            status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
-            onFront={() => {
-              if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
-                handleAssignFrontline(warTargets[0], gen.id);
-              } else {
-                setFrontlinePickerOfficerId(frontlinePickerOfficerId === gen.id ? null : gen.id);
-              }
-            }}
-          />
-          {gen.planTargetIndex !== undefined && (
-            <span className="text-[11px] font-bold text-green-400" title={FRONTLINE_UI_AR.planBonusTitle}>
-              <Bidi>
-                {FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)}
-              </Bidi>
-            </span>
-          )}
-        </div>
+        <CommanderText
+          title={gen.nameAr}
+          fallbackRank={COMMANDER_AR.general}
+          level={gen.level}
+          status={statusOf(gen.assignedDivisionIds, gen.planTargetIndex === undefined ? [] : [gen.planTargetIndex])}
+          planBonusText={
+            gen.planTargetIndex !== undefined
+              ? FRONTLINE_UI_AR.planBonus(COUNTRIES[gen.planTargetIndex]?.nameAr ?? '', gen.planBonusPct ?? 0)
+              : undefined
+          }
+          onFront={() => {
+            if (warTargets.length === 1 && peaceNeighborTargets.length === 0) {
+              handleAssignFrontline(warTargets[0], gen.id);
+            } else {
+              setFrontlinePickerOfficerId(frontlinePickerOfficerId === gen.id ? null : gen.id);
+            }
+          }}
+        />
       </div>
     );
   };
@@ -319,7 +332,8 @@ export function ArmyBar() {
       className={`pointer-events-none fixed bottom-4 z-25 flex flex-col items-center gap-1.5 *:pointer-events-auto ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
-      {/* Front Plan Tools Bar (above ArmyBar) */}
+      {/* Front Plan Tools Bar: shown only when a general or divisions are selected (or drawing) */}
+      {(selectedGeneralId !== null || selectedDivisionIds.length > 0 || frontDrawMode !== null) && (
       <div className="flex items-center gap-1 rounded-xl border border-border bg-surface/95 px-2 py-1 shadow-xl backdrop-blur-md">
         <button
           type="button"
@@ -391,6 +405,7 @@ export function ArmyBar() {
           <span>{FRONT_PLAN_AR.deletePlan}</span>
         </button>
       </div>
+      )}
 
       {frontDrawMode && (
         <div className="rounded-lg border border-gold/65 bg-surface/96 px-3 py-1 text-[11px] font-bold text-amber-100 shadow-lg">
@@ -490,12 +505,12 @@ export function ArmyBar() {
       )}
 
       {/* Officers Bar: Generals on both sides, Field Marshal larger in the center */}
-      <div className={`flex max-w-full ${generals.length > 3 ? 'flex-wrap' : ''} items-center justify-center gap-1.5 rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md`}>
+      <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl border border-border bg-surface/94 px-2 py-1.5 shadow-2xl backdrop-blur-md">
         {rightGenerals.map(renderGeneralCard)}
 
         {fieldMarshal && (
           <div
-            className={`flex min-w-0 items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 shadow-lg ${
+            className={`flex shrink-0 items-center gap-2 rounded-xl border-2 px-2 py-1 shadow-lg ${
               selectedGeneralId === null && selectedDivisionIds.length === allDivisions.length && allDivisions.length > 0
                 ? 'border-gold bg-gold/20'
                 : 'border-gold/65 bg-panel/95'
