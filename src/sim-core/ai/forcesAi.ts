@@ -1,5 +1,5 @@
 /**
- * The AI's buildings, fleets, air wings and mercenaries, all through the same functions, limits and
+ * The AI's buildings, fleets, air wings, mercenaries, terrain training and contracts, all through the same functions, limits and
  * prices as the player's orders. Runs once a month per nation.
  */
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
@@ -17,12 +17,12 @@ import { getEquipmentCount } from '../equipment';
 import { getCountryStrategicZones, getZoneOwner } from '../theater';
 import { MERCENARY_CONTRACT_TYPES, type BuildingType, type NavalFleet, type WorldState } from '../types';
 import { COUNTRIES } from '../../data';
-import { enemiesAtWar, threat } from './assess';
+import { enemiesAtWar, MAX_DEBT_PCT, threat } from './assess';
+import { aiEconomy } from './economyAi';
+import { aiTerrainPrep } from './terrainAi';
 
 /** Cash the AI keeps back: it builds only with this many times the price in hand. */
 const BUILD_CASH_FACTOR = 4;
-/** No new building or contract above this debt. */
-const MAX_DEBT_PCT = 90;
 
 function aiBuild(w: WorldState, c: number, atWar: boolean): void {
   if ((w.buildQueue[c]?.length ?? 0) > 0 || w.debtToGdp[c] > MAX_DEBT_PCT) return;
@@ -129,5 +129,7 @@ export function aiForces(w: WorldState, c: number): void {
   aiAir(w, c, enemies);
   aiMercenaries(w, c, enemies);
   aiZoneWorks(w, c, enemies);
+  aiTerrainPrep(w, c, enemies);
+  aiEconomy(w, c, enemies.length > 0);
   w.lastCommandError = error;
 }

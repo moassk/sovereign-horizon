@@ -641,3 +641,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]` → `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]`
 - **Reason:** borderDefense, borderClash, rentSlots, powerDemand, power, workforce, oilDependence, canJoinWar, neutralIn, keepAlly, foreignTroopsLeave, allies and leader now work.
+
+## NIGHT.4 — AI parity
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7` → `7.7`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `61.9` → `63.5`
+  - `avgSanctionsImposed`: `23.9` → `23.9`
+  - `avgFocusesCompleted`: `197.75` → `198.15`
+  - `avgWorldGdpT`: `48.86` → `48.31`
+  - `avgStability`: `75.5` → `74.9`
+  - `avgOilPriceUsd`: `33.6` → `32.9`
+  - `avgMaxInflationPct`: `9.7` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]` → `[12.8,24.5,18.3,55.7,29.1,21.1,39.8,29.6,17.4,19.7]`
+- **Reason:** The AI trains and equips divisions for terrain, moves factory lines, imports arms, trades resources with other AI nations, and pledges or rents a factory when in danger.

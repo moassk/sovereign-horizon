@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { getTile } from '../src/data/tiles';
 import { divisionTileId } from '../src/sim-core/theater';
+import { EQUIPMENT_TYPES } from '../src/sim-core/types';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -271,7 +272,7 @@ function runWarLab(i: number): LandBattles {
 
 let freeWars = 0;
 const seenWars = new WeakSet<object>();
-const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0 };
+const aiUse = { buildings: 0, airAssignments: 0, fleets: 0, mercenaries: 0, resourceTrades: 0, movedLines: 0, terrainReady: 0 };
 const aiBattles: LandBattles = { started: 0, resolved: 0, attackerWins: 0 };
 
 function runSeed(i: number): void {
@@ -388,6 +389,9 @@ function runSeed(i: number): void {
   aiUse.airAssignments += w.nextAirAssignmentId - 1;
   aiUse.fleets += w.nextFleetId - firstFleetId;
   aiUse.mercenaries += w.stats.mercenariesHired;
+  aiUse.resourceTrades += w.stats.resourceTradesCreated;
+  aiUse.movedLines += w.factoryLines.flat().filter((l, i) => l.item !== EQUIPMENT_TYPES[i % EQUIPMENT_TYPES.length]).length;
+  aiUse.terrainReady += w.divisions.flat().filter((d) => d.terrainTraining || d.terrainKit).length;
   aiBattles.resolved += w.stats.battlesResolved;
   wars += w.stats.warsStarted;
   warsActive += w.wars.length;

@@ -1,5 +1,11 @@
 import type { WorldState } from './types';
 
+/** Rounding can leave -0, which equals 0 everywhere but in its bytes; JSON saves it as 0. */
+function plainZeros(arr: ArrayBufferView): ArrayBufferView {
+  if (!(arr instanceof Float64Array || arr instanceof Float32Array)) return arr;
+  return arr.some((v) => Object.is(v, -0)) ? arr.map((v) => v + 0) : arr;
+}
+
 /** Deterministic FNV-1a hash across all numeric SoA arrays, industry, UNSC, wars, focuses & RNG state. */
 const textSum = (text = '') => {
   let sum = 0;
@@ -81,7 +87,8 @@ export function hashWorld(w: WorldState): string {
     w.market.price,
   ];
   for (const arr of arrays) {
-    mix(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength));
+    const clean = plainZeros(arr);
+    mix(new Uint8Array(clean.buffer, clean.byteOffset, clean.byteLength));
   }
   const cycleNum =
     w.economicCycle === 'BOOM' ? 2 : w.economicCycle === 'STABLE' ? 1 : w.economicCycle === 'SLOWDOWN' ? -1 : -2;
@@ -291,6 +298,7 @@ export function hashWorld(w: WorldState): string {
     w.weeklyTicks,
     w.monthlyTicks,
   ]);
-  mix(new Uint8Array(meta.buffer, meta.byteOffset, meta.byteLength));
+  const cleanMeta = plainZeros(meta);
+  mix(new Uint8Array(cleanMeta.buffer, cleanMeta.byteOffset, cleanMeta.byteLength));
   return h.toString(16).padStart(8, '0');
 }

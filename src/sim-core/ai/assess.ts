@@ -6,6 +6,9 @@ import { estimate } from '../fogOfWar';
 import type { WorldState } from '../types';
 import { isAllied, militaryPower, projectionScore, rel } from '../util';
 
+/** No new building or contract above this debt. */
+export const MAX_DEBT_PCT = 90;
+
 export function enemiesAtWar(w: WorldState, c: number): number[] {
   const out: number[] = [];
   for (const war of w.wars) {
