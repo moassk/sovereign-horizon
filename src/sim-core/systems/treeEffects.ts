@@ -9,21 +9,24 @@ import { joinWarOrAsk } from '../callToWar';
 import { addInfluence } from '../tradeInfluence';
 import type { TreeMod, WorldState } from '../types';
 import { addRelation, adjustWorldTension, clamp, findWar } from '../util';
+import { installLeaderByName } from '../succession';
+import { borderClash, callWillingAllies, foreignTroopsLeave, type BorderClash } from './treeForces';
 import { NAMED_WARS } from './treeRules';
 
 /** Read continuously while the effect lasts (see treeValues.ts and the monthly tick). */
 export const MODIFIER_KEYS = [
   'civilianFactories', 'militaryFactoryEfficiency', 'unlockLocalArms', 'researchSpeed', 'airDefense', 'missileDefense',
   'divisionOrg', 'importPrice', 'oilIncome', 'oilProduction', 'taxIncome', 'domesticDecisionSpeed', 'stabilityPerWarYear',
+  'borderDefense', 'rentSlots', 'powerDemand', 'power', 'workforce', 'oilDependence', 'canJoinWar', 'neutralIn', 'keepAlly',
 ];
 /** Applied once when the effect takes hold. */
 export const INSTANT_KEYS = [
   'stability', 'growth', 'debt', 'inflation', 'worldTension', 'deterrence', 'relations', 'influence', 'treasuryPctGdp',
   'oilPrice', 'defensePact', 'unlockSupplier', 'sanctionsRelief', 'endCrisis', 'startWar', 'endWar', 'followUp', 'timed',
+  'borderClash', 'foreignTroopsLeave', 'allies', 'leader',
 ];
 export const PENDING_KEYS = [
-  'borderDefense', 'borderClash', 'terrorRisk', 'rentSlots', 'powerDemand', 'power', 'workforce', 'oilDependence',
-  'canJoinWar', 'neutralIn', 'keepAlly', 'foreignTroopsLeave', 'allies', 'leader',
+  'terrorRisk',
 ];
 
 const ISLAMIC = ['SAU', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'EGY', 'TUR', 'PAK', 'IDN', 'MYS', 'JOR', 'MAR', 'DZA', 'IRQ', 'IRN', 'SYR', 'YEM', 'AFG', 'BGD'];
@@ -101,6 +104,23 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
       addInfluence(w, w.index[i.by], w.index[i.country], i.pct);
       break;
     }
+    case 'keepAlly': {
+      const o = w.index[value as string];
+      if (o !== undefined && !findWar(w, c, o)) w.alliances[c * w.n + o] = w.alliances[o * w.n + c] = 1;
+      break;
+    }
+    case 'borderClash':
+      borderClash(w, c, value as BorderClash);
+      break;
+    case 'foreignTroopsLeave':
+      foreignTroopsLeave(w, c, w.index[value as string]);
+      break;
+    case 'allies':
+      callWillingAllies(w, c, GROUPS[value as string]);
+      break;
+    case 'leader':
+      installLeaderByName(w, c, value as string);
+      break;
     case 'defensePact':
       for (const id of value as string[]) {
         const o = w.index[id];
@@ -183,6 +203,7 @@ export function treeModsDailyTick(w: WorldState, firstOfMonth: boolean): void {
 export function scaleEffects(effects: TreeEffects, factor: number): TreeEffects {
   if (factor === 1) return effects;
   const scale = (v: unknown, key: string): unknown => {
+    if (key === 'borderClash') return { with: v, force: factor };
     if (typeof v === 'number') return key === 'afterDays' || key === 'forDays' ? v : Math.round(v * factor * 100) / 100;
     if (Array.isArray(v)) return v.map((x) => scale(x, key));
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scale(x, k)]));

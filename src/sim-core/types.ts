@@ -330,6 +330,7 @@ export type CausalEventKind =
   | 'war_declared'
   | 'war_call_refused'
   | 'border_incident'
+  | 'foreign_troops_left'
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'

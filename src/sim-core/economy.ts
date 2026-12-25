@@ -162,6 +162,12 @@ export function interestCost(w: WorldState, c: number): number {
   return (w.debtToGdp[c] * rate) / 100;
 }
 
+/** How far the oil price moves the budget, up or down. Less dependence on oil softens both. */
+function oilPriceSwing(w: WorldState, c: number): number {
+  const swing = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  return swing * Math.max(0, 1 + treeValue(w, c, 'oilDependence') / 100);
+}
+
 /** Primary + interest fiscal balance as % of GDP (positive = surplus, negative = deficit). */
 export function computeBudget(w: WorldState, c: number): number {
   const leader = leaderBonuses(w, c);
@@ -169,7 +175,7 @@ export function computeBudget(w: WorldState, c: number): number {
   const skimRate = corruptionTaxSkimRate(w.corruption[c]);
   const infraMul = corruptionInfraCostMul(w.corruption[c]);
 
-  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  const oilRatioBonus = oilPriceSwing(w, c);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
@@ -216,7 +222,7 @@ export function computeCashflow(w: WorldState, c: number): MonthlyCashflowBreakd
   const skimRate = corruptionTaxSkimRate(w.corruption[c]);
   const infraMul = corruptionInfraCostMul(w.corruption[c]);
 
-  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  const oilRatioBonus = oilPriceSwing(w, c);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *
@@ -408,7 +414,7 @@ function computeBudgetAndCashflowCore(
   const skimRate = corruptionTaxSkimRate(w.corruption[c]);
   const infraMul = corruptionInfraCostMul(w.corruption[c]);
 
-  const oilRatioBonus = clamp((w.oilPrice - BASELINE_OIL_PRICE_2000) / BASELINE_OIL_PRICE_2000, -0.45, 1.5);
+  const oilRatioBonus = oilPriceSwing(w, c);
   const energyRev =
     Math.max(0, w.energyBalance[c] / 100) *
     (ENERGY_FISCAL_BASE_YIELD + w.globalEnergyCycle * 1.4 + oilRatioBonus * 2.6) *

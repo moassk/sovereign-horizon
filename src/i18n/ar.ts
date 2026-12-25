@@ -118,6 +118,8 @@ function causalEventText(ev: CausalEvent): string {
       return `${actor} تعلن الحرب على ${target}${ev.label ? ` — السبب: ${ev.label}` : ''}`;
     case 'border_incident':
       return `اشتباك على الحدود بين ${actor} و${target} يعيد خلافهما القديم`;
+    case 'foreign_troops_left':
+      return `قوات ${actor} تغادر أراضي ${target}`;
     case 'war_call_refused':
       return `${actor} ترفض دخول الحرب مع ${target}`;
     case 'war_ended':

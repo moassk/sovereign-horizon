@@ -623,3 +623,21 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[12.2,28.1,82.4,58.7,33.8,25.3,21.7,20.5,20.6,20.3]` → `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]`
 - **Reason:** Truces after a war, frozen conflicts held back by a guarantor, coalition and claim rules that fit the case, and a cap on how much a power gap adds to the wish for war. Average wars per run fall from 14.9 to 7; combat numbers are unchanged.
+
+## NIGHT.3 — tree effects that were pending
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7` → `7`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `61.9` → `61.9`
+  - `avgSanctionsImposed`: `23.9` → `23.9`
+  - `avgFocusesCompleted`: `197.75` → `197.75`
+  - `avgWorldGdpT`: `48.86` → `48.86`
+  - `avgStability`: `75.5` → `75.5`
+  - `avgOilPriceUsd`: `33.6` → `33.6`
+  - `avgMaxInflationPct`: `9.7` → `9.7`
+  - `collapses`: `0` {} → `0` {}
+  - `worldTensionPerYear`: `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]` → `[12.8,24.8,18.1,52.2,26.7,20.4,36.6,28.3,16.7,17.2]`
+- **Reason:** borderDefense, borderClash, rentSlots, powerDemand, power, workforce, oilDependence, canJoinWar, neutralIn, keepAlly, foreignTroopsLeave, allies and leader now work.

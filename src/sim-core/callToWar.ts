@@ -6,6 +6,8 @@ import { COUNTRIES } from '../data/countries';
 import { canDeclareWar, startWar } from './actions';
 import { emitEvent, getCause, setCause } from './causality';
 import { enqueueWarCall } from './pulse';
+import { coalitionWarIsOn } from './systems/iraq';
+import { treeNames } from './systems/treeValues';
 import { CAUSE_SLOT, type NewspaperChoice, type WorldState } from './types';
 import { addRelation, findWar } from './util';
 
@@ -49,6 +51,9 @@ function join(w: WorldState, call: WarCall): boolean {
 export function joinWarOrAsk(w: WorldState, call: WarCall): boolean {
   const { member, caller, enemy, reason } = call;
   if (!canDeclareWar(w, member, enemy)) return false;
+  // A nation that declared itself neutral in the Iraq war is left out of it without a question.
+  if (treeNames(w, member, 'neutralIn', w.ids[enemy]) && coalitionWarIsOn(w)) return false;
+  if (treeNames(w, member, 'neutralIn', w.ids[caller]) && coalitionWarIsOn(w)) return false;
   if (member !== w.player) return join(w, call);
 
   const war = findWar(w, caller, enemy);

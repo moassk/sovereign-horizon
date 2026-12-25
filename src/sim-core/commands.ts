@@ -199,7 +199,7 @@ export function applyCommands(w: WorldState): void {
         attempt(
           'ALLIANCE_BREAK_REJECTED',
           () => valid(w, cmd.target) && act.breakAlliance(w, c, cmd.target),
-          () => (valid(w, cmd.target) ? isAllied(w, c, cmd.target) ? (shortPp(w, c, PP_COSTS.breakAlliance) ?? GENERIC) : 'لا يوجد تحالف قائم لإلغائه.' : INVALID_TARGET),
+          () => (valid(w, cmd.target) ? act.boundToStayAllied(w, c, cmd.target) ? 'قرارك في الشجرة يبقي هذا التحالف قائمًا.' : isAllied(w, c, cmd.target) ? (shortPp(w, c, PP_COSTS.breakAlliance) ?? GENERIC) : 'لا يوجد تحالف قائم لإلغائه.' : INVALID_TARGET),
         );
         break;
       case 'imposeSanctions':
@@ -208,6 +208,7 @@ export function applyCommands(w: WorldState): void {
           () => valid(w, cmd.target) && act.imposeSanctions(w, c, cmd.target),
           () => (valid(w, cmd.target) ? hasSanctions(w, c, cmd.target)
               ? 'العقوبات مفروضة بالفعل.'
+              : act.boundToStayAllied(w, c, cmd.target) ? 'قرارك في الشجرة يبقي هذا التحالف قائمًا.'
               : (shortPp(w, c, PP_COSTS.imposeSanctions) ?? GENERIC) : INVALID_TARGET),
         );
         break;

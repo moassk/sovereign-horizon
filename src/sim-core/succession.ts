@@ -437,6 +437,36 @@ export function applyCrisisChapterChoice(
   return true;
 }
 
+/** Puts a new head of state in office. */
+function installLeader(w: WorldState, c: number, leader: Leader): void {
+  if (w.activeLeaderIds[c] === leader.id) return;
+  w.activeLeaderIds[c] = leader.id;
+  w.stats.leaderTransitions++;
+  const id = emitEvent(w, 'leader_succession', c, -1, [], dayToDate(w.day).year, `${leader.name} (${leader.title})`);
+  setCause(w, c, CAUSE_SLOT.stability, id);
+}
+
+/** A tree event names the new leader by the last part of the id, as in "abdullah". */
+const leaderNamed = (w: WorldState, c: number, name: string): Leader | undefined =>
+  getNationContentPack(w.ids[c])?.leaders.find((l) => l.id.endsWith(`_${name}`));
+
+export function installLeaderByName(w: WorldState, c: number, name: string): void {
+  const leader = leaderNamed(w, c, name);
+  if (leader) installLeader(w, c, leader);
+}
+
+/** True while a dated tree event will bring this leader in: the yearly change must not come first. */
+function awaitsItsEvent(w: WorldState, c: number, leader: Leader): boolean {
+  return Boolean(
+    nationTree(w, c)?.events.some(
+      (e) =>
+        typeof e.effects?.leader === 'string' &&
+        w.treeState.fired[e.id] === undefined &&
+        leaderNamed(w, c, e.effects.leader)?.id === leader.id,
+    ),
+  );
+}
+
 /**
  * Monthly Succession & Crisis Chapters tick:
  * 1) On calendar year rollover, advances historical leaders across all 9 content-pack nations.
@@ -450,21 +480,7 @@ export function monthlySuccessionTick(w: WorldState): void {
     w.lastSuccessionYear = year;
     for (let c = 0; c < w.n; c++) {
       const nextLeader = resolveLeaderForYear(w.ids[c], year);
-      if (!nextLeader) continue;
-      if (w.activeLeaderIds[c] !== nextLeader.id) {
-        w.activeLeaderIds[c] = nextLeader.id;
-        w.stats.leaderTransitions++;
-        const evId = emitEvent(
-          w,
-          'leader_succession',
-          c,
-          -1,
-          [],
-          year,
-          `${nextLeader.name} (${nextLeader.title})`,
-        );
-        setCause(w, c, CAUSE_SLOT.stability, evId);
-      }
+      if (nextLeader && !awaitsItsEvent(w, c, nextLeader)) installLeader(w, c, nextLeader);
     }
   }
 

@@ -4,6 +4,7 @@
  */
 import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { canProduceLocally } from './production';
+import { treeValue } from './systems/treeValues';
 import type { EquipmentType, Lease, WorldState } from './types';
 import { clamp, findWar, hasSanctions, rel } from './util';
 
@@ -15,6 +16,13 @@ export const LICENSE_COST_B = 3;
 export const LICENSE_MIN_RELATIONS = 25;
 export const TRANSFER_COST_B = 5;
 export const TRANSFER_MIN_RELATIONS = 40;
+
+/** Leases a nation may hold at once; the investment fund decision adds to it. */
+export const BASE_RENT_SLOTS = 3;
+
+export function rentSlots(w: WorldState, c: number): number {
+  return BASE_RENT_SLOTS + treeValue(w, c, 'rentSlots');
+}
 
 type Result = { ok: true } | { ok: false; reasonAr: string };
 const fail = (reasonAr: string): Result => ({ ok: false, reasonAr });
@@ -49,6 +57,8 @@ export function rentCapacity(w: WorldState, tenant: number, lessor: number, asse
   const problem = dealProblem(w, tenant, lessor, LEASE_MIN_RELATIONS);
   if (problem) return fail(problem);
   if (w.treasury[tenant] < LEASE_FEE_B) return fail('الخزينة لا تغطي الإيجار الشهري');
+  const slots = rentSlots(w, tenant);
+  if (w.leases.filter((l) => l.tenant === tenant).length >= slots) return fail(`بلغت حد الاستئجار (${slots} عقود)`);
   w.leases.push({ tenant, lessor, asset, monthsLeft: LEASE_MONTHS });
   return { ok: true };
 }

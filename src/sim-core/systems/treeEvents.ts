@@ -6,6 +6,8 @@ import { NATION_TREES, type TreeEffects, type TreeEvent } from '../../data/trees
 import { bringQuestionForward, triggerCrisisChapterNewspaper } from '../pulse';
 import type { NewspaperChoice, WorldState } from '../types';
 import { iraqDailyTick } from './iraq';
+import { joinWarOrAsk } from '../callToWar';
+import { treeNames } from './treeValues';
 import { applyTreeEffects, scaleEffects } from './treeEffects';
 import { conditionHolds, isoDate } from './treeRules';
 
@@ -54,9 +56,16 @@ const choice = (event: TreeEvent, index: number, label: string): NewspaperChoice
   effectsSummaryAr: event.text,
 });
 
+/** Nations that decided to support the war: the player is asked, AI nations support it without soldiers. */
+function askSupporters(w: WorldState, irq: number): void {
+  if (w.player < 0 || !treeNames(w, w.player, 'canJoinWar', 'IRQ')) return;
+  joinWarOrAsk(w, { member: w.player, caller: w.index['USA'], enemy: irq, reason: 'coalition', intensity: 0.7 });
+}
+
 function launchInvasion(w: WorldState, irq: number, event: TreeEvent): void {
   const { factor } = eventStrength(w, irq, event);
   applyTreeEffects(w, irq, event.effects ?? {});
+  askSupporters(w, irq);
   if (factor <= 1) return;
   for (const id of ['USA', 'GBR']) {
     w.treeState.mods.push({

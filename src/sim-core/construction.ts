@@ -377,14 +377,14 @@ export function getPowerEfficiency(w: WorldState, c: number): number {
   if (!w.buildings || c < 0 || c >= w.n) return 1.0;
   const base = c * BUILDING_TYPE_COUNT;
   const plants = w.buildings[base + BUILDING_INDEX.powerPlant];
-  let demand = 0;
+  let demand = treeValue(w, c, 'powerDemand');
   for (let i = 0; i < BUILDING_TYPE_COUNT; i++) {
     const def = BUILDING_DEFS[BUILDING_TYPES[i]];
     if (def.powerDemand > 0) {
       demand += w.buildings[base + i] * def.powerDemand;
     }
   }
-  const baseCapacity = Math.max(4, plants * 6.0);
+  const baseCapacity = Math.max(4, plants * 6.0) + treeValue(w, c, 'power');
   const gridDisrupted =
     w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
   const resilience = getCompanyBonuses(w, c).cyberResilience;
@@ -608,7 +608,9 @@ export function dailyConstructionTick(w: WorldState): void {
     const deficitMul = 1 - clamp(deficitSum / 80, 0, 0.35);
     const conscriptionMul = getConscriptionModifiers(w, c).factoryOutputMul;
 
-    let budgetPts = availCiv * 10 * pwr * compMul * warMul * deficitMul * conscriptionMul;
+    const workforceMul = 1 + treeValue(w, c, 'workforce') / 100;
+
+    let budgetPts = availCiv * 10 * workforceMul * pwr * compMul * warMul * deficitMul * conscriptionMul;
 
     while (budgetPts > 0.01 && q.length > 0) {
       const head = q[0];

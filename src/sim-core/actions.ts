@@ -2,6 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
+import { treeNames } from './systems/treeValues';
 import { decisionBlock, nationTree, treeDecision } from './systems/treeRules';
 import { getFocusNode } from '../data/profiles';
 import { COUNTRIES } from '../data/countries';
@@ -319,8 +320,13 @@ export function formAlliance(w: WorldState, a: number, b: number, causes: Array<
   return true;
 }
 
+/** A keepAlly decision holds an alliance together whatever happens to relations. */
+export function boundToStayAllied(w: WorldState, a: number, b: number): boolean {
+  return isAllied(w, a, b) && (treeNames(w, a, 'keepAlly', w.ids[b]) || treeNames(w, b, 'keepAlly', w.ids[a]));
+}
+
 export function breakAlliance(w: WorldState, a: number, b: number): boolean {
-  if (!isAllied(w, a, b)) return false;
+  if (!isAllied(w, a, b) || boundToStayAllied(w, a, b)) return false;
   if (a === w.player && w.politicalPower[a] < PP_COSTS.breakAlliance) return false;
   w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.breakAlliance) * 100) / 100;
   w.alliances[a * w.n + b] = 0;
@@ -333,7 +339,7 @@ export function breakAlliance(w: WorldState, a: number, b: number): boolean {
 }
 
 export function imposeSanctions(w: WorldState, a: number, b: number, causes: Array<number | null> = []): boolean {
-  if (a === b || a < 0 || b < 0 || hasSanctions(w, a, b)) return false;
+  if (a === b || a < 0 || b < 0 || hasSanctions(w, a, b) || boundToStayAllied(w, a, b)) return false;
   if (a === w.player && w.politicalPower[a] < PP_COSTS.imposeSanctions) return false;
   w.politicalPower[a] = Math.round(Math.max(0, w.politicalPower[a] - PP_COSTS.imposeSanctions) * 100) / 100;
   if (isAllied(w, a, b)) {

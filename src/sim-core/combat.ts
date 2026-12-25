@@ -6,6 +6,7 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { treeBorderDefense } from './systems/treeValues';
 import { dailyHomecomingTick } from './homecoming';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
@@ -240,6 +241,7 @@ export function computeSideCombatPower(
       }
     } else {
       terrainMul = TERRAIN_DEFENSE_MUL[terrain] * (1 + bld.landFortDefenseBonus * 0.5);
+      if (battle) terrainMul *= 1 + treeBorderDefense(w, countryIndex, battle.zoneId) / 100;
     }
 
     const officerMul = isAttacker
@@ -617,6 +619,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         false,
         false,
         entrenchmentScale(w, battle),
+        battle.attackerIndex,
+        battle,
       ) *
       (1 + defCas.damageBonus) *
       weaponMultiplier(w, battle.defenderIndex, battle.attackerIndex, defFront, false);

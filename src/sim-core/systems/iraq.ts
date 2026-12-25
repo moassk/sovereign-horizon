@@ -7,8 +7,15 @@ import { liberateNation } from '../occupation';
 import { getCountryStrategicZones, getZoneOwner } from '../theater';
 import type { WorldState } from '../types';
 import { findWar } from '../util';
+import { treeNames } from './treeValues';
 
 export const COALITION = ['USA', 'GBR'];
+
+/** The two powers that launch the war, and any nation that chose to stand with them in it. */
+export function coalitionNations(w: WorldState): string[] {
+  const joined = w.ids.filter((id, c) => !COALITION.includes(id) && treeNames(w, c, 'canJoinWar', 'IRQ') && findWar(w, c, w.index['IRQ']));
+  return [...COALITION, ...joined];
+}
 
 export function coalitionWarIsOn(w: WorldState): boolean {
   if (w.treeState.fired['irq_ev_invasion'] === undefined || w.treeState.flags.includes('iraqRegimeFallen')) return false;
@@ -18,9 +25,10 @@ export function coalitionWarIsOn(w: WorldState): boolean {
 /** True when everything Iraq has lost is held by the coalition it is fighting. */
 export function lossesAreToCoalition(w: WorldState, c: number): boolean {
   if (c !== w.index['IRQ'] || !coalitionWarIsOn(w)) return false;
+  const coalition = coalitionNations(w);
   return getCountryStrategicZones(c).every((z) => {
     const owner = getZoneOwner(w, z.id);
-    return owner === c || COALITION.includes(w.ids[owner]);
+    return owner === c || coalition.includes(w.ids[owner]);
   });
 }
 
@@ -29,7 +37,7 @@ export function changeIraqRegime(w: WorldState): void {
   const irq = w.index['IRQ'];
   w.treeState.flags.push('iraqRegimeFallen');
   w.treeState.mods = w.treeState.mods.filter((m) => m.effects.coalitionAttack === undefined);
-  for (const id of COALITION) {
+  for (const id of coalitionNations(w)) {
     const enemy = w.index[id];
     const war = findWar(w, enemy, irq);
     if (war) endWar(w, war, 'peace');
@@ -41,5 +49,5 @@ export function changeIraqRegime(w: WorldState): void {
 export function iraqDailyTick(w: WorldState): void {
   if (!coalitionWarIsOn(w)) return;
   const capital = getCountryStrategicZones(w.index['IRQ'])[0];
-  if (capital && COALITION.includes(w.ids[getZoneOwner(w, capital.id)])) changeIraqRegime(w);
+  if (capital && coalitionNations(w).includes(w.ids[getZoneOwner(w, capital.id)])) changeIraqRegime(w);
 }

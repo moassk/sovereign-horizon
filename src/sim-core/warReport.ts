@@ -80,7 +80,7 @@ export function buildBattleReport(w: WorldState, battle: ActiveBattle): BattleRe
     const divs = ids.map((id) => find(c, id)).filter((d) => d !== undefined);
     const power = attacking
       ? computeSideCombatPower(w, c, ids, terrain, true, battle.isAmphibious, battle.isAirdrop, 0, battle.defenderIndex, battle)
-      : computeSideCombatPower(w, c, ids, terrain, false, false, false, entrenchmentScale(w, battle));
+      : computeSideCombatPower(w, c, ids, terrain, false, false, false, entrenchmentScale(w, battle), battle.attackerIndex, battle);
     return {
       country: c,
       divisions: figure(w, c, divs.length),

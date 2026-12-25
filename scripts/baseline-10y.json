@@ -3,7 +3,7 @@
   "runs": 20,
   "days": 3650,
   "years": 10,
-  "elapsedMs": 41670,
+  "elapsedMs": 42381,
   "invalidRuns": 0,
   "avgWarsStarted": 7,
   "avgWarsActive": 0,
@@ -119,9 +119,9 @@
   },
   "nations": {
     "SAU": {
-      "gdpB": 371.62,
+      "gdpB": 371.44,
       "inflationPct": 2.86,
-      "debtToGdpPct": 2.66,
+      "debtToGdpPct": 2.67,
       "stability": 85.86,
       "armySize": 63
     },
