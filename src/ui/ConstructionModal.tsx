@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Building2, Crown, Trash2, TrendingUp, Zap } from 'lucide-react';
-import { CONSTRUCTION_UI_AR,
-  COMPANY_UI_AR,
-} from '../i18n/ar';
+import { CONSTRUCTION_UI_AR, COMPANY_UI_AR, moneyAr, ppAr, daysAr } from '../i18n/ar';
 import {
   BUILDING_DEFS,
   COMPANY_SECTORS,
@@ -84,7 +82,7 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.ppCost !== undefined && (
               <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
                 <Crown size={10} />
-                {info.ppCost} ن.س
+                {ppAr(info.ppCost)}
               </span>
             )}
           </div>
@@ -110,8 +108,8 @@ export function EconomyHoverCard({ info }: { info: HoverTooltipInfo | null }) {
                       : 'text-slate-200'
                 }
               ><Bidi>
-                {info.monthlyTreasuryDeltaB > 0 ? '+' : info.monthlyTreasuryDeltaB < 0 ? '-' : ''}$
-                {Math.abs(info.monthlyTreasuryDeltaB).toFixed(2)} مليار/ش
+                {info.monthlyTreasuryDeltaB > 0 ? '+' : ''}
+                {moneyAr(info.monthlyTreasuryDeltaB, 2)} شهريًا
               </Bidi></strong>
             </div>
           )}
@@ -254,7 +252,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                           <div className="flex items-center justify-between">
                             <span className="truncate font-bold text-slate-200">{def.nameAr}</span>
                             <div className="flex items-center gap-2">
-                              <span className="text-sky-300"><Bidi>{pct}% (~{remDays} يوم)</Bidi></span>
+                              <span className="text-sky-300"><Bidi>{pct}% (~{daysAr(remDays)})</Bidi></span>
                               {isPlayer && (
                                 <button
                                   type="button"
@@ -308,8 +306,8 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                         setHoverInfo({
                           title: def.nameAr,
                           subtitle: `الحالي: ${count} / ${def.maxCount}${def.usesSlot ? ' · يشغل خانة' : ' · بدون خانة'}`,
-                          costLabel: `$${def.treasuryCostB.toFixed(1)}B (${def.buildCost} نقطة)`,
-                          buildTimeLabel: `~${estDays} يوم`,
+                          costLabel: `${moneyAr(def.treasuryCostB, 1)} (${def.buildCost} نقطة)`,
+                          buildTimeLabel: `~${daysAr(estDays)}`,
                           pros: [def.descAr, 'يدعم البناء المتواصل عبر المصانع المدنية المتاحة'],
                           cons: [
                             def.powerDemand > 0 ? `استهلاك كهرباء: ${def.powerDemand.toFixed(1)} وحدة` : 'عرضة لهجمات تعطيل الشبكات السيبرانية',
@@ -317,7 +315,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                               ? 'يتطلب منفذاً ساحلياً (الدولة حبيسة)'
                               : slotBlocked
                                 ? 'لا توجد خانات بناء شاغرة حالياً'
-                                : `يُخصم $${def.treasuryCostB.toFixed(1)}B فور الإدراج`,
+                                : `يُخصم ${moneyAr(def.treasuryCostB, 1)} فور الإدراج`,
                           ],
                         })
                       }
@@ -347,8 +345,8 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                           <span className="text-sky-300">{count}</span>
                         </div>
                         <div className="mt-0.5 flex w-full items-center justify-between text-[11px] text-slate-400">
-                          <span>${def.treasuryCostB.toFixed(1)}B</span>
-                          <span>~{estDays}ي</span>
+                          <span>{moneyAr(def.treasuryCostB, 1)}</span>
+                          <span>~{daysAr(estDays)}</span>
                         </div>
                       </div>
                     </button>
@@ -405,12 +403,12 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                   setHoverInfo({
                     title: def.nameAr,
                     subtitle: COMPANY_UI_AR.currentLevel(lvl),
-                    costLabel: cost ? `$${cost.treasuryCostB.toFixed(1)}B` : 'أعلى مستوى',
+                    costLabel: cost ? `${moneyAr(cost.treasuryCostB, 1)}` : 'أعلى مستوى',
                     ppCost: cost?.ppCost,
                     pros: [def.descAr, `المكافأة النشطة حالياً: ${activeBonusText}`],
                     cons: cost
                       ? [
-                          `خصم $${cost.treasuryCostB.toFixed(1)}B من الخزينة السائلة`,
+                          `خصم ${moneyAr(cost.treasuryCostB, 1)} من الخزينة السائلة`,
                           COMPANY_UI_AR.ppCost(cost.ppCost),
                         ]
                       : [COMPANY_UI_AR.maxed],

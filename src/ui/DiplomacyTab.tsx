@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Ban, Crosshair, EyeOff, FileWarning, Handshake, HeartHandshake, Scale, ShieldCheck, Swords, X } from 'lucide-react';
 import { ADJACENCY, COUNTRIES } from '../data';
-import { countryNameAr, DIPLOMACY_DISABLED_AR } from '../i18n/ar';
+import { countryNameAr, DIPLOMACY_DISABLED_AR, ppAr, daysAr } from '../i18n/ar';
 import {
   BREACHED_INVESTMENT_REL_THRESHOLD,
   CASUS_BELLI_DEFS,
@@ -224,7 +224,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
                   <Crosshair size={13} className="text-rose-400" />
-                  <span>الخصم الرئيسي المتكيّف</span>
+                  <span>أخطر خصم علينا</span>
                 </div>
                 <span className="rounded-full border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-200"><Bidi>
                   تهديد {nemesis.threatScore}%
@@ -239,7 +239,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                   {countryNameAr(nemesis.rivalIndex)}
                 </button>
                 <span className="text-[11px] text-rose-300">
-                  مستوى الرد {nemesis.retaliationLevel}/3 · تحركات {nemesis.counterMovesCount}
+                  شدة رده علينا {nemesis.retaliationLevel} من 3 · تحركاته ضدنا: {nemesis.counterMovesCount}
                 </span>
               </div>
               <div className="mt-1 text-[11px] text-slate-300"><Bidi>{nemesis.reasonAr}</Bidi></div>
@@ -322,7 +322,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                     onClick={() => {
                       sendCommand(
                         { type: 'improveRelations', country: playerCountry, target: countryIndex },
-                        `تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)} (-${PP_COSTS.improveRelations} ن.س)`,
+                        `تم إرسال بعثة لتحسين العلاقات مع ${countryNameAr(countryIndex)} (الكلفة ${ppAr(PP_COSTS.improveRelations)})`,
                       );
                     }}
                     className="flex w-full items-center justify-between rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-45"
@@ -331,7 +331,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <HeartHandshake size={15} />
                       تحسين العلاقات
                     </span>
-                    <span className="text-[11px] text-emerald-300"><Bidi>+10 علاقات · {PP_COSTS.improveRelations} ن.س</Bidi></span>
+                    <span className="text-[11px] text-emerald-300"><Bidi>+10 علاقات · {ppAr(PP_COSTS.improveRelations)}</Bidi></span>
                   </button>
                   {improveRelationsDisabledReason && (
                     <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
@@ -349,7 +349,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       onClick={() => {
                         sendCommand(
                           { type: 'breakAlliance', country: playerCountry, target: countryIndex },
-                          `تم إلغاء التحالف مع ${countryNameAr(countryIndex)} (-${PP_COSTS.breakAlliance} ن.س)`,
+                          `تم إلغاء التحالف مع ${countryNameAr(countryIndex)} (الكلفة ${ppAr(PP_COSTS.breakAlliance)})`,
                         );
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-45"
@@ -358,7 +358,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Handshake size={15} />
                         إلغاء التحالف العسكري
                       </span>
-                      <span className="text-[11px] text-rose-400">-22 علاقات · {PP_COSTS.breakAlliance} ن.س</span>
+                      <span className="text-[11px] text-rose-400">-22 علاقات · {ppAr(PP_COSTS.breakAlliance)}</span>
                     </button>
                     {breakAllianceDisabledReason && (
                       <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
@@ -375,7 +375,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       onClick={() => {
                         sendCommand(
                           { type: 'formAlliance', country: playerCountry, target: countryIndex },
-                          `تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)} (-${PP_COSTS.formAlliance} ن.س)`,
+                          `تم توقيع تحالف عسكري مع ${countryNameAr(countryIndex)} (الكلفة ${ppAr(PP_COSTS.formAlliance)})`,
                         );
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-45"
@@ -385,7 +385,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         تحالف عسكري
                       </span>
                       <span className="text-[11px] text-cyan-300">
-                        {rel < 35 ? 'يتطلب +35' : `${PP_COSTS.formAlliance} ن.س`}
+                        {rel < 35 ? 'يتطلب +35' : `${ppAr(PP_COSTS.formAlliance)}`}
                       </span>
                     </button>
                     {formAllianceDisabledReason && (
@@ -405,7 +405,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       onClick={() => {
                         sendCommand(
                           { type: 'liftSanctions', country: playerCountry, target: countryIndex },
-                          `تم رفع العقوبات عن ${countryNameAr(countryIndex)} (-${PP_COSTS.liftSanctions} ن.س)`,
+                          `تم رفع العقوبات عن ${countryNameAr(countryIndex)} (الكلفة ${ppAr(PP_COSTS.liftSanctions)})`,
                         );
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
@@ -414,7 +414,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Ban size={15} />
                         رفع العقوبات الاقتصادية
                       </span>
-                      <span className="text-[11px]"><Bidi>+12 علاقات · {PP_COSTS.liftSanctions} ن.س</Bidi></span>
+                      <span className="text-[11px]"><Bidi>+12 علاقات · {ppAr(PP_COSTS.liftSanctions)}</Bidi></span>
                     </button>
                     {liftSanctionsDisabledReason && (
                       <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
@@ -431,7 +431,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       onClick={() => {
                         sendCommand(
                           { type: 'imposeSanctions', country: playerCountry, target: countryIndex },
-                          `تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)} (-${PP_COSTS.imposeSanctions} ن.س)`,
+                          `تم فرض عقوبات اقتصادية على ${countryNameAr(countryIndex)} (الكلفة ${ppAr(PP_COSTS.imposeSanctions)})`,
                         );
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-45"
@@ -440,7 +440,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         <Ban size={15} />
                         عقوبات اقتصادية
                       </span>
-                      <span className="text-[11px] text-amber-300">{PP_COSTS.imposeSanctions} ن.س</span>
+                      <span className="text-[11px] text-amber-300">{ppAr(PP_COSTS.imposeSanctions)}</span>
                     </button>
                     {imposeSanctionsDisabledReason && (
                       <div className="mt-0.5 px-1 text-[11px] text-amber-300/90" role="note">
@@ -487,7 +487,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       onClick={() => {
                         sendCommand(
                           { type: 'issueGuarantee', country: playerCountry, target: countryIndex },
-                          `تم منح ضمان دفاعي لـ ${countryNameAr(countryIndex)} (-${GUARANTEE_PP_COST} ن.س)`,
+                          `تم منح ضمان دفاعي لـ ${countryNameAr(countryIndex)} (الكلفة ${ppAr(GUARANTEE_PP_COST)})`,
                         );
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45"
@@ -499,7 +499,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <span className="text-[11px] text-sky-300"><Bidi>
                         {worldTension < WORLD_TENSION_THRESHOLDS.guaranteeUnlock
                           ? `توتر ≥ ${WORLD_TENSION_THRESHOLDS.guaranteeUnlock}%`
-                          : `${GUARANTEE_PP_COST} ن.س`}
+                          : `${ppAr(GUARANTEE_PP_COST)}`}
                       </Bidi></span>
                     </button>
                     {guaranteeDisabledReason && (
@@ -529,7 +529,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-slate-100">{CASUS_BELLI_DEFS[justifyingCb.type].nameAr}</span>
                         <span className="font-mono text-[11px] text-amber-300">
-                          {justifyingCb.daysDone}/{justifyingCb.durationDays} يوم
+                          {justifyingCb.daysDone}/{daysAr(justifyingCb.durationDays)}
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -569,10 +569,10 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                               onMouseEnter={() =>
                                 setHoverInfo({
                                   title: def.nameAr,
-                                  subtitle: `مدة التبرير: ${def.durationDays} يوماً`,
+                                  subtitle: `مدة التبرير: ${daysAr(def.durationDays)}`,
                                   ppCost: def.ppCost,
-                                  costLabel: `${def.ppCost} ن.س · ${def.durationDays} يوم`,
-                                  pros: ['يتجنب عقوبة الحرب المفاجئة (-15 استقرار والعقوبات الدولية)', `صلاحية الذريعة ${def.validDays} يوماً`],
+                                  costLabel: `${ppAr(def.ppCost)} · ${daysAr(def.durationDays)}`,
+                                  pros: ['يتجنب عقوبة الحرب المفاجئة (-15 استقرار والعقوبات الدولية)', `صلاحية الذريعة ${daysAr(def.validDays)}`],
                                   cons: [
                                     `+${def.justifyTension}% توتر عند البدء، +${def.declareTension}% عند الإعلان`,
                                     ...(def.requiresAdjacency ? ['يتطلب حدوداً برية مشتركة'] : []),
@@ -616,7 +616,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                         >
                           <span>بدء تبرير الذريعة</span>
                           <span className="text-[11px]">
-                            {selectedCbDef.ppCost} ن.س · {selectedCbDef.durationDays} يوم
+                            {ppAr(selectedCbDef.ppCost)} · {daysAr(selectedCbDef.durationDays)}
                           </span>
                         </button>
                         {startCbDisabledReason && (

@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
-import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR, countryIdNameAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, UI_AR, UNSC_UI_AR, countryIdNameAr, ppAr } from '../i18n/ar';
 import {
   P5_IDS,
   UNSC_RESOLUTION_COOLDOWN_DAYS,
@@ -480,7 +480,7 @@ export function UnscPanel() {
               >
                 <Gavel size={15} />
                 <span>
-                  طرح القرار للتصويت ضد {countryNameAr(effectiveTarget)} ({UNSC_RESOLUTION_PP_COST} ن.س)
+                  طرح القرار للتصويت ضد {countryNameAr(effectiveTarget)} ({ppAr(UNSC_RESOLUTION_PP_COST)})
                 </span>
               </button>
             </section>

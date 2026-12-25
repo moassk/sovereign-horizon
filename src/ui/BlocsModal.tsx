@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { countryNameAr, formatSimDateAr, countryIdNameAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, countryIdNameAr, daysAr } from '../i18n/ar';
 import {
   BASELINE_OIL_PRICE_2000,
   BLOC_MOTION_LABELS_AR,
@@ -179,13 +179,13 @@ export function BlocsModal() {
             {exercisesLeft > 0 && (
               <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-amber-200"><Bidi>
                 <Flame size={11} />
-                مناورات مشتركة (+8% جاهزية · {exercisesLeft} يوماً)
+                مناورات مشتركة (+8% جاهزية · {daysAr(exercisesLeft)})
               </Bidi></span>
             )}
             {airLinkLeft > 0 && (
               <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-1 text-cyan-200"><Bidi>
                 <Radar size={11} />
-                ربط الدفاع الجوي (-10% صيانة · {airLinkLeft} يوماً)
+                ربط الدفاع الجوي (-10% صيانة · {daysAr(airLinkLeft)})
               </Bidi></span>
             )}
           </div>
@@ -198,6 +198,7 @@ export function BlocsModal() {
               <button
                 type="button"
                 disabled={cooldownLeft > 0}
+                title={cooldownLeft > 0 ? `انتظار التصويت التالي: ${daysAr(cooldownLeft)}` : undefined}
                 onClick={() => handlePropose(bloc.id, 'JOINT_EXERCISES')}
                 className="flex items-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-500/15 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40"
               >
@@ -207,6 +208,7 @@ export function BlocsModal() {
               <button
                 type="button"
                 disabled={cooldownLeft > 0}
+                title={cooldownLeft > 0 ? `انتظار التصويت التالي: ${daysAr(cooldownLeft)}` : undefined}
                 onClick={() => handlePropose(bloc.id, 'AIR_DEFENSE_LINK')}
                 className="flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-extrabold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40"
               >
@@ -214,7 +216,7 @@ export function BlocsModal() {
                 <span><Bidi>ربط الدفاع الجوي (-10%)</Bidi></span>
               </button>
               {cooldownLeft > 0 && (
-                <span className="text-[11px] text-slate-400">انتظار التصويت التالي: {cooldownLeft} يوماً</span>
+                <span className="text-[11px] text-slate-400">انتظار التصويت التالي: {daysAr(cooldownLeft)}</span>
               )}
             </div>
 
@@ -265,7 +267,7 @@ export function BlocsModal() {
             <div>
               <h2 className="text-sm font-extrabold text-slate-100"><Bidi>التكتلات الدولية ومنظمة أوبك+</Bidi></h2>
               <p className="text-[11px] text-slate-400">
-                محرك التصويت الموحد لحصص النفط العالمية ومواثيق الدفاع الجماعي
+                التصويت على حصص النفط العالمية واتفاقيات الدفاع المشترك
               </p>
             </div>
           </div>
@@ -344,7 +346,7 @@ export function BlocsModal() {
                             : 'تثبيت الحصص'}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        القمة الدورية القادمة: {Math.max(0, opec.nextSummitDay - day)} يوماً
+                        القمة الدورية القادمة: {daysAr(Math.max(0, opec.nextSummitDay - day))}
                       </div>
                     </div>
                   </div>
@@ -401,7 +403,7 @@ export function BlocsModal() {
                   <div className="mb-2.5 flex items-center justify-between">
                     <h3 className="text-xs font-extrabold text-slate-100"><Bidi>الدعوة لتصويت طارئ في أوبك+</Bidi></h3>
                     {oilCooldownLeft > 0 && (
-                      <span className="text-[11px] text-amber-300">متاح بعد {oilCooldownLeft} يوماً</span>
+                      <span className="text-[11px] text-amber-300">متاح بعد {daysAr(oilCooldownLeft)}</span>
                     )}
                   </div>
 
@@ -410,6 +412,7 @@ export function BlocsModal() {
                       <button
                         type="button"
                         disabled={oilCooldownLeft > 0}
+                        title={oilCooldownLeft > 0 ? `يمكنك الدعوة إلى تصويت جديد بعد ${daysAr(oilCooldownLeft)}` : undefined}
                         onClick={() => handlePropose('opec_plus', 'OIL_CUT')}
                         className="flex flex-col items-start rounded-xl border border-emerald-500/40 bg-emerald-500/12 p-3 text-right transition hover:bg-emerald-500/20 disabled:opacity-40"
                       >
@@ -423,6 +426,7 @@ export function BlocsModal() {
                       <button
                         type="button"
                         disabled={oilCooldownLeft > 0}
+                        title={oilCooldownLeft > 0 ? `يمكنك الدعوة إلى تصويت جديد بعد ${daysAr(oilCooldownLeft)}` : undefined}
                         onClick={() => handlePropose('opec_plus', 'OIL_HOLD')}
                         className="flex flex-col items-start rounded-xl border border-sky-500/40 bg-sky-500/12 p-3 text-right transition hover:bg-sky-500/20 disabled:opacity-40"
                       >
@@ -436,6 +440,7 @@ export function BlocsModal() {
                       <button
                         type="button"
                         disabled={oilCooldownLeft > 0}
+                        title={oilCooldownLeft > 0 ? `يمكنك الدعوة إلى تصويت جديد بعد ${daysAr(oilCooldownLeft)}` : undefined}
                         onClick={() => handlePropose('opec_plus', 'OIL_BOOST')}
                         className="flex flex-col items-start rounded-xl border border-amber-500/40 bg-amber-500/12 p-3 text-right transition hover:bg-amber-500/20 disabled:opacity-40"
                       >

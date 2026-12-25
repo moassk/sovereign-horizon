@@ -74,6 +74,7 @@ export function QuickGuideCard() {
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-label={collapsed ? 'توسيع الدليل' : 'طي الدليل'}
+            title={collapsed ? 'توسيع الدليل' : 'طي الدليل'}
             className="flex h-6 w-6 items-center justify-center rounded border border-slate-700/80 bg-slate-900 text-slate-400 hover:text-slate-100"
           >
             {collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
@@ -96,6 +97,7 @@ export function QuickGuideCard() {
               key={step.id}
               type="button"
               disabled={!step.onClick}
+              title={step.onClick ? undefined : 'يظهر الخبر العاجل وحده أثناء اللعب، ثم اختر أحد الردود'}
               onClick={step.onClick}
               className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-right text-[11px] transition ${
                 step.done

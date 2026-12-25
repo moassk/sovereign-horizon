@@ -4,7 +4,7 @@ import { ZONE_WORK_DEFS } from '../sim-core/construction';
 import { TERRAIN_PREP_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { TERRAIN_CAPABILITY_AR, TERRAIN_OBSTACLE_AR } from '../sim-core/terrainPenalty';
-import { KIT_PER_BATTALION, TERRAIN_FOCUSES, TRAINING_XP_COST, type TerrainFocus } from '../sim-core/terrainPrep';
+import { KIT_PER_BATTALION, KIT_PRICE_B, TERRAIN_FOCUSES, TRAINING_XP_COST, type TerrainFocus } from '../sim-core/terrainPrep';
 import { useSimStore } from './store';
 
 const BUY = 100;
@@ -28,17 +28,25 @@ export function TerrainReadiness() {
         </span>
       </div>
 
+      <p className="text-[11px] leading-snug text-slate-400">{TERRAIN_PREP_AR.kitsHint}</p>
       <div className="grid grid-cols-3 gap-1.5">
         {TERRAIN_FOCUSES.map((terrain, i) => (
           <button
             key={terrain}
             type="button"
-            title={TERRAIN_PREP_AR.buyHint(BUY)}
-            onClick={() => sendCommand({ type: 'purchaseTerrainKit', country, terrain, amount: BUY })}
+            onClick={() =>
+              sendCommand(
+                { type: 'purchaseTerrainKit', country, terrain, amount: BUY },
+                TERRAIN_PREP_AR.ordered(BUY, TERRAIN_PREP_AR.kits[terrain]),
+              )
+            }
             className="rounded-lg border border-slate-800 bg-slate-950/70 p-1.5 text-center hover:border-amber-400/60"
           >
             <span className="block text-[11px] text-slate-400">{TERRAIN_PREP_AR.kits[terrain]}</span>
             <span className="block font-mono text-xs font-bold text-sky-300">{detail.terrainKits?.[i] ?? 0}</span>
+            <span className="mt-0.5 block rounded border border-amber-500/35 bg-amber-500/12 text-[11px] font-bold text-amber-200">
+              <Bidi>{TERRAIN_PREP_AR.buy(BUY, BUY * KIT_PRICE_B)}</Bidi>
+            </span>
           </button>
         ))}
       </div>
@@ -68,6 +76,7 @@ export function TerrainReadiness() {
         </ul>
       )}
 
+      <p className="text-[11px] leading-snug text-slate-400">{TERRAIN_PREP_AR.penaltyHint}</p>
       <ul className="max-h-64 space-y-1.5 overflow-y-auto">
         {detail.terrainReadiness.map((row) => {
           const div = detail.divisions.find((d) => d.id === row.divisionId);

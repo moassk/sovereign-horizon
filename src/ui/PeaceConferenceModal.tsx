@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Award, CheckCircle2, Coins, Crown, MapPin, ShieldOff, Scale, Minimize2, Maximize2 } from 'lucide-react';
-import { countryNameAr, formatSimDateAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr, daysAr } from '../i18n/ar';
 import {
   ALLY_CONTEST_SURCHARGE,
   PEACE_DEMAND_BASE_COSTS,
@@ -104,7 +104,7 @@ export function PeaceConferenceModal() {
                 مؤتمر السلام — استسلام {countryNameAr(activeConf.loserIndex)}
               </h2>
               <div className="text-[11px] text-amber-200/85">
-                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: <span className="font-mono tabular-nums">{daysLeft}</span> يوماً
+                أولوية المحتل الميداني (1×) · منافسة حليف محتلة ({ALLY_CONTEST_SURCHARGE}×) · المهلة المتبقية: {daysAr(daysLeft)}
               </div>
             </div>
           </div>

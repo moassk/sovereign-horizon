@@ -18,7 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { COUNTRY_INDEX_BY_ID, RESOURCES } from '../data';
-import { CONSTRUCTION_UI_AR, countryNameAr, formatPct } from '../i18n/ar';
+import { CONSTRUCTION_UI_AR, countryNameAr, formatPct, moneyAr, ECON_UI_AR } from '../i18n/ar';
 import {
   CORE_RESOURCE_BASELINES_2000,
   PILLAR_LEVEL_LABELS_AR,
@@ -448,6 +448,8 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   );
 
   const totalCivFactories = detail?.buildings.civilianFactory ?? 0;
+  /** Today's market price of one unit a month; contracts are signed at this price. */
+  const marketPrice = (r: StrategicResourceId) => detail?.resourcePrices?.[r] ?? STRATEGIC_RESOURCE_META[r].unitPriceB;
   const activeImports = resourceTrades.filter((t) => t.active && t.importerIndex === countryIndex);
   const allocatedCivFactories = activeImports.reduce((sum, t) => sum + t.civFactoriesAllocated, 0);
   const availableCivFactories = Math.max(1, totalCivFactories - allocatedCivFactories);
@@ -479,7 +481,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
   return (
     <div className="space-y-3">
       {/* Compact Internal Sub-Tabs (No TopBar overflow) */}
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-slate-950/80 p-1">
+      <div className="sticky -top-5 z-20 grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
         {subTabs.map((t) => {
           const active = subTab === t.id;
           return (
@@ -511,15 +513,15 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <span>الخزينة السائلة (الصافي الشهري)</span>
           </div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="text-sm font-bold text-slate-100">${treasury.toFixed(1)}B</span>
+            <span className="text-sm font-bold text-slate-100">{moneyAr(treasury, 1)}</span>
             <span className={`text-[11px] font-bold ${monthlyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}><Bidi>
               ({monthlyNet >= 0 ? '+' : ''}
-              {monthlyNet.toFixed(2)}B/ش)
+              {moneyAr(monthlyNet, 2)} شهريًا)
             </Bidi></span>
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-          <div className="text-[11px] text-slate-400"><Bidi>الميزانية ({formatPct(budget, true)}) · الدفاع</Bidi></div>
+          <div className="text-[11px] text-slate-400"><Bidi>{ECON_UI_AR.defence} · {ECON_UI_AR.balance(formatPct(budget, true))}</Bidi></div>
           <div className="mt-0.5 text-sm font-bold text-sky-300">{milBudgetB.toFixed(1)} مليار $</div>
         </div>
       </div>
@@ -808,7 +810,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
             <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-slate-200">
               <span className="flex items-center gap-1.5">
                 <Flame size={13} className="text-amber-400" />
-                <span>الموارد الاستراتيجية الـ 5 (خط أساس 2000)</span>
+                <span>الموارد الاستراتيجية الـ 5 (إنتاج واستهلاك شهري)</span>
               </span>
               <span className="text-[11px] text-slate-400">
                 مصانع مدنية متاحة: <strong className="text-emerald-300">{availableCivFactories}</strong>/{totalCivFactories}
@@ -830,7 +832,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                     onMouseEnter={() =>
                       setHoverInfo({
                         title: meta.nameAr,
-                        subtitle: `خط أساس 2000: ${sr.baseProd.toFixed(1)} · السعر المرجعي $${meta.unitPriceB.toFixed(2)}B/وحدة`,
+                        subtitle: `إنتاج عام 2000: ${sr.baseProd.toFixed(1)} · سعر السوق الآن ${moneyAr(marketPrice(sr.resource), 2)} للوحدة شهريًا`,
                         costLabel: `مخزون ${sr.stockpile.toFixed(0)}/${sr.stockpileCap}`,
                         pros: [
                           `إنتاج محلي فعلي: ${sr.prod.toFixed(1)} وحدة`,
@@ -874,7 +876,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
 
           {/* Quick Import Buttons from Surplus Nations */}
           <div className="rounded-lg border border-slate-800 bg-slate-900/75 p-2.5">
-            <div className="mb-1.5 text-[11px] font-bold text-slate-200">استيراد سريع من دول الفائض (8 وحدات/شهر)</div>
+            <div className="mb-1.5 text-[11px] font-bold text-slate-200">استيراد سريع من دول الفائض (8 وحدات شهريًا)</div>
             <div className="grid grid-cols-1 gap-1.5">
               {CORE_EXPORTERS.filter((e) => COUNTRY_INDEX_BY_ID[e.id] !== countryIndex)
                 .slice(0, 8)
@@ -882,7 +884,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                   const expIdx = COUNTRY_INDEX_BY_ID[exp.id] ?? -1;
                   const blocked = isTradeBlockedWith(expIdx);
                   const meta = STRATEGIC_RESOURCE_META[exp.resource];
-                  const monthlyCost = Math.round(8 * meta.unitPriceB * 100) / 100;
+                  const monthlyCost = Math.round(8 * marketPrice(exp.resource) * 100) / 100;
                   const disabled = !isPlayer || blocked || availableCivFactories < 1 || treasury < monthlyCost;
                   return (
                     <button
@@ -893,12 +895,12 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         setHoverInfo({
                           title: `استيراد ${meta.nameAr} من ${countryNameAr(expIdx)}`,
                           subtitle: 'عقد شهري ثابت (8 وحدات)',
-                          costLabel: `$${monthlyCost.toFixed(2)}B/ش · 1 مصنع مدني`,
+                          costLabel: `${moneyAr(monthlyCost, 2)} شهريًا · 1 مصنع مدني`,
                           monthlyTreasuryDeltaB: -monthlyCost,
                           pros: [`يرفع صافي ${meta.nameAr} بمقدار +8 وحدات`, 'يقلل عقوبات العجز على المصانع العسكرية'],
                           cons: [
                             blocked ? 'محظور بسبب العقوبات أو الحظر الأممي أو الحرب' : 'يخصص مصنعاً مدنياً واحداً من سرعة البناء',
-                            `يخصم $${monthlyCost.toFixed(2)}B شهرياً من الخزينة`,
+                            `يخصم ${moneyAr(monthlyCost, 2)} شهرياً من الخزينة`,
                           ],
                         })
                       }
@@ -922,7 +924,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                         {countryNameAr(expIdx)} · <span className={RESOURCE_COLORS[exp.resource]}>{meta.nameAr}</span>
                       </span>
                       <span className={blocked ? 'text-rose-400' : 'text-emerald-300'}>
-                        {blocked ? 'محظور' : `$${monthlyCost.toFixed(2)}B/ش`}
+                        {blocked ? 'محظور' : `${moneyAr(monthlyCost, 2)} شهريًا`}
                       </span>
                     </button>
                   );
@@ -948,7 +950,7 @@ export function EconomyPolicyTab({ countryIndex, isPlayer }: EconomyPolicyTabPro
                       {STRATEGIC_RESOURCE_META[tr.resource].nameAr} +{tr.amount} ({countryNameAr(tr.exporterIndex)})
                     </Bidi></span>
                     <div className="flex items-center gap-2">
-                      <span className="text-amber-300">-${tr.monthlyCostBillions.toFixed(2)}B/ش</span>
+                      <span className="text-amber-300"><Bidi>{moneyAr(-tr.monthlyCostBillions, 2)} شهريًا</Bidi></span>
                       {isPlayer && (
                         <button
                           type="button"

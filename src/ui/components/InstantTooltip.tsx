@@ -1,3 +1,4 @@
+import { ppAr } from '../../i18n/ar';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Crown } from 'lucide-react';
 import { Bidi } from '../../i18n/numberFormat';
@@ -113,7 +114,7 @@ export function InstantTooltip({ info }: InstantTooltipProps) {
         {info.ppCost !== undefined && (
           <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
             <Crown size={10} />
-            {info.ppCost} ن.س
+            {ppAr(info.ppCost)}
           </span>
         )}
       </div>

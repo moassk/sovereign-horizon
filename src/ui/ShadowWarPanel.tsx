@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { countryNameAr, formatCausalEventAr, formatSimDateAr, PLAIN_LABEL_AR } from '../i18n/ar';
+import { countryNameAr, formatCausalEventAr, formatSimDateAr, PLAIN_LABEL_AR, daysAr } from '../i18n/ar';
 import {
   ALL_SATELLITE_IDS,
   CYBER_OP_BY_TYPE,
@@ -259,7 +259,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                       {def.nameAr}
                     </span>
                     <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-amber-300"><Bidi>
-                      +{cost}% دين · {def.durationDays}ي
+                      +{cost}% دين · {daysAr(def.durationDays)}
                     </Bidi></span>
                   </div>
                   <div className="mt-0.5 text-[11px] leading-snug text-slate-400">{def.shortDescAr}</div>
@@ -319,7 +319,7 @@ export function ShadowWarPanel({ countryIndex, isPlayer }: ShadowWarPanelProps) 
                 >
                   <div className="flex items-center justify-between font-bold text-slate-100">
                     <span>{def.nameAr}</span>
-                    <span className="text-[11px] text-slate-400">{daysLeft}ي متبقي</span>
+                    <span className="text-[11px] text-slate-400">بقي {daysAr(daysLeft)}</span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300">
                     <span>الهدف: {countryNameAr(op.targetIndex)}</span>

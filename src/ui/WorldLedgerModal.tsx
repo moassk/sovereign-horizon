@@ -264,7 +264,7 @@ export function WorldLedgerModal() {
                       </div>
                     </td>
                     <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(r.gdp)}</Bidi></td>
-                    <td className="px-3 py-2 font-semibold text-rose-300">{r.military.toFixed(1)}</td>
+                    <td className="px-3 py-2 font-semibold text-rose-300">{r.military.toFixed(0)}</td>
                     <td className="px-3 py-2">
                       <span
                         className={`font-bold ${
@@ -275,7 +275,7 @@ export function WorldLedgerModal() {
                               : 'text-rose-400'
                         }`}
                       >
-                        {Math.round(r.stability)}/100
+                        <Bidi>{Math.round(r.stability)}%</Bidi>
                       </span>
                     </td>
                     <td className="px-3 py-2">
@@ -309,8 +309,8 @@ export function WorldLedgerModal() {
                   <td className="px-3 py-2">{renderDelta(playerRow.row.rankDelta)}</td>
                   <td className="px-3 py-2 font-bold text-amber-200">{playerRow.row.nameAr} (أنت)</td>
                   <td className="px-3 py-2 font-semibold text-sky-300"><Bidi>{formatGdpAr(playerRow.row.gdp)}</Bidi></td>
-                  <td className="px-3 py-2 font-semibold text-rose-300">{playerRow.row.military.toFixed(1)}</td>
-                  <td className="px-3 py-2 font-bold text-emerald-300">{Math.round(playerRow.row.stability)}/100</td>
+                  <td className="px-3 py-2 font-semibold text-rose-300">{playerRow.row.military.toFixed(0)}</td>
+                  <td className="px-3 py-2 font-bold text-emerald-300"><Bidi>{Math.round(playerRow.row.stability)}%</Bidi></td>
                   <td className="px-3 py-2">
                     <span className="rounded border border-emerald-500/30 bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
                       {PLAIN_LABEL_AR.level(playerRow.row.industry)}

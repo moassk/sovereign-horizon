@@ -34,7 +34,8 @@ export function ProductionLines() {
               {line.active ? <Pause size={12} /> : <Play size={12} />}
             </button>
             <select
-              aria-label={PRODUCTION_AR.title}
+              aria-label={PRODUCTION_AR.change}
+              title={PRODUCTION_AR.change}
               value={line.item}
               onChange={(e) =>
                 sendCommand({ type: 'setLineItem', country, line: index, item: e.target.value as EquipmentType })
@@ -58,6 +59,7 @@ export function ProductionLines() {
       <button
         type="button"
         onClick={() => sendCommand({ type: 'upgradeAntiShip', country })}
+        title={PRODUCTION_AR.antiShipHint}
         className="rounded border border-slate-700 px-2 py-0.5 text-[11px] font-bold text-sky-200 hover:border-sky-400"
       >
         <Bidi>{PRODUCTION_AR.antiShip(ANTI_SHIP_COST_B)}</Bidi>

@@ -11,7 +11,7 @@ import {
   type TankHull,
   type TankTurret,
 } from '../data';
-import { UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
+import { UI_AR, PLAIN_LABEL_AR, daysAr } from '../i18n/ar';
 import {
   calculateTankStats,
   HIGH_TECH_PARTS,
@@ -164,7 +164,7 @@ export function TankCustomizerModal() {
               >
                 <Factory size={13} />
                 <span><Bidi>
-                  ترقية إلى {PLAIN_LABEL_AR.level(quote.nextLevel ?? level + 1)} (+{quote.debtCostPct}% دين · {quote.durationDays}ي)
+                  ترقية إلى {PLAIN_LABEL_AR.level(quote.nextLevel ?? level + 1)} (+{quote.debtCostPct}% دين · {daysAr(quote.durationDays)})
                 </Bidi></span>
               </button>
             )}

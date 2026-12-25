@@ -17,7 +17,7 @@ import {
 import { TankSvg } from '../assets/units/TankSvg';
 import { DIVISION_ICON_TONE, DivisionIconSvg, FighterJetSvg, getTechEraYear, UnitSprite } from '../map/unitSprites';
 import { COUNTRIES, getCountryProfile } from '../data';
-import { DIVISION_DESIGNER_AR } from '../i18n/ar';
+import { DIVISION_DESIGNER_AR, ppAr, daysAr, TREE_AR } from '../i18n/ar';
 import {
   BATTALION_DEFS,
   MAX_BATTALIONS_PER_DIVISION,
@@ -102,7 +102,7 @@ function buildBattalionTooltip(type: BattalionType): HoverTooltipInfo {
   const pros = [
     `هجوم ناعم ${def.softAttack} · هجوم صلب ${def.hardAttack}`,
     `دفاع ${def.defense} · تنظيم ${def.organization}`,
-    `سرعة ${def.speed} · تدريب +${def.extraTrainingDays} يوم`,
+    `سرعة ${def.speed} · تدريب +${daysAr(def.extraTrainingDays)}`,
   ];
   if (def.isSpecialForces) {
     const tList: string[] = [];
@@ -148,7 +148,7 @@ function buildSupportTooltip(type: SupportCompanyType): HoverTooltipInfo {
   if (def.amphibiousBonus > 0) pros.push(`إنزال برمائي +${Math.round(def.amphibiousBonus * 100)}%`);
   const cons = [
     `قوى بشرية: ${fmtNum(def.manpower)} · دعم: ${def.supportGear}`,
-    `إمداد أساسي +${def.supplyAdd} · تدريب +${def.extraTrainingDays} يوم`,
+    `إمداد أساسي +${def.supplyAdd} · تدريب +${daysAr(def.extraTrainingDays)}`,
   ];
   return {
     title: def.nameAr,
@@ -175,7 +175,7 @@ export function MilitaryHoverCard({ info }: { info: HoverTooltipInfo | null }) {
             {info.ppCost !== undefined && (
               <span className="flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
                 <Crown size={10} />
-                {info.ppCost} ن.س
+                {ppAr(info.ppCost)}
               </span>
             )}
           </div>
@@ -714,7 +714,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                 </div>
                 <div className="rounded bg-slate-900/90 p-1.5">
                   <div className="text-[11px] text-slate-400">التدريب</div>
-                  <div className="font-mono font-bold text-slate-200">{draftStats.trainingDays}ي</div>
+                  <div className="font-mono font-bold text-slate-200">{daysAr(draftStats.trainingDays)}</div>
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-slate-800 pt-1.5 text-[11px] text-slate-300">
@@ -780,7 +780,7 @@ export function DivisionDesignerPanel({ countryIndex, isPlayer, wide = false }: 
                         <span className="truncate font-bold text-slate-200">{order.nameAr}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span className="font-mono text-sky-300"><Bidi>
-                            {order.daysDone}/{order.totalDays}ي ({pct}%)
+                            {TREE_AR.progress(order.daysDone, order.totalDays)} ({pct}%)
                           </Bidi></span>
                           {isPlayer && (
                             <button

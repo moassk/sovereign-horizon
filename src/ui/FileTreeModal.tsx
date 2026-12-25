@@ -1,10 +1,10 @@
 /** The decision tree of a nation that has a file in src/data/trees, drawn from its col and row. */
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Lock, X } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, X } from 'lucide-react';
 import { NATION_TREES, type NationTree, type TreeDecision } from '../data/trees';
 import { COUNTRIES, getCountryProfile } from '../data';
 import { TREE_AR } from '../i18n/ar';
-import { Bidi } from '../i18n/numberFormat';
+import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 import { UnitSprite } from '../map/unitSprites';
 import { PENDING_KEYS } from '../sim-core/systems/treeEffects';
 import type { TreeBlock } from '../sim-core/systems/treeRules';
@@ -34,6 +34,14 @@ function tabsOf(tree: NationTree, satellites: TreeDecision[]): Tab[] {
   }
   tabs.push({ id: 'satellites', label: TREE_AR.satellites, nodes: satellites });
   return tabs;
+}
+
+function LinkLegend({ text, dashed }: { text: string; dashed?: boolean }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className={`w-5 border-t-2 border-slate-400 ${dashed ? 'border-dashed' : ''}`} /> {text}
+    </span>
+  );
 }
 
 export function FileTreeModal() {
@@ -123,7 +131,9 @@ export function FileTreeModal() {
   const y = (n: TreeDecision) => PAD + (n.row - 1) * STEP_Y;
   const inTab = new Map(tab.nodes.map((n) => [n.id, n]));
   const links = tab.nodes.flatMap((n) =>
-    [...(n.requires ?? []), ...(n.requiresAny ?? [])].flatMap((id) => (inTab.has(id) ? [[inTab.get(id)!, n] as const] : [])),
+    [...(n.requires ?? []).map((id) => ({ id, any: false })), ...(n.requiresAny ?? []).map((id) => ({ id, any: true }))].flatMap(
+      ({ id, any }) => (inTab.has(id) ? [{ from: inTab.get(id)!, to: n, any }] : []),
+    ),
   );
   const groups = [...new Set(tab.nodes.flatMap((n) => n.choiceGroup ?? []))].map((group) =>
     tab.nodes.filter((n) => n.choiceGroup === group),
@@ -135,7 +145,7 @@ export function FileTreeModal() {
 
   return (
     <div className="fixed inset-0 z-45 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm">
-      <div className="relative flex h-[94vh] w-full max-w-[96vw] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={TREE_AR.title} className="relative flex h-[94vh] w-full max-w-[96vw] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-panel/60 px-4 py-2">
           <h2 className="font-editorial text-lg font-bold text-slate-50">
             {TREE_AR.title} — {country.nameAr}
@@ -160,6 +170,29 @@ export function FileTreeModal() {
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-1.5 text-[11px] text-slate-300">
+          <span className="font-bold text-slate-100">{TREE_AR.clickHint}</span>
+          <span className="flex items-center gap-1">
+            <span className="h-3 w-4 rounded-sm border border-amber-400/70 bg-slate-900" /> {TREE_AR.open}
+          </span>
+          <span className="flex items-center gap-1">
+            <Clock size={12} className="text-sky-300" /> {TREE_AR.active}
+          </span>
+          <span className="flex items-center gap-1">
+            <CheckCircle2 size={12} className="text-emerald-400" /> {TREE_AR.done}
+          </span>
+          <span className="flex items-center gap-1">
+            <Lock size={12} className="text-slate-400" /> {TREE_AR.locked}
+          </span>
+          {groups.length > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="h-3 w-4 rounded-sm border border-dashed border-gold" /> {TREE_AR.legendGroup}
+            </span>
+          )}
+          {links.length > 0 && <LinkLegend text={TREE_AR.legendAll} />}
+          {links.some((l) => l.any) && <LinkLegend dashed text={TREE_AR.legendAny} />}
+        </div>
+
         <div className="flex-1 overflow-auto">
           <div dir="ltr" className="relative mx-auto" style={{ width, height }}>
             <svg width={width} height={height} className="pointer-events-none absolute inset-0">
@@ -180,16 +213,23 @@ export function FileTreeModal() {
                   />
                 );
               })}
-              {links.map(([from, to]) => {
+              {links.map(({ from, to, any }) => {
                 const x1 = x(from) + NODE_W / 2;
                 const y1 = y(from) + NODE_H;
                 const x2 = x(to) + NODE_W / 2;
                 const y2 = y(to);
-                const mid = (y1 + y2) / 2;
+                // Lines run only in the gaps between the cards, so none seems to join a card it passes.
+                const gutter = x(to) + (x1 < x2 ? -14 : NODE_W + 14);
+                const route =
+                  to.row - from.row === 1
+                    ? `V ${y1 + 11} H ${x2} V ${y2}`
+                    : `V ${y1 + 11} H ${gutter} V ${y2 - 11} H ${x2} V ${y2}`;
                 return (
                   <path
                     key={`${from.id}-${to.id}`}
-                    d={`M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`}
+                    d={`M ${x1} ${y1} ${route}`}
+                    strokeLinejoin="round"
+                    strokeDasharray={any ? '5 4' : undefined}
                     fill="none"
                     stroke={completed.has(from.id) ? '#34d399' : '#475569'}
                     strokeWidth={2}
@@ -197,6 +237,16 @@ export function FileTreeModal() {
                 );
               })}
             </svg>
+            {groups.map((members) => (
+              <span
+                key={members[0].id}
+                dir="rtl"
+                style={{ left: Math.min(...members.map(x)) + 6, top: Math.min(...members.map(y)) - 16 }}
+                className="absolute z-10 rounded bg-surface px-1.5 text-[11px] font-bold leading-[16px] text-gold"
+              >
+                {TREE_AR.chooseOne}
+              </span>
+            ))}
             {tab.nodes.map((node) => {
               const block = blockOf(node);
               const locked = !['done', 'active', 'open'].includes(block.kind);
@@ -206,8 +256,11 @@ export function FileTreeModal() {
                   type="button"
                   dir="rtl"
                   onClick={() => setPicked(node.id)}
+                  title={isolateNumbers(
+                    [node.name, `${TREE_AR.gives}: ${node.gives}`, `${TREE_AR.cost}: ${node.cost}`, reason(node, block)].filter(Boolean).join('\n'),
+                  )}
                   style={{ left: x(node), top: y(node), width: NODE_W, height: NODE_H }}
-                  className={`absolute flex items-center gap-2 rounded-xl border p-2 text-right ${
+                  className={`absolute flex items-center gap-2 rounded-xl border p-2 text-right transition duration-150 hover:border-slate-300 ${
                     block.kind === 'done'
                       ? 'border-emerald-400/70 bg-emerald-950'
                       : block.kind === 'active'
@@ -229,11 +282,12 @@ export function FileTreeModal() {
                       <Bidi>
                         {block.kind === 'active' && active
                           ? TREE_AR.progress(Math.floor(active.daysDone), active.durationDays)
-                          : TREE_AR.days(node.days)}
+                          : `${TREE_AR.days(node.days)} · ${block.kind === 'done' ? TREE_AR.done : locked ? TREE_AR.locked : TREE_AR.open}`}
                       </Bidi>
                     </span>
                   </span>
                   {block.kind === 'done' && <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />}
+                  {block.kind === 'active' && <Clock size={14} className="shrink-0 text-sky-300" />}
                   {locked && <Lock size={14} className="shrink-0 text-slate-500" />}
                 </button>
               );
@@ -243,7 +297,7 @@ export function FileTreeModal() {
 
         {chosen && chosenBlock && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70" onClick={closeDialog}>
-            <div role="dialog" className="w-[26rem] max-w-[90%] space-y-2 rounded-2xl border border-gold/50 bg-surface p-4" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-label={chosen.name} className="w-[26rem] max-w-[90%] space-y-2 rounded-2xl border border-gold/50 bg-surface p-4" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-editorial text-lg font-bold text-slate-50">{chosen.name}</h3>
               <p className="text-xs text-slate-400">
                 <Bidi>{TREE_AR.days(chosen.days)}</Bidi>
@@ -270,7 +324,7 @@ export function FileTreeModal() {
                   type="button"
                   disabled={chosenBlock.kind !== 'open' || active !== null}
                   onClick={() => {
-                    sendCommand({ type: 'startFocus', country: playerCountry, focusId: chosen.id });
+                    sendCommand({ type: 'startFocus', country: playerCountry, focusId: chosen.id }, TREE_AR.started(chosen.name));
                     closeDialog();
                   }}
                   className="rounded-lg bg-gold px-4 py-1.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"

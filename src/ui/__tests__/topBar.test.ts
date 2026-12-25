@@ -32,9 +32,9 @@ describe('top bar', () => {
   it('shortens large figures', () => {
     expect([compactNumber(840), compactNumber(42_300), compactNumber(1_250_000), compactNumber(-5000)]).toEqual([
       '840',
-      '42أ',
-      '1.3م',
-      '-5أ',
+      '42 ألف',
+      '1.3 مليون',
+      '-5 ألف',
     ]);
   });
 

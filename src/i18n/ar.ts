@@ -31,6 +31,21 @@ export function formatGdpAr(billions: number): string {
   return `${billions.toFixed(1)} مليار $`;
 }
 
+/** Billions of dollars in words: «19.6 مليار $», «480 مليون $». */
+export function moneyAr(billions: number, digits = 1): string {
+  const n = Math.abs(billions);
+  const sign = billions < 0 ? '-' : '';
+  if (n < 0.0005) return '0 $';
+  if (n >= 999.5) return `${sign}${(n / 1000).toFixed(2)} تريليون $`;
+  if (n >= 0.9995) return `${sign}${n.toFixed(n >= 99.5 ? 0 : digits)} مليار $`;
+  return `${sign}${Math.round(n * 1000)} مليون $`;
+}
+
+/** Political power in words: «35 نقطة سياسية». */
+export function ppAr(points: number): string {
+  return countAr(points, 'نقطة سياسية واحدة', 'نقطتان سياسيتان', 'نقاط سياسية', 'نقطة سياسية');
+}
+
 export function formatPct(val: number, signed = false): string {
   const prefix = signed && val > 0 ? '+' : '';
   return isolateNumbers(`${prefix}${val.toFixed(1)}%`);
@@ -235,7 +250,7 @@ function causalEventText(ev: CausalEvent): string {
     case 'sea_crossing_blocked':
       return `رفض عبور بحري لـ ${actor}: ${ev.label ?? 'نقص سفن النقل أو السيادة'}`;
     case 'casus_belli_started':
-      return `بدء تبرير ذريعة حرب (${ev.label ?? 'ذريعة'}) من ${actor} ضد ${target} (${Math.round(ev.value)} يوماً)`;
+      return `بدء تبرير ذريعة حرب (${ev.label ?? 'ذريعة'}) من ${actor} ضد ${target} (${daysAr(Math.round(ev.value))})`;
     case 'casus_belli_ready':
       return `اكتمال ذريعة الحرب (${ev.label ?? 'جاهزة'}) لـ ${actor} ضد ${target}`;
     case 'surprise_war_penalty':
@@ -332,7 +347,7 @@ export const CONFIRM_AR = {
 
 export const DIPLOMACY_DISABLED_AR = {
   needPp: (required: number, available: number) =>
-    `تحتاج إلى ${required} ن.س (المتوفر: ${Math.floor(available)})`,
+    `تحتاج إلى ${ppAr(required)} (المتوفر: ${Math.floor(available)})`,
   needRelations: (minRel: number, currentRel: number) =>
     `يتطلب علاقات ${minRel > 0 ? `+${minRel}` : minRel} على الأقل (الحالي: ${currentRel > 0 ? `+${currentRel}` : currentRel})`,
   sanctionsActive: 'لا يمكن التحالف مع دولة خاضعة لعقوباتك — ارفع العقوبات أولاً',
@@ -383,9 +398,9 @@ export const UNSC_UI_AR = {
   projectedVetoed: (vetoId: string) => `النتيجة المتوقعة: تعطيل بالفيتو (${vetoId})`,
   projectedFailed: (yesCount: number) => `النتيجة المتوقعة: فشل الأغلبية (${yesCount}/5 موافق، يتطلب 2 على الأقل)`,
   costAndCooldown: (ppCost: number, cooldownDays: number) =>
-    `الكلفة: ${ppCost} نقطة سياسية · التهدئة: ${cooldownDays} يوماً`,
+    `الكلفة: ${ppAr(ppCost)} · الانتظار قبل قرار آخر: ${daysAr(cooldownDays)}`,
   cooldownBlocked: (daysLeft: number) =>
-    `فترة التهدئة نشطة — يمكنك طرح مشروع قرار جديد بعد ${daysLeft} يوماً`,
+    `يمكنك طرح مشروع قرار جديد بعد ${daysAr(daysLeft)}`,
   ppBlocked: (required: number, available: number) =>
     `تحتاج إلى ${required} نقطة سياسية لطرح القرار (المتوفر: ${Math.floor(available)})`,
   proposalSubmitted: (label: string, targetName: string) =>
@@ -596,7 +611,7 @@ export const HUD_AR = {
   income: 'الدخل الشهري',
   expenses: 'المصروفات الشهرية',
   net: 'الصافي الشهري',
-  settlementIn: (days: number) => `التسوية خلال ${days} يوماً`,
+  settlementIn: (days: number) => `التسوية خلال ${daysAr(days)}`,
   weariness: (v: number) => `إنهاك الحرب ${v}%`,
   manpowerDetail: (used: string, max: string) => `في الخدمة ${used} من أصل ${max}`,
   factoriesDetail: (civil: number, military: number) => `مدنية ${civil} · عسكرية ${military}`,
@@ -648,7 +663,7 @@ export const TRADE_UI_AR = {
   freeFactories: 'مصانع مدنية متاحة:',
   blocked: 'محظور',
   noMoney: 'الخزينة لا تكفي',
-  perMonth: (billions: string) => `${billions} مليار $ شهرياً`,
+  perMonth: (billions: number) => `${moneyAr(billions, 2)} شهريًا`,
   requested: (amount: number, resource: string, country: string) => `طلب استيراد ${amount} ${resource} من ${country}`,
   contracts: (count: number) => `عقود الاستيراد النشطة (${count})`,
   noContracts: 'لا توجد عقود استيراد نشطة.',
@@ -718,12 +733,24 @@ export const COMPANY_UI_AR = {
   currentLevel: (level: number) => `المستوى الحالي: ${level} / 3`,
   maxed: 'بلغت الشركة الحد الأقصى للترقية (المستوى 3)',
   ppCost: (cost: number) => `يستهلك ${cost} نقطة سياسية`,
-  upgradeButton: (level: number, costB: string, pp: number) => `ترقية للمستوى ${level} · $${costB}B · ${pp} ن.س`,
+  upgradeButton: (level: number, costB: string, pp: number) => `ترقية للمستوى ${level} · ${moneyAr(Number(costB))} · ${ppAr(pp)}`,
   upgradedToast: (name: string, level: number) => `ترقية ${name} إلى المستوى ${level}`,
 };
 
+export const MILITARY_TAB_AR = {
+  forces: 'القوات والعتاد',
+  lawActive: 'هذا القانون هو المعمول به الآن',
+  doctrineActive: 'هذه العقيدة هي المعتمدة الآن',
+  thresholdNeeds: 'يلزم أن تبلغ صناعتك المستوى 1',
+  secondStrikeNeeds: 'يلزم أن تبلغ صناعتك المستوى 2 وأن تبلغ جاهزية ذخائرك الاستراتيجية 40%',
+  noEscalation: 'لا يوجد تصعيد حاليًا حتى يُخفَّض',
+  noSignalTarget: 'لا توجد دولة معادية توجَّه إليها إشارة الردع الآن، أو لا تسمح عقيدتك بذلك',
+};
+
 export const PURCHASE_UI_AR = {
-  buy: (amount: number, costB: number) => `شراء +${amount} · ${costB} مليار $`,
+  buy: (amount: number, costB: number) => `استيراد +${amount} · ${moneyAr(costB, 2)}`,
+  hint: 'الرقم الكبير هو المخزون، و«أسبوعيًا» ما تنتجه مصانعك. زر «استيراد» عقد مع دولة كبرى: تدفع الآن بسعر أعلى 30% ويصل العتاد لاحقًا.',
+  title: (days: number) => `عقد استيراد يصل بعد ${daysAr(days)}. يلزم ألا تكون تحت عقوبات، وأن تقبل دولة كبرى البيع.`,
 } as const;
 
 export const VICTORY_AR = {
@@ -798,6 +825,13 @@ export function countAr(n: number, one: string, two: string, few: string, many: 
 export const divisionsAr = (n: number) => countAr(n, 'فرقة واحدة', 'فرقتان', 'فرق', 'فرقة');
 export const daysAr = (n: number) => countAr(n, 'يوم واحد', 'يومان', 'أيام', 'يومًا', 'يوم');
 
+export const STAFF_AR = { attack: 'هجوم', defense: 'دفاع', planning: 'تخطيط', logistics: 'إمداد' };
+
+export const ECON_UI_AR = {
+  defence: 'ميزانية الدفاع السنوية',
+  balance: (pct: string) => `رصيد الدولة ${pct} من الناتج`,
+};
+
 export const COMMANDER_AR = {
   marshal: 'مشير',
   general: 'لواء',
@@ -845,44 +879,69 @@ export const TERRAIN_PREP_AR = {
   title: 'الاستعداد للتضاريس',
   armyXp: (xp: number) => `خبرة الجيش: ${xp}`,
   kits: { desert: 'معدات صحراوية', mountain: 'معدات جبلية', river: 'معدات برمائية' },
-  buyHint: (amount: number) => `اشترِ ${amount} طقم`,
+  kitsHint: 'العدد هو أطقم المعدات في المخزن. الطقم المناسب يقلل خسارة الفرقة في تلك التضاريس.',
+  buy: (amount: number, costB: number) => `شراء ${amount} · ${moneyAr(costB, 2)}`,
+  ordered: (amount: number, name: string) => `تم شراء ${amount} من ${name}`,
+  penaltyHint: 'النسبة بجانب التضاريس هي ما تخسره الفرقة من قوتها هناك. التدريب والمعدات يقللانها.',
   none: 'لا قدرات خاصة',
   train: 'تدريب على التضاريس',
   trainCost: (xp: number) => `درّب (${xp} خبرة)`,
-  training: (terrain: string, days: number) => `تتدرب على ${terrain}: بقي ${days} يومًا`,
+  training: (terrain: string, days: number) => `تتدرب على ${terrain}: بقي ${daysAr(days)}`,
   kit: 'المعدات',
   noKit: 'بلا معدات',
-  build: (cost: number) => `ابنِ (${cost} مليار $)`,
+  build: (cost: number) => `ابنِ (${moneyAr(cost, 2)})`,
   built: 'مكتمل',
-  building: (days: number) => `قيد البناء: ${days} يومًا`,
+  building: (days: number) => `قيد البناء: بقي ${daysAr(days)}`,
 };
 
 export const PRODUCTION_AR = {
   title: 'خطوط الإنتاج',
-  hint: 'كفاءة الخط تنمو ما دام ينتج الصنف نفسه، وتبدأ من جديد عند تغييره.',
+  antiShipHint: 'ترقية تُشترى مرة واحدة: تجعل مقاتلاتك تساند الأسطول في المعارك البحرية',
+  change: 'غيّر الصنف الذي ينتجه هذا الخط',
+  hint: 'كل سطر خط إنتاج في مصانعك العسكرية: اختر الصنف من القائمة، والنسبة هي كفاءة الخط. كفاءة الخط تنمو ما دام ينتج الصنف نفسه، وتبدأ من جديد عند تغييره.',
   stop: 'إيقاف الخط',
   start: 'تشغيل الخط',
   idle: 'متوقف',
   importOnly: 'استيراد فقط',
   antiShip: (cost: number) => `زوّد المقاتلات متعددة المهام بصواريخ مضادة للسفن (${cost} مليار $)`,
   imports: 'واردات في الطريق',
-  arriving: (amount: number, days: number) => `+${amount} بعد ${days} يومًا`,
+  arriving: (amount: number, days: number) => `+${amount} بعد ${daysAr(days)}`,
   ordered: (amount: number, name: string) => `تم التعاقد على استيراد ${amount} من ${name}`,
 };
 
+const monthsAr = (n: number) => countAr(n, 'شهر واحد', 'شهران', 'أشهر', 'شهرًا', 'شهر');
+
 export const PLEDGE_AR = {
-  title: 'البيع ورهن المصانع والشركات',
-  partner: 'الشريك',
+  title: 'صفقات مع دولة أخرى: بيع ورهن واستئجار',
+  partner: 'الدولة الشريكة',
   resource: 'المورد',
-  asset: 'ما يُرهن',
+  asset: 'المصنع أو الشركة',
+  relations: (value: number) => `علاقتنا بها الآن: ${value > 0 ? '+' : ''}${Math.round(value)}`,
   assets: { civilianFactory: 'مصنع مدني', militaryFactory: 'مصنع عسكري', company: 'شركة الإنشاءات' },
-  sell: (amount: number, cost: number) => `بِع ${amount} وحدات (${cost.toFixed(2)} مليار $ شهريًا)`,
-  pledge: (amount: number, months: number) => `ارهن مقابل ${amount} وحدات شهريًا لمدة ${months} شهرًا`,
-  running: (asset: string, partner: string, months: number) => `${asset} في عقد مع ${partner}: بقي ${months} شهرًا`,
-  rent: (fee: number) => `استأجر منه (${fee} مليار $ شهريًا)`,
-  rented: (asset: string, partner: string, months: number) => `${asset} مستأجر من ${partner}: بقي ${months} شهرًا`,
+  sell: (amount: number, cost: number) => `بيع ${amount} وحدات شهريًا مقابل ${moneyAr(cost, 2)}`,
+  sellHint: 'عقد مستمر: تدفع لك الدولة الشريكة كل شهر ما دام عندك فائض من المورد.',
+  sold: (resource: string, partner: string) => `تم توقيع عقد بيع ${resource} إلى ${partner}`,
+  pledge: (amount: number, months: number) => `ارهن مقابل ${amount} وحدات شهريًا لمدة ${monthsAr(months)}`,
+  pledgeHint: 'يعمل ما ترهنه لصالح الشريك حتى ينتهي العقد، وتصلك الموارد بلا مال. يلزم ألا تكون العلاقات سلبية.',
+  pledged: (asset: string, partner: string) => `تم رهن ${asset} لدى ${partner}`,
+  running: (asset: string, partner: string, resource: string, amount: number, months: number, mine: boolean) =>
+    `${asset} ${mine ? 'مرهون لدى' : 'رهنته لنا'} ${partner} مقابل ${amount} وحدات من ${resource} شهريًا: بقي ${monthsAr(months)}`,
+  rent: (fee: number) => `استأجر منها (${moneyAr(fee)} شهريًا)`,
+  rentHint: (months: number) => `يعمل المصنع أو الشركة عندك ${monthsAr(months)} مقابل إيجار شهري. يلزم ألا تكون العلاقات سلبية.`,
+  rentOrdered: (asset: string, partner: string) => `تم استئجار ${asset} من ${partner}`,
+  rented: (asset: string, partner: string, months: number) => `${asset} مستأجر من ${partner}: بقي ${monthsAr(months)}`,
   license: (cost: number) => `اشترِ رخصة إنتاج (${cost} مليار $)`,
+  licenseHint: (relations: number) => `تتيح لمصانعك إنتاج صنف كنت تستورده فقط. يلزم أن تبلغ العلاقات ${relations}.`,
+  licensed: (item: string) => `تم شراء رخصة إنتاج ${item}`,
   transfer: (cost: number) => `نقل تقنية (${cost} مليار $)`,
+  transferHint: (relations: number) =>
+    `يختصر نصف ما بقي من ترقية الصناعة الجارية. يلزم أن تكون الترقية قد بدأت، وأن تكون صناعة الشريك أعلى، وأن تبلغ العلاقات ${relations}.`,
+  transferred: 'تم شراء نقل التقنية',
+  runningTitle: 'العقود الجارية',
+  none: 'لا توجد عقود بيع أو رهن أو إيجار جارية.',
+  sale: (amount: number, resource: string, partner: string, cost: number) =>
+    `نبيع ${amount} وحدات من ${resource} إلى ${partner}: ${moneyAr(cost, 2)} شهريًا`,
+  cancel: 'إلغاء العقد',
 };
 
 export const OCCUPATION_OUTPUT_AR = {
@@ -893,7 +952,7 @@ export const OCCUPATION_OUTPUT_AR = {
 export const TREE_AR = {
   title: 'شجرة القرارات',
   satellites: 'الأقمار',
-  days: (n: number) => `${n} يوم`,
+  days: (n: number) => daysAr(n),
   progress: (done: number, total: number) => `يوم ${done} من ${total}`,
   gives: 'تعطيك',
   cost: 'تكلفك',
@@ -904,6 +963,14 @@ export const TREE_AR = {
   soonNote: 'بعض تأثيرات هذا القرار قريبًا ولا تعمل بعد',
   done: 'منجز',
   active: 'قيد التنفيذ',
+  started: (name: string) => `بدأ تنفيذ القرار: ${name}`,
+  open: 'متاح الآن',
+  locked: 'مغلق',
+  chooseOne: 'اختر واحدًا فقط',
+  legendGroup: 'إطار ذهبي متقطع: تختار واحدًا فقط من داخله، ويُغلق الباقي',
+  legendAll: 'خط متصل: يلزم إنجاز القرار الذي يبدأ منه',
+  legendAny: 'خط متقطع: يكفي إنجاز أحدها',
+  clickHint: 'انقر أي قرار لترى ما يعطيك وما يكلفك ولماذا هو مغلق.',
   busy: 'يوجد قرار آخر قيد التنفيذ',
   funds: (money: number, pp: number) => `يلزم ${money} مليار $ و${pp} نقطة سياسية`,
   rival: (name: string) => `اخترت البديل: ${name}`,

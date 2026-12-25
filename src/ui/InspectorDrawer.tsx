@@ -19,15 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { COUNTRIES, getCountryProfile, getFocusNode } from '../data';
-import {
-  formatGdpAr,
-  formatPct,
-  WINDOWS_AR,
-  GEO_REGION_AR,
-  PLAIN_LABEL_AR,
-  TIER_LABEL_AR,
-  UI_AR,
-} from '../i18n/ar';
+import { formatGdpAr, formatPct, WINDOWS_AR, GEO_REGION_AR, PLAIN_LABEL_AR, TIER_LABEL_AR, UI_AR, daysAr } from '../i18n/ar';
 import { dayToDate, getNationContentPack } from '../sim-core';
 import { DiplomacyTab } from './DiplomacyTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
@@ -228,7 +220,7 @@ export function InspectorDrawer() {
                     <div className="flex items-center justify-between text-[11px] text-slate-100">
                       <span>{activeFocusNameAr}</span>
                       <span className="font-mono text-[11px] text-sky-300">
-                        {activeFocus.daysDone}/{activeFocus.durationDays} يوم
+                        {activeFocus.daysDone}/{daysAr(activeFocus.durationDays)}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">

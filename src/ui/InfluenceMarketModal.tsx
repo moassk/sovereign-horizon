@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { TankSvg } from '../assets/units/TankSvg';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, RESOURCES, getCountryProfile } from '../data';
-import { TRADE_UI_AR, countryNameAr, formatSimDateAr, countryIdNameAr, PLAIN_LABEL_AR } from '../i18n/ar';
+import { TRADE_UI_AR, countryNameAr, formatSimDateAr, countryIdNameAr, PLAIN_LABEL_AR, moneyAr } from '../i18n/ar';
 import {
   ARMS_CATEGORY_LABELS_AR,
   ARMS_MARKET_CATALOG,
@@ -143,7 +143,7 @@ export function InfluenceMarketModal() {
         country: playerCountry,
         priceBillions: exportPrice,
       },
-      `طرح الدبابة الوطنية للتصدير بسعر $${exportPrice.toFixed(1)} مليار/دفعة`,
+      `طرح الدبابة الوطنية للتصدير بسعر ${moneyAr(exportPrice)} للدفعة`,
     );
   };
 
@@ -161,7 +161,7 @@ export function InfluenceMarketModal() {
 
   return (
     <WideModal open title={TRADE_UI_AR.title} onClose={() => setOpen(false)}>
-      <div className="mb-4 flex flex-wrap gap-1 rounded-lg border border-border bg-panel p-1 text-xs font-bold">
+      <div className="sticky -top-5 z-20 mb-4 flex flex-wrap gap-1 rounded-lg border border-border bg-panel p-1 text-xs font-bold">
         {TABS.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -490,7 +490,7 @@ export function InfluenceMarketModal() {
                         <div>
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-300">سعر التصدير للدفعة:</span>
-                            <strong className="text-emerald-300">${exportPrice.toFixed(1)} مليار</strong>
+                            <strong className="text-emerald-300"><Bidi>{moneyAr(exportPrice)}</Bidi></strong>
                           </div>
                           <input
                             type="range"
@@ -525,7 +525,7 @@ export function InfluenceMarketModal() {
                         {playerListing && (
                           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-[11px] text-emerald-200">
                             الدفعات المباعة: <strong>{playerListing.batchesSold}</strong> · إجمالي العوائد:{' '}
-                            <strong>${playerListing.totalRevenueB.toFixed(1)} مليار</strong>
+                            <strong><Bidi>{moneyAr(playerListing.totalRevenueB)}</Bidi></strong>
                             <div className="mt-0.5 text-[11px] text-slate-300">
                               كل صفقة تمنحك عوائد فورية ونفوذ تسليح دبلوماسي على الدولة المشترية.
                             </div>
@@ -705,7 +705,7 @@ export function ResourcesSection() {
                   {countryNameAr(exporter)} · {name}
                 </span>
                 <span className={reason ? 'text-rose-300' : 'text-emerald-300'}><Bidi>
-                  {reason ?? TRADE_UI_AR.perMonth(cost.toFixed(2))}
+                  {reason ?? TRADE_UI_AR.perMonth(cost)}
                 </Bidi></span>
               </button>
             );
@@ -731,7 +731,7 @@ export function ResourcesSection() {
                   {countryNameAr(t.exporterIndex)})
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-amber-300"><Bidi>{TRADE_UI_AR.perMonth(t.monthlyCostBillions.toFixed(2))}</Bidi></span>
+                  <span className="text-amber-300"><Bidi>{TRADE_UI_AR.perMonth(t.monthlyCostBillions)}</Bidi></span>
                   <button
                     type="button"
                     onClick={() =>

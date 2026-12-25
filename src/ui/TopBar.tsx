@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatCausalEventAr, formatSimDateAr, HUD_AR, UI_AR } from '../i18n/ar';
+import { formatCausalEventAr, formatSimDateAr, HUD_AR, UI_AR, moneyAr, daysAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
@@ -60,12 +60,12 @@ export function topBarAlerts(detail: CountryDetailView | null) {
   };
 }
 
-/** 1 250 000 → «1.3م», 42 000 → «42أ». */
+/** 1 250 000 → «1.3 مليون», 42 000 → «42 ألف». */
 export function compactNumber(v: number): string {
   const n = Math.abs(v);
   const sign = v < 0 ? '-' : '';
-  if (n >= 1e6) return `${sign}${(n / 1e6).toFixed(1)}م`;
-  if (n >= 1e3) return `${sign}${Math.round(n / 1e3)}أ`;
+  if (n >= 1e6) return `${sign}${(n / 1e6).toFixed(1)} مليون`;
+  if (n >= 1e3) return `${sign}${Math.round(n / 1e3)} ألف`;
   return `${sign}${Math.round(n)}`;
 }
 
@@ -217,7 +217,7 @@ export function TopBar() {
   const ppBreakdown = playerDetail?.politicalPowerBreakdown;
   const daysToSettlement = 30 - (day % 30);
   const fmtMoney = (v: number, signed = false) =>
-    `${signed && v > 0 ? '+' : v < 0 ? '-' : ''}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}B`;
+    `${signed && v > 0 ? '+' : ''}${moneyAr(v)}`;
   const bestVictoryPct = Math.max(victory.economicPct, victory.blocPct, victory.militaryPct);
   const activeFocus = playerDetail?.activeFocus;
   const focusPct = activeFocus ? Math.round((activeFocus.daysDone / activeFocus.durationDays) * 100) : 0;
@@ -435,7 +435,7 @@ export function TopBar() {
             setSaveMenuOpen(false);
             setFocusTreeOpen(!focusTreeOpen);
           }}
-          title={`${UI_AR.focusTree} (1)`}
+          title={`${UI_AR.focusTree} (مفتاح 1)`}
           aria-label={UI_AR.focusTree}
           className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${focusTreeOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
@@ -466,8 +466,8 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setBlocsOpen(!blocsOpen)}
-          title={`${UI_AR.blocsCouncil} · النفط $${oilPrice.toFixed(1)}/برميل`}
-          aria-label={`${UI_AR.blocsCouncil} · النفط $${oilPrice.toFixed(1)}/برميل`}
+          title={`${UI_AR.blocsCouncil} · النفط ${oilPrice.toFixed(1)} $ للبرميل`}
+          aria-label={`${UI_AR.blocsCouncil} · النفط ${oilPrice.toFixed(1)} $ للبرميل`}
           className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${blocsOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
         >
           <Droplets size={13} className="shrink-0 text-gold" />
@@ -549,7 +549,7 @@ export function TopBar() {
 
               {victory.lowStabilityDays > 0 && (
                 <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-bold text-rose-200">
-                  تحذير انهيار داخلي: الاستقرار أقل من 10 منذ {victory.lowStabilityDays}/{INTERNAL_COLLAPSE_DAYS} يوماً!
+                  تحذير انهيار داخلي: الاستقرار أقل من 10 منذ {victory.lowStabilityDays}/{daysAr(INTERNAL_COLLAPSE_DAYS)}!
                 </div>
               )}
             </div>
@@ -576,7 +576,7 @@ export function TopBar() {
               setSaveMenuOpen(false);
               setCausalityOpen(!causalityOpen);
             }}
-            title={`${UI_AR.whyHappened} (6)`}
+            title={`${UI_AR.whyHappened} (مفتاح 6)`}
             aria-label={UI_AR.whyHappened}
             className={`rounded-md px-1 py-1 transition duration-150 ${causalityOpen ? 'bg-cyan-500/25' : 'hover:bg-slate-800'}`}
           >

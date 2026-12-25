@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { GitBranch, X } from 'lucide-react';
-import { formatCausalEventAr, formatSimDateAr, UI_AR } from '../i18n/ar';
+import { formatCausalEventAr, formatSimDateAr, UI_AR, countAr } from '../i18n/ar';
 import { causalTrace, type CausalEvent } from '../sim-core';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -284,12 +284,12 @@ export function CausalityPanel() {
                   <div className="flex items-center gap-1.5">
                     {ev.causes.length > 0 && (
                       <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-300">
-                        {ev.causes.length} سبب
+                        {countAr(ev.causes.length, 'سبب واحد', 'سببان', 'أسباب', 'سببًا', 'سبب')}
                       </span>
                     )}
                     {outCount > 0 && (
                       <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                        {outCount} أثر
+                        {countAr(outCount, 'أثر واحد', 'أثران', 'آثار', 'أثرًا', 'أثر')}
                       </span>
                     )}
                     <span className="font-mono text-slate-500">#{ev.id}</span>

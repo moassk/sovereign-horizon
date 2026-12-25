@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { OCCUPATION_OUTPUT_AR } from '../i18n/ar';
+import { OCCUPATION_OUTPUT_AR, ppAr } from '../i18n/ar';
 import { Flame, ShieldAlert, Skull } from 'lucide-react';
 import { countryNameAr } from '../i18n/ar';
 import {
@@ -183,7 +183,7 @@ export function OccupationPanel() {
                     setHoverInfo({
                       title: `نهب ${z.nameAr}`,
                       subtitle: 'مصادرة فورية للموارد والعتاد',
-                      costLabel: z.looted ? 'تم النهب مسبقاً' : '0 ن.س (عقوبات دبلوماسية)',
+                      costLabel: z.looted ? 'تم النهب مسبقاً' : 'بلا كلفة سياسية، مع عقوبات دبلوماسية',
                       pros: [
                         'مكسب نقدي فوري للخزينة (1.5–22 مليار $)',
                         'الاستيلاء على عتاد عسكري ومخزون نفط/صلب/ألمنيوم',
@@ -217,7 +217,7 @@ export function OccupationPanel() {
                     title: `الأرض المحروقة — ${z.nameAr}`,
                     subtitle: 'تدمير السكك والإمداد لتعطيل العدو',
                     ppCost: SCORCHED_EARTH_PP_COST,
-                    costLabel: `${SCORCHED_EARTH_PP_COST} ن.س + أضرار اقتصادية`,
+                    costLabel: `${ppAr(SCORCHED_EARTH_PP_COST)} + أضرار اقتصادية`,
                     pros: [
                       'تدمير السكك ومحطات الإمداد لتجويع القوات المعادية المتقدمة',
                       'رفع ضرر اللوجستيات في القطاع بمقدار +55%',

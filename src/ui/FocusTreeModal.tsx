@@ -16,7 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { COUNTRIES, getCountryProfile, type FocusNode } from '../data';
-import { UI_AR } from '../i18n/ar';
+import { UI_AR, moneyAr, ppAr, daysAr } from '../i18n/ar';
 import {
   ALL_SATELLITE_IDS,
   getNationContentPack,
@@ -373,16 +373,16 @@ function ClassicTreeModal() {
       return;
     }
     if (treasury < node.costTreasuryB) {
-      showToast(`الخزينة غير كافية (المطلوب $${node.costTreasuryB.toFixed(2)}B)`);
+      showToast(`الخزينة غير كافية (المطلوب ${moneyAr(node.costTreasuryB, 2)})`);
       return;
     }
     if (politicalPower < node.costPoliticalPower) {
-      showToast(`النقاط السياسية غير كافية (المطلوب ${node.costPoliticalPower} ن.س)`);
+      showToast(`النقاط السياسية غير كافية (المطلوب ${ppAr(node.costPoliticalPower)})`);
       return;
     }
     sendCommand(
       { type: 'startFocus', country: playerCountry, focusId: node.id },
-      `بدأ تنفيذ القرار: «${node.nameAr}» (${node.durationDays} يوماً)`,
+      `بدأ تنفيذ القرار: «${node.nameAr}» (${daysAr(node.durationDays)})`,
     );
   };
 
@@ -427,11 +427,11 @@ function ClassicTreeModal() {
             {/* Live Treasury & PP Badges inside Tree Header */}
             <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-200">
               <Coins size={13} className="text-emerald-400" />
-              <span>${treasury.toFixed(1)}B</span>
+              <span>{moneyAr(treasury, 1)}</span>
             </div>
             <div className="flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/10 px-2.5 py-1 text-xs font-bold text-violet-200">
               <Crown size={13} className="text-violet-300" />
-              <span>{Math.floor(politicalPower)} ن.س</span>
+              <span>{ppAr(Math.floor(politicalPower))}</span>
             </div>
 
             {/* Zoom & Reset Controls */}
@@ -685,14 +685,14 @@ function ClassicTreeModal() {
                   ) : (
                     <div className="flex items-center justify-between gap-1 border-t border-slate-800/80 pt-1.5 text-[11px] font-bold">
                       <span className={treasuryOk || isDone ? 'text-emerald-300' : 'text-rose-400'}>
-                        ${node.costTreasuryB.toFixed(1)}B
+                        {moneyAr(node.costTreasuryB, 1)}
                       </span>
                       <span className={ppOk || isDone ? 'text-violet-300' : 'text-rose-400'}>
-                        {node.costPoliticalPower} ن.س
+                        {ppAr(node.costPoliticalPower)}
                       </span>
                       <span className="flex items-center gap-0.5 text-slate-400">
                         <Clock size={10} />
-                        {node.durationDays}ي
+                        {daysAr(node.durationDays)}
                       </span>
                     </div>
                   )}
@@ -745,7 +745,7 @@ function ClassicTreeModal() {
               <div>
                 <div className="text-slate-400">الخزينة</div>
                 <strong className={treasury >= hoveredNode.costTreasuryB ? 'text-emerald-300' : 'text-rose-400'}>
-                  ${hoveredNode.costTreasuryB.toFixed(2)}B
+                  {moneyAr(hoveredNode.costTreasuryB, 2)}
                 </strong>
               </div>
               <div>
@@ -753,12 +753,12 @@ function ClassicTreeModal() {
                 <strong
                   className={politicalPower >= hoveredNode.costPoliticalPower ? 'text-violet-300' : 'text-rose-400'}
                 >
-                  {hoveredNode.costPoliticalPower} ن.س
+                  {ppAr(hoveredNode.costPoliticalPower)}
                 </strong>
               </div>
               <div>
                 <div className="text-slate-400">المدة</div>
-                <strong className="text-sky-300">{hoveredNode.durationDays} يوم</strong>
+                <strong className="text-sky-300">{daysAr(hoveredNode.durationDays)}</strong>
               </div>
             </div>
 

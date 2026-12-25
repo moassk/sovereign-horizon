@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Sparkles } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
-import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR } from '../i18n/ar';
+import { NATION_TREES } from '../data/trees';
+import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR, countAr } from '../i18n/ar';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { listSaveSlots, loadLatestSave } from './saveLoad';
 import { useSimStore } from './store';
@@ -27,6 +28,12 @@ export function CountrySelectOverlay() {
   const slots = useMemo(() => listSaveSlots().filter((s) => s !== null), []);
   const country = COUNTRIES[playerCountry] ?? COUNTRIES[0];
   const profile = useMemo(() => getCountryProfile(country.countryId), [country.countryId]);
+
+  // Nations with their own tree file use it, together with the satellite programmes.
+  const tree = NATION_TREES[country.countryId];
+  const decisionCount = tree
+    ? tree.decisions.length + profile.focusTree.filter((f) => f.id.startsWith('sat_')).length
+    : profile.focusTree.length;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-35 flex flex-col justify-between p-4 sm:p-6">
@@ -130,9 +137,9 @@ export function CountrySelectOverlay() {
             >
               <Flame size={15} className="mt-0.5 shrink-0 text-fuchsia-300" />
               <div className="min-w-0">
-                <div className="text-xs font-extrabold">فوضى مفتوحة / ساندبوكس</div>
+                <div className="text-xs font-extrabold">عالم مفتوح بلا سيناريو</div>
                 <div className="mt-0.5 text-[11px] leading-snug text-slate-400">
-                  علاقات متقلبة وذكاء اصطناعي أكثر جرأة بلا قيود للأزمات التاريخية (حتمي بالبذرة).
+                  علاقات متقلبة ودول أكثر جرأة، من دون الأزمات التاريخية.
                 </div>
               </div>
             </button>
@@ -151,7 +158,7 @@ export function CountrySelectOverlay() {
             <div className="mt-0.5 text-[11px] text-slate-400">
               {GEO_REGION_AR[country.geoRegion]} · {profile.eraTitleAr}
             </div>
-            <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-300">{profile.summaryAr}</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{profile.summaryAr}</p>
 
             {/* Key 2000 Stats */}
             <div className="mt-2.5 grid grid-cols-4 gap-1.5 text-center">
@@ -165,7 +172,7 @@ export function CountrySelectOverlay() {
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[11px] text-slate-400">الاستقرار</div>
-                <div className="text-[11px] font-bold text-emerald-300">{country.stability}</div>
+                <div className="text-[11px] font-bold text-emerald-300"><Bidi>{country.stability}%</Bidi></div>
               </div>
               <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-1.5 py-1.5">
                 <div className="text-[11px] text-slate-400">الطاقة</div>
@@ -189,16 +196,19 @@ export function CountrySelectOverlay() {
                     <span className="truncate">{profile.politicalLeaders[0].nameAr}</span>
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    صناعة {PLAIN_LABEL_AR.level(profile.initialIndustryLevel)} · {profile.focusTree.length} قراراً استراتيجياً
+                    صناعة {PLAIN_LABEL_AR.level(profile.initialIndustryLevel)} · {countAr(decisionCount, 'قرار واحد', 'قراران', 'قرارات', 'قرارًا', 'قرار')} في شجرتها
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-[11px]">
+          <div
+            title="الرقم نفسه مع الدولة نفسها يعيد الحملة نفسها بأحداثها العشوائية؛ غيّره لتجربة مختلفة"
+            className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-[11px]"
+          >
             <label htmlFor="campaign-seed-input" className="text-slate-400">
-              بذرة التشغيل الحتمي:
+              رقم الحملة:
             </label>
             <input
               id="campaign-seed-input"
