@@ -204,7 +204,8 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     expect(w.stats.airdropsExecuted).toBe(1);
     Object.assign(garrison, { zoneId: 'IRQ_baghdad', tileId: undefined, path: undefined, targetZoneId: null, strength: 100, organization: garrison.stats.organization });
     w.divisions[irq] = [garrison];
-    runDays(w, 2);
+    // The first day already meets the garrison; later it may march off to a breakthrough elsewhere.
+    runDays(w, 1);
     expect(getZoneOwner(w, 'IRQ_baghdad') === sau || w.activeBattles.some((b) => b.zoneId === 'IRQ_baghdad')).toBe(true);
   });
 

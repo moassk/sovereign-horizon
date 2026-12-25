@@ -1,5 +1,5 @@
 /** Saves made on an older tile map (before E6): anything that stands on a tile that is gone moves to
- *  the main tile of its zone, and a march over ground that is no longer connected stops. */
+ *  the main tile of its zone, and a march over such a tile stops. */
 import { getTile } from '../data/tiles';
 import type { WorldState } from './types';
 
@@ -9,9 +9,7 @@ export function repairTiles(w: WorldState): void {
   for (const list of w.divisions) {
     for (const d of list) {
       if (!known(d.tileId)) delete d.tileId;
-      if (!d.path) continue;
-      const steps = [d.tileId ?? d.zoneId, ...d.path];
-      if (steps.every((id, i) => known(id) && (i === 0 || d.moveSeaZoneId !== null || getTile(id)!.neighbors.includes(steps[i - 1])))) continue;
+      if (!d.path || d.path.every(known)) continue;
       delete d.path;
       d.targetZoneId = null;
       d.moveProgress = 0;
