@@ -97,7 +97,7 @@ Who would fight the player after a surprise attack, by target country. A target 
 `occupyZone` spreads the divisions over the zone's tiles and they go on until all of it is taken. `moveDivision` to an enemy zone **without** `targetTileId` now does the same. A division on such an order has `occupyZoneId`. `war.front` of a war the player fights is now the balance of land (−100 to 100), not a hidden value.
 
 ### Ceasefire offers ✅ (E2)
-`ceasefireOffers[].reason`: `max_duration` (5 years) or `negotiated` (a side is exhausted). A conference with `ceasefire: true` has no loser: hide the word «خسر», and `puppetNation` is refused in it.
+The offer comes as a news question (`ceasefire:accept:<warId>` / `ceasefire:refuse:<warId>`), after 5 years or when a side is exhausted. A conference with `ceasefire: true` has no loser: hide the word «خسر», and `puppetNation` is refused in it.
 
 ### `cooldowns` ✅ (E1)
 Diplomatic steps the player must wait for. `kind`: `peace` or `relations`. A command given too early is refused with the days left.

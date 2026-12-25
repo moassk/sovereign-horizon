@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { getZoneTiles } from '../../data/tiles';
 import { startWar } from '../actions';
-import { createWorld, enqueueCommand, exportWorldState, flushCommands, hashWorld, importWorldState, runDays, stepDay } from '../index';
+import { createWorld, enqueueCommand, exportWorldState, flushCommands, hashWorld, importWorldState, resolveNewspaperChoice, runDays, stepDay } from '../index';
 import { capitulationProgress, getPendingCeasefireOffer, imposeCeasefire, openPeaceConference } from '../peaceConference';
 import { dailyWarTick } from '../systems/war';
 import { getCountryStrategicZones, getTileOwner, getZoneOwner } from '../theater';
@@ -61,6 +61,11 @@ describe('E2 — the ground decides the war', () => {
     dailyWarTick(w);
     expect(w.wars).toContain(war);
     expect(getPendingCeasefireOffer(w, war.id)?.reason).toBe('negotiated');
+    const news = [w.activeNewspaper, ...w.newspaperQueue].find((n) => n?.key === `ceasefire_${war.id}`)!;
+    expect(news.needsDecision).toBe(true);
+    w.activeNewspaper = news;
+    expect(resolveNewspaperChoice(w, w.player, news.id, `ceasefire:accept:${war.id}`)).toBe(true);
+    expect(w.wars).toHaveLength(0);
   });
 
   it('never makes the holder of the enemy capital, or of more land, the loser', () => {

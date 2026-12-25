@@ -17,6 +17,8 @@ import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
+import { COUNTRIES } from '../data/countries';
+import { enqueueWarCall } from './pulse';
 import {
   getCountryStrategicZones,
   getNationZones,
@@ -441,10 +443,39 @@ export function presentCeasefireOffer(w: WorldState, war: War): CeasefireOffer |
   if (existing) return existing;
 
   w.triggeredNewspaperKeys.push(`${ceasefireOfferPrefixForWar(war.id)}${w.day}`);
+  const opponentIndex = war.attacker === w.player ? war.defender : war.attacker;
+  const enemyAr = COUNTRIES[opponentIndex].nameAr;
+  const why =
+    offerReason(w, war) === 'max_duration'
+      ? `مرت 5 سنوات على الحرب مع ${enemyAr}.`
+      : `أنهكت الحرب مع ${enemyAr} أحد الطرفين، ولم يعد يستطيع الاستمرار.`;
+  enqueueWarCall(w, {
+    key: `ceasefire_${war.id}`,
+    headlineAr: `عرض وقف إطلاق النار مع ${enemyAr}`,
+    subheadlineAr: 'يتوقف القتال على الخطوط الحالية، ولا يُعدّ ذلك هزيمة لأحد',
+    bodyAr: `${why} إذا قبلت توقف القتال فورًا. ومن أخذ أرضًا أكثر يستطيع أن يطلب جزءًا منها.`,
+    countryIndex: w.player,
+    targetIndex: opponentIndex,
+    triggerEventId: war.eventId,
+    choices: [
+      {
+        id: `ceasefire:accept:${war.id}`,
+        labelAr: 'نقبل وقف إطلاق النار',
+        descAr: 'تتوقف الحرب على الخطوط الحالية.',
+        effectsSummaryAr: 'تنتهي الحرب',
+      },
+      {
+        id: `ceasefire:refuse:${war.id}`,
+        labelAr: 'نرفض ونكمل الحرب',
+        descAr: 'لن يصلك عرض آخر في هذه الحرب.',
+        effectsSummaryAr: `الاستقرار -${CEASEFIRE_REFUSAL_STABILITY_COST} · التوتر العالمي +${CEASEFIRE_REFUSAL_TENSION_COST}`,
+      },
+    ],
+  });
   return {
     warId: war.id,
     playerIndex: w.player,
-    opponentIndex: war.attacker === w.player ? war.defender : war.attacker,
+    opponentIndex,
     offeredDay: w.day,
     refusalStabilityCost: CEASEFIRE_REFUSAL_STABILITY_COST,
     refusalTensionCost: CEASEFIRE_REFUSAL_TENSION_COST,
