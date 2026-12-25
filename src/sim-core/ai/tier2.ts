@@ -8,6 +8,7 @@ import { offerAllianceToPlayer } from '../offers';
 import { chance } from '../rng';
 import { CAUSE_SLOT, FLAG, type WorldState } from '../types';
 import { hasSanctions, rel } from '../util';
+import { aiReviewTies, aiWantsAlliance } from './alliances';
 import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy } from './assess';
 import { warStillWorthIt } from './warRisk';
 import { aiWarMakesSense } from './warSense';
@@ -28,9 +29,10 @@ export function tier2Decide(w: WorldState, c: number): void {
   }
 
   // Regional alliances & sanctions
+  aiReviewTies(w, c);
   for (const nb of w.adjacency[c]) {
     const r = rel(w, c, nb);
-    if (r >= (sandbox ? 46 : 58) && act.canFormAlliance(w, c, nb) && chance(w.rng, sandbox ? 0.2 : 0.12)) {
+    if (r >= (sandbox ? 46 : 58) && aiWantsAlliance(w, c, nb) && chance(w.rng, sandbox ? 0.2 : 0.12)) {
       if (nb === w.player) offerAllianceToPlayer(w, c);
       else act.formAlliance(w, c, nb);
       break;

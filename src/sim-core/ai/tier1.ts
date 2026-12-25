@@ -17,6 +17,7 @@ import { nextGaussian } from '../rng';
 import { CAUSE_SLOT, FLAG, GOV, type WorldState } from '../types';
 import { hasSanctions, isAllied, rel } from '../util';
 import { aiAllies } from './allyAi';
+import { aiReviewTies, aiWantsAlliance } from './alliances';
 import { deterrence, enemiesAtWar, myFront, powerRatio, startedBy, threat, warTargets } from './assess';
 import { getNemesisAiModifiers } from './nemesis';
 import { planPolicies } from './plan';
@@ -72,6 +73,8 @@ export function tier1Decide(w: WorldState, c: number): void {
     });
   }
 
+  aiReviewTies(w, c);
+
   // 5. Diplomacy: improve relations, form alliance, or impose sanctions on hostile rivals
   let bestDip = -1;
   let bestDipScore = -Infinity;
@@ -90,7 +93,7 @@ export function tier1Decide(w: WorldState, c: number): void {
       const s = 0.16 + (40 - r) / 300 + (w.aiTier[o] === 1 ? 0.05 : 0);
       if (s > bestDipScore) [bestDipScore, bestDip] = [s, o];
     }
-    if (act.canFormAlliance(w, c, o) && r >= (sandbox ? 42 : 52)) {
+    if (r >= (sandbox ? 42 : 52) && aiWantsAlliance(w, c, o)) {
       const s = 0.22 + (r - (sandbox ? 42 : 52)) / 140 + th * 0.15;
       if (s > bestAllyScore) [bestAllyScore, bestAlly] = [s, o];
     }
