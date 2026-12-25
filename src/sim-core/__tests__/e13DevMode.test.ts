@@ -170,7 +170,10 @@ describe('E13 — developer mode', () => {
     }
     expect(hashWorld(w)).toBe(before);
     expect(w.devUsed).toBe(false);
-    expect(send(w, { type: 'devFinish', kind: 'research' })).toBe('قريبًا');
+    expect(send(w, { type: 'devFinish', kind: 'research' })).toBe('لا يوجد بحث جارٍ.');
+    w.research[w.player].active.push({ id: 'at_wire', total: 150, done: 0 });
+    expect(send(w, { type: 'devFinish', kind: 'research' })).toBeNull();
+    expect(w.research[w.player].done).toContain('at_wire');
   });
 
   it('sets the numbers of a nation', () => {

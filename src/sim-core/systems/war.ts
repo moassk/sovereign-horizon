@@ -2,6 +2,7 @@
  * DAILY TICK — Active wars: division & officer combat balance,
  * missile/drone/interceptor ammo economy, and adjacency/projection factor.
  */
+import { researchValue } from '../researchValues';
 import { independenceTooYoung } from '../actions';
 import { emitEvent, setCause } from '../causality';
 import { getBuildingCombatBonuses, getSupplyThroughput } from '../construction';
@@ -57,7 +58,7 @@ function strike(w: WorldState, war: War, from: number, to: number): number {
     w.day - war.startDay < 30 ? 1.15 * (1 - toSat.earlyWarningSurpriseReduction * 0.5) : 1.0;
   const hits = Math.max(
     0,
-    (salvoM + salvoD * 0.35) *
+    (salvoM + salvoD * 0.35 * (1 - researchValue(w, to, 'antiDrone') / 100)) *
       (1 + fromCmd.combat * 0.5 + fromCmd.airPower * 0.35) *
       noFlyStrikeMul *
       earlySurpriseMul -

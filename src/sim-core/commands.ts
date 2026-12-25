@@ -79,6 +79,7 @@ import {
   createResourceTrade,
   getResourceTradeQuote,
 } from './strategicResources';
+import { cancelResearch, setScholarships, startResearch } from './research';
 import { enactGovDecision } from './govDecisions';
 import { repayLoan, takeLoan } from './loans';
 import { transportDivisions } from './seaTransport';
@@ -99,7 +100,6 @@ import { endAccess } from './access';
 import { joinRegionalWar, requestAccess } from './diplomacyRequests';
 import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
-import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
 import { answerCeasefireOffer } from './pulse';
 import { isDevCommand, runDevCommand } from './devCommands';
@@ -792,9 +792,16 @@ export function applyCommands(w: WorldState): void {
         break;
       }
       case 'startResearch':
-      case 'cancelResearch':
-        refuse(w, c, 'COMING_SOON', COMING_SOON_AR);
+      case 'cancelResearch': {
+        const answer = (cmd.type === 'startResearch' ? startResearch : cancelResearch)(w, c, cmd.itemId);
+        if (!answer.ok) refuse(w, c, 'RESEARCH_REFUSED', answer.reasonAr);
         break;
+      }
+      case 'setScholarships': {
+        const answer = setScholarships(w, c, cmd.level);
+        if (!answer.ok) refuse(w, c, 'RESEARCH_REFUSED', answer.reasonAr);
+        break;
+      }
       case 'recallAirMission':
         attempt('AIR_RECALL_REJECTED', () => recallAirMission(w, c, cmd.assignmentId), () => 'تعذر استدعاء السرب.');
         break;

@@ -1,0 +1,18 @@
+[
+  {
+    "lineAr": "نقل", "weapon": "transportHeli",
+    "items": [
+      {"id": "heli_medium", "nameAr": "مروحيات نقل متوسطة", "year": 2000, "days": 140, "effectAr": "تنقل المشاة فوق الأنهار والجبال", "noteAr": "تنقص عقوبة النهر والجبل 5 نقاط أخرى.", "effects": {"heliLift": 5}},
+      {"id": "heli_night", "nameAr": "طيران ليلي ومنخفض", "year": 2006, "days": 190, "effectAr": "خسائر النقل -20%", "noteAr": "لا تُحسب خسائر لمروحيات النقل، فتكفي 80% من عددها لنقل الجيش.", "effects": {"heliSafety": 20}},
+      {"id": "heli_heavy", "nameAr": "مروحيات نقل ثقيلة", "year": 2013, "days": 230, "effectAr": "تنقل المدفعية أيضًا", "effects": {"heliArtillery": 1}}
+    ]
+  },
+  {
+    "lineAr": "هجومية", "weapon": "attackHeli",
+    "items": [
+      {"id": "heli_attack", "nameAr": "مروحيات هجومية", "year": 2000, "days": 160, "effectAr": "دعم المعارك +10%", "effects": {"heliSupport": 10}},
+      {"id": "heli_radar", "nameAr": "رادار وصواريخ أطلق وانسَ", "year": 2005, "days": 220, "effectAr": "ضد الدبابات +15%", "effects": {"heliAntiTank": 15}},
+      {"id": "heli_drone_team", "nameAr": "العمل مع المسيّرات", "year": 2015, "days": 240, "effectAr": "دعم المعارك +12%، وخسائر أقل", "noteAr": "ينقص أثر دفاع العدو القصير المدى على مروحياتك بالنصف.", "effects": {"heliSupport": 12, "heliSurvival": 50}}
+    ]
+  }
+]

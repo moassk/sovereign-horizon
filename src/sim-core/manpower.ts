@@ -4,6 +4,7 @@
  * Political Power switching costs, and economic/factory/stability tradeoffs.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul, researchValue } from './researchValues';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import {
@@ -109,7 +110,7 @@ export function computeMaxManpowerForLaw(populationM: number, law: ConscriptionL
 
 export function getCountryMaxManpower(w: WorldState, c: number): number {
   if (c < 0 || c >= w.n) return 0;
-  return computeMaxManpowerForLaw(w.populationM[c], getConscriptionLaw(w, c));
+  return Math.floor(computeMaxManpowerForLaw(w.populationM[c], getConscriptionLaw(w, c)) * researchMul(w, c, 'manpower'));
 }
 
 /** Initializes Year-2000 manpower pools and default conscription law (`volunteer`) for all nations. */
@@ -252,7 +253,7 @@ export function recordBattleCasualties(
   const tally = (war.casualties[c] ??= { men: 0, infantryGear: 0, armor: 0, artillery: 0, supportGear: 0 });
   const men = lost(stats.manpowerCost);
   tally.men += men;
-  const back = Math.round(men * WOUNDED_RETURN_SHARE);
+  const back = Math.round(men * (WOUNDED_RETURN_SHARE + researchValue(w, c, 'menSaved') / 100));
   tally.recovered = (tally.recovered ?? 0) + back;
   w.manpowerPool[c] += back;
   tally.infantryGear += lost(stats.equipmentCost.infantryGear);

@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
 import { getTile } from '../data/tiles';
@@ -122,7 +123,7 @@ export function raidedDeliveryShare(w: WorldState, importer: number, exporter: n
     }
   }
   // Transport planes fly part of what the raiders stopped at sea.
-  if (share < 1) share += (1 - share) * 0.5 * Math.min(1, getEquipmentCount(w, importer, 'transportPlanes') / 100);
+  if (share < 1) share += (1 - share) * 0.5 * Math.min(1, (getEquipmentCount(w, importer, 'transportPlanes') * researchMul(w, importer, 'airlift')) / 100);
   return share;
 }
 
@@ -225,7 +226,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
     const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
     const climate = latitude > 50 || latitude < 25 ? 1 : 0;
-    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + army * 0.15 + people + climate) * warBurn;
+    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + army * 0.15 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100);
     const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4 + army * 0.1) * warBurn;
     // An oil exporter is never short of its own oil in peacetime.
     if (w.resourceBaseProd[off] >= OIL_EXPORTER_OUTPUT && w.warExposure[c] === 0) {

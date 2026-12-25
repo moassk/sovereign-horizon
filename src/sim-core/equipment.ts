@@ -7,6 +7,7 @@
  * active TankDesign, power grid, and conscription law); Naval Dockyards produce ships.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { canProduceLocally, EFFICIENCY_PER_WEEK, lineShare, NAVAL_ITEMS, UPKEEP_ACTIVE_B, UPKEEP_IDLE_B } from './production';
 import { tankProductionMul } from './industry';
@@ -391,7 +392,7 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const tankDesignBonus = w.customTankStats?.[c]
       ? 1 + clamp((w.customTankStats[c]!.reliability - 65) / 250, -0.05, 0.18)
       : 1.0;
-    const treeMul = 1 + treeValue(w, c, 'militaryFactoryEfficiency') / 100;
+    const treeMul = 1 + (treeValue(w, c, 'militaryFactoryEfficiency') + researchValue(w, c, 'factories')) / 100;
     const landEff = milFac * techMul * pwr * compMul * conscriptionMul * deficitMul * warMul * treeMul;
 
     const infProd = r1(landEff * 18);
@@ -403,7 +404,7 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const casProd = r1(landEff * 0.24 * airResMul * airTechScale);
     const tPlaneProd = r1(landEff * 0.14 * airResMul * airTechScale);
 
-    const navalEff = dock * (1 + ind * 0.12) * pwr * compMul * conscriptionMul * deficitMul * steelMul * warMul;
+    const navalEff = dock * (1 + ind * 0.12) * pwr * compMul * conscriptionMul * deficitMul * steelMul * warMul * researchMul(w, c, 'factories');
     const tShipProd = r1(navalEff * 0.35);
     const warshipProd = r1(navalEff * 0.22);
 

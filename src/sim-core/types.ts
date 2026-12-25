@@ -761,6 +761,8 @@ export interface ResearchItemView {
   daysNow: number;
   timing: 'early' | 'onTime' | 'late';
   effectAr: string;
+  /** What it changes in the game when no such system exists. */
+  noteAr?: string;
   state: 'done' | 'active' | 'open' | 'locked';
   reasonAr?: string;
   /** While active. */
@@ -773,6 +775,24 @@ export interface ResearchView {
   pointsPerMonth: number;
   sources: { labelAr: string; points: number }[];
   items: ResearchItemView[];
+  /** What the next slot needs; absent when all are open. */
+  nextSlotAr?: string;
+  scholarships?: { level: number; maxLevel: number; yearlyCostB: number; abroad: number; textAr: string };
+}
+
+/** One nation's research. */
+export interface ResearchState {
+  /** Ids of finished items, those known at the start included. */
+  done: string[];
+  /** Items finished in this campaign. */
+  finished: number;
+  /** `total` and `done` count days of the research table. */
+  active: { id: string; total: number; done: number }[];
+  /** Table days done in one day; follows the research points each week. */
+  speed: number;
+  /** Students sent abroad each year: 0 to 2. */
+  scholarships: number;
+  classes: { homeDay: number; level: number }[];
 }
 
 export interface PuppetRelation {
@@ -1551,6 +1571,8 @@ export type PlayerCommand =
   | { type: 'supportIndependence'; country: number; subject: number }
   | { type: 'startResearch'; country: number; itemId: string }
   | { type: 'cancelResearch'; country: number; itemId: string }
+  /** Students sent abroad every year: level 0 to 2. */
+  | { type: 'setScholarships'; country: number; level: number }
   | DevCommand;
 
 /** What the three victory paths measure for one nation. Yes/no values are 0 or 1. */
@@ -1923,6 +1945,8 @@ export interface WorldState {
   govReadyDay: Record<string, number>;
   /** USD billions still owed on government loans, by country index. */
   loans: Record<number, number>;
+  /** By country. */
+  research: ResearchState[];
   /** Upkeep of the army for each dollar of income per person, by country (upkeep.ts). */
   upkeepWage: number[];
   /** The player's balance so far this month, day by day, so that a setting changed for one day counts for one day. */

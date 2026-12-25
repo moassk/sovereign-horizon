@@ -1,0 +1,35 @@
+[
+  {
+    "lineAr": "جو-جو", "weapon": "fighters",
+    "items": [
+      {"id": "air_active_radar", "nameAr": "صواريخ رادارية نشطة", "year": 2000, "days": 180, "effectAr": "قتال جوي +10%", "effects": {"airCombat": 10}},
+      {"id": "air_modern_radar", "nameAr": "رادار حديث متعدد الأهداف", "year": 2006, "days": 230, "effectAr": "قتال جوي +12%", "effects": {"airCombat": 12}},
+      {"id": "air_gen45", "nameAr": "مقاتلات الجيل 4.5", "year": 2010, "days": 270, "effectAr": "قتال جوي +15%", "effects": {"airCombat": 15}},
+      {"id": "air_stealth", "nameAr": "مقاتلات شبح", "year": 2016, "days": 400, "effectAr": "قتال جوي +25%، وصعب كشفها", "noteAr": "رادارات العدو لا تزيد قوة مقاتلاته ضدك.", "effects": {"airCombat": 25, "stealth": 100}}
+    ]
+  },
+  {
+    "lineAr": "جو-أرض", "weapon": "casBombers",
+    "items": [
+      {"id": "strike_guided", "nameAr": "قنابل موجهة بالأقمار", "year": 2000, "days": 160, "effectAr": "ضرب الأرض +10%", "effects": {"groundStrike": 10}},
+      {"id": "strike_small", "nameAr": "قنابل صغيرة دقيقة", "year": 2007, "days": 200, "effectAr": "ضرب الأرض +12%", "effects": {"groundStrike": 12}},
+      {"id": "strike_standoff", "nameAr": "صواريخ من خارج مدى الدفاع", "year": 2013, "days": 250, "effectAr": "ضرب الأرض +12%، وخسائر أقل", "noteAr": "خسائر طائرات الهجوم -25%.", "effects": {"groundStrike": 12, "strikeLosses": 25}}
+    ]
+  },
+  {
+    "lineAr": "متعدد المهام", "weapon": "multirole",
+    "items": [
+      {"id": "multi_role_swap", "nameAr": "طائرات تبدّل مهمتها", "year": 2000, "days": 200, "effectAr": "مهمتان لنفس الطائرة، كل وحدة بقوة 85%", "effects": {"multiroleShare": 85}},
+      {"id": "multi_anti_ship", "nameAr": "صواريخ مضادة للسفن", "year": 2004, "days": 200, "effectAr": "تضرب السفن", "noteAr": "تُركّب الصواريخ على المقاتلات متعددة المهام بلا ثمن.", "effects": {"antiShipMissiles": 1}},
+      {"id": "multi_sensor_fusion", "nameAr": "دمج أجهزة الاستشعار", "year": 2014, "days": 260, "effectAr": "قوة كل مهمة 95%", "effects": {"multiroleShare": 10}}
+    ]
+  },
+  {
+    "lineAr": "نقل", "weapon": "transportPlanes",
+    "items": [
+      {"id": "lift_payload", "nameAr": "رفع حمولة النقل", "year": 2000, "days": 140, "effectAr": "حمولة +15%", "effects": {"airlift": 15}},
+      {"id": "lift_refuel", "nameAr": "تزويد بالوقود في الجو", "year": 2005, "days": 210, "effectAr": "مدى كل الطائرات +20%", "noteAr": "المدى في اللعبة حدّ للإنزال الجوي فقط.", "effects": {"airRange": 20}},
+      {"id": "lift_heavy", "nameAr": "نقل استراتيجي ثقيل", "year": 2011, "days": 240, "effectAr": "حمولة +25%، وتنقل المدرعات", "noteAr": "لا يوجد نقل جوي للفرق المدرعة، فالمدرعات المنقولة تزيد هجوم الإنزال الجوي 10%.", "effects": {"airlift": 25, "airdropArmor": 10}}
+    ]
+  }
+]

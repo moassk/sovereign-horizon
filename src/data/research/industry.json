@@ -1,0 +1,25 @@
+[
+  {
+    "lineAr": "صناعة",
+    "items": [
+      {"id": "ind_automation", "nameAr": "خطوط إنتاج آلية", "year": 2000, "days": 180, "effectAr": "كفاءة المصانع +5%", "effects": {"factories": 5}},
+      {"id": "ind_computer", "nameAr": "تصنيع بالحاسب", "year": 2008, "days": 230, "effectAr": "كفاءة المصانع +7%", "effects": {"factories": 7}},
+      {"id": "ind_smart", "nameAr": "مصانع ذكية", "year": 2018, "days": 280, "effectAr": "كفاءة المصانع +8%", "effects": {"factories": 8}}
+    ]
+  },
+  {
+    "lineAr": "صحة",
+    "items": [
+      {"id": "health_field", "nameAr": "مستشفيات ميدانية حديثة", "year": 2002, "days": 170, "effectAr": "ترجع 10% من خسائر الجنود", "effects": {"menSaved": 10}},
+      {"id": "health_national", "nameAr": "نظام صحي وطني", "year": 2010, "days": 220, "effectAr": "استقرار +2، قوى بشرية +3%", "effects": {"stability": 2, "manpower": 3}}
+    ]
+  },
+  {
+    "lineAr": "كهرباء",
+    "items": [
+      {"id": "power_gas", "nameAr": "محطات غاز عالية الكفاءة", "year": 2000, "days": 180, "effectAr": "كهرباء +10%", "effects": {"power": 10}},
+      {"id": "power_grid", "nameAr": "ربط شبكات الكهرباء", "year": 2009, "days": 210, "effectAr": "ضرر قصف المحطات -20%", "noteAr": "ضرر المحطات في اللعبة يأتي من الهجوم على الشبكة، فينقص هذا الضرر.", "effects": {"gridDamage": 20}},
+      {"id": "power_solar", "nameAr": "طاقة شمسية كبيرة", "year": 2017, "days": 240, "effectAr": "كهرباء +12%، واستهلاك نفط أقل", "noteAr": "استهلاك النفط -5%.", "effects": {"power": 12, "oilUse": 5}}
+    ]
+  }
+]

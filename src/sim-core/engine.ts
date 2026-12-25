@@ -49,6 +49,7 @@ import { monthlyStrategicResourcesTick, recomputeStrategicResources } from './st
 import { dailyIndependenceTick, monthlySubjectsTick } from './subjects';
 import { dailyStabilityWarningTick } from './stabilityWarning';
 import { monthlySuccessionTick } from './succession';
+import { dailyResearchTick } from './research';
 import { dailyMoneyWarningTick } from './moneyTrouble';
 import { dailyGovDecisionsTick } from './govDecisions';
 import { dailyFocusTick } from './systems/focus';
@@ -85,6 +86,7 @@ export function stepDay(w: WorldState): void {
   w.dailyTicks++;
   treeEventsDailyTick(w, dailyFocusTick(w));
   dailyGovDecisionsTick(w);
+  dailyResearchTick(w);
   dailyPoliticalPowerTick(w);
   dailyCasusBelliTick(w);
   dailyIndustryTick(w);

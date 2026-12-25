@@ -1,0 +1,29 @@
+[
+  {
+    "lineAr": "مضاد دروع", "weapon": "antiTank",
+    "items": [
+      {"id": "at_wire", "nameAr": "صواريخ موجهة بالسلك", "year": 2000, "days": 150, "effectAr": "ضد الدبابات +10%", "effects": {"antiTank": 10}},
+      {"id": "at_fire_forget", "nameAr": "صواريخ أطلق وانسَ", "year": 2005, "days": 200, "effectAr": "ضد الدبابات +15%", "effects": {"antiTank": 15}},
+      {"id": "at_top_attack", "nameAr": "صواريخ تضرب من فوق", "year": 2012, "days": 220, "effectAr": "ضد الدبابات +15%", "effects": {"antiTank": 15}},
+      {"id": "at_long_range", "nameAr": "صواريخ بعيدة خارج خط النظر", "year": 2020, "days": 260, "effectAr": "ضد الدبابات +15%، وتضرب قبل الاشتباك", "noteAr": "في أول 3 أيام من المعركة يزيد أثر الصواريخ على الدبابات بالنصف.", "effects": {"antiTank": 15, "firstStrike": 50}}
+    ]
+  },
+  {
+    "lineAr": "دعم", "weapon": "artillery",
+    "items": [
+      {"id": "art_self_propelled", "nameAr": "مدفعية ذاتية الحركة حديثة", "year": 2000, "days": 150, "effectAr": "هجوم المدفعية +10%", "effects": {"artilleryAttack": 10}},
+      {"id": "art_guided_shells", "nameAr": "قذائف موجهة بالأقمار", "year": 2007, "days": 210, "effectAr": "هجوم المدفعية +12%", "effects": {"artilleryAttack": 12}},
+      {"id": "art_precision_rockets", "nameAr": "راجمات دقيقة", "year": 2010, "days": 220, "effectAr": "هجوم المدفعية +12%، وتضعف التحصين", "noteAr": "يفقد المدافع ربع أثر التحصين.", "effects": {"artilleryAttack": 12, "entrenchBreak": 25}},
+      {"id": "art_drone_link", "nameAr": "ربط المدفعية بالمسيّرات", "year": 2018, "days": 240, "effectAr": "هجوم المدفعية +15%", "effects": {"artilleryAttack": 15}}
+    ]
+  },
+  {
+    "lineAr": "مضاد طيران", "weapon": "antiAir",
+    "items": [
+      {"id": "aa_manpads", "nameAr": "صواريخ محمولة على الكتف", "year": 2000, "days": 120, "effectAr": "ضد الطيران +10%", "effects": {"antiAir": 10}},
+      {"id": "aa_short_mobile", "nameAr": "دفاع قصير المدى متحرك", "year": 2004, "days": 190, "effectAr": "ضد الطيران والمروحيات +12%", "effects": {"antiAir": 12, "antiHeli": 12}},
+      {"id": "aa_medium", "nameAr": "دفاع متوسط المدى", "year": 2010, "days": 230, "effectAr": "ضد الطيران +15%", "effects": {"antiAir": 15}},
+      {"id": "aa_counter_drone", "nameAr": "دفاع ضد المسيّرات", "year": 2019, "days": 220, "effectAr": "ضد المسيّرات +25%", "noteAr": "تنقص إصابات المسيّرات في الضربات البعيدة.", "effects": {"antiDrone": 25}}
+    ]
+  }
+]
