@@ -17,6 +17,8 @@ export interface TreeDecision {
   requiresAny?: string[];
   choiceGroup?: string;
   opens?: string;
+  /** The date the real decision was taken: refused before it, with the date as the reason. */
+  opensOn?: string;
   closes?: string;
   showIf?: string;
   gives: string;

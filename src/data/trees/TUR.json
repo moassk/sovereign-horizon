@@ -37,7 +37,7 @@
       "col": 1,
       "row": 2,
       "days": 240,
-      "icon": "focus_02",
+      "icon": "dec_vision",
       "requires": [
         "tur_imf"
       ],
@@ -264,7 +264,7 @@
       "col": 1,
       "row": 2,
       "days": 180,
-      "icon": "focus_27",
+      "icon": "focus_11",
       "requires": [
         "tur_local"
       ],

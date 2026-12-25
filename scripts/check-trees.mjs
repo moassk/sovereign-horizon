@@ -25,7 +25,9 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
     if (!t.branches?.[d.branch]) err(f, `"${d.name}": القسم "${d.branch}" غير موجود`);
     if (!existsSync(`public/assets/focus/${d.icon}.webp`)) err(f, `"${d.name}": صورة "${d.icon}" غير موجودة`);
     for (const r of [...(d.requires ?? []), ...(d.requiresAny ?? [])]) if (!dec.has(r)) err(f, `"${d.name}": يحتاج قرارًا غير موجود "${r}"`);
-    for (const k of ['opens', 'closes']) if (d[k] && !isDate(d[k])) err(f, `"${d.name}": التاريخ ${d[k]} غلط، اكتبه مثل 2005-12-21`);
+    for (const k of ['opens', 'opensOn', 'closes']) if (d[k] && !isDate(d[k])) err(f, `"${d.name}": التاريخ ${d[k]} غلط، اكتبه مثل 2005-12-21`);
+    const from = [d.opens, d.opensOn].filter(Boolean).sort().at(-1);
+    if (from && d.closes && from > d.closes) err(f, `"${d.name}": يفتح (${from}) بعد ما يقفل (${d.closes})`);
     const view = d.branch === 'society' ? 'economy' : d.branch;
     const c = `${view}:${d.col}:${d.row}`;
     if (cells.has(c)) err(f, `"${d.name}" و"${cells.get(c)}" في نفس المكان (col ${d.col}, row ${d.row})`);

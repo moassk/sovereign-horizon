@@ -72,7 +72,7 @@
       "col": 1,
       "row": 3,
       "days": 120,
-      "icon": "focus_11",
+      "icon": "focus_03",
       "requires": [
         "sau_sagia"
       ],
@@ -115,7 +115,7 @@
       "col": 3,
       "row": 4,
       "days": 180,
-      "icon": "focus_12",
+      "icon": "focus_05",
       "requires": [
         "sau_council"
       ],
@@ -157,7 +157,7 @@
       "col": 1,
       "row": 4,
       "days": 240,
-      "icon": "focus_08",
+      "icon": "focus_04",
       "requires": [
         "sau_cma"
       ],
@@ -175,7 +175,7 @@
       "col": 5,
       "row": 3,
       "days": 60,
-      "icon": "focus_30",
+      "icon": "focus_13",
       "requires": [],
       "gives": "استقرار +3",
       "cost": "لا شيء",
@@ -190,7 +190,7 @@
       "col": 5,
       "row": 4,
       "days": 90,
-      "icon": "focus_15",
+      "icon": "focus_14",
       "requires": [
         "sau_dialogue"
       ],
@@ -232,7 +232,7 @@
       "col": 4,
       "row": 5,
       "days": 240,
-      "icon": "focus_10",
+      "icon": "dec_scholarships",
       "requires": [
         "sau_scholar"
       ],
@@ -269,6 +269,7 @@
       "row": 6,
       "days": 240,
       "icon": "dec_vision",
+      "opensOn": "2016-04-25",
       "requires": [
         "sau_wto"
       ],
@@ -295,6 +296,7 @@
       "row": 7,
       "days": 365,
       "icon": "dec_vision",
+      "opensOn": "2017-10-24",
       "requires": [
         "sau_pif"
       ],
@@ -313,7 +315,7 @@
       "col": 4,
       "row": 7,
       "days": 120,
-      "icon": "focus_16",
+      "icon": "focus_14",
       "requires": [
         "sau_vision",
         "sau_kaust"
@@ -339,7 +341,8 @@
       "col": 2,
       "row": 8,
       "days": 180,
-      "icon": "focus_02",
+      "icon": "focus_01",
+      "opensOn": "2019-12-11",
       "requires": [
         "sau_vision"
       ],
@@ -357,7 +360,7 @@
       "col": 4,
       "row": 8,
       "days": 120,
-      "icon": "focus_11",
+      "icon": "focus_26",
       "requires": [
         "sau_women"
       ],
@@ -443,7 +446,7 @@
       "col": 3,
       "row": 2,
       "days": 60,
-      "icon": "focus_32",
+      "icon": "focus_13",
       "requires": [],
       "choiceGroup": "after_911",
       "opens": "2001-10-01",
@@ -629,7 +632,7 @@
       "col": 3,
       "row": 6,
       "days": 60,
-      "icon": "focus_30",
+      "icon": "focus_03",
       "requires": [],
       "opens": "2011-02-23",
       "gives": "استقرار +8، وتأثير الربيع العربي أضعف",
@@ -646,7 +649,7 @@
       "col": 5,
       "row": 6,
       "days": 30,
-      "icon": "focus_18",
+      "icon": "focus_30",
       "requires": [
         "sau_gulf"
       ],
@@ -690,7 +693,7 @@
       "col": 3,
       "row": 7,
       "days": 30,
-      "icon": "focus_31",
+      "icon": "focus_22",
       "requires": [
         "sau_yemen",
         "sau_shield"
@@ -739,7 +742,7 @@
       "col": 3,
       "row": 8,
       "days": 60,
-      "icon": "focus_05",
+      "icon": "focus_18",
       "requires": [],
       "choiceGroup": "iran_2023",
       "opens": "2023-03-10",
@@ -783,7 +786,7 @@
       "col": 1,
       "row": 2,
       "days": 240,
-      "icon": "focus_08",
+      "icon": "focus_24",
       "requires": [
         "sau_land",
         "sau_sabic"
@@ -809,7 +812,7 @@
       "col": 2,
       "row": 2,
       "days": 180,
-      "icon": "focus_04",
+      "icon": "focus_11",
       "requires": [
         "sau_land"
       ],
@@ -856,7 +859,7 @@
       "col": 4,
       "row": 2,
       "days": 180,
-      "icon": "focus_03",
+      "icon": "focus_12",
       "requires": [
         "sau_land"
       ],
@@ -897,7 +900,7 @@
       "col": 1,
       "row": 3,
       "days": 365,
-      "icon": "focus_08",
+      "icon": "focus_02",
       "requires": [
         "sau_sami"
       ],
@@ -917,7 +920,7 @@
       "col": 2,
       "row": 3,
       "days": 180,
-      "icon": "focus_04",
+      "icon": "focus_11",
       "requires": [
         "sau_typhoon"
       ],
@@ -942,7 +945,7 @@
       "col": 3,
       "row": 3,
       "days": 180,
-      "icon": "focus_05",
+      "icon": "focus_18",
       "requires": [
         "sau_missile_shield"
       ],
@@ -963,7 +966,7 @@
       "col": 4,
       "row": 3,
       "days": 240,
-      "icon": "focus_03",
+      "icon": "focus_12",
       "requires": [
         "sau_frigates"
       ],
