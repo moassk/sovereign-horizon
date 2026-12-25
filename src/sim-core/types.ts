@@ -510,6 +510,12 @@ export interface BattleLosses {
   armor: number;
   artillery: number;
   supportGear: number;
+  /** Wounded who came back to the ranks. */
+  recovered?: number;
+  /** Pieces taken from divisions that surrendered to this nation. */
+  captured?: number;
+  /** Divisions this nation lost whole. */
+  divisions?: number;
 }
 
 // Phase 4-A & P2.10: Casus Belli, World Tension, Peace Conference, Occupation & Mercenaries

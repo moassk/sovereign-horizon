@@ -3,7 +3,7 @@
  * status and loan quotes. Nothing here changes the world.
  */
 import { getTile, getZoneTiles } from '../data/tiles';
-import { ORG_RECOVERY_PER_DAY, REINFORCE_STRENGTH_PER_DAY } from './divisions';
+import { orgRecoveryPerDay, REINFORCE_STRENGTH_PER_DAY } from './divisions';
 import { getEquipmentCount } from './equipment';
 import { STABILITY_WARNING_AT } from './stabilityWarning';
 import { holdDaysRequired, INTERNAL_COLLAPSE_DAYS, measureVictory, VICTORY_PATH_LABELS_AR, victoryConditions } from './victory';
@@ -66,7 +66,7 @@ function daysToFull(w: WorldState, div: DivisionUnit): number | null {
   }
   const shock = div.noRecoveryUntilDay === undefined ? 0 : Math.max(0, div.noRecoveryUntilDay - w.day + 1);
   const orgGap = Math.max(0, div.stats.organization - div.organization);
-  const orgDays = orgGap > 0 ? shock + Math.ceil(orgGap / ORG_RECOVERY_PER_DAY) : 0;
+  const orgDays = orgGap > 0 ? shock + Math.ceil(orgGap / orgRecoveryPerDay(div)) : 0;
   return Math.max(orgDays, Math.ceil((missing * 100) / REINFORCE_STRENGTH_PER_DAY));
 }
 

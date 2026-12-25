@@ -51,11 +51,11 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 [{ "divisionId": 412, "status": "recovering", "daysToFull": 14 }]
 ```
 
-### `warReports[].sides[].losses` 🟡 (E0, full in E4)
-`{ killed, recovered, equipmentLost, equipmentCaptured, divisionsDestroyed }`, each `[low, guess, high]` (exact for the player and allies). `killed` and `equipmentLost` are real. The other three stay `[0, 0, 0]` until E4: hide them while they are 0.
+### `warReports[].sides[].losses` ✅ (E4)
+`{ killed, recovered, equipmentLost, equipmentCaptured, divisionsDestroyed }`, each `[low, guess, high]` (exact for the player and allies). `killed` does not count the wounded who came back (`recovered`, 30% of the casualties). `equipmentCaptured` is what this side took from divisions that surrendered to it (40% of their equipment). `divisionsDestroyed` counts this side's divisions lost in pockets: outside a pocket a beaten division never dies, it falls back at 5% strength.
 
 ```json
-{ "killed": [1840, 1840, 1840], "recovered": [0, 0, 0], "equipmentLost": [312, 312, 312], "equipmentCaptured": [0, 0, 0], "divisionsDestroyed": [0, 0, 0] }
+{ "killed": [1288, 1288, 1288], "recovered": [552, 552, 552], "equipmentLost": [312, 312, 312], "equipmentCaptured": [120, 120, 120], "divisionsDestroyed": [1, 1, 1] }
 ```
 
 ### `frontPlans` ✅ (E3)

@@ -236,7 +236,11 @@ export function drawReplacements(w: WorldState, c: number, men: number): boolean
  * when the division is reinforced, with the same rounding, so the totals match exactly.
  * Losses of a destroyed division are never replaced, so nothing more leaves the pools for it.
  */
+/** Share of a day's casualties who are wounded and return to the manpower pool. */
+export const WOUNDED_RETURN_SHARE = 0.3;
+
 export function recordBattleCasualties(
+  w: WorldState,
   war: War,
   c: number,
   stats: DivisionStats,
@@ -248,6 +252,9 @@ export function recordBattleCasualties(
   const tally = (war.casualties[c] ??= { men: 0, infantryGear: 0, armor: 0, artillery: 0, supportGear: 0 });
   const men = lost(stats.manpowerCost);
   tally.men += men;
+  const back = Math.round(men * WOUNDED_RETURN_SHARE);
+  tally.recovered = (tally.recovered ?? 0) + back;
+  w.manpowerPool[c] += back;
   tally.infantryGear += lost(stats.equipmentCost.infantryGear);
   tally.armor += lost(stats.equipmentCost.armor);
   tally.artillery += lost(stats.equipmentCost.artillery);
