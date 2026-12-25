@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { buildVictoryProgress } from '../engineViews';
-import { createWorld, exportWorldState, hashWorld, importWorldState, runDays } from '../index';
+import { createWorld, stepDay, exportWorldState, hashWorld, importWorldState, runDays } from '../index';
 import { makeSubject } from '../subjects';
 import { heldPath, holdDaysRequired, measureVictory, monthlyVictoryHoldTick, sampleVictoryNumbers, victoryConditions } from '../victory';
 import { VICTORY } from '../victoryRules';
@@ -49,12 +49,21 @@ describe('E10 — victory needs a real leap', () => {
     // 6 points over a 30.7% share, not 1.5 times it.
     expect(usa.economic[0].target).toBeCloseTo(36.7, 1);
     expect(usa.bloc[0].target).toBe(w.victoryStart[c('USA')].members + 3);
+    // It wins its second passage by itself, so its security path needs a larger army and one more sea zone too.
+    expect(usa.military).toHaveLength(5);
     const chn = victoryConditions(w, c('CHN'), measureVictory(w, c('CHN')));
     // Its share doubles by itself in 20 years: the leap has to be more than that.
     expect(chn.economic[0].target / chn.economic[0].value2000!).toBeGreaterThan(2.4);
     expect(chn.military).toHaveLength(5);
     expect(chn.military.every((x) => x.met)).toBe(false);
     expect(buildVictoryProgress(w).every((p) => p.daysRequired === VICTORY.holdDaysStrong)).toBe(true);
+  });
+
+  it('gives an idle USA nothing after the first five years', () => {
+    const w = world('USA');
+    for (let d = 0; d < VICTORY.minDay + 90; d++) stepDay(w);
+    expect(w.victory.outcome).toBe('ongoing');
+    expect(w.victoryHold.days.military).toBe(0);
   });
 
   it('gives the victory to a leap held for a year, and not before the first five years', () => {

@@ -18,7 +18,10 @@ export const VICTORY = {
   /** Naval supremacy over a sea zone that counts as holding it. */
   chokepointSupremacy: 0.6,
   armyRank: 3,
-  /** Only for a nation that already met the security path in 2000. */
+  /**
+   * For a nation that met any path in 2000. An idle USA wins its second passage within a year by
+   * itself, so its army has to grow beyond that too.
+   */
   armyShareMultiple: 1.3,
   seaZonesMore: 1,
   holdDays: 365,

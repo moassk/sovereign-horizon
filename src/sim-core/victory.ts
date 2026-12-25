@@ -220,7 +220,7 @@ export function victoryConditions(w: WorldState, c: number, now: VictoryNumbers)
     labelAr, value2000: round(from * 100, 1), now: round(v * 100, 1), target: round(target * 100, 1), unit: 'pct', met: v >= target,
   });
   const passages = coreChokepoints(w.ids[c], COUNTRIES[c].geoRegion).length;
-  const rankTarget = start.metSecurity ? Math.min(VICTORY.armyRank, start.armyRank) : VICTORY.armyRank;
+  const rankTarget = start.metAny ? Math.min(VICTORY.armyRank, start.armyRank) : VICTORY.armyRank;
   const armyRank = Math.round(now.armyRank);
   return {
     economic: [
@@ -240,7 +240,7 @@ export function victoryConditions(w: WorldState, c: number, now: VictoryNumbers)
       atLeast('الممرات الأساسية', Math.round(now.passages), passages, 'count', start.passages),
       { labelAr: 'ترتيب الجيش', value2000: start.armyRank, now: armyRank, target: rankTarget, unit: 'rank', met: armyRank <= rankTarget },
       atLeast('العاصمة لم تسقط', now.capitalKept === 1 ? 1 : 0, 1, 'score'),
-      ...(start.metSecurity
+      ...(start.metAny
         ? [
             share('الحصة من قوة جيوش العالم', now.armyShare, start.armyShare * VICTORY.armyShareMultiple, start.armyShare),
             atLeast('المناطق البحرية تحت سيطرتك', Math.round(now.seaZones), start.seaZones + VICTORY.seaZonesMore, 'count', start.seaZones),
@@ -437,7 +437,7 @@ export function evaluateCountryVictory(
     (clamp(now.armyShare / Math.max(1e-6, start.armyShare * VICTORY.armyShareMultiple), 0, 1) +
       clamp(now.seaZones / (start.seaZones + VICTORY.seaZonesMore), 0, 1)) /
     2;
-  const militaryPct = score(militaryDone, start.metSecurity ? base * 0.6 + growth * 0.4 : base);
+  const militaryPct = score(militaryDone, start.metAny ? base * 0.6 + growth * 0.4 : base);
 
   // Relations figures kept for the diplomacy summary.
   let highRelKeyNations = 0;
