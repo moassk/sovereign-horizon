@@ -615,10 +615,10 @@ arrivesIn: (days: number) => (days <= 1 ? 'يصل غدًا' : days === 2 ? 'يص
 export type UnitLens = 'army' | 'navy' | 'air' | 'supply';
 
 export const UNIT_LENS_AR: Record<UnitLens, string> = {
-  army: 'الجيش',
-  navy: 'البحرية',
-  air: 'الجو',
-  supply: 'الإمداد',
+  army: 'القوات البرية فقط (F1)',
+  navy: 'السفن والأساطيل فقط (F2)',
+  air: 'الطائرات والأجنحة الجوية فقط (F3)',
+  supply: 'الإمداد والسكك الحديدية (F4)',
 };
 
 export const LENS_STRIP_AR = {
@@ -1097,3 +1097,124 @@ export const TREE_AR = {
   conditionOther: 'شرطه غير متحقق الآن',
   editHint: 'لتعديل الشجرة افتح src/data/trees، والشرح في docs/TREES_GUIDE.md',
 };
+
+/** Second menu strip under the top bar, plus non-pausing alert icons and stat tooltips. */
+export const MENU_STRIP_AR = {
+  navLabel: 'شريط القوائم الرئيسية',
+  alertsLabel: 'التنبيهات السريعة',
+  soon: 'قريبًا',
+  items: {
+    policies: { label: 'القرارات السياسية', tip: 'السياسة والقرارات الحكومية والميزانية (P)' },
+    tree: { label: 'الشجرة', tip: 'شجرة القرارات الوطنية (1)' },
+    research: { label: 'الأبحاث', tip: 'الأبحاث والتقنية — قريبًا (مغلق حاليًا)' },
+    diplomacy: { label: 'الدبلوماسية', tip: 'الدبلوماسية والعلاقات الدولية (4)' },
+    trade: { label: 'التجارة', tip: 'التجارة والموارد والنفوذ الاقتصادي (I)' },
+    construction: { label: 'البناء', tip: 'البناء والمصانع والشركات (2)' },
+    production: { label: 'الإنتاج العسكري', tip: 'خطوط الإنتاج العسكري والمصانع الحربية (3)' },
+    recruitment: { label: 'التجنيد والفرق', tip: 'التجنيد وتدريب الفرق وتصميمها (3)' },
+    stockpile: { label: 'المخزون', tip: 'مخزون الأسلحة والعتاد والذخيرة (3)' },
+    commanders: { label: 'القادة والخبرة', tip: 'القادة العسكريون وخبرة الجيش (3)' },
+  },
+  alerts: {
+    lowStability: (stab: number, daysLeft: number | null) =>
+      daysLeft !== null
+        ? `خطر انهيار داخلي! الاستقرار ${stab}% — بقي ${daysAr(daysLeft)} قبل الانهيار (انقر لفتح السياسات)`
+        : `تحذير: الاستقرار منخفض (${stab}%) — انقر لفتح السياسات والميزانية`,
+    noFocus: 'لا يوجد قرار وطني قيد التنفيذ — انقر لفتح الشجرة',
+    idleFactories: 'مصانع مدنية متوقفة — انقر لبدء مشروع بناء',
+    idleDivisions: (n: number) => `${divisionsAr(n)} بلا أوامر — انقر لتحديدها`,
+    lowSupply: (n: number) => (n > 0 ? `إمداد منخفض لدى ${divisionsAr(n)} — انقر لعرض خريطة الإمداد` : 'كفاءة الإمداد الوطني منخفضة — انقر لعرض خريطة الإمداد'),
+    unreadNews: (n: number) => `${n} أخبار غير مقروءة — انقر للقراءة`,
+  },
+  stats: {
+    supply: 'الإمداد',
+    debt: 'الدين',
+    currentValue: 'القيمة الحالية',
+    source: 'المصدر',
+    changes: 'التغير',
+    stabilityTrend: 'التغير الشهري',
+    conscriptionLaw: 'قانون التجنيد',
+    inService: 'في الخدمة',
+    available: 'المتاحون للتجنيد',
+    maxPool: 'الحد الأقصى',
+    trainingQueue: 'فرق قيد التدريب',
+    avgOrg: 'متوسط التنظيم',
+    civFactories: 'مصانع مدنية',
+    milFactories: 'مصانع عسكرية',
+    slotsUsed: 'خانات البناء',
+    powerEff: 'كفاءة الكهرباء',
+    oilProd: 'الإنتاج الأسبوعي',
+    oilCons: 'الاستهلاك الأسبوعي',
+    oilNet: 'صافي الوقود',
+    supplyThroughput: 'قدرة الإمداد الوطني',
+    lowSupplyDivs: 'فرق تعاني نقص إمداد',
+    merchantConvoys: 'سفن القوافل التجارية',
+    navalFleets: 'الأساطيل البحرية',
+    debtToGdp: 'الدين إلى الناتج',
+    debtTrend: 'تغير الدين الشهري',
+    gdpBillions: 'الناتج المحلي',
+  },
+} as const;
+
+/** Side panels opened from the secondary menu strip (keeping the map visible and usable). */
+export const SIDE_PANEL_AR = {
+  titles: {
+    policies: 'السياسات والميزانية',
+    trade: 'التجارة والموارد والنفوذ',
+    construction: 'البناء والشركات',
+    production: 'الإنتاج العسكري',
+    recruitment: 'التجنيد والفرق',
+    stockpile: 'المخزون العسكري',
+    diplomacy: 'الدبلوماسية والعلاقات',
+    commanders: 'القادة والخبرة',
+  },
+  conscription: {
+    title: 'قوانين التجنيد والقوى البشرية',
+    currentBadge: 'القانون الساري الآن',
+    otherLaws: 'القوانين الأخرى والفارق عن الحالي',
+    inServiceLabel: 'في الخدمة',
+    inServiceExplain:
+      '«في الخدمة» هم الجنود العاملون حاليًا في فرقك النشطة وقيد التدريب، ويُخصمون من إجمالي القوى البشرية المؤهلة.',
+    availableLabel: 'المتاحون للتجنيد',
+    maxLabel: 'الحد الأقصى المؤهل',
+    manpowerDiff: 'القوى البشرية',
+    factoryDiff: 'إنتاج المصانع',
+    incomeDiff: 'دخل الدولة',
+    stabilityDiff: 'الاستقرار',
+    noChange: 'بلا تغيير إضافي',
+    enact: 'تفعيل القانون',
+  },
+} as const;
+
+export const MAP_CONTROLS_AR = {
+  settingTitle: 'التحكم القديم بالخريطة (السحب الأيسر للتحريك)',
+  settingDesc:
+    'عند الإيقاف (الافتراضي): اسحب بالزر الأيسر لتحديد الفرق، وحرّك الخريطة بالسحب الأيمن أو الأوسط أو الأسهم أو حافة الشاشة. عند التفعيل: يعود السحب الأيسر لتحريك الخريطة مع Shift+سحب للتحديد.',
+  modeNew: 'الوضع الجديد (سحب أيسر للتحديد)',
+  modeLegacy: 'الوضع القديم (سحب أيسر للتحريك)',
+  hintText:
+    'تلميح التحكم: اسحب بالزر الأيسر لتحديد فرقك · حرّك الخريطة بالسحب الأيمن أو الأوسط أو الأسهم أو حافة الشاشة · نقرة يمينية سريعة للتحرك.',
+  hintDismiss: 'فهمت',
+  mergedFleets: (count: number) => `${count} أساطيل`,
+} as const;
+
+export const DESIGNER_U8_AR = {
+  sizeExplain:
+    'كلما كبرت الفرقة زادت قوتها القتالية، لكنها تستغرق وقتًا أطول في التدريب وتكلف جنودًا ومعدات وإمدادًا أكثر.',
+  supportCol: 'سرايا الدعم (4)',
+  battalionCols: 'أعمدة الكتائب القتالية (9)',
+  groupBasic: 'الأساسية',
+  groupCombat: 'القتالية',
+  groupCost: 'الكلفة والتدريب',
+  terrainTitle: 'مكافآت وعقوبات التضاريس',
+  terrainLabels: {
+    mountain: 'الجبال',
+    urban: 'المدن',
+    amphibious: 'الإنزال البحري',
+    airdrop: 'الإنزال الجوي',
+  },
+  unsavedChanges: 'تغييرات غير محفوظة (الفارق بالأخضر والأحمر)',
+  soldierShowcase: 'قوات المشاة والفرقة الميدانية',
+  tankShowcase: 'الدبابة الوطنية المعتمدة في الفرقة',
+  totalEquipment: 'إجمالي المعدات',
+} as const;

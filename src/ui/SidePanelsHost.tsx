@@ -1,0 +1,122 @@
+import {
+  ArrowLeftRight,
+  Award,
+  Factory,
+  Hammer,
+  Handshake,
+  Package,
+  Scale,
+  Shield,
+} from 'lucide-react';
+import { useState } from 'react';
+import { COUNTRIES } from '../data';
+import { CONSTRUCTION_UI_AR, SIDE_PANEL_AR } from '../i18n/ar';
+import { SidePanel } from './components/SidePanel';
+import { ConstructionPanel } from './ConstructionModal';
+import { DiplomacyTab } from './DiplomacyTab';
+import { EconomyPolicyTab } from './EconomyPolicyTab';
+import { ResourcesSection } from './InfluenceMarketModal';
+import { MilitaryTab } from './MilitaryTab';
+import { useSimStore, type SidePanelId } from './store';
+
+const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
+  policies: <Scale size={16} className="text-violet-300" />,
+  trade: <ArrowLeftRight size={16} className="text-amber-300" />,
+  construction: <Hammer size={16} className="text-orange-300" />,
+  production: <Factory size={16} className="text-slate-200" />,
+  recruitment: <Shield size={16} className="text-emerald-400" />,
+  stockpile: <Package size={16} className="text-cyan-300" />,
+  diplomacy: <Handshake size={16} className="text-emerald-300" />,
+  commanders: <Award size={16} className="text-gold" />,
+};
+
+/**
+ * Hosts the single active right-docked side panel so the map stays visible and usable.
+ */
+export function SidePanelsHost() {
+  const active = useSimStore((s) => s.activeSidePanel);
+  const setActive = useSimStore((s) => s.setActiveSidePanel);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const selectedCountry = useSimStore((s) => s.selectedCountry);
+  const phase = useSimStore((s) => s.phase);
+  const [constructionTab, setConstructionTab] = useState<'construction' | 'companies'>('construction');
+
+  if (phase !== 'playing' || !active) return null;
+
+  const diploTarget = selectedCountry ?? playerCountry;
+  const targetName =
+    active === 'diplomacy'
+      ? COUNTRIES[diploTarget]?.nameAr
+      : COUNTRIES[playerCountry]?.nameAr;
+
+  return (
+    <SidePanel
+      open
+      title={SIDE_PANEL_AR.titles[active]}
+      subtitle={targetName}
+      icon={PANEL_ICONS[active]}
+      onClose={() => setActive(null)}
+    >
+      {active === 'policies' && (
+        <EconomyPolicyTab countryIndex={playerCountry} isPlayer section="policies" />
+      )}
+
+      {active === 'trade' && (
+        <div className="space-y-3">
+          <ResourcesSection />
+          <EconomyPolicyTab countryIndex={playerCountry} isPlayer section="resources" />
+        </div>
+      )}
+
+      {active === 'construction' && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-panel p-1">
+            <button
+              type="button"
+              onClick={() => setConstructionTab('construction')}
+              className={`rounded-md py-1.5 text-[11px] font-bold transition duration-150 ${
+                constructionTab === 'construction'
+                  ? 'border border-gold/60 bg-gold/18 text-amber-100'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {CONSTRUCTION_UI_AR.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConstructionTab('companies')}
+              className={`rounded-md py-1.5 text-[11px] font-bold transition duration-150 ${
+                constructionTab === 'companies'
+                  ? 'border border-gold/60 bg-gold/18 text-amber-100'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {CONSTRUCTION_UI_AR.companies}
+            </button>
+          </div>
+          <ConstructionPanel countryIndex={playerCountry} isPlayer section={constructionTab} />
+        </div>
+      )}
+
+      {active === 'production' && (
+        <MilitaryTab countryIndex={playerCountry} isPlayer view="production" />
+      )}
+
+      {active === 'recruitment' && (
+        <MilitaryTab countryIndex={playerCountry} isPlayer view="recruitment" />
+      )}
+
+      {active === 'stockpile' && (
+        <MilitaryTab countryIndex={playerCountry} isPlayer view="stockpile" />
+      )}
+
+      {active === 'diplomacy' && (
+        <DiplomacyTab countryIndex={diploTarget} isPlayer={diploTarget === playerCountry} />
+      )}
+
+      {active === 'commanders' && (
+        <MilitaryTab countryIndex={playerCountry} isPlayer view="commanders" />
+      )}
+    </SidePanel>
+  );
+}

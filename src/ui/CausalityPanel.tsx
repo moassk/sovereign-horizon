@@ -127,7 +127,7 @@ export function CausalityPanel() {
   if (!open) return null;
 
   return (
-    <aside className="fixed top-20 bottom-[136px] left-[276px] z-25 flex w-[340px] max-w-[calc(100vw-288px)] flex-col overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b1120]/92 shadow-2xl backdrop-blur-md">
+    <aside className="fixed top-[104px] bottom-[136px] left-[276px] z-25 flex w-[340px] max-w-[calc(100vw-288px)] flex-col overflow-hidden rounded-xl border border-slate-700/75 bg-[#0b1120]/92 shadow-2xl backdrop-blur-md">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-100">

@@ -731,3 +731,39 @@
   - `collapses`: `0` {} → `0` {}
   - `worldTensionPerYear`: `[13.5,35.2,29.2,45.3,29.8,30.9,34.7,22.5,27.6,27.2]` → `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]`
 - **Reason:** Crises weaken troubled states and cost help; run on top of the five new decision trees.
+
+## E1 — fixed rules
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.8` → `7.1`
+  - `avgWarsActive`: `0` → `0.05`
+  - `avgAlliancesFormed`: `47.45` → `45.35`
+  - `avgSanctionsImposed`: `23.9` → `23.65`
+  - `avgFocusesCompleted`: `181.6` → `181.65`
+  - `avgWorldGdpT`: `47.5` → `47.5`
+  - `avgStability`: `74.9` → `75.3`
+  - `avgOilPriceUsd`: `38.3` → `37.4`
+  - `avgMaxInflationPct`: `10` → `10`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.9,30.8,27.6,41,23.8,25.8,33.3,21.8,22,22.9]` → `[13.9,31.5,25.5,44.2,24.7,19.5,31.2,24.1,23.4,15.4]`
+- **Reason:** Nations across a strait no longer share a land front, annexed land is the owner's own, and peace offers and friendship have a 30-day pause.
+
+## E2 — the ground decides the war
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `7.1` → `6.3`
+  - `avgWarsActive`: `0.05` → `0`
+  - `avgAlliancesFormed`: `45.35` → `46.2`
+  - `avgSanctionsImposed`: `23.65` → `23.15`
+  - `avgFocusesCompleted`: `181.65` → `181.6`
+  - `avgWorldGdpT`: `47.5` → `47.15`
+  - `avgStability`: `75.3` → `74.4`
+  - `avgOilPriceUsd`: `37.4` → `36.1`
+  - `avgMaxInflationPct`: `10` → `10`
+  - `collapses`: `0` → `0`
+  - `worldTensionPerYear`: `[13.9,31.5,25.5,44.2,24.7,19.5,31.2,24.1,23.4,15.4]` → `[13.9,32.6,24.6,41.6,23.8,17.9,30.1,20.7,23.1,15.4]`
+- **Reason:** Only lost land beats a nation, exhaustion ends a war as a ceasefire, and AI victors no longer force a side to lose.

@@ -67,7 +67,7 @@ function LensLegend() {
   return (
     <div
       dir="rtl"
-      className="pointer-events-none fixed top-20 left-[172px] z-20 flex max-w-[420px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-surface/94 px-2.5 py-1.5 text-[11px] text-slate-200 shadow-2xl"
+      className="pointer-events-none fixed top-[104px] left-[172px] z-20 flex max-w-[420px] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-surface/94 px-2.5 py-1.5 text-[11px] text-slate-200 shadow-2xl"
     >
       <span className="font-bold">{legend.title}</span>
       {Object.entries(legend.items).map(([id, label]) => (

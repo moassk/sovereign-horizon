@@ -4,35 +4,31 @@ import {
   AlertTriangle,
   Anchor,
   BarChart3,
-  Briefcase,
   Coins,
   Crown,
   Download,
   Droplets,
   Factory,
-  Flame,
   Fuel,
   GitBranch,
   Globe,
-  Hammer,
   HeartPulse,
   Home,
-  Landmark,
-  Lightbulb,
-  PackageX,
   Pause,
   Play,
   Save,
+  Scale,
   Settings,
   Swords,
   StepForward,
   Trophy,
+  Truck,
   Upload,
   Users,
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatCausalEventAr, formatSimDateAr, HUD_AR, UI_AR, moneyAr, daysAr } from '../i18n/ar';
+import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, UI_AR, moneyAr, daysAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
@@ -44,6 +40,7 @@ import {
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
 import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlot } from './saveLoad';
+import { useUnitLens } from './LensBar';
 import { useSimStore } from './store';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
@@ -69,22 +66,43 @@ export function compactNumber(v: number): string {
   return `${sign}${Math.round(n)}`;
 }
 
-const TENSION_KINDS = new Set([
-  'war_declared',
-  'casus_belli_ready',
-  'surprise_war_penalty',
-  'coalition_intervention',
-  'peace_conference_finalized',
-  'scorched_earth',
-  'sanctions_imposed',
-]);
+/** Formats a signed delta with explicit +/- and green (good) / red (bad) color. */
+export function formatSignedDelta(value: number, suffix = '', decimals = 1): string {
+  const fixed = decimals === 0 ? Math.round(value).toString() : value.toFixed(decimals);
+  return `${value >= 0 ? '+' : ''}${fixed}${suffix}`;
+}
 
-/** One labelled figure with a hover card. Labels show on wide screens; the card always names it. */
+function DeltaValue({
+  value,
+  suffix = '',
+  decimals = 1,
+  invertGood = false,
+  formatted,
+}: {
+  value: number;
+  suffix?: string;
+  decimals?: number;
+  invertGood?: boolean;
+  formatted?: string;
+}) {
+  const isGood = invertGood ? value <= 0 : value >= 0;
+  const tone =
+    value === 0 ? 'text-slate-300' : isGood ? 'text-emerald-400' : 'text-rose-400';
+  const text = formatted ?? formatSignedDelta(value, suffix, decimals);
+  return (
+    <strong className={`font-mono tabular-nums ${tone}`}>
+      <Bidi>{text}</Bidi>
+    </strong>
+  );
+}
+
+/** One labelled figure with a hover card. Labels show on 1920 screens; the card always names it. */
 function Stat({
   icon,
   label,
   value,
   tone = 'text-slate-100',
+  badgeClass = '',
   tip,
   onClick,
 }: {
@@ -92,6 +110,7 @@ function Stat({
   label: string;
   value: string | number;
   tone?: string;
+  badgeClass?: string;
   tip?: ReactNode;
   onClick?: () => void;
 }) {
@@ -101,17 +120,22 @@ function Stat({
         type="button"
         onClick={onClick}
         aria-label={`${label}: ${value}`}
-        className={`flex flex-col items-center justify-center rounded-lg px-1 py-0.5 leading-tight transition duration-150 hover:bg-panel ${onClick ? '' : 'cursor-default'}`}
+        className={`flex flex-col items-center justify-center rounded-lg px-1.5 py-0.5 leading-tight transition duration-150 hover:bg-panel ${badgeClass} ${onClick ? '' : 'cursor-default'}`}
       >
-        <span className="hidden whitespace-nowrap text-[11px] text-slate-400 min-[1600px]:block"><Bidi>{label}</Bidi></span>
-        <span className={`flex items-center gap-0.5 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${tone}`}><Bidi>
+        <span className="hidden whitespace-nowrap text-[11px] text-slate-400 min-[1800px]:block">
+          <Bidi>{label}</Bidi>
+        </span>
+        <span className={`flex items-center gap-1 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${tone}`}>
           {icon}
-          {value}
-        </Bidi></span>
+          <Bidi>{value}</Bidi>
+        </span>
       </button>
-      <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-max min-w-40 max-w-72 rounded-xl border border-border bg-surface/98 p-2.5 text-right text-[11px] text-slate-300 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
-        <div className="mb-1 font-bold text-slate-100"><Bidi>{label}</Bidi></div>
-        {tip}
+      <div className="pointer-events-none invisible absolute top-full right-0 z-50 mt-2 w-max min-w-48 max-w-72 rounded-xl border border-border bg-surface/98 p-2.5 text-right text-[11px] text-slate-300 opacity-0 shadow-2xl transition-opacity duration-150 group-hover:visible group-hover:opacity-100">
+        <div className="mb-1 flex items-center justify-between gap-3 border-b border-border/70 pb-1 font-bold text-slate-100">
+          <span><Bidi>{label}</Bidi></span>
+          <span className={`font-mono tabular-nums ${tone}`}><Bidi>{value}</Bidi></span>
+        </div>
+        <div className="space-y-0.5">{tip}</div>
       </div>
     </div>
   );
@@ -120,8 +144,8 @@ function Stat({
 function Row({ name, value }: { name: string; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span>{name}</span>
-      <strong className="font-mono tabular-nums text-slate-100"><Bidi>{value}</Bidi></strong>
+      <span className="text-slate-400">{name}</span>
+      <span className="font-mono font-bold tabular-nums text-slate-100"><Bidi>{value}</Bidi></span>
     </div>
   );
 }
@@ -154,7 +178,6 @@ export function TopBar() {
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
   const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
-  const setInfluenceMarketOpen = useSimStore((s) => s.setInfluenceMarketOpen);
   const setBlocsOpen = useSimStore((s) => s.setBlocsOpen);
   const setUnscOpen = useSimStore((s) => s.setUnscOpen);
   const setCausalityOpen = useSimStore((s) => s.setCausalityOpen);
@@ -163,6 +186,7 @@ export function TopBar() {
   const exportSave = useSimStore((s) => s.exportSave);
   const loadSave = useSimStore((s) => s.loadSave);
   const showToast = useSimStore((s) => s.showToast);
+  const fleets = useSimStore((s) => s.fleets);
 
   const inspectorTab = useSimStore((s) => s.inspectorTab);
   const victoryPopoverOpen = useSimStore((s) => s.victoryPopoverOpen);
@@ -219,8 +243,6 @@ export function TopBar() {
   const fmtMoney = (v: number, signed = false) =>
     `${signed && v > 0 ? '+' : ''}${moneyAr(v)}`;
   const bestVictoryPct = Math.max(victory.economicPct, victory.blocPct, victory.militaryPct);
-  const activeFocus = playerDetail?.activeFocus;
-  const focusPct = activeFocus ? Math.round((activeFocus.daysDone / activeFocus.durationDays) * 100) : 0;
   const cycleMod = getEconomicCycleModifiers(economicCycle);
 
   const cycleTone =
@@ -240,19 +262,27 @@ export function TopBar() {
   const sendCommand = useSimStore((s) => s.sendCommand);
   const setInspectorTab = useSimStore((s) => s.setInspectorTab);
   const setCommandWindow = useSimStore((s) => s.setCommandWindow);
-  const worldTension = useSimStore((s) => s.worldTension);
-  const events = useSimStore((s) => s.events);
+  const setUnitLens = useUnitLens((s) => s.setLens);
 
   const stability = Math.round(fields.stability[playerCountry] ?? 0);
+  const stabilityTrend = fields.stabilityTrend[playerCountry] ?? 0;
   const weariness = Math.round(fields.warWeariness[playerCountry] ?? 0);
-  const warSupport = Math.max(0, 100 - weariness);
+  const debtToGdp = Math.round(fields.debtToGdp[playerCountry] ?? 0);
+  const debtTrend = fields.debtTrend[playerCountry] ?? 0;
+  const gdpBillions = fields.gdpBillions[playerCountry] ?? 0;
   const civil = playerDetail?.buildings.civilianFactory ?? 0;
   const military = playerDetail?.buildings.militaryFactory ?? 0;
   const oil = playerDetail?.strategicResources.find((r) => r.resource === 'oil');
   const manpower = playerDetail?.manpowerPool ?? 0;
-  const tension = Math.round(worldTension);
-  const alerts = topBarAlerts(playerDetail);
-  const causes = events.filter((e) => TENSION_KINDS.has(e.kind)).slice(-4).reverse();
+  const divisions = playerDetail?.divisions ?? [];
+  const avgOrg = divisions.length
+    ? Math.round(divisions.reduce((sum, d) => sum + d.organization, 0) / divisions.length)
+    : 0;
+  const lowSupplyDivs = divisions.filter((d) => d.supplyStatus < 60).length;
+  const supplyPct = Math.round(playerDetail?.supplyThroughput ?? 100);
+  const playerFleetsCount = fleets.filter((f) => f.countryIndex === playerCountry).length;
+  const conscriptionLawDef = playerDetail ? CONSCRIPTION_LAW_DEFS[playerDetail.conscriptionLaw] : null;
+  const S = MENU_STRIP_AR.stats;
 
   const openWindow = (window: 'economy' | 'forces') => {
     setPoliticsOpen(false);
@@ -308,8 +338,8 @@ export function TopBar() {
 
   return (
     <>
-    <header className="fixed top-3 right-3 left-3 z-30 flex h-14 items-center justify-between gap-1 rounded-xl border border-border bg-surface/94 px-2 shadow-2xl backdrop-blur-md">
-      {/* Right to left: flag, then the national figures */}
+    <header className="fixed top-0 right-0 left-0 z-30 flex h-14 items-center justify-between gap-1 border-b border-border bg-surface/96 px-2.5 shadow-lg backdrop-blur-md">
+      {/* Right to left: flag, PP, stability, manpower, divisions, factories, fuel, supply, ships */}
       <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
@@ -325,124 +355,184 @@ export function TopBar() {
             className="h-5 w-[30px] rounded-[2px] ring-1 ring-black/50"
           />
         </button>
+
         <Stat
-          icon={<Crown size={11} className="text-violet-300" />}
+          icon={<Crown size={12} className="text-violet-300" />}
           label={HUD_AR.politicalPower}
           value={Math.floor(politicalPower)}
+          tone="text-violet-100"
           onClick={() => setPoliticsOpen(!politicsOpen)}
           tip={
             <>
-              <Row name={HUD_AR.economy} value={(ppBreakdown?.economy ?? 0).toFixed(2)} />
-              <Row name={HUD_AR.military} value={(ppBreakdown?.military ?? 0).toFixed(2)} />
-              <Row name={HUD_AR.leaders} value={(ppBreakdown?.leaders ?? 0).toFixed(2)} />
-              <Row name={HUD_AR.tree} value={(ppBreakdown?.focusTree ?? 0).toFixed(2)} />
-              <Row name={HUD_AR.perDay} value={`+${dailyPpGain.toFixed(2)}`} />
+              <Row name={HUD_AR.economy} value={<DeltaValue value={ppBreakdown?.economy ?? 0} decimals={2} />} />
+              <Row name={HUD_AR.military} value={<DeltaValue value={ppBreakdown?.military ?? 0} decimals={2} />} />
+              <Row name={HUD_AR.leaders} value={<DeltaValue value={ppBreakdown?.leaders ?? 0} decimals={2} />} />
+              <Row name={HUD_AR.tree} value={<DeltaValue value={ppBreakdown?.focusTree ?? 0} decimals={2} />} />
+              <div className="mt-1 border-t border-border/60 pt-1">
+                <Row name={HUD_AR.perDay} value={<DeltaValue value={dailyPpGain} decimals={2} />} />
+              </div>
             </>
           }
         />
+
         <Stat
-          icon={<HeartPulse size={11} className="text-emerald-300" />}
+          icon={<HeartPulse size={12} className={stability >= 40 ? 'text-emerald-400' : 'text-rose-400'} />}
           label={HUD_AR.stability}
           value={`${stability}%`}
-          tone={stability >= 40 ? 'text-slate-100' : 'text-rose-300'}
+          tone={stability >= 40 ? 'text-emerald-200' : 'text-rose-300'}
+          tip={
+            <>
+              <Row name={S.stabilityTrend} value={<DeltaValue value={stabilityTrend} suffix="%" decimals={1} />} />
+              <Row name={HUD_AR.warSupport} value={`${Math.max(0, 100 - weariness)}%`} />
+              <div className="text-slate-400"><Bidi>{HUD_AR.weariness(weariness)}</Bidi></div>
+            </>
+          }
         />
+
         <Stat
-          icon={<Flame size={11} className="text-amber-300" />}
-          label={HUD_AR.warSupport}
-          value={`${warSupport}%`}
-          tip={HUD_AR.weariness(weariness)}
-        />
-        <Stat
-          icon={<Users size={11} className="text-sky-300" />}
+          icon={<Users size={12} className="text-sky-300" />}
           label={HUD_AR.manpower}
           value={compactNumber(manpower)}
-          tip={HUD_AR.manpowerDetail(compactNumber(playerDetail?.manpowerUsed ?? 0), compactNumber(playerDetail?.manpowerMax ?? 0))}
+          tone="text-sky-100"
+          onClick={() => setPoliticsOpen(!politicsOpen)}
+          tip={
+            <>
+              <Row name={S.available} value={compactNumber(manpower)} />
+              <Row name={S.inService} value={compactNumber(playerDetail?.manpowerUsed ?? 0)} />
+              <Row name={S.maxPool} value={compactNumber(playerDetail?.manpowerMax ?? 0)} />
+              {conscriptionLawDef && <Row name={S.conscriptionLaw} value={conscriptionLawDef.nameAr} />}
+            </>
+          }
         />
-        <Stat icon={<Swords size={11} className="text-slate-300" />} label={HUD_AR.army} value={playerDetail?.divisions.length ?? 0} />
+
         <Stat
-          icon={<Factory size={11} className="text-slate-300" />}
+          icon={<Swords size={12} className="text-amber-300" />}
+          label={HUD_AR.army}
+          value={`${divisions.length} ف`}
+          tone="text-amber-100"
+          onClick={() => openWindow('forces')}
+          tip={
+            <>
+              <Row name={HUD_AR.army} value={divisions.length} />
+              <Row name={S.trainingQueue} value={<DeltaValue value={playerDetail?.divisionTrainingQueue.length ?? 0} decimals={0} />} />
+              <Row name={S.avgOrg} value={`${avgOrg}%`} />
+            </>
+          }
+        />
+
+        <Stat
+          icon={<Factory size={12} className="text-slate-300" />}
           label={HUD_AR.factories}
-          value={civil + military}
-          tip={HUD_AR.factoriesDetail(civil, military)}
+          value={`${civil}/${military}`}
+          tone="text-slate-100"
+          onClick={() => openWindow('economy')}
+          tip={
+            <>
+              <Row name={S.civFactories} value={civil} />
+              <Row name={S.milFactories} value={military} />
+              <Row name={S.slotsUsed} value={`${playerDetail?.buildingSlotsUsed ?? 0}/${playerDetail?.buildingSlotsMax ?? 0}`} />
+              <Row
+                name={S.powerEff}
+                value={<DeltaValue value={Math.round((playerDetail?.powerEfficiency ?? 1) * 100) - 100} suffix="%" decimals={0} formatted={`${Math.round((playerDetail?.powerEfficiency ?? 1) * 100)}%`} />}
+              />
+            </>
+          }
         />
+
         <Stat
-          icon={<Fuel size={11} className="text-amber-300" />}
+          icon={<Fuel size={12} className="text-amber-400" />}
           label={HUD_AR.fuel}
           value={compactNumber(oil?.stockpile ?? 0)}
-          tip={HUD_AR.fuelDetail(compactNumber(oil?.net ?? 0))}
+          tone={(oil?.net ?? 0) >= 0 ? 'text-amber-200' : 'text-rose-300'}
+          tip={
+            <>
+              <Row name={S.oilProd} value={<DeltaValue value={oil?.prod ?? 0} decimals={0} />} />
+              <Row name={S.oilCons} value={<DeltaValue value={-(oil?.cons ?? 0)} decimals={0} />} />
+              <div className="mt-1 border-t border-border/60 pt-1">
+                <Row name={S.oilNet} value={<DeltaValue value={oil?.net ?? 0} decimals={0} />} />
+              </div>
+            </>
+          }
         />
+
         <Stat
-          icon={<Anchor size={11} className="text-cyan-300" />}
+          icon={<Truck size={12} className={supplyPct < 60 || lowSupplyDivs > 0 ? 'text-rose-400' : 'text-cyan-300'} />}
+          label={S.supply}
+          value={`${supplyPct}%`}
+          tone={supplyPct < 60 || lowSupplyDivs > 0 ? 'text-rose-300' : 'text-cyan-200'}
+          onClick={() => setUnitLens('supply')}
+          tip={
+            <>
+              <Row name={S.supplyThroughput} value={`${supplyPct}%`} />
+              <Row
+                name={S.lowSupplyDivs}
+                value={<DeltaValue value={lowSupplyDivs} decimals={0} invertGood formatted={lowSupplyDivs > 0 ? `-${lowSupplyDivs}` : '+0'} />}
+              />
+            </>
+          }
+        />
+
+        <Stat
+          icon={<Anchor size={12} className="text-blue-300" />}
           label={HUD_AR.tradeShips}
           value={playerDetail?.merchantConvoys ?? 0}
-          tip={HUD_AR.tradeDetail}
-        />
-        <Stat
-          icon={<Globe size={11} className={tension >= 50 ? 'text-rose-400' : 'text-emerald-300'} />}
-          label={HUD_AR.tension}
-          value={`${tension}%`}
+          tone="text-blue-200"
           tip={
-            <div className="space-y-1">
-              <div className="text-slate-400">{causes.length ? HUD_AR.tensionCauses : HUD_AR.tensionNoCauses}</div>
-              {causes.map((e) => (
-                <div key={e.id}>• {formatCausalEventAr(e)}</div>
-              ))}
-            </div>
+            <>
+              <Row name={S.merchantConvoys} value={playerDetail?.merchantConvoys ?? 0} />
+              <Row name={S.navalFleets} value={playerFleetsCount} />
+              <div className="text-slate-400">{HUD_AR.tradeDetail}</div>
+            </>
           }
         />
       </div>
 
-      {/* Center: money, warnings and actions */}
+      {/* Center: treasury & debt side by side, plus utility actions */}
       <div className="flex shrink-0 items-center gap-1">
-        <Stat
-          icon={<Coins size={11} className="text-emerald-400" />}
-          label={HUD_AR.treasury}
-          value={fmtMoney(treasury)}
-          tone={monthlyNet >= 0 ? 'text-emerald-200' : 'text-rose-300'}
-          tip={
-            <>
-              <Row name={HUD_AR.income} value={fmtMoney(cfBreakdown?.income ?? monthlyIncome)} />
-              <Row name={HUD_AR.expenses} value={fmtMoney(cfBreakdown?.expenses ?? monthlyExpenses)} />
-              <Row name={HUD_AR.net} value={fmtMoney(monthlyNet, true)} />
-              <div className="text-slate-400"><Bidi>{HUD_AR.settlementIn(daysToSettlement)}</Bidi></div>
-            </>
-          }
-        />
-        {(
-          [
-            [alerts.idleFactories, HUD_AR.alertIdle, Hammer, () => openWindow('economy')],
-            [alerts.missingEquipment, HUD_AR.alertEquipment, PackageX, () => openWindow('forces')],
-            [alerts.emptySlot, HUD_AR.alertResearch, Lightbulb, () => setFocusTreeOpen(true)],
-          ] as const
-        ).map(([on, text, Icon, go]) =>
-          on ? (
-            <button
-              key={text}
-              type="button"
-              onClick={go}
-              title={text}
-              aria-label={text}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-tension-amber/70 bg-tension-amber/15 text-amber-300 transition duration-150 hover:bg-tension-amber/30"
-            >
-              <Icon size={12} />
-            </button>
-          ) : null,
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setVictoryPopoverOpen(false);
-            setSaveMenuOpen(false);
-            setFocusTreeOpen(!focusTreeOpen);
-          }}
-          title={`${UI_AR.focusTree} (مفتاح 1)`}
-          aria-label={UI_AR.focusTree}
-          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${focusTreeOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
-        >
-          <Landmark size={13} className="shrink-0 text-sky-400" />
-          <span className="hidden min-[1800px]:inline">{UI_AR.focusTree}</span>
-          {activeFocus && <span className="font-mono text-[11px] tabular-nums text-sky-200"><Bidi>{focusPct}%</Bidi></span>}
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/80 bg-panel/70 px-1 py-0.5">
+          <Stat
+            icon={<Coins size={12} className="text-emerald-400" />}
+            label={HUD_AR.treasury}
+            value={fmtMoney(treasury)}
+            tone={monthlyNet >= 0 ? 'text-emerald-200' : 'text-rose-300'}
+            onClick={() => openWindow('economy')}
+            tip={
+              <>
+                <Row
+                  name={HUD_AR.income}
+                  value={<DeltaValue value={cfBreakdown?.income ?? monthlyIncome} formatted={`+${moneyAr(cfBreakdown?.income ?? monthlyIncome)}`} />}
+                />
+                <Row
+                  name={HUD_AR.expenses}
+                  value={<DeltaValue value={-(cfBreakdown?.expenses ?? monthlyExpenses)} formatted={`-${moneyAr(cfBreakdown?.expenses ?? monthlyExpenses)}`} />}
+                />
+                <div className="mt-1 border-t border-border/60 pt-1">
+                  <Row
+                    name={HUD_AR.net}
+                    value={<DeltaValue value={monthlyNet} formatted={fmtMoney(monthlyNet, true)} />}
+                  />
+                </div>
+                <div className="text-slate-400"><Bidi>{HUD_AR.settlementIn(daysToSettlement)}</Bidi></div>
+              </>
+            }
+          />
+          <div className="h-6 w-px bg-border/80" />
+          <Stat
+            icon={<Scale size={12} className={debtToGdp >= 60 ? 'text-rose-400' : 'text-amber-300'} />}
+            label={S.debt}
+            value={`${debtToGdp}%`}
+            tone={debtToGdp >= 60 ? 'text-rose-300' : 'text-amber-200'}
+            onClick={() => openWindow('economy')}
+            tip={
+              <>
+                <Row name={S.debtToGdp} value={`${debtToGdp}%`} />
+                <Row name={S.debtTrend} value={<DeltaValue value={debtTrend} suffix="%" decimals={1} invertGood />} />
+                <Row name={S.gdpBillions} value={moneyAr(gdpBillions)} />
+              </>
+            }
+          />
+        </div>
+
         <button
           type="button"
           onClick={() => setLedgerOpen(!ledgerOpen)}
@@ -452,16 +542,6 @@ export function TopBar() {
         >
           <BarChart3 size={13} className="shrink-0 text-gold" />
           <span className="hidden min-[1800px]:inline">سجل الدول</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setInfluenceMarketOpen(!influenceMarketOpen)}
-          title={UI_AR.influenceMarket}
-          aria-label={UI_AR.influenceMarket}
-          className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[11px] font-bold transition duration-150 ${influenceMarketOpen ? 'border-gold/75 bg-gold/20 text-amber-100' : 'border-border bg-panel/95 text-slate-200 hover:border-gold/60'}`}
-        >
-          <Briefcase size={13} className="shrink-0 text-emerald-400" />
-          <span className="hidden min-[1800px]:inline">النفوذ</span>
         </button>
         <button
           type="button"
@@ -768,7 +848,7 @@ export function TopBar() {
     </header>
 
     {confirmOpen && (
-      <div role="alertdialog" aria-label={HUD_AR.newCampaign} className="fixed top-20 left-1/2 z-50 w-72 -translate-x-1/2 rounded-xl border border-tension-amber/60 bg-surface p-3 text-right shadow-2xl">
+      <div role="alertdialog" aria-label={HUD_AR.newCampaign} className="fixed top-[104px] left-1/2 z-50 w-72 -translate-x-1/2 rounded-xl border border-tension-amber/60 bg-surface p-3 text-right shadow-2xl">
         <p className="text-xs font-bold text-slate-100">{HUD_AR.confirmNew}</p>
         <div className="mt-3 flex gap-2">
           <button
@@ -795,7 +875,7 @@ export function TopBar() {
     {politicsOpen && (
       <section
         aria-label={HUD_AR.politicsTitle}
-        className="fixed top-20 right-3 z-40 max-h-[calc(100vh-96px)] w-[372px] overflow-y-auto rounded-xl border border-gold/50 bg-surface p-3 text-right shadow-2xl"
+        className="fixed top-[104px] right-3 z-40 max-h-[calc(100vh-116px)] w-[372px] overflow-y-auto rounded-xl border border-gold/50 bg-surface p-3 text-right shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-border pb-2">
           <h2 className="font-editorial text-base font-bold text-slate-50">{HUD_AR.politicsTitle}</h2>

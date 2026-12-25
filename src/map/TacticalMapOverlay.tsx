@@ -14,6 +14,7 @@ import {
   divisionCounterTitleAr,
   formatSoldiersApproxAr,
   formatSoldiersAr,
+  MAP_CONTROLS_AR,
   PLAIN_LABEL_AR,
   MAP_UI_AR,
 } from '../i18n/ar';
@@ -38,7 +39,7 @@ import { registerKey } from '../ui/keyboard';
 import { SelectionPanel } from '../ui/SelectionPanel';
 import { BattleWindow } from '../ui/BattleWindow';
 import { findTileAt } from './tileGeoJson';
-import { boxBetween, divisionsInBox, type SelectionBox } from './boxSelect';
+import { boxBetween, classifyPointerGesture, divisionsInBox, isDragGesture, type SelectionBox } from './boxSelect';
 import {
   AirRoleIconSvg,
   CasBomberSvg,
@@ -120,12 +121,13 @@ export function stackSoldiers(divs: readonly DivisionUnit[]): number {
   );
 }
 
-/** Own fleets are solid pills, allied ones soft boxes; other fleets are sharp, dashed boxes with a diamond mark. */
-export function fleetBadgeShape(isPlayer: boolean, isAllied = false): string {
+/** Own fleets are solid pills, allied ones soft green boxes; friendly foreign fleets are neutral slate, only hostile fleets are red. */
+export function fleetBadgeShape(isPlayer: boolean, isAllied = false, isHostile = false): string {
   if (isPlayer) return 'rounded-full border-solid px-2 border-ocean hover:border-gold/70';
-  return isAllied
-    ? 'rounded-md border-double px-1.5 border-air-green'
-    : 'rounded-none border-dashed px-1.5 border-contested-red';
+  if (isAllied) return 'rounded-md border-double px-1.5 border-air-green';
+  return isHostile
+    ? 'rounded-none border-dashed px-1.5 border-contested-red'
+    : 'rounded-none border-dashed px-1.5 border-slate-400/80';
 }
 
 /** The sea tile under a click, when the click is not far from any. */
@@ -187,6 +189,9 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
   const selectBattle = useSimStore((s) => s.selectBattle);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const selectCountry = useSimStore((s) => s.selectCountry);
+  const legacyMapControls = useSimStore((s) => s.legacyMapControls);
+  const mapControlsHintSeen = useSimStore((s) => s.mapControlsHintSeen);
+  const dismissMapControlsHint = useSimStore((s) => s.dismissMapControlsHint);
 
   // Sync overlay coordinates synchronously with MapLibre camera movement (pan, wheel zoom, inertia, resize)
   useEffect(() => {
@@ -346,58 +351,143 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
     if (selectedDivisionIds.length === 0) setRailMode(false);
   }, [selectedDivisionIds]);
 
-  // Right-click: march the selected divisions to any tile they can reach.
-  useEffect(() => {
-    if (!map) return;
-    const onContext = (e: { lngLat: { lng: number; lat: number }; originalEvent: MouseEvent; preventDefault: () => void }) => {
-      const { selectedDivisionIds: ids } = useSimStore.getState();
-      const tile = ids.length > 0 ? findTileAt(e.lngLat.lng, e.lngLat.lat) : undefined;
-      if (!tile) return;
-      e.preventDefault();
-      e.originalEvent.preventDefault();
-      for (const divisionId of ids) {
-        sendCommand(
-          { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
-          MAP_UI_AR.marchOrdered(getStrategicZoneById(tile.zoneId)?.nameAr ?? ''),
-        );
-      }
-    };
-    map.on('contextmenu', onContext);
-    return () => {
-      map.off('contextmenu', onContext);
-    };
-  }, [map, playerCountry, sendCommand]);
-
-  // Box select: shift-drag a rectangle over our counters.
+  // Box select & map pan controls:
+  // New mode (default): left-drag box-selects own divisions; right-drag / middle-drag / arrow keys / screen edge pan; short right-click marches.
+  // Legacy mode: MapLibre default left-drag pans; Shift+left-drag box-selects; right-click marches.
   const [box, setBox] = useState<SelectionBox | null>(null);
   const ownDivisionsRef = useRef<DivisionUnit[]>([]);
   ownDivisionsRef.current = playerDetail?.divisions ?? [];
+
   useEffect(() => {
     if (!map) return;
     map.boxZoom?.disable();
-    const onDown = (e: { point: { x: number; y: number }; originalEvent: MouseEvent; preventDefault: () => void }) => {
-      if (!e.originalEvent.shiftKey || e.originalEvent.button !== 0) return;
+    const canvas = map.getCanvas();
+
+    if (legacyMapControls) {
+      map.dragPan?.enable();
+    } else {
+      map.dragPan?.disable();
+    }
+
+    const onContextMenu = (e: MouseEvent) => {
       e.preventDefault();
-      const start = e.point;
-      const bounds = map.getCanvas().getBoundingClientRect();
+    };
+
+    const onMouseDown = (e: MouseEvent) => {
+      const bounds = canvas.getBoundingClientRect();
       const at = (m: MouseEvent) => ({ x: m.clientX - bounds.left, y: m.clientY - bounds.top });
-      // The pointer may cross counters or panels on the way, so the window follows it.
-      const onMove = (m: MouseEvent) => setBox(boxBetween(start, at(m)));
-      const onUp = (u: MouseEvent) => {
-        window.removeEventListener('mousemove', onMove);
-        setBox(null);
-        const end = at(u);
-        const ids = divisionsInBox(ownDivisionsRef.current, boxBetween(start, end), (lng, lat) => project(map, lng, lat));
-        if (ids.length > 0) selectDivisions(ids);
-      };
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp, { once: true });
+      const start = at(e);
+
+      // Left-button box selection (always in new mode, or with Shift in legacy mode)
+      if (e.button === 0 && (!legacyMapControls || e.shiftKey)) {
+        if (legacyMapControls) e.preventDefault();
+        let dragging = false;
+        const onMove = (m: MouseEvent) => {
+          const cur = at(m);
+          if (!dragging && isDragGesture(start, cur)) dragging = true;
+          if (dragging) setBox(boxBetween(start, cur));
+        };
+        const onUp = (u: MouseEvent) => {
+          window.removeEventListener('mousemove', onMove);
+          setBox(null);
+          if (!dragging) return;
+          const ids = divisionsInBox(
+            ownDivisionsRef.current,
+            boxBetween(start, at(u)),
+            (lng, lat) => project(map, lng, lat),
+          );
+          if (ids.length > 0) selectDivisions(ids);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp, { once: true });
+        return;
+      }
+
+      // Right-button or middle-button: pan on drag; short right-click marches selected divisions
+      if (e.button === 2 || e.button === 1) {
+        e.preventDefault();
+        let prev = { x: e.clientX, y: e.clientY };
+        const onMove = (m: MouseEvent) => {
+          const dx = m.clientX - prev.x;
+          const dy = m.clientY - prev.y;
+          prev = { x: m.clientX, y: m.clientY };
+          if (dx !== 0 || dy !== 0) {
+            map.panBy([-dx, -dy], { animate: false });
+          }
+        };
+        const onUp = (u: MouseEvent) => {
+          window.removeEventListener('mousemove', onMove);
+          if (e.button === 2 && classifyPointerGesture(start, at(u)) === 'click') {
+            const { selectedDivisionIds: ids } = useSimStore.getState();
+            if (ids.length === 0) return;
+            const lngLat = map.unproject([at(u).x, at(u).y]);
+            const tile = findTileAt(lngLat.lng, lngLat.lat);
+            if (!tile) return;
+            for (const divisionId of ids) {
+              sendCommand(
+                { type: 'moveDivision', country: playerCountry, divisionId, targetZoneId: tile.zoneId, targetTileId: tile.id },
+                MAP_UI_AR.marchOrdered(getStrategicZoneById(tile.zoneId)?.nameAr ?? ''),
+              );
+            }
+          }
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp, { once: true });
+      }
     };
-    map.on('mousedown', onDown);
+
+    // Arrow keys pan the map when not typing in an input
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      const step = 90;
+      if (e.key === 'ArrowUp') { e.preventDefault(); map.panBy([0, -step], { duration: 120 }); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); map.panBy([0, step], { duration: 120 }); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); map.panBy([-step, 0], { duration: 120 }); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); map.panBy([step, 0], { duration: 120 }); }
+    };
+
+    // Gentle screen-edge panning in new mode
+    let edgeRaf = 0;
+    const pointer = { x: -1, y: -1, active: false };
+    const onWinMove = (e: MouseEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = e.target === canvas;
+    };
+    const onWinLeave = () => { pointer.active = false; };
+    const tickEdge = () => {
+      if (!legacyMapControls && pointer.active) {
+        const margin = 16;
+        const speed = 10;
+        let dx = 0;
+        let dy = 0;
+        if (pointer.x >= 0 && pointer.x < margin) dx = -speed;
+        else if (pointer.x > window.innerWidth - margin) dx = speed;
+        if (pointer.y > 96 && pointer.y < 96 + margin) dy = -speed;
+        else if (pointer.y > window.innerHeight - margin) dy = speed;
+        if (dx !== 0 || dy !== 0) map.panBy([dx, dy], { animate: false });
+      }
+      edgeRaf = requestAnimationFrame(tickEdge);
+    };
+    edgeRaf = requestAnimationFrame(tickEdge);
+
+    canvas.addEventListener('contextmenu', onContextMenu);
+    canvas.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousemove', onWinMove, { passive: true });
+    window.addEventListener('mouseleave', onWinLeave);
+
     return () => {
-      map.off('mousedown', onDown);
+      cancelAnimationFrame(edgeRaf);
+      canvas.removeEventListener('contextmenu', onContextMenu);
+      canvas.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousemove', onWinMove);
+      window.removeEventListener('mouseleave', onWinLeave);
+      map.dragPan?.enable();
     };
-  }, [map, selectDivisions]);
+  }, [map, legacyMapControls, playerCountry, selectDivisions, sendCommand]);
 
   const railTargets = useMemo(
     () => getCountryStrategicZones(playerCountry).map((zone) => ({ zone, isSea: false })),
@@ -610,6 +700,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       convoys: convoyRoutes,
       day,
       navyLens: lens === 'navy',
+      unitLens: lens,
     };
     let cached: { sig: string; markers: SceneMarker[] } | null = null;
     return (): SceneMarker[] => {
@@ -1156,8 +1247,10 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       {/* 2A. Top-Down Military Fleets (Warships & Transport Ships) */}
       {markers.map(({ data, box: b }) => {
         if (data.kind !== 'fleet') return null;
-        const { fleet } = data;
+        const { fleet, mergedCount, compact } = data;
         const isPlayer = fleet.countryIndex === playerCountry;
+        const isAllied = !isPlayer && allySet.has(fleet.countryIndex);
+        const isHostile = !isPlayer && !isAllied && enemySet.has(fleet.countryIndex);
         const isTransportHeavy = fleet.transportShips > fleet.warships;
         const sz = SEA_ZONE_DEFS[fleet.seaZoneId];
         const nextSea = sz?.adjacentSeaZones[0] ? SEA_ZONE_DEFS[sz.adjacentSeaZones[0]] : null;
@@ -1180,47 +1273,49 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
                 setActiveFleetPopoverId(activeFleetPopoverId === fleet.id ? null : fleet.id);
               }}
               title={isolateNumbers(
-                `${isPlayer ? '' : `${countryNameAr(fleet.countryIndex)} — `}${fleet.nameAr} · حربيات ${fleet.warships} · نقل ${fleet.transportShips} · المهمة: ${NAVAL_MISSION_AR[fleet.mission]} · ${fleetSeaNameAr(fleet)}`,
+                `${isPlayer ? '' : `${countryNameAr(fleet.countryIndex)} — `}${fleet.nameAr}${mergedCount > 1 ? ` (${MAP_CONTROLS_AR.mergedFleets(mergedCount)})` : ''} · حربيات ${fleet.warships} · نقل ${fleet.transportShips} · المهمة: ${NAVAL_MISSION_AR[fleet.mission]} · ${fleetSeaNameAr(fleet)}`,
               )}
-              className={`flex h-full w-full items-center justify-center gap-1 whitespace-nowrap border-2 bg-surface/92 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${fleetBadgeShape(isPlayer, playerDetail?.allies.includes(fleet.countryIndex))}`}
+              className={`flex h-full w-full items-center justify-center gap-1 whitespace-nowrap border-2 bg-surface/92 py-0.5 shadow-lg backdrop-blur-sm transition duration-150 hover:scale-105 ${fleetBadgeShape(isPlayer, isAllied, isHostile)}`}
             >
-              {!isPlayer && !allySet.has(fleet.countryIndex) && (
+              {isHostile && (
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-contested-red" />
               )}
-              {!isPlayer && <CountryMiniFlag countryId={nationMeta?.countryId} fallbackColor={nationMeta?.mapColor} />}
+              <CountryMiniFlag countryId={nationMeta?.countryId} fallbackColor={nationMeta?.mapColor} />
               <div style={{ transform: `rotate(${rot}deg)` }} className="shrink-0">
                 <UnitSprite
                   src={isTransportHeavy ? '/assets/units/transport_ship.webp' : '/assets/units/warship.webp'}
                   alt={fleet.nameAr}
-                  className="h-5 w-7 object-contain"
+                  className={compact ? 'h-4 w-5 object-contain' : 'h-5 w-7 object-contain'}
                   fallback={
                     isTransportHeavy ? (
                       <TransportShipSvg
-                        className="h-5 w-7"
-                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : '#f87171')}
+                        className={compact ? 'h-4 w-5' : 'h-5 w-7'}
+                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : isHostile ? '#f87171' : '#94a3b8')}
                       />
                     ) : (
                       <WarshipSvg
-                        className="h-5 w-7"
-                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : '#f87171')}
+                        className={compact ? 'h-4 w-5' : 'h-5 w-7'}
+                        color={nationMeta?.mapColor ?? (isPlayer ? '#38bdf8' : isHostile ? '#f87171' : '#94a3b8')}
                       />
                     )
                   }
                 />
               </div>
-              <div className="flex flex-col items-start leading-none">
-                <span className="text-[11px] font-bold leading-[14px] text-slate-100">{MAP_UI_AR.warships(fleet.warships)}</span>
-                <span className="text-[11px] font-semibold leading-[14px] text-sky-300">{MAP_UI_AR.transports(fleet.transportShips)}</span>
-              </div>
+              {!compact && (
+                <div className="flex flex-col items-start leading-none">
+                  <span className="text-[11px] font-bold leading-[14px] text-slate-100">{MAP_UI_AR.warships(fleet.warships)}</span>
+                  <span className="text-[11px] font-semibold leading-[14px] text-sky-300">{MAP_UI_AR.transports(fleet.transportShips)}</span>
+                </div>
+              )}
             </button>
           </div>
         );
       })}
 
-      {/* 2B. Top-Down Commercial Ships (Oil Tankers & Container Ships along Convoy Routes) */}
+      {/* 2B. Top-Down Commercial Ships (One merged icon per sea area) */}
       {markers.map(({ data, box: b }) => {
         if (data.kind !== 'convoy') return null;
-        const { route } = data;
+        const { route, totalCount } = data;
         const isTrade = route.kind === 'trade';
         const statusClass =
           route.status === 'raided'
@@ -1233,7 +1328,7 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
           <div
             key={`cnv-${route.id}`}
             style={{ left: (b[0] + b[2]) / 2, top: (b[1] + b[3]) / 2 }}
-            title={isolateNumbers(`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${route.count} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`)}
+            title={isolateNumbers(`قافلة تجارية (${isTrade ? 'نفط/تجارة' : 'إمداد'}) · ${totalCount} سفينة · كفاءة ${Math.round(route.efficiency * 100)}%`)}
             className={`pointer-events-auto absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded border bg-[#0f172a]/88 px-1 py-0.5 shadow-md ${statusClass}`}
           >
             <UnitSprite
@@ -1242,10 +1337,27 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
               className="h-4 w-6 object-contain"
               fallback={isTrade ? <OilTankerSvg className="h-4 w-6" /> : <ContainerShipSvg className="h-4 w-6" />}
             />
-            <span className="text-[11px] font-bold text-amber-200">{route.count}</span>
+            <span className="text-[11px] font-bold text-amber-200">{totalCount}</span>
           </div>
         );
       })}
+
+      {/* One-time map controls hint banner */}
+      {!legacyMapControls && !mapControlsHintSeen && (
+        <div
+          dir="rtl"
+          className="pointer-events-auto fixed bottom-24 left-1/2 z-30 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3.5 py-2 text-[11px] font-bold text-slate-200 shadow-2xl backdrop-blur-md"
+        >
+          <span>{MAP_CONTROLS_AR.hintText}</span>
+          <button
+            type="button"
+            onClick={dismissMapControlsHint}
+            className="shrink-0 rounded-lg border border-gold/60 bg-gold/20 px-2.5 py-1 text-[11px] font-bold text-amber-100 hover:bg-gold/35"
+          >
+            {MAP_CONTROLS_AR.hintDismiss}
+          </button>
+        </div>
+      )}
 
       {/* 3. Air / CAS Presence Indicators */}
       {markers.map(({ data, box: b }) => {
