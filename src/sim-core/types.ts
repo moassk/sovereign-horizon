@@ -1524,6 +1524,8 @@ export type PlayerCommand =
   | { type: 'pauseFrontPlan'; country: number; planId: number }
   | { type: 'deleteFrontPlan'; country: number; planId: number }
   | { type: 'occupyZone'; country: number; divisionIds: number[]; zoneId: string }
+  | { type: 'acceptCeasefire'; country: number; warId: number }
+  | { type: 'refuseCeasefire'; country: number; warId: number }
   | { type: 'transportDivisions'; country: number; divisionIds: number[]; portZoneId: string }
   | { type: 'enactGovDecision'; country: number; decisionId: string }
   | { type: 'takeLoan'; country: number; amountB: number }

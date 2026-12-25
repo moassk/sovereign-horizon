@@ -98,6 +98,7 @@ import { askForVote, callAllyToWar, sendWarAid } from './warAid';
 import { lobbyP5Veto, proposeUnscResolution } from './unsc';
 import { COMING_SOON_AR } from './engineViews';
 import { cooldownReasonAr } from './cooldowns';
+import { answerCeasefireOffer } from './pulse';
 import { occupyZone } from './occupyOrders';
 import {
   declareIndependence,
@@ -687,6 +688,14 @@ export function applyCommands(w: WorldState): void {
         );
         break;
       }
+      case 'acceptCeasefire':
+      case 'refuseCeasefire':
+        attempt(
+          'NO_CEASEFIRE_OFFER',
+          () => answerCeasefireOffer(w, c, cmd.warId, cmd.type === 'acceptCeasefire'),
+          () => 'لا يوجد عرض وقف إطلاق نار قائم في هذه الحرب.',
+        );
+        break;
       case 'requestAutonomy': {
         const answer = requestAutonomy(w, c);
         if (!answer.ok) refuse(w, c, 'AUTONOMY_REFUSED', answer.reasonAr ?? GENERIC);

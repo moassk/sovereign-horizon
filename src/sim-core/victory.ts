@@ -36,6 +36,7 @@ import {
   type WorldState,
 } from './types';
 import { clamp, countAlliances, militaryPower } from './util';
+import { getCountryStrategicZones } from './theater';
 import { VICTORY } from './victoryRules';
 
 export const INTERNAL_COLLAPSE_DAYS = 180;
@@ -526,10 +527,11 @@ export function evaluateTier1VictoryRace(w: WorldState): Tier1VictoryRaceSnapsho
 /** Daily tracker for Internal Collapse (stability < 10 for 180 consecutive days). */
 export function dailyVictoryLossTick(w: WorldState): void {
   // A capital that ever falls is remembered: the security path needs one never lost.
-  for (const zoneId in w.zoneControl) {
-    if (!zoneId.endsWith('_capital')) continue;
-    const nation = w.index[zoneId.slice(0, -'_capital'.length)];
-    if (nation !== undefined && w.zoneControl[zoneId] !== nation) w.capitalLost[nation] = 1;
+  for (let c = 0; c < w.n; c++) {
+    // The first zone of a nation is its capital, whatever its id says (IRQ_baghdad, SAU_riyadh).
+    const capital = getCountryStrategicZones(c)[0]?.id;
+    const holder = capital === undefined ? undefined : w.zoneControl[capital];
+    if (holder !== undefined && holder !== c) w.capitalLost[c] = 1;
   }
   const p = w.player;
   if (p < 0 || p >= w.n) return;

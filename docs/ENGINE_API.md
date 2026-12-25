@@ -96,8 +96,14 @@ Who would fight the player after a surprise attack, by target country. A target 
 ### Occupying a whole zone ✅ (E2)
 `occupyZone` spreads the divisions over the zone's tiles and they go on until all of it is taken. `moveDivision` to an enemy zone **without** `targetTileId` now does the same. A division on such an order has `occupyZoneId`. `war.front` of a war the player fights is now the balance of land (−100 to 100), not a hidden value.
 
-### Ceasefire offers ✅ (E2)
-The offer comes as a news question (`ceasefire:accept:<warId>` / `ceasefire:refuse:<warId>`), after 5 years or when a side is exhausted. A conference with `ceasefire: true` has no loser: hide the word «خسر», and `puppetNation` is refused in it.
+### `ceasefireOffers` ✅ (E11)
+Ceasefires waiting for the player's answer, after 5 years of war (`max_duration`) or when a side is exhausted (`negotiated`). The war **goes on** until the answer. The same offer comes as a news question that needs a decision; the two commands below also settle that question. A refusal costs stability and tension and is final for this war.
+
+```json
+[{ "warId": 12, "playerIndex": 137, "opponentIndex": 71, "offeredDay": 1830, "refusalStabilityCost": 15, "refusalTensionCost": 12, "reason": "max_duration" }]
+```
+
+A conference with `ceasefire: true` has no loser: hide the word «خسر», and `puppetNation` is refused in it.
 
 ### `cooldowns` ✅ (E1)
 Diplomatic steps the player must wait for. `kind`: `peace` or `relations`. A command given too early is refused with the days left.
@@ -136,6 +142,8 @@ Three paths: `economic`, `bloc`, `military`. Each has its `conditions`: `value20
 | `pauseFrontPlan` | ⏳ E3 | `{ "type": "pauseFrontPlan", "country": 137, "planId": 1 }` |
 | `deleteFrontPlan` | ⏳ E3 | `{ "type": "deleteFrontPlan", "country": 137, "planId": 1 }` |
 | `occupyZone` | ✅ E2 | `{ "type": "occupyZone", "country": 137, "divisionIds": [412, 413], "zoneId": "IRQ_basra" }` |
+| `acceptCeasefire` | ✅ E11 | `{ "type": "acceptCeasefire", "country": 137, "warId": 12 }` |
+| `refuseCeasefire` | ✅ E11 | `{ "type": "refuseCeasefire", "country": 137, "warId": 12 }` |
 | `transportDivisions` | ⏳ E5 | `{ "type": "transportDivisions", "country": 157, "divisionIds": [9], "portZoneId": "KWT_capital" }` |
 | `enactGovDecision` | ⏳ E7 | `{ "type": "enactGovDecision", "country": 137, "decisionId": "anti_corruption" }` |
 | `takeLoan` | ⏳ E7 | `{ "type": "takeLoan", "country": 137, "amountB": 3.8 }` |

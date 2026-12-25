@@ -13,6 +13,7 @@ import { canProduceLocally } from './production';
 import { EQUIPMENT_TYPES, type FactoryLine, type ImportContract } from './types';
 import { zoneNeedsWork } from './construction';
 import { buildSubjectStates } from './subjects';
+import { getPendingCeasefireOffers, type CeasefireOffer } from './peaceConference';
 import { playerWarJoiners, type WarJoiner } from './warJoiners';
 import { listCooldowns, type CooldownKind } from './cooldowns';
 import { getCountryStrategicZones, getZoneOwner } from './theater';
@@ -232,6 +233,8 @@ export interface CountryDetailView {
   victoryProgress?: VictoryProgressView[];
   /** Nations that would fight the player if it attacked by surprise, by target. */
   warJoiners?: Record<number, WarJoiner[]>;
+  /** Ceasefires on the player's desk; each war goes on until the answer. */
+  ceasefireOffers?: CeasefireOffer[];
   /** Diplomatic steps the player has to wait for. */
   cooldowns?: { kind: CooldownKind; target: number; daysLeft: number }[];
   foggedTiles?: string[];
@@ -654,6 +657,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.loanDebtB = 0;
   detail.stabilityWarning = buildStabilityWarning(w, w.player);
   detail.warJoiners = playerWarJoiners(w);
+  detail.ceasefireOffers = getPendingCeasefireOffers(w);
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = { slots: 0, slotsUsed: 0, pointsPerMonth: 0, sources: [], items: [] };

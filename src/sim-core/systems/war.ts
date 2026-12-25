@@ -166,7 +166,8 @@ function resolveWar(w: WorldState, war: War): void {
     const refused = hasRefusedCeasefireOffer(w, war.id);
     if (!refused) {
       stopFighting(w, war, 'max_duration');
-      return;
+      // An offer on the player's desk does not stop the war: it goes on until the answer.
+      if (!w.wars.includes(war)) return;
     }
   }
 
