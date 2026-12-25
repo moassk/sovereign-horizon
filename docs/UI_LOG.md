@@ -133,3 +133,19 @@
   - إضافة `src/ui/__tests__/u7Decisions.test.ts`.
   - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
 - **غير مكتمل:** لا يوجد.
+
+## U9 — الأخبار والحفظ التلقائي وإنذار الاستقرار والصقل
+- **ما تغير:**
+  - **الأخبار ([NewspaperModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/NewspaperModal.tsx)):**
+    - الاقتصار على `needsDecision` لفتح الأخبار في المنتصف؛ وتوجيه الأخبار العادية للأيقونة مع إشعار زاوية اختياري غير موقِف يختفي تلقائيًا خلال 5 ثوانٍ.
+    - تقييد السرعة بحد أقصى `2x` بعد إغلاق خبر حرب إذا كان اللاعب في حالة حرب.
+  - **الحفظ التلقائي واليدوي ([saveLoad.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/saveLoad.ts) و [TopBar.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/TopBar.tsx) و [App.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/App.tsx)):**
+    - حفظ تلقائي شهري في 3 خانات دوّارة مستقلة تمامًا عن الخانات اليدوية الـ3.
+    - حفظ واستعادة حالة الواجهة المرافقة (تقدم الدليل وإخفائه والسرعة) مع التحميل.
+    - طلب تأكيد قبل استبدال أي خانة حفظ يدوية مستخدمة.
+  - **مفاتيح الأرقام ([storeShortcuts.ts](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/storeShortcuts.ts)):** إغلاق النوافذ الكبرى الحاجبة عند الضغط على مفاتيح الأرقام حتى لا تفتح أي لوحة خلف نافذة أخرى.
+  - **إنذار الاستقرار ([StabilityWarningModal.tsx](file:///C:/Users/m7110/Documents/sovereign-ui/src/ui/StabilityWarningModal.tsx)):** يفتح مرة واحدة في المنتصف عند هبوط الاستقرار إلى `<= 20%` موضحًا السبب وما يساعد على رفعه، ثم يبقى كأيقونة إنذار حمراء في الشريط.
+- **الاختبارات والبوابة (GATE):**
+  - إضافة `src/ui/__tests__/u9Autosave.test.ts` (اختبار دوران الخانات الـ3 دون المساس باليدوية، استعادة حالة الواجهة، وإغلاق النوافذ الحاجبة بمفاتيح الأرقام).
+  - `npm run typecheck` ✅ | `npx vitest run src/map/__tests__/ src/ui/__tests__/` ✅ | `npm run build` ✅
+- **ملاحظة:** بقي بند الاختبار التفاعلي بالماوس (السعودية ضد اليمن لسنة كاملة) للفحص اليدوي أو عند اكتمال E1–E3، أما **U10 (الأبحاث)** فمتوقفة عن قصد حتى يكتمل `E9` حسب الخطة (`أيقونة الأبحاث تبقى مقفلة "قريبًا"`).

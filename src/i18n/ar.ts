@@ -1323,3 +1323,25 @@ export const U7_AR = {
   repayLoan: 'سداد قرض',
   loansComingSoon: 'نظام القروض قريبًا (E7).',
 } as const;
+
+export const U9_AR = {
+  autosavesTitle: 'الحفظ التلقائي الشهري (3 خانات دوّارة)',
+  autosaveSlot: (n: number) => `تلقائي ${n}`,
+  overwriteConfirmTitle: 'تأكيد استبدال الحفظ',
+  overwriteConfirmBody: (slot: number, desc: string) =>
+    `الخانة ${slot} تحتوي على حفظ (${desc}). هل تريد استبداله؟`,
+  overwriteConfirmBtn: 'نعم، استبدل',
+  newsCornerPrefix: 'خبر جديد:',
+  stabilityModalTitle: 'تحذير: الاستقرار الوطني في خطر!',
+  stabilityModalWhy: (stab: number, daysLeft: number | null) =>
+    daysLeft !== null
+      ? `هبط الاستقرار إلى ${stab}% (أقل من 10%). إذا لم يرتفع خلال ${daysAr(daysLeft)} ستنهار الدولة داخليًا.`
+      : `هبط الاستقرار إلى ${stab}% (20% أو أقل). استمرار الهبوط دون 10% يهدد بانهيار داخلي للحملة.`,
+  stabilityModalHelpsTitle: 'ما الذي يساعد على رفع الاستقرار؟',
+  stabilityModalHelps: [
+    'رفع ميزانية الرعاية الاجتماعية والأمن ومكافحة الفساد من لوحة السياسات.',
+    'خفض الضرائب المرتفعة وتقليل إنهاك الحرب عبر إنهاء الحروب الطويلة.',
+    'تنفيذ قرارات داخلية داعمة للاستقرار من شجرة القرارات أو القرارات السياسية.',
+  ],
+  stabilityModalAck: 'فهمت — إبقاء التنبيه في الشريط',
+} as const;

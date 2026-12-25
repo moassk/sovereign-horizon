@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, UI_AR, moneyAr } from '../i18n/ar';
+import { formatSimDateAr, HUD_AR, MENU_STRIP_AR, U9_AR, UI_AR, moneyAr } from '../i18n/ar';
 import { CountryMiniFlag } from '../map/unitSprites';
 import {
   CONSCRIPTION_LAW_DEFS,
@@ -37,7 +37,16 @@ import {
   getEconomicCycleModifiers,
 } from '../sim-core';
 import type { SimSpeed } from '../worker/protocol';
-import { downloadSaveJson, listSaveSlots, loadFromSlot, parseSaveFile, saveToSlot } from './saveLoad';
+import {
+  downloadSaveJson,
+  listAutosaveSlots,
+  listSaveSlots,
+  loadAutosaveSlot,
+  loadFromSlot,
+  loadUiCompanion,
+  parseSaveFile,
+  saveToSlot,
+} from './saveLoad';
 import { useUnitLens } from './LensBar';
 import { VictoryPathsContent } from './VictoryPanel';
 import { useSimStore } from './store';
@@ -294,16 +303,49 @@ export function TopBar() {
     setInspectorTab(tab);
   };
 
+  const [overwriteSlot, setOverwriteSlot] = useState<{ slot: number; desc: string } | null>(null);
   const slots = saveMenuOpen ? listSaveSlots() : [];
+  const autoSlots = saveMenuOpen ? listAutosaveSlots() : [];
 
-  const handleSlotSave = async (slot: number) => {
+  const doSlotSave = async (slot: number) => {
     try {
+      const st = useSimStore.getState();
       const data = await exportSave();
-      saveToSlot(slot, data);
+      saveToSlot(slot, data, {
+        quickGuideDismissed: st.quickGuideDismissed,
+        guideProgress: st.guideProgress,
+        speed: st.speed,
+      });
       showToast(`تم الحفظ في الخانة ${slot}`);
+      setOverwriteSlot(null);
       setSaveMenuOpen(false);
     } catch {
       showToast('تعذر حفظ اللعبة');
+    }
+  };
+
+  const handleSlotSave = (slot: number, existingDesc?: string) => {
+    if (existingDesc) {
+      setOverwriteSlot({ slot, desc: existingDesc });
+      return;
+    }
+    void doSlotSave(slot);
+  };
+
+  const loadWithCompanion = (save: ReturnType<typeof loadFromSlot>, companionKey: string) => {
+    if (!save) return;
+    loadSave(save);
+    const ui = loadUiCompanion(companionKey);
+    if (ui) {
+      if (typeof ui.quickGuideDismissed === 'boolean' && ui.quickGuideDismissed) {
+        useSimStore.getState().dismissQuickGuide();
+      }
+      if (ui.guideProgress) {
+        useSimStore.setState({ guideProgress: ui.guideProgress });
+      }
+      if (ui.speed && ui.speed >= 1 && ui.speed <= 5) {
+        setSpeed(ui.speed as Exclude<SimSpeed, 0>, true);
+      }
     }
   };
 
@@ -647,7 +689,7 @@ export function TopBar() {
                         <div className="flex shrink-0 gap-1">
                           <button
                             type="button"
-                            onClick={() => handleSlotSave(slot)}
+                            onClick={() => handleSlotSave(slot, meta ? `${meta.countryNameAr} · ${meta.dateAr}` : undefined)}
                             className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
                           >
                             حفظ
@@ -655,10 +697,7 @@ export function TopBar() {
                           {meta && (
                             <button
                               type="button"
-                              onClick={() => {
-                                const s = loadFromSlot(slot);
-                                if (s) loadSave(s);
-                              }}
+                              onClick={() => loadWithCompanion(loadFromSlot(slot), `manual_${slot}`)}
                               className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25"
                             >
                               تحميل
@@ -668,6 +707,60 @@ export function TopBar() {
                       </div>
                     );
                   })}
+                </div>
+
+                {overwriteSlot && (
+                  <div className="mt-2 rounded-lg border border-amber-500/60 bg-amber-950/35 p-2 text-[11px]">
+                    <div className="font-bold text-amber-200">{U9_AR.overwriteConfirmTitle}</div>
+                    <p className="mt-0.5 text-slate-200">{U9_AR.overwriteConfirmBody(overwriteSlot.slot, overwriteSlot.desc)}</p>
+                    <div className="mt-1.5 flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setOverwriteSlot(null)}
+                        className="rounded border border-border bg-panel px-2 py-0.5 font-bold text-slate-300"
+                      >
+                        {HUD_AR.cancel}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void doSlotSave(overwriteSlot.slot)}
+                        className="rounded border border-amber-400/60 bg-amber-500/25 px-2 py-0.5 font-bold text-amber-100"
+                      >
+                        {U9_AR.overwriteConfirmBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-2.5 border-t border-slate-800 pt-2">
+                  <div className="mb-1.5 text-[11px] font-bold text-slate-400">{U9_AR.autosavesTitle}</div>
+                  <div className="space-y-1">
+                    {[1, 2, 3].map((slot, idx) => {
+                      const meta = autoSlots[idx];
+                      return (
+                        <div
+                          key={`auto-${slot}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-panel/60 px-2 py-1 text-[11px]"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-300">{U9_AR.autosaveSlot(slot)}: </span>
+                            <span className="truncate text-slate-400">
+                              {meta ? `${meta.countryNameAr} · ${meta.dateAr}` : 'فارغة'}
+                            </span>
+                          </div>
+                          {meta && (
+                            <button
+                              type="button"
+                              onClick={() => loadWithCompanion(loadAutosaveSlot(slot), `auto_${slot}`)}
+                              className="shrink-0 rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25"
+                            >
+                              تحميل
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="mt-2.5 flex gap-1.5 border-t border-slate-800 pt-2.5">

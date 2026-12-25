@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { UI_AR } from './i18n/ar';
 import { WorldMap } from './map/WorldMap';
@@ -16,8 +16,10 @@ import { NewspaperModal } from './ui/NewspaperModal';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
 import { CommandWindows } from './ui/CommandWindows';
+import { saveAutosaveRotating } from './ui/saveLoad';
 import { SidePanelsHost } from './ui/SidePanelsHost';
 import { SettingsModal } from './ui/SettingsModal';
+import { StabilityWarningModal } from './ui/StabilityWarningModal';
 import { useSimStore } from './ui/store';
 import { TankCustomizerModal } from './ui/TankCustomizerModal';
 import { TopBar } from './ui/TopBar';
@@ -35,9 +37,34 @@ export function App() {
   const dismissSimError = useSimStore((s) => s.dismissSimError);
   const toast = useSimStore((s) => s.toast);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
+  const day = useSimStore((s) => s.day);
+  const lastAutosaveMonthRef = useRef(0);
+
   useEffect(() => {
     boot(20000101);
   }, [boot]);
+
+  // Monthly rotating autosave (3 dedicated slots, never touching manual slots)
+  useEffect(() => {
+    if (phase !== 'playing') {
+      lastAutosaveMonthRef.current = 0;
+      return;
+    }
+    const month = Math.floor(day / 30);
+    if (month <= 0 || month === lastAutosaveMonthRef.current) return;
+    lastAutosaveMonthRef.current = month;
+    const st = useSimStore.getState();
+    void st
+      .exportSave()
+      .then((save) => {
+        saveAutosaveRotating(save, {
+          quickGuideDismissed: st.quickGuideDismissed,
+          guideProgress: st.guideProgress,
+          speed: st.speed,
+        });
+      })
+      .catch(() => {});
+  }, [phase, day]);
 
   return (
     <div
@@ -68,6 +95,7 @@ export function App() {
           <UnscPanel />
           <WorldLedgerModal />
           <NewspaperModal />
+          <StabilityWarningModal />
           <PeaceConferenceModal />
           <VictoryModal />
         </>
