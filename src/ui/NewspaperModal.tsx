@@ -3,6 +3,7 @@ import { Newspaper, PauseCircle, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import { formatSimDateAr, NEWS_AR, U9_AR, UI_AR } from '../i18n/ar';
 import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { ESCAPE_PRIORITY, registerKey } from './keyboard';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -82,8 +83,10 @@ export function NewspaperSheet({ news, children, headerExtra }: SheetProps) {
 
 /** The effects of a choice, one chip per effect. */
 function EffectChips({ summary }: { summary: string }) {
+  if (!summary.trim()) return null;
   return (
-    <span className="mt-1.5 flex flex-wrap gap-1">
+    <span className="mt-1.5 flex flex-wrap items-center gap-1">
+      <span className="text-[11px] font-bold text-gold">{PANELS_AR.effect}:</span>
       {summary.split('·').map((part) => (
         <span key={part} className="rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] text-sky-200">
           <bdi>{part.trim()}</bdi>

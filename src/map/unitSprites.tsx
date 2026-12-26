@@ -283,6 +283,15 @@ export function CountryMiniFlag({
           <line x1="4.5" y1="8.2" x2="13.5" y2="8.2" stroke="#f8fafc" strokeWidth="1" strokeLinecap="round" />
         </svg>
       );
+    case 'PSE':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#111827" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#007A3D" />
+          <path d="M0 0 L6.5 6 L0 12 Z" fill="#CE1126" />
+        </svg>
+      );
     case 'USA':
       return (
         <svg viewBox="0 0 18 12" className={className} aria-hidden="true">

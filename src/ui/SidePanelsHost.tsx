@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Award,
   Factory,
+  Flag,
   FlaskConical,
   Hammer,
   Handshake,
@@ -22,6 +23,7 @@ import { MilitaryTab } from './MilitaryTab';
 import { DevPanel } from './panels/DevPanel';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
 import { GovDecisionsAndLoansPanel } from './panels/GovDecisionsAndLoansPanel';
+import { PalestinePanel } from './panels/PalestinePanel';
 import { ResearchPanel } from './panels/ResearchPanel';
 import { useSimStore, type SidePanelId } from './store';
 
@@ -36,6 +38,7 @@ const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
   commanders: <Award size={16} className="text-gold" />,
   armyList: <Shield size={16} className="text-sky-300" />,
   research: <FlaskConical size={16} className="text-cyan-300" />,
+  palestine: <Flag size={16} className="text-emerald-300" />,
   dev: <Terminal size={16} className="text-amber-300" />,
 };
 
@@ -133,6 +136,8 @@ export function SidePanelsHost() {
       {active === 'armyList' && <GeneralArmyListPanel />}
 
       {active === 'research' && <ResearchPanel />}
+
+      {active === 'palestine' && <PalestinePanel />}
 
       {active === 'dev' && <DevPanel />}
     </SidePanel>

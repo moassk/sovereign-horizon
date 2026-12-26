@@ -24,6 +24,7 @@ import { UnitSprite } from '../map/unitSprites';
 import { PENDING_KEYS } from '../sim-core/systems/treeEffects';
 import type { TreeBlock } from '../sim-core/systems/treeRules';
 import { ESCAPE_PRIORITY, registerKey } from './keyboard';
+import { PalestineWhatIf } from './panels/PalestinePanel';
 import { useSimStore } from './store';
 
 const NODE_W = 208;
@@ -181,7 +182,7 @@ export function FileTreeModal() {
       case 'late':
         return TREE_AR.late(block.date);
       case 'condition':
-        return (TREE_AR.condition[block.condition] ?? TREE_AR.conditionOther) + openSuffix;
+        return (detail?.palestine?.conditionsAr[node.id] ?? TREE_AR.condition[block.condition] ?? TREE_AR.conditionOther) + openSuffix;
       default:
         return active ? TREE_AR.busy : opensDate ? U7_AR.opensOn(opensDate) : '';
     }
@@ -514,6 +515,7 @@ export function FileTreeModal() {
                 <strong>{TREE_AR.cost}: </strong>
                 <Bidi>{chosen.cost}</Bidi>
               </p>
+              <PalestineWhatIf changes={detail?.palestine?.whatIf[chosen.id]} />
               {Object.keys(chosen.effects).some((k) => PENDING_KEYS.includes(k)) && (
                 <p className="text-[11px] text-sky-300">
                   {TREE_AR.soon}: {TREE_AR.soonNote}

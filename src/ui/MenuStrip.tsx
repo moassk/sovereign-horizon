@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Award,
   Factory,
+  Flag,
   FlaskConical,
   Hammer,
   Handshake,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MENU_STRIP_AR } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { Bidi } from '../i18n/numberFormat';
 import { INTERNAL_COLLAPSE_DAYS, type CountryDetailView, type NewspaperEvent } from '../sim-core';
 import { useUnitLens } from './LensBar';
@@ -194,6 +196,15 @@ export function MenuStrip() {
     >
       {/* Right (RTL start): 10 primary menu buttons */}
       <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+        {playerDetail?.palestine && (
+          <MenuButton
+            icon={<Flag size={14} className="text-emerald-300" />}
+            label={PANELS_AR.palestine.menu}
+            tip={PANELS_AR.palestine.menuTip}
+            active={activeSidePanel === 'palestine'}
+            onClick={() => toggleSidePanel('palestine')}
+          />
+        )}
         <MenuButton
           icon={<Scale size={14} className="text-violet-300" />}
           label={M.policies.label}

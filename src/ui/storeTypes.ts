@@ -1,3 +1,4 @@
+import type { TensionCause, WorldWarView } from '../sim-core';
 import type { MapLens } from '../i18n/ar';
 import type {
   ActiveBattle,
@@ -57,6 +58,7 @@ export type SidePanelId =
   | 'commanders'
   | 'armyList'
   | 'research'
+  | 'palestine'
   | 'dev';
 export type FrontDrawMode = 'front' | 'arrow' | null;
 
@@ -135,6 +137,11 @@ export interface SimStore {
   marketPrices: number[];
   tension: number;
   worldTension: number;
+  /** Why world tension moved, newest first. */
+  tensionCauses: TensionCause[];
+  /** False is free play: no victory ends the campaign. */
+  victoryEnabled: boolean;
+  worldWar: WorldWarView;
   casusBellis: CasusBelli[];
   defensiveGuarantees: DefensiveGuarantee[];
   peaceConferences: PeaceConference[];

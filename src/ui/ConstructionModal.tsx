@@ -12,6 +12,7 @@ import {
 } from '../sim-core';
 import { UnitSprite } from '../map/unitSprites';
 import { WideModal } from './components/WideModal';
+import { queueDays } from './buildDays';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -176,7 +177,9 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
     const lv = detail?.companies.constructionLogistics ?? 1;
     return lv === 3 ? 1.38 : lv === 2 ? 1.18 : 1.0;
   })();
-  const dailyBuildPts = Math.max(1, availableCivFactories * 10 * powerEff * buildSpeedMul);
+  const pointsPerFactory = 10 * powerEff * buildSpeedMul;
+  const queue = detail?.buildQueue ?? [];
+  const daysLeft = queueDays(queue, availableCivFactories, pointsPerFactory);
 
   const computeCompanyUpgradeCost = (sector: CompanySectorId, nextLevel: 2 | 3) => {
     const def = COMPANY_SECTOR_DEFS[sector];
@@ -228,10 +231,10 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
               <div className="text-[11px] text-slate-500">لا توجد مشاريع قيد الإنشاء حالياً.</div>
             ) : (
               <div className="space-y-1.5">
-                {detail.buildQueue.map((item) => {
+                {detail.buildQueue.map((item, queueIndex) => {
                   const def = BUILDING_DEFS[item.type];
                   const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.cost)) * 100));
-                  const remDays = Math.max(1, Math.ceil((item.cost - item.progress) / dailyBuildPts));
+                  const remDays = daysLeft[queueIndex];
                   return (
                     <div
                       key={item.id}
@@ -252,7 +255,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                           <div className="flex items-center justify-between">
                             <span className="truncate font-bold text-slate-200">{def.nameAr}</span>
                             <div className="flex items-center gap-2">
-                              <span className="text-sky-300"><Bidi>{pct}% (~{daysAr(remDays)})</Bidi></span>
+                              <span className="text-sky-300"><Bidi>{pct}% ({remDays === null ? 'ينتظر مصنعًا فارغًا' : `~${daysAr(remDays)}`})</Bidi></span>
                               {isPlayer && (
                                 <button
                                   type="button"
@@ -295,7 +298,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                   const noMoney = treasury < def.treasuryCostB;
                   const maxReached = count >= def.maxCount;
                   const disabled = !isPlayer || coastalBlocked || slotBlocked || queueFull || noMoney || maxReached;
-                  const estDays = Math.max(1, Math.ceil(def.buildCost / dailyBuildPts));
+                  const estDays = queueDays([...queue, { cost: def.buildCost, progress: 0 }], availableCivFactories, pointsPerFactory).at(-1) ?? null;
 
                   return (
                     <button
@@ -307,7 +310,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                           title: def.nameAr,
                           subtitle: `الحالي: ${count} / ${def.maxCount}${def.usesSlot ? ' · يشغل خانة' : ' · بدون خانة'}`,
                           costLabel: `${moneyAr(def.treasuryCostB, 1)} (${def.buildCost} نقطة)`,
-                          buildTimeLabel: `~${daysAr(estDays)}`,
+                          buildTimeLabel: estDays === null ? 'ينتظر مصنعًا فارغًا' : `~${daysAr(estDays)}`,
                           pros: [def.descAr, 'يدعم البناء المتواصل عبر المصانع المدنية المتاحة'],
                           cons: [
                             def.powerDemand > 0 ? `استهلاك كهرباء: ${def.powerDemand.toFixed(1)} وحدة` : 'عرضة لهجمات تعطيل الشبكات السيبرانية',
@@ -346,7 +349,7 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
                         </div>
                         <div className="mt-0.5 flex w-full items-center justify-between text-[11px] text-slate-400">
                           <span>{moneyAr(def.treasuryCostB, 1)}</span>
-                          <span>~{daysAr(estDays)}</span>
+                          <span>{estDays === null ? 'ينتظر' : `~${daysAr(estDays)}`}</span>
                         </div>
                       </div>
                     </button>
