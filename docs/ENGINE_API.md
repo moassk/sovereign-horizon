@@ -35,6 +35,20 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 ### Who may join a bloc ✅ (F7)
 `proposeBlocMotion` with `INVITE_MEMBER` now also works for `opec_plus`. NATO takes European nations (not RUS, BLR), USA, CAN and TUR; the GCC takes Gulf states; OPEC+ takes oil exporters. `blocRuleProblem(world, blocId, country)` gives the Arabic reason or null, and `canProposeBlocMotion` includes it.
 
+### An alliance the player asks for ✅ (N1)
+It needs a common danger now, or relations of 60 and more (35 stays the lowest in any case). `selectedDetail.dealings.allianceProblem` is the Arabic reason of the refusal, or null when the country would sign; political power is not part of it. The same text comes back in `lastCommandError.messageAr`.
+
+```json
+{ "allianceProblem": "ترفض التحالف: لا يوجد خطر مشترك يهددكما اليوم، وعلاقتكما 50. تقبل إذا ظهر خطر مشترك أو وصلت العلاقة إلى 60." }
+```
+
+### Research generations ✅ (N1)
+`research.items[].branch` groups the table finely, and `generation` is 0 (1985) to 4 (2025) on the seven lines that go by generations. `playerDetail.notResearched` lists the buildings and support companies that cannot be ordered yet, each with its Arabic reason; what stood in 2000 stays. `getQueueBuildingQuote` answers `needsResearch: true` for them.
+
+```json
+{ "notResearched": { "radar": "يحتاج بحث: محطات الرادار", "medical": "يحتاج بحث: منظار ليلي ومستشفى ميداني" } }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 

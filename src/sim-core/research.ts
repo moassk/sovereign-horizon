@@ -175,6 +175,8 @@ export function dailyResearchTick(w: WorldState): void {
   }
 }
 
+const GENERATION_WORTH = 1.7;
+
 /** The quickest useful item first: the economy in peace, weapons in war. Items ahead of their time are slow, so they wait. */
 function aiResearch(w: WorldState, c: number): void {
   const r = w.research[c];
@@ -184,7 +186,9 @@ function aiResearch(w: WorldState, c: number): void {
   if (r.active.length >= slots) return;
   const atWar = w.wars.some((x) => x.attacker === c || x.defender === c);
   const coast = w.merchantConvoys[c] > 0;
-  const weight = (i: ResearchItem) => (i.category === 'industry' ? (atWar ? 0.8 : 1.4) : i.category === 'navy' && !coast ? 0.3 : 1);
+  // A generation is worth more than a single improvement.
+  const weight = (i: ResearchItem) =>
+    (i.category === 'industry' ? (atWar ? 0.8 : 1.4) : i.category === 'navy' && !coast ? 0.3 : 1) * (i.generation === undefined ? 1 : GENERATION_WORTH);
   const open = RESEARCH_ITEMS.filter((i) => openTo(w, c, i) && !r.done.includes(i.id) && !r.active.some((a) => a.id === i.id) && !lockedBy(w, c, i))
     .map((i) => ({ id: i.id, cost: workDays(w, c, i) / weight(i) }))
     .sort((a, b) => a.cost - b.cost);
@@ -206,6 +210,8 @@ export function buildResearchView(w: WorldState, c: number): ResearchView {
       id: i.id,
       nameAr: i.nameAr,
       category: i.category,
+      branch: i.branch,
+      ...(i.generation !== undefined ? { generation: i.generation } : {}),
       lineAr: i.lineAr,
       year: i.year,
       daysNow: Math.ceil(workDays(w, c, i) / speed),

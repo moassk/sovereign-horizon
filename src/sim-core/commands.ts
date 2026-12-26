@@ -94,6 +94,7 @@ import {
   canInvestInCountry,
   canListCustomTankForExport,
 } from './tradeInfluence';
+import { allianceProblem } from './ai/alliances';
 import { PP_COSTS } from './economy';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
@@ -224,10 +225,8 @@ export function applyCommands(w: WorldState): void {
       case 'formAlliance':
         attempt(
           'ALLIANCE_REJECTED',
-          () => valid(w, cmd.target) && act.formAlliance(w, c, cmd.target),
-          () => (valid(w, cmd.target) ? act.canFormAlliance(w, c, cmd.target)
-              ? (shortPp(w, c, PP_COSTS.formAlliance) ?? GENERIC)
-              : 'لا يمكن التحالف: يتطلب علاقات +35 على الأقل دون حرب أو عقوبات أو تحالف قائم.' : INVALID_TARGET),
+          () => valid(w, cmd.target) && allianceProblem(w, c, cmd.target) === null && act.formAlliance(w, c, cmd.target),
+          () => (valid(w, cmd.target) ? allianceProblem(w, c, cmd.target) ?? shortPp(w, c, PP_COSTS.formAlliance) ?? GENERIC : INVALID_TARGET),
         );
         break;
       case 'breakAlliance':

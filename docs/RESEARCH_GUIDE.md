@@ -4,12 +4,12 @@
 
 | الملف | القسم | العدد |
 | --- | --- | --- |
-| `artillery.json` | المدفعية ومضاد الدروع ومضاد الطيران | 12 |
-| `tanks.json` | الدبابات | 5 |
+| `artillery.json` | الرشاشات والمدفعية والدعم ومضاد الدروع والدفاع الجوي | 29 |
+| `tanks.json` | الدبابات والمركبات | 15 |
 | `air.json` | الطيران | 13 |
 | `helicopters.json` | المروحيات | 6 |
 | `navy.json` | البحرية | 5 |
-| `industry.json` | الصناعة والصحة والكهرباء | 8 |
+| `industry.json` | الصناعة والبناء والصحة والكهرباء | 18 |
 | `start.json` | ما تعرفه الدول عام 2000 (13 دولة فيها أبحاث بداية، منها فلسطين) | — |
 
 بعد أي تعديل شغّل الفحص:
@@ -17,6 +17,14 @@
 ```bash
 node scripts/check-research.mjs
 ```
+
+## الأجيال
+
+سبعة خطوط فيها `"generations": true`: الرشاشات، المركبات، الدعم، الدبابات، المدفعية، الصناعة، البناء. كل خط خمسة أبحاث: 1985، 1995، 2005، 2015، 2025. جيل 1985 تعرفه كل الدول (`everyone` في `start.json`).
+
+مفاتيح `smallArms` و`vehicles` و`tankPower` و`artilleryPower` و`supportPower` تُضرب ولا تُجمع: 30 ثم 30 تعطي ×1.69.
+
+`"unlocks": ["radar"]` يمنع بناء المنشأة أو سرية الدعم قبل البحث.
 
 ## شكل البحث
 
@@ -75,6 +83,8 @@ node scripts/check-research.mjs
 | `convoyLosses` / `landing` | خسائر السفن التجارية / هجوم الإنزال |
 | `factories` / `menSaved` | إنتاج المصانع الحربية والأحواض / جنود يعودون |
 | `stability` / `manpower` | الاستقرار / القوى البشرية |
+| `smallArms` / `vehicles` / `tankPower` / `artilleryPower` / `supportPower` | قوة جيل السلاح |
+| `extraction` / `powerUse` / `buildSpeed` | استخراج الموارد / استهلاك الكهرباء / سرعة البناء |
 | `power` / `gridDamage` / `oilUse` | الكهرباء / ضرر الشبكة / استهلاك النفط |
 
 ## أبحاث دولة واحدة

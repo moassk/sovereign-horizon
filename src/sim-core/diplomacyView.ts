@@ -1,6 +1,7 @@
 /** What the player can ask of one country, and why not, worked out by the same rules that decide it. */
 import { accessUntil } from './access';
 import { favorsOwed, votePromised } from './favors';
+import { allianceProblem } from './ai/alliances';
 import type { WorldState } from './types';
 import { accessProblem, joinWarProblem } from './diplomacyRequests';
 import { callAllyProblem, standsWith, warAidCashB, warAidProblem } from './warAid';
@@ -18,6 +19,8 @@ export interface DealingsView {
   votePromised: boolean;
   /** Present while an ally is at war. */
   aid: { cashB: number; cashProblem: string | null; ammoProblem: string | null } | null;
+  /** Why this country would refuse an alliance with the player; null when it would sign. */
+  allianceProblem: string | null;
   accessUntilDay: number | null;
   access: RequestView;
   /** The player's wars this ally could be called into. */
@@ -43,6 +46,7 @@ export function buildDealings(w: WorldState, c: number, other: number): Dealings
     aid: ally && theirEnemies.length > 0
       ? { cashB: warAidCashB(w, other), cashProblem: warAidProblem(w, c, other, 'cash'), ammoProblem: warAidProblem(w, c, other, 'ammo') }
       : null,
+    allianceProblem: ally ? null : allianceProblem(w, c, other),
     accessUntilDay: accessUntil(w, c, other),
     access: view(accessProblem(w, c, other)),
     calls: ally ? enemiesOf(w, c).filter((e) => e !== other).map((enemy) => ({ enemy, ...view(callAllyProblem(w, c, other, enemy)) })) : [],

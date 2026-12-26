@@ -2,7 +2,7 @@
  * The research table. The .json files in this folder are the only copy: edit them by hand and the
  * game follows (docs/RESEARCH_GUIDE.md). Each item needs the one before it in its line.
  */
-import type { EquipmentType, ResearchCategory } from '../../sim-core/types';
+import type { BuildingType, EquipmentType, ResearchBranch, ResearchCategory, SupportCompanyType } from '../../sim-core/types';
 
 export const RESEARCH_EFFECT_KEYS = [
   'antiTank', 'firstStrike', 'artilleryAttack', 'entrenchBreak', 'antiAir', 'antiHeli', 'antiDrone',
@@ -11,6 +11,9 @@ export const RESEARCH_EFFECT_KEYS = [
   'heliLift', 'heliSafety', 'heliArtillery', 'heliSupport', 'heliAntiTank', 'heliSurvival',
   'shipAttack', 'convoyLosses', 'shipAirDefense', 'antiSub', 'landing',
   'factories', 'menSaved', 'stability', 'manpower', 'power', 'gridDamage', 'oilUse',
+  // One step of a generation each: they multiply, they do not add up.
+  'smallArms', 'vehicles', 'tankPower', 'artilleryPower', 'supportPower',
+  'extraction', 'powerUse', 'buildSpeed',
   // The gauges of Palestine (E14).
   'resilience', 'institutions',
 ] as const;
@@ -26,7 +29,13 @@ export interface ResearchItem {
   /** What the effect changes when the game has no such system. */
   noteAr?: string;
   effects: Partial<Record<ResearchEffectKey, number>>;
+  /** Buildings and support companies that cannot be ordered before it. */
+  unlocks?: (BuildingType | SupportCompanyType)[];
   category: ResearchCategory;
+  /** The part of the table it belongs to; several can share a category. */
+  branch: ResearchBranch;
+  /** One step of a line that goes from 1985 to 2025. */
+  generation?: number;
   lineAr: string;
   /** A licence to build it speeds up the line. */
   weapon?: EquipmentType;
@@ -38,11 +47,16 @@ export interface ResearchItem {
 
 interface Line {
   lineAr: string;
+  branch?: ResearchBranch;
+  generations?: boolean;
   weapon?: EquipmentType;
   nation?: string;
-  items: Omit<ResearchItem, 'category' | 'lineAr' | 'weapon' | 'after'>[];
+  items: Omit<ResearchItem, 'category' | 'branch' | 'generation' | 'lineAr' | 'weapon' | 'after'>[];
 }
 interface StartFile {
+  /** Every nation knows the items up to this year. */
+  everyone: number;
+  /** These also know everything up to 1995, and every weapon of the year 2000. */
   allMilitary2000: string[];
   nations: Record<string, string[]>;
 }
@@ -69,8 +83,8 @@ const files = loadFiles();
 
 export const RESEARCH_ITEMS: readonly ResearchItem[] = Object.freeze(
   RESEARCH_CATEGORIES.flatMap((category) =>
-    (files[`./${category}.json`] as Line[]).flatMap(({ lineAr, weapon, nation, items }) =>
-      items.map((item, i) => ({ ...item, category, lineAr, weapon, after: items[i - 1]?.id, ...(nation ? { nation } : {}) })),
+    (files[`./${category}.json`] as Line[]).flatMap(({ lineAr, branch, generations, weapon, nation, items }) =>
+      items.map((item, i) => ({ ...item, category, branch: branch ?? (category as ResearchBranch), ...(generations ? { generation: i } : {}), lineAr, weapon, after: items[i - 1]?.id, ...(nation ? { nation } : {}) })),
     ),
   ),
 );
@@ -79,10 +93,14 @@ export const RESEARCH_BY_ID: ReadonlyMap<string, ResearchItem> = new Map(RESEARC
 
 const start = files['./start.json'] as StartFile;
 
+/** The item that opens a building or a support company, when it needs one. */
+export const UNLOCKED_BY: ReadonlyMap<string, ResearchItem> = new Map(RESEARCH_ITEMS.flatMap((i) => (i.unlocks ?? []).map((u) => [u, i] as const)));
+
 /** What a nation already knows on 1 January 2000. */
 export function startingResearch(countryId: string): string[] {
-  if (start.allMilitary2000.includes(countryId)) {
-    return RESEARCH_ITEMS.filter((i) => i.category !== 'industry' && i.year === 2000).map((i) => i.id);
-  }
-  return [...(start.nations[countryId] ?? [])];
+  const full = start.allMilitary2000.includes(countryId);
+  const own = new Set(start.nations[countryId]);
+  return RESEARCH_ITEMS.filter(
+    (i) => i.year <= start.everyone || own.has(i.id) || (full && (i.year <= 1995 || (i.category !== 'industry' && i.year === 2000))),
+  ).map((i) => i.id);
 }

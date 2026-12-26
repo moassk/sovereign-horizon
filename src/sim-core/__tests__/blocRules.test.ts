@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aiWantsAlliance, commonDanger } from '../ai/alliances';
 import { blocRuleProblem, GCC_2000, NATO_2000 } from '../blocRules';
 import { canProposeBlocMotion, createWorld, enqueueCommand, flushCommands, getBlocById, proposeBlocMotion, runDays } from '../index';
+import { buildDealings } from '../diplomacyView';
 import { friendDiscountPct, monthlyOffersTick, offerAllianceToPlayer } from '../offers';
 import { getResourceTradeQuote } from '../strategicResources';
 import { STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCES, type BlocId, type WorldState } from '../types';
@@ -90,6 +91,28 @@ describe('a new alliance needs a common danger', () => {
     like(w, 'JOR', 'IRQ', -80);
     expect(commonDanger(w, kwt, jor)).toBe(irq);
     expect(aiWantsAlliance(w, kwt, jor)).toBe(true);
+  });
+
+  it('holds for an alliance the player asks for too, unless relations are 60 or more', () => {
+    const ask = (relation: number, danger: boolean) => {
+      const w = createWorld(1);
+      const [kwt, jor] = [w.index['KWT'], w.index['JOR']];
+      w.player = kwt;
+      w.politicalPower[kwt] = 200;
+      like(w, 'KWT', 'JOR', relation);
+      if (danger) like(w, 'JOR', 'IRQ', -80);
+      enqueueCommand(w, { type: 'formAlliance', country: kwt, target: jor });
+      flushCommands(w);
+      return { allied: w.alliances[kwt * w.n + jor] === 1, why: w.lastCommandError?.messageAr ?? '', shown: buildDealings(w, kwt, jor).allianceProblem };
+    };
+    const refused = ask(50, false);
+    expect(refused.allied).toBe(false);
+    expect(refused.why).toContain('خطر مشترك');
+    expect(refused.shown).toBe(refused.why);
+    expect(ask(50, true).allied).toBe(true);
+    expect(ask(59, false).allied).toBe(false);
+    expect(ask(60, false).allied).toBe(true);
+    expect(ask(20, true).allied).toBe(false);
   });
 
   it('asks for more hostility in a calm world than in a tense one', () => {

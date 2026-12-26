@@ -99,6 +99,8 @@ function setNation(w: WorldState, c: number, values: DevNationValues | undefined
 /** Answers everything on the player's desk with the first option and writes down what was chosen. */
 export function answerForPlayer(w: WorldState): void {
   const note = (headlineAr: string, choiceAr: string) => w.devJob?.choices.push({ day: w.day, headlineAr, choiceAr });
+  // An offer that expired meanwhile is no error of the jump.
+  const error = w.lastCommandError;
   for (let guard = 0; w.activeNewspaper && guard < 200; guard++) {
     const news = w.activeNewspaper;
     const first = news.choices[0];
@@ -106,6 +108,7 @@ export function answerForPlayer(w: WorldState): void {
       if (news.needsDecision) note(news.headlineAr, first.labelAr);
     } else w.activeNewspaper = w.newspaperQueue.shift() ?? null;
   }
+  w.lastCommandError = error;
   for (const conf of w.peaceConferences) {
     if (conf.status !== 'open') continue;
     if (conf.loserIndex !== w.player && !conf.victors.some((v) => v.countryIndex === w.player)) continue;

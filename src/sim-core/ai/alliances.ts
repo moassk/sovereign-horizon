@@ -47,6 +47,17 @@ export function aiWantsAlliance(w: WorldState, c: number, o: number): boolean {
   return commonDanger(w, c, o) !== null;
 }
 
+/** From these relations up a nation says yes to the player without a common danger. */
+export const CLOSE_FRIEND_RELATIONS = 60;
+
+/** Why `other` refuses the alliance the player asks for, in Arabic; null when it would sign. Political power is not part of it. */
+export function allianceProblem(w: WorldState, player: number, other: number): string | null {
+  if (!act.canFormAlliance(w, player, other)) return 'لا يمكن التحالف: يتطلب علاقات +35 على الأقل دون حرب أو عقوبات أو تحالف قائم.';
+  const now = Math.floor(rel(w, player, other));
+  if (now >= CLOSE_FRIEND_RELATIONS || commonDanger(w, player, other) !== null) return null;
+  return `ترفض التحالف: لا يوجد خطر مشترك يهددكما اليوم، وعلاقتكما ${now}. تقبل إذا ظهر خطر مشترك أو وصلت العلاقة إلى ${CLOSE_FRIEND_RELATIONS}.`;
+}
+
 /** Once a month: an alliance whose friendship is gone is ended, and sanctions without a quarrel are lifted. */
 export function aiReviewTies(w: WorldState, c: number): void {
   for (let o = 0; o < w.n; o++) {

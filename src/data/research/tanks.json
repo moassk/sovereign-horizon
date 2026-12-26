@@ -1,6 +1,26 @@
 [
   {
-    "lineAr": "الدبابات", "weapon": "armor",
+    "lineAr": "أجيال الدبابات", "branch": "tanks", "generations": true, "weapon": "armor",
+    "items": [
+      {"id": "gen_tanks_1985", "nameAr": "دبابات الثمانينات", "year": 1985, "days": 120, "effectAr": "قوة الدبابات ×1 (الأساس)", "effects": {}},
+      {"id": "gen_tanks_1995", "nameAr": "دبابات التسعينات", "year": 1995, "days": 160, "effectAr": "قوة الدبابات ×1.3", "effects": {"tankPower": 30}},
+      {"id": "gen_tanks_2005", "nameAr": "دبابات بحاسوب نيران", "year": 2005, "days": 220, "effectAr": "قوة الدبابات ×1.69", "effects": {"tankPower": 30}},
+      {"id": "gen_tanks_2015", "nameAr": "دبابات مترابطة", "year": 2015, "days": 280, "effectAr": "قوة الدبابات ×2.2", "effects": {"tankPower": 30}},
+      {"id": "gen_tanks_2025", "nameAr": "دبابات الجيل الرابع", "year": 2025, "days": 340, "effectAr": "قوة الدبابات ×2.86", "effects": {"tankPower": 30}}
+    ]
+  },
+  {
+    "lineAr": "أجيال المركبات", "branch": "vehicles", "generations": true,
+    "items": [
+      {"id": "gen_vehicles_1985", "nameAr": "ناقلات جند الثمانينات", "year": 1985, "days": 120, "effectAr": "المركبات ×1: المشاة أقوى ضد الدروع وفي الدفاع (الأساس)", "effects": {}},
+      {"id": "gen_vehicles_1995", "nameAr": "عربات قتال التسعينات", "year": 1995, "days": 160, "effectAr": "المركبات ×1.3: المشاة أقوى ضد الدروع وفي الدفاع", "effects": {"vehicles": 30}},
+      {"id": "gen_vehicles_2005", "nameAr": "عربات محمية من الألغام", "year": 2005, "days": 220, "effectAr": "المركبات ×1.69: المشاة أقوى ضد الدروع وفي الدفاع", "effects": {"vehicles": 30}},
+      {"id": "gen_vehicles_2015", "nameAr": "عربات قتال رقمية", "year": 2015, "days": 280, "effectAr": "المركبات ×2.2: المشاة أقوى ضد الدروع وفي الدفاع", "effects": {"vehicles": 30}},
+      {"id": "gen_vehicles_2025", "nameAr": "عربات قتال هجينة", "year": 2025, "days": 340, "effectAr": "المركبات ×2.86: المشاة أقوى ضد الدروع وفي الدفاع", "effects": {"vehicles": 30}}
+    ]
+  },
+  {
+    "lineAr": "الدبابات", "branch": "tanks", "weapon": "armor",
     "items": [
       {"id": "tank_upgrade", "nameAr": "تحديث الدبابات القديمة", "year": 2000, "days": 150, "effectAr": "جاهزية الدبابات القديمة +10%", "noteAr": "يعمل ما دامت الدولة بلا تصميم دبابة وطني.", "effects": {"oldTanks": 10}},
       {"id": "tank_thermal", "nameAr": "مناظير حرارية وتحكم بالنيران", "year": 2003, "days": 200, "effectAr": "هجوم الدبابات +10%", "effects": {"tankAttack": 10}},
