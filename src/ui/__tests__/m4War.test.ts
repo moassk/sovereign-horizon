@@ -5,6 +5,7 @@ vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: (
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { computeZoneAnnexBaseCost, getCountryStrategicZones } from '../../sim-core';
 import { spoilsInOrder } from '../PeaceConferenceModal';
+import { justEnded } from '../WarSummaryWindow';
 import { LOSS_ROWS } from '../WarWindow';
 
 describe('M4: war windows', () => {
@@ -23,6 +24,15 @@ describe('M4: war windows', () => {
       expect(rank(a)).toBeLessThanOrEqual(rank(b));
       if (rank(a) === rank(b)) expect(worth(a)).toBeGreaterThanOrEqual(worth(b));
     }
+  });
+
+  it('opens the summary of a war that has just ended, never an old one', () => {
+    const war = (warId: number, endDay: number) => ({ warId, endDay }) as never;
+    expect(justEnded(null, [war(1, 10)], 12)).toBeNull();
+    expect(justEnded(new Set(), [war(1, 10)], 12)).toBe(1);
+    expect(justEnded(new Set([1]), [war(2, 90), war(1, 10)], 91)).toBe(2);
+    expect(justEnded(new Set([1]), [war(1, 10)], 12)).toBeNull();
+    expect(justEnded(new Set(), [war(1, 10)], 3000)).toBeNull();
   });
 
   it('shows the dead first and never invents a figure', () => {
