@@ -349,6 +349,482 @@
           "west": -10
         }
       }
+    },
+    {
+      "id": "irn_bushehr",
+      "name": "محطة بوشهر النووية",
+      "branch": "nuclear",
+      "col": 1,
+      "row": 1,
+      "days": 365,
+      "icon": "focus_06",
+      "requires": [],
+      "history": "2011-09-03",
+      "gives": "طاقة أكثر، روسيا +8",
+      "cost": "الدين +3%",
+      "effects": {
+        "power": 8,
+        "debt": 3,
+        "relations": {
+          "RUS": 8
+        }
+      }
+    },
+    {
+      "id": "irn_fordow",
+      "name": "منشأة فوردو",
+      "branch": "nuclear",
+      "col": 2,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_17",
+      "requires": [
+        "irn_natanz"
+      ],
+      "history": "2009-09-25",
+      "gives": "ردع +6",
+      "cost": "الغرب -6، توتر +1",
+      "effects": {
+        "deterrence": 6,
+        "worldTension": 1,
+        "relations": {
+          "west": -6
+        }
+      }
+    },
+    {
+      "id": "irn_vienna",
+      "name": "محادثات فيينا",
+      "branch": "nuclear",
+      "col": 1,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_21",
+      "requires": [],
+      "showIf": "iran_deal_broken",
+      "history": "2021-04-06",
+      "gives": "أوروبا +8، نمو +0.2%",
+      "cost": "استقرار -1",
+      "effects": {
+        "growth": 0.2,
+        "stability": -1,
+        "relations": {
+          "europe": 8
+        }
+      }
+    },
+    {
+      "id": "irn_sixty",
+      "name": "التخصيب بنسبة 60%",
+      "branch": "nuclear",
+      "col": 3,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_17",
+      "requires": [],
+      "showIf": "iran_deal_broken",
+      "history": "2021-04-13",
+      "gives": "ردع +10",
+      "cost": "الغرب -12، توتر +3",
+      "effects": {
+        "deterrence": 10,
+        "worldTension": 3,
+        "relations": {
+          "west": -12
+        }
+      }
+    },
+    {
+      "id": "irn_bonn",
+      "name": "التعاون في أفغانستان",
+      "branch": "region",
+      "col": 1,
+      "row": 1,
+      "days": 60,
+      "icon": "focus_13",
+      "requires": [],
+      "history": "2001-11-27",
+      "gives": "أمريكا +6، أوروبا +5، أفغانستان +10",
+      "cost": "استقرار -1",
+      "effects": {
+        "stability": -1,
+        "relations": {
+          "USA": 6,
+          "europe": 5,
+          "AFG": 10
+        }
+      }
+    },
+    {
+      "id": "irn_iraqtrade",
+      "name": "التجارة مع العراق",
+      "branch": "region",
+      "col": 2,
+      "row": 2,
+      "days": 150,
+      "icon": "focus_04",
+      "requires": [],
+      "history": "2005-07-16",
+      "gives": "نمو +0.15%، العراق +10",
+      "cost": "أمريكا -3",
+      "effects": {
+        "growth": 0.15,
+        "relations": {
+          "IRQ": 10,
+          "USA": -3
+        }
+      }
+    },
+    {
+      "id": "irn_syria",
+      "name": "دعم دمشق",
+      "branch": "region",
+      "col": 4,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_30",
+      "requires": [
+        "irn_axis"
+      ],
+      "history": "2012-06-01",
+      "gives": "نفوذك في سوريا +15%، سوريا +15",
+      "cost": "الخليج -6، الدين +2%",
+      "effects": {
+        "influence": {
+          "country": "SYR",
+          "by": "IRN",
+          "pct": 15
+        },
+        "debt": 2,
+        "relations": {
+          "SYR": 15,
+          "gcc": -6
+        }
+      }
+    },
+    {
+      "id": "irn_shanghai",
+      "name": "عضوية منظمة شنغهاي",
+      "branch": "region",
+      "col": 2,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_32",
+      "requires": [
+        "irn_iraqtrade"
+      ],
+      "history": "2023-07-04",
+      "gives": "الصين وروسيا +8",
+      "cost": "الغرب -4",
+      "effects": {
+        "relations": {
+          "CHN": 8,
+          "RUS": 8,
+          "west": -4
+        }
+      }
+    },
+    {
+      "id": "irn_china25",
+      "name": "اتفاق 25 عامًا مع الصين",
+      "branch": "region",
+      "col": 4,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_28",
+      "requires": [],
+      "history": "2021-03-27",
+      "gives": "الصين +15، دخل النفط +5%",
+      "cost": "أمريكا -6",
+      "effects": {
+        "oilIncome": 5,
+        "relations": {
+          "CHN": 15,
+          "USA": -6
+        }
+      }
+    },
+    {
+      "id": "irn_southpars",
+      "name": "حقل بارس الجنوبي",
+      "branch": "economy",
+      "col": 2,
+      "row": 1,
+      "days": 300,
+      "icon": "focus_01",
+      "requires": [],
+      "history": "2003-02-15",
+      "gives": "نمو +0.25%",
+      "cost": "الدين +3%",
+      "effects": {
+        "growth": 0.25,
+        "debt": 3
+      }
+    },
+    {
+      "id": "irn_cars",
+      "name": "صناعة السيارات المحلية",
+      "branch": "economy",
+      "col": 3,
+      "row": 1,
+      "days": 240,
+      "icon": "focus_02",
+      "requires": [],
+      "gives": "مصنع مدني، نمو +0.1%",
+      "cost": "الدين +2%",
+      "effects": {
+        "civilianFactories": 1,
+        "growth": 0.1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irn_refinery",
+      "name": "مصفاة نجمة الخليج",
+      "branch": "economy",
+      "col": 2,
+      "row": 2,
+      "days": 300,
+      "icon": "dec_petrochemicals",
+      "requires": [
+        "irn_southpars"
+      ],
+      "history": "2017-04-30",
+      "gives": "نمو +0.15%، اعتماد أقل على النفط",
+      "cost": "الدين +3%",
+      "effects": {
+        "growth": 0.15,
+        "oilDependence": -5,
+        "debt": 3
+      }
+    },
+    {
+      "id": "irn_chabahar",
+      "name": "ميناء جابهار",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_32",
+      "requires": [
+        "irn_cars"
+      ],
+      "history": "2017-12-03",
+      "gives": "مصنع مدني، الهند +10",
+      "cost": "الدين +2%، باكستان -3",
+      "effects": {
+        "civilianFactories": 1,
+        "debt": 2,
+        "relations": {
+          "IND": 10,
+          "PAK": -3
+        }
+      }
+    },
+    {
+      "id": "irn_private",
+      "name": "خصخصة شركات الدولة",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_29",
+      "requires": [
+        "irn_subsidy"
+      ],
+      "history": "2006-07-02",
+      "gives": "نمو +0.2%، دفعة مال 0.5% من الناتج",
+      "cost": "استقرار -2",
+      "effects": {
+        "growth": 0.2,
+        "treasuryPctGdp": 0.5,
+        "stability": -2
+      }
+    },
+    {
+      "id": "irn_knowledge",
+      "name": "الشركات المعرفية",
+      "branch": "economy",
+      "col": 2,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_08",
+      "requires": [
+        "irn_refinery"
+      ],
+      "history": "2010-11-01",
+      "gives": "سرعة البحث +6%",
+      "cost": "الدين +1%",
+      "effects": {
+        "researchSpeed": 6,
+        "debt": 1
+      }
+    },
+    {
+      "id": "irn_corridor",
+      "name": "ممر الشمال والجنوب",
+      "branch": "economy",
+      "col": 3,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_05",
+      "requires": [
+        "irn_chabahar"
+      ],
+      "history": "2023-05-17",
+      "gives": "نمو +0.2%، روسيا +8، الهند +4",
+      "cost": "الدين +4%",
+      "effects": {
+        "growth": 0.2,
+        "debt": 4,
+        "relations": {
+          "RUS": 8,
+          "IND": 4
+        }
+      }
+    },
+    {
+      "id": "irn_cash",
+      "name": "الدعم النقدي للأسر",
+      "branch": "economy",
+      "col": 1,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_03",
+      "requires": [
+        "irn_subsidy"
+      ],
+      "history": "2010-12-19",
+      "gives": "استقرار +5",
+      "cost": "تضخم +2%، الدين +2%",
+      "effects": {
+        "stability": 5,
+        "inflation": 2,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irn_guards",
+      "name": "إعادة تنظيم الحرس",
+      "branch": "army",
+      "col": 2,
+      "row": 1,
+      "days": 180,
+      "icon": "focus_15",
+      "requires": [],
+      "history": "2007-09-01",
+      "gives": "تنظيم الفرق +5%",
+      "cost": "الدين +1%",
+      "effects": {
+        "divisionOrg": 5,
+        "debt": 1
+      }
+    },
+    {
+      "id": "irn_boats",
+      "name": "زوارق هرمز السريعة",
+      "branch": "army",
+      "col": 3,
+      "row": 1,
+      "days": 150,
+      "icon": "focus_12",
+      "requires": [],
+      "history": "2008-01-06",
+      "gives": "ردع +5",
+      "cost": "الخليج -4، أمريكا -3",
+      "effects": {
+        "deterrence": 5,
+        "relations": {
+          "gcc": -4,
+          "USA": -3
+        }
+      }
+    },
+    {
+      "id": "irn_s300",
+      "name": "منظومة إس-300",
+      "branch": "army",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_07",
+      "requires": [
+        "irn_guards"
+      ],
+      "history": "2016-04-17",
+      "gives": "الدفاع الجوي +8%، روسيا +5",
+      "cost": "الدين +2%",
+      "effects": {
+        "airDefense": 8,
+        "debt": 2,
+        "relations": {
+          "RUS": 5
+        }
+      }
+    },
+    {
+      "id": "irn_sejjil",
+      "name": "صاروخ سجيل",
+      "branch": "army",
+      "col": 3,
+      "row": 2,
+      "days": 200,
+      "icon": "focus_18",
+      "requires": [
+        "irn_shahab"
+      ],
+      "history": "2008-11-12",
+      "gives": "ردع +6",
+      "cost": "إسرائيل -6، أوروبا -3",
+      "effects": {
+        "deterrence": 6,
+        "relations": {
+          "ISR": -6,
+          "europe": -3
+        }
+      }
+    },
+    {
+      "id": "irn_bavar",
+      "name": "منظومة باور-373",
+      "branch": "army",
+      "col": 2,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_18",
+      "requires": [
+        "irn_s300"
+      ],
+      "history": "2019-08-22",
+      "gives": "الدفاع الجوي +10%",
+      "cost": "الدين +2%",
+      "effects": {
+        "airDefense": 10,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irn_omid",
+      "name": "القمر الصناعي أميد",
+      "branch": "army",
+      "col": 3,
+      "row": 3,
+      "days": 200,
+      "icon": "focus_27",
+      "requires": [
+        "irn_sejjil"
+      ],
+      "history": "2009-02-02",
+      "gives": "سرعة البحث +4%، استقرار +1",
+      "cost": "أمريكا -3، إسرائيل -3",
+      "effects": {
+        "researchSpeed": 4,
+        "stability": 1,
+        "relations": {
+          "USA": -3,
+          "ISR": -3
+        }
+      }
     }
   ],
   "events": [
