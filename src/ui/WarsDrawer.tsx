@@ -5,6 +5,8 @@ import { getStrategicZoneById, type CeasefireOffer, type ZoneProgressView } from
 import type { WarReport, WarSideReport } from '../sim-core/warReport';
 import { formatRange } from './IntelSection';
 import { OccupationPanel } from './OccupationPanel';
+import { PANELS_AR } from '../i18n/panelsAr';
+import { useWarWindow } from './WarWindow';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -126,6 +128,8 @@ export function WarsDrawer() {
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
 
+  const openWar = useWarWindow((s) => s.open);
+
   if (!warsOpen) return null;
 
   return (
@@ -207,6 +211,15 @@ export function WarsDrawer() {
                     (zp) => zp.countryIndex === w.attacker || zp.countryIndex === w.defender,
                   )}
                 />
+                {reports?.some((r) => r.warId === w.id) && (
+                  <button
+                    type="button"
+                    onClick={() => openWar(w.id)}
+                    className="mt-2 w-full rounded-lg border border-gold/60 bg-gold/15 py-1.5 font-bold text-amber-100 transition duration-150 hover:bg-gold/30"
+                  >
+                    {PANELS_AR.war.open}
+                  </button>
+                )}
                 {(() => {
                   const offer = ceasefireOffers.find((o) => o.warId === w.id);
                   if (!offer) return null;
