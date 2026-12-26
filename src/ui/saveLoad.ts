@@ -130,6 +130,10 @@ export function saveProblemAr(data: unknown): string | null {
     return `هذا الحفظ من إصدار قديم لم تعد اللعبة تقرؤه (نسخة الحفظ ${version}، وأقدم نسخة مقبولة ${MIN_SAVE_VERSION}). ابدأ حملة جديدة.`;
   }
   if (!Array.isArray(save.gdpBillions)) return 'ملف الحفظ تالف أو ناقص البيانات.';
+  // The table of nations only grows, and the engine never converts a save from a smaller world.
+  if (save.gdpBillions.length !== COUNTRIES.length) {
+    return `تعذر تحميل الحفظ: هو من إصدار فيه ${save.gdpBillions.length} دولة، واللعبة الآن فيها ${COUNTRIES.length}. لا يمكن فتحه. ابدأ حملة جديدة.`;
+  }
   return null;
 }
 

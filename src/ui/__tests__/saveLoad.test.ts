@@ -25,6 +25,7 @@ import {
   saveProblemAr,
   saveToSlot,
 } from '../saveLoad';
+import { COUNTRIES } from '../../data';
 import { useSimStore } from '../store';
 
 const save = (version: number) => ({ ...exportWorldState(createWorld(20261224)), version });
@@ -277,4 +278,12 @@ describe('IndexedDB migration, error reasons, and 2010 6-slot persistence', () =
     expect(latest?.slot).toBe(3);
     expect(latest?.save.day).toBe(expectedAutoDays[2]);
   }, 60_000);
+});
+
+describe('saves from before a nation joined the map', () => {
+  it('says why such a save cannot be opened, and accepts one of the same world', () => {
+    const save = (nations: number) => ({ version: SAVE_VERSION, gdpBillions: new Array(nations).fill(1) });
+    expect(saveProblemAr(save(COUNTRIES.length - 1))).toContain(`${COUNTRIES.length - 1} دولة`);
+    expect(saveProblemAr(save(COUNTRIES.length))).toBeNull();
+  });
 });
