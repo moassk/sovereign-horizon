@@ -284,7 +284,7 @@ export function hashWorld(w: WorldState): string {
     w.resourceTrades.reduce((acc, t) => acc + t.id * 5 + (t.active ? 1 : 0) * 11 + t.amount, 0),
     w.nextBuildItemId,
     w.buildQueue.reduce(
-      (acc, q) => acc + q.length * 7 + q.reduce((s, item) => s + item.id * 3 + Math.round(item.progress), 0),
+      (acc, q) => acc + q.length * 7 + q.reduce((s, item) => s + item.id * 3 + Math.round(item.progress) + (item.factories ?? 0) * 13, 0),
       0,
     ),
     w.lastDeterrenceNewsDay,

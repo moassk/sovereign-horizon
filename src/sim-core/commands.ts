@@ -19,6 +19,7 @@ import {
   cancelBuilding,
   getQueueBuildingQuote,
   orderBuilding,
+  setProjectFactories,
   isCoastalCountry,
 } from './construction';
 import {
@@ -490,9 +491,15 @@ export function applyCommands(w: WorldState): void {
       case 'queueBuilding':
         attempt(
           'BUILD_REJECTED',
-          () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop }).length > 0,
+          () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop, factories: cmd.factories }).length > 0,
           () => getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
         );
+        break;
+      case 'setProjectFactories':
+      {
+        const result = setProjectFactories(w, c, cmd.itemId, cmd.factories);
+        if (!result.ok) refuse(w, c, 'BUILD_CREW_REJECTED', result.reasonAr);
+      }
         break;
       case 'cancelBuilding':
         attempt('BUILD_CANCEL_REJECTED', () => cancelBuilding(w, c, cmd.itemId), () => 'المشروع غير موجود في الطابور.');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enqueueCommand, flushCommands } from '../engine';
-import { BUILDING_DEFS, getCountryBuildingsRecord } from '../construction';
+import { BUILDING_DEFS, buildingPriceB, getCountryBuildingsRecord } from '../construction';
 import { createWorld } from '../world';
 
 const PLAYER = 0;
@@ -22,7 +22,7 @@ function order(w: ReturnType<typeof world>, extra: { max?: boolean; toTop?: bool
 describe('quick build orders', () => {
   it('queues the maximum and charges every project', () => {
     const w = world();
-    const cost = BUILDING_DEFS.radar.treasuryCostB;
+    const cost = buildingPriceB(w, PLAYER, 'radar');
     const room = Math.min(8, BUILDING_DEFS.radar.maxCount - getCountryBuildingsRecord(w, PLAYER).radar);
     order(w, { max: true }, 'radar');
     expect(w.buildQueue[PLAYER]).toHaveLength(room);
@@ -31,7 +31,7 @@ describe('quick build orders', () => {
 
   it('stops the maximum order when the money runs out', () => {
     const w = world();
-    w.treasury[PLAYER] = BUILDING_DEFS.radar.treasuryCostB * 2 + 0.1;
+    w.treasury[PLAYER] = buildingPriceB(w, PLAYER, 'radar') * 2 + 0.1;
     order(w, { max: true }, 'radar');
     expect(w.buildQueue[PLAYER]).toHaveLength(2);
     expect(w.treasury[PLAYER]).toBeCloseTo(0.1, 5);

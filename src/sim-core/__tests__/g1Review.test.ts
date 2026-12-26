@@ -1,6 +1,6 @@
 /** Session G1: what the full review of 2026-12-25 found. */
 import { describe, expect, it } from 'vitest';
-import { CIVILIAN_FACTORY_GDP_B, FACTORIES_PER_PROJECT, BUILDING_DEFS, getBuildingCount, queueBuilding } from '../construction';
+import { CIVILIAN_FACTORY_GDP_B, BUILDING_DEFS, getBuildingCount, queueBuilding } from '../construction';
 import { computeCashflow, creditLimitPct, debtBurden, settleMonthlyTreasuryTick } from '../economy';
 import { createWorld, exportWorldState, hashWorld, importWorldState, runDays, startWar, stepDay } from '../index';
 import { aiReviewTies, aiWantsAlliance, commonDanger, MAX_AI_ALLIANCES } from '../ai/alliances';
@@ -165,14 +165,14 @@ describe('G1 — building takes months and pays', () => {
     expect(w.gdpBillions[c] - before).toBeGreaterThan(CIVILIAN_FACTORY_GDP_B * 0.9);
   });
 
-  it('works on several projects at once, five factories on each', () => {
+  it('works on two projects at once in the Saudi Arabia of 2000 (N2.1), the others wait', () => {
     const w = world('SAU');
     const c = w.player;
     w.treasury[c] = 100;
     for (let i = 0; i < 4; i++) queueBuilding(w, c, 'civilianFactory');
     stepDay(w);
     const working = w.buildQueue[c].filter((q) => q.progress > 0);
-    expect(working.length).toBe(Math.ceil(getBuildingCount(w, c, 'civilianFactory') / FACTORIES_PER_PROJECT));
+    expect(working.length).toBe(2);
     expect(working[0].progress).toBeLessThan(BUILDING_DEFS.civilianFactory.buildCost / 30);
   });
 });

@@ -1,3 +1,4 @@
+import { projectLimit } from '../construction';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { aiForces } from '../ai/forcesAi';
@@ -16,7 +17,8 @@ describe('3E.2 — AI buildings, navy, air and mercenaries', () => {
     const treasury = w.treasury[sau];
 
     aiForces(w, sau);
-    expect(w.buildQueue[sau].length).toBe(1);
+    // Every project it can work on at the same time, and none that would wait (N2.1).
+    expect(w.buildQueue[sau].length).toBe(projectLimit(w, sau));
     expect(w.fleets.some((f) => f.countryIndex === sau)).toBe(true);
     expect(w.airAssignments.some((a) => a.countryIndex === sau)).toBe(true);
     expect(w.mercenaryContracts.some((m) => m.countryIndex === sau && m.active)).toBe(true);

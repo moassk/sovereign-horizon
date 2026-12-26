@@ -1177,6 +1177,25 @@ export interface BuildQueueItem {
   cost: number;
   treasuryPaid: number;
   startedDay: number;
+  /** Civilian factories the player put on it, 1 to 10; absent: an even share. */
+  factories?: number;
+}
+
+export interface ConstructionView {
+  /** Projects worked on at the same time; the rest of the queue waits. */
+  projectLimit: number;
+  /** Civilian factories not tied to import contracts, and those without a project. */
+  factories: number;
+  factoriesFree: number;
+  maxFactoriesPerProject: number;
+  /** Percent of speed each factory after the first adds. */
+  extraFactoryPct: number;
+  /** Points a day with one factory, after every bonus and penalty. */
+  pointsPerFactory: number;
+  /** What each building costs this nation now, in USD billions. */
+  pricesB: Record<BuildingType, number>;
+  /** In the order of the queue. `daysLeft` is null for a project that waits. */
+  projects: { itemId: number; factories: number; auto: boolean; daysLeft: number | null }[];
 }
 
 export const COMPANY_SECTORS = [
@@ -1582,10 +1601,14 @@ export type PlayerCommand =
   | { type: 'deescalateCrisis'; country: number; target: number }
   | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
+  /** 1 to 10 civilian factories on a project of the queue; null: an even share again. */
+  | { type: 'setProjectFactories'; country: number; itemId: number; factories: number | null }
   | {
       type: 'queueBuilding';
       country: number;
       buildingType: BuildingType;
+      /** Civilian factories on the project, 1 to 10; absent: an even share of the free ones. */
+      factories?: number;
       /** Queue as many as money, slots, the queue and the building cap allow. */
       max?: boolean;
       /** Put the new projects ahead of the ones already queued. */

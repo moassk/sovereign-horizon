@@ -4,7 +4,7 @@
  */
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
-import { getBuildingCount, getPowerEfficiency, getQueueBuildingQuote, queueBuilding } from '../construction';
+import { getAvailableCivilianFactories, getBuildingCount, getPowerEfficiency, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
 import {
   dismissMercenaryContract,
   getActiveMercenaryContracts,
@@ -27,29 +27,40 @@ import { aiTerrainPrep } from './terrainAi';
 const BUILD_CASH_FACTOR = 4;
 const RACE_CASH_FACTOR = 2.5;
 const LOW_POWER = 0.9;
+/** Factories the AI wants on each project before it opens another. */
+const FAIR_CREW = 3;
 
 function aiBuild(w: WorldState, c: number, atWar: boolean): void {
-  if ((w.buildQueue[c]?.length ?? 0) > 0 || w.debtToGdp[c] > MAX_DEBT_PCT || !mayInvest(w, c)) return;
+  if (w.debtToGdp[c] > MAX_DEBT_PCT || !mayInvest(w, c)) return;
+  // As many projects as it can work on, while each still gets a fair crew.
+  const wanted = Math.min(projectLimit(w, c), Math.max(1, Math.floor(getAvailableCivilianFactories(w, c) / FAIR_CREW)));
+  while (w.buildQueue[c].length < wanted && aiBuildOne(w, c, atWar));
+}
+
+function aiBuildOne(w: WorldState, c: number, atWar: boolean): boolean {
   const fighters = getEquipmentCount(w, c, 'fighters');
+  const coming = (type: BuildingType) => w.buildQueue[c].filter((q) => q.type === type).length;
   const wants: BuildingType[] = [];
   // Factories without electricity are worth less than a power plant.
-  if (getPowerEfficiency(w, c) < LOW_POWER) wants.push('powerPlant');
+  if (getPowerEfficiency(w, c) < LOW_POWER && coming('powerPlant') === 0) wants.push('powerPlant');
   if (atWar || threat(w, c) > 0.75) {
-    if (fighters > getAirbaseCapacity(w, c)) wants.push('airbase');
-    wants.push('militaryFactory');
+    if (fighters > getAirbaseCapacity(w, c) && coming('airbase') === 0) wants.push('airbase');
+    if (coming('militaryFactory') === 0) wants.push('militaryFactory');
   }
   // A nation behind its rivals builds before it saves.
   const racing = w.aiPlans[c]?.kind === 'catchUp' && w.aiPlans[c].behind.includes('factories');
   // One of each in turn: whichever of the two the nation has fewer of.
   wants.push(
-    getBuildingCount(w, c, 'civilianFactory') <= getBuildingCount(w, c, 'railwayLevel') * 4
+    getBuildingCount(w, c, 'civilianFactory') + coming('civilianFactory') <= (getBuildingCount(w, c, 'railwayLevel') + coming('railwayLevel')) * 4
       ? 'civilianFactory'
       : 'railwayLevel',
+    'civilianFactory',
   );
   for (const type of wants) {
     const quote = getQueueBuildingQuote(w, c, type);
-    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * (racing ? RACE_CASH_FACTOR : BUILD_CASH_FACTOR) && queueBuilding(w, c, type)) return;
+    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * (racing ? RACE_CASH_FACTOR : BUILD_CASH_FACTOR) && queueBuilding(w, c, type)) return true;
   }
+  return false;
 }
 
 function aiNavy(w: WorldState, c: number, enemies: number[]): void {

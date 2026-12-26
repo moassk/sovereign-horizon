@@ -56,6 +56,13 @@ Oil the armed forces burn in a month at the pace of today, taken from the oil st
 { "stock": 57.2, "capacity": 220, "armyPerMonth": 1.7, "divisions": 1, "aircraft": 0.2, "ships": 0.5, "monthsLeft": null, "outOfFuel": false, "textAr": "النفط الواصل يغطي وقود الجيش." }
 ```
 
+### `playerDetail.construction` ✅ (N2)
+Prices, crews and days, worked out by the rules of the engine. Each factory after the first adds `extraFactoryPct` percent of speed. `daysLeft` is null for a project that waits. Command: `setProjectFactories` (1 to 10, or null for an even share); `queueBuilding` takes `factories` too.
+
+```json
+{ "projectLimit": 2, "factories": 12, "factoriesFree": 0, "maxFactoriesPerProject": 10, "extraFactoryPct": 15, "pointsPerFactory": 10, "pricesB": { "civilianFactory": 1.16 }, "projects": [{ "itemId": 4, "factories": 7, "auto": false, "daysLeft": 192 }] }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 
