@@ -244,7 +244,9 @@ export function getDivisionIconKind(template?: DivisionTemplate): BattalionType 
   if (template.battalions.includes('marine')) return 'marine';
   if (template.battalions.includes('mountaineer')) return 'mountaineer';
   if (template.battalions.includes('armor')) return 'armor';
-  if (template.battalions.includes('artillery')) return 'artillery';
+  // One gun battalion in an infantry division does not make it an artillery division.
+  const guns = template.battalions.filter((b) => b === 'artillery').length;
+  if (guns * 2 >= template.battalions.length) return 'artillery';
   return 'infantry';
 }
 

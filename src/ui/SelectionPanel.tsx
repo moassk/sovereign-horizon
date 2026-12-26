@@ -1,10 +1,24 @@
-import { Anchor, TrainFront, X } from 'lucide-react';
+import { Anchor, MoveUpRight, PenTool, TrainFront, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { daysAr, SELECTION_AR } from '../i18n/ar';
+import { daysAr, FRONT_PLAN_AR, MAP_UI_AR, SELECTION_AR } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
+import { divisionStatusLabelAr } from '../map/frontPlanDraw';
+import { DIVISION_ICON_TONE, DivisionIconSvg, getDivisionIconKind } from '../map/unitSprites';
 import { Bidi } from '../i18n/numberFormat';
 import { getStrategicZoneById, type DivisionUnit } from '../sim-core';
 import type { SeaTransportView } from '../sim-core/seaTransport';
+import { useSimStore } from './store';
+
+const T = PANELS_AR.army;
+
+function Bar({ label, pct, tone }: { label: string; pct: number; tone: string }) {
+  return (
+    <span title={`${label}: ${Math.round(pct)}%`} className="h-1 overflow-hidden rounded-full bg-slate-800">
+      <span className={`block h-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    </span>
+  );
+}
 
 /** Pure list of sea transport / landing destinations for selected divisions in port (E5). */
 export function SeaTransportDestinations({
@@ -75,6 +89,12 @@ export function SelectionPanel({
   onTransport?: (portZoneId: string) => void;
   onClear: () => void;
 }) {
+  const detail = useSimStore((s) => s.playerDetail);
+  const drawMode = useSimStore((s) => s.frontDrawMode);
+  const setDrawMode = useSimStore((s) => s.setFrontDrawMode);
+  const sidePanel = useSimStore((s) => s.activeSidePanel);
+  const setSidePanel = useSimStore((s) => s.setActiveSidePanel);
+  const statuses = new Map((detail?.divisionStatus ?? []).map((x) => [x.divisionId, x]));
   const [seaOpen, setSeaOpen] = useState(false);
   const ids = divisions.map((d) => d.id);
   const inPort = divisions.some((d) => getStrategicZoneById(d.zoneId)?.hasPort);
@@ -84,31 +104,89 @@ export function SelectionPanel({
     <div
       dir="rtl"
       data-panel="selection"
-      className="pointer-events-auto fixed bottom-28 left-3 z-40 w-64 space-y-2 rounded-xl border border-slate-700 bg-slate-950/95 p-2.5 text-[11px] text-slate-200 shadow-xl"
+      className="pointer-events-auto fixed top-[184px] left-3 z-30 flex max-h-[calc(100vh-310px)] w-[264px] flex-col gap-2 rounded-xl border border-gold/45 bg-surface/96 p-2.5 text-[11px] text-slate-200 shadow-xl"
     >
       <div className="flex items-center justify-between font-bold text-amber-200">
         <span>{SELECTION_AR.title(divisions.length)}</span>
+        <button
+          type="button"
+          onClick={() => setSidePanel(sidePanel === 'armyList' ? null : 'armyList')}
+          aria-pressed={sidePanel === 'armyList'}
+          title={T.details}
+          aria-label={T.details}
+          className="mr-auto ml-2 text-slate-300 hover:text-amber-200"
+        >
+          <UserRound size={14} />
+        </button>
         <button type="button" onClick={onClear} title={SELECTION_AR.clear} className="text-slate-400 hover:text-slate-100">
           <X size={13} />
         </button>
       </div>
-      <ul className="max-h-36 space-y-1 overflow-y-auto">
-        {divisions.map((d) => (
-          <li key={d.id} className="flex items-center justify-between gap-2 rounded bg-slate-900 px-2 py-1">
-            <span className="truncate">
-              {d.nameAr} — {getStrategicZoneById(d.zoneId)?.nameAr.split('(')[0].trim()}
-            </span>
-            <button
-              type="button"
-              title={SELECTION_AR.remove}
-              onClick={() => onSelect(ids.filter((id) => id !== d.id))}
-              className="shrink-0 text-slate-500 hover:text-rose-300"
+      <p className="shrink-0 text-[11px] text-slate-400">{MAP_UI_AR.moveHint}</p>
+      <ul className="min-h-16 flex-1 space-y-1 overflow-y-auto">
+        {divisions.map((d) => {
+          const live = statuses.get(d.id);
+          const kind = getDivisionIconKind(detail?.divisionTemplates.find((t) => t.id === d.templateId));
+          const org = Math.min(100, (d.organization / Math.max(1, d.stats.organization)) * 100);
+          return (
+            <li
+              key={d.id}
+              draggable
+              title={T.dragHint}
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', String(d.id));
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              className="flex cursor-grab items-center gap-1.5 rounded-md border border-border bg-panel px-1.5 py-1"
             >
-              <X size={11} />
-            </button>
-          </li>
-        ))}
+              <span className={`shrink-0 ${DIVISION_ICON_TONE[kind]}`}>
+                <DivisionIconSvg kind={kind} className="h-4 w-6" />
+              </span>
+              <button type="button" title={T.only} onClick={() => onSelect([d.id])} className="min-w-0 flex-1 text-right">
+                <span className="flex justify-between gap-1">
+                  <span className="truncate font-bold text-slate-100">{d.nameAr}</span>
+                  <span className="shrink-0 text-sky-200">
+                    <Bidi>{divisionStatusLabelAr(live?.status ?? (d.targetZoneId ? 'moving' : 'ready'), live?.daysToFull)}</Bidi>
+                  </span>
+                </span>
+                <span className="block truncate text-slate-400">
+                  {getStrategicZoneById(d.zoneId)?.nameAr.split('(')[0].trim()}
+                </span>
+                <span className="mt-0.5 grid grid-cols-2 gap-1">
+                  <Bar label={T.org} pct={org} tone="bg-air-green" />
+                  <Bar label={T.strength} pct={d.strength} tone="bg-gold" />
+                </span>
+              </button>
+              <button
+                type="button"
+                title={SELECTION_AR.remove}
+                aria-label={SELECTION_AR.remove}
+                onClick={() => onSelect(ids.filter((id) => id !== d.id))}
+                className="shrink-0 text-slate-400 hover:text-rose-300"
+              >
+                <X size={12} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
+      <div className="flex shrink-0 items-center gap-1.5" title={T.draw}>
+        {(['front', 'arrow'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={drawMode === mode}
+            title={mode === 'front' ? FRONT_PLAN_AR.drawingFrontHint : FRONT_PLAN_AR.drawingArrowHint}
+            onClick={() => setDrawMode(drawMode === mode ? null : mode)}
+            className={`flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-1 font-bold ${
+              drawMode === mode ? 'border-gold bg-gold/25 text-amber-100' : 'border-border hover:border-gold/60'
+            }`}
+          >
+            {mode === 'front' ? <PenTool size={12} className="text-gold" /> : <MoveUpRight size={12} className="text-rose-300" />}
+            {mode === 'front' ? FRONT_PLAN_AR.drawFront : FRONT_PLAN_AR.drawArrow}
+          </button>
+        ))}
+      </div>
       <div className="flex gap-1.5">
         <button
           type="button"

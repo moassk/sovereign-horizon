@@ -85,7 +85,7 @@ export function startCamera(spanDeg: number, width: number, selecting: boolean):
   // From zoom 4 every division gets its own card: only a tiny country starts that close.
   const ceiling = selecting || spanDeg < 4 ? 5 : 3.9;
   const fit = Math.log2((free * 0.72 * 360) / (512 * Math.max(1, spanDeg)));
-  return { offset: [(left - right) / 2, 12], zoom: Math.max(1.3, Math.min(ceiling, fit)) };
+  return { offset: [(left - right) / 2, selecting ? 12 : -50], zoom: Math.max(1.3, Math.min(ceiling, fit)) };
 }
 
 /** Width of the two docks of the start screen, margins included. */

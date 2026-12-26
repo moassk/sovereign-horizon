@@ -1,18 +1,22 @@
-import { Mountain, Shield, Swords, Coins } from 'lucide-react';
-import { TankSvg } from '../../assets/units/TankSvg';
-import type { TankDesignConfig } from '../../data';
+import { Coins, Mountain, Swords } from 'lucide-react';
 import { DESIGNER_U8_AR, DIVISION_DESIGNER_AR, daysAr } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
-import { getGroundUnitSpriteSrc, DivisionIconSvg, UnitSprite } from '../../map/unitSprites';
+import { PANELS_AR } from '../../i18n/panelsAr';
 import {
   ARMOR_BREAKTHROUGH,
   BATTALION_DEFS,
-  SUPPORT_COMPANY_DEFS,
+  computeDivisionStats,
   getArmorShare,
+  MAX_BATTALIONS_PER_DIVISION,
+  SUPPORT_COMPANY_DEFS,
   type BattalionType,
+  type CountryDetailView,
   type DivisionStats,
   type SupportCompanyType,
 } from '../../sim-core';
+import { EQUIPMENT_DEFS } from '../../sim-core/equipment';
+import { fmtNum } from '../designer/tooltips';
+import { NEED_TYPES } from '../designer/trainingNeeds';
 
 export interface DivisionStatsDiff {
   hasChanges: boolean;
@@ -110,211 +114,154 @@ export function computeTerrainModifiers(
   ];
 }
 
-function fmtNum(v: number): string {
-  return Math.round(v).toLocaleString('en-US');
-}
+type BarStat = 'softAttack' | 'hardAttack' | 'defense' | 'organization' | 'speed';
 
-function DiffBadge({ value, invertGood = false, suffix = '' }: { value: number; invertGood?: boolean; suffix?: string }) {
+/** The most any division of nine battalions of one kind reaches: the full length of the bars. */
+const BEST = (() => {
+  const best: Record<BarStat, number> = { softAttack: 1, hardAttack: 1, defense: 1, organization: 1, speed: 1 };
+  for (const type of Object.keys(BATTALION_DEFS) as BattalionType[]) {
+    const s = computeDivisionStats(
+      {
+        id: 'best',
+        nameAr: '',
+        battalions: Array.from({ length: MAX_BATTALIONS_PER_DIVISION }, () => type),
+        supportCompanies: Object.keys(SUPPORT_COMPANY_DEFS) as SupportCompanyType[],
+      },
+      null,
+      0,
+    );
+    for (const k of Object.keys(best) as BarStat[]) best[k] = Math.max(best[k], s[k]);
+  }
+  return best;
+})();
+
+function Diff({ value, lowerIsBetter = false }: { value: number; lowerIsBetter?: boolean }) {
   if (value === 0) return null;
-  const good = invertGood ? value < 0 : value > 0;
-  const sign = value > 0 ? '+' : '';
+  const good = lowerIsBetter ? value < 0 : value > 0;
   return (
-    <span
-      className={`mr-1 font-mono text-[11px] font-extrabold tabular-nums ${
-        good ? 'text-emerald-400' : 'text-rose-400'
-      }`}
-    >
-      <Bidi>
-        ({sign}
-        {Math.abs(value) >= 1000 ? fmtNum(value) : value}
-        {suffix})
-      </Bidi>
+    <span className={`font-mono font-extrabold tabular-nums ${good ? 'text-emerald-400' : 'text-rose-400'}`}>
+      <Bidi>{`${value > 0 ? '▲ +' : '▼ '}${Math.abs(value) >= 1000 ? fmtNum(value) : value}`}</Bidi>
     </span>
   );
 }
 
-function StatRow({
-  label,
-  value,
-  diff = 0,
-  invertGood = false,
-  diffSuffix = '',
-  title,
-}: {
-  label: string;
-  value: string | number;
-  diff?: number;
-  invertGood?: boolean;
-  diffSuffix?: string;
-  title?: string;
-}) {
+/** A stat with its bar: gold for the draft, a white mark where the saved template stands. */
+function StatBar({ label, stat, draft, base, diff }: { label: string; stat: BarStat; draft: number; base: number | null; diff: number }) {
+  const width = (v: number) => Math.max(0, Math.min(100, (v / BEST[stat]) * 100));
   return (
-    <div
-      title={title}
-      className="flex items-center justify-between gap-2 rounded bg-surface/80 px-2 py-1 text-[11px]"
-    >
-      <span className="text-slate-400">{label}</span>
-      <span className="font-mono font-bold tabular-nums text-slate-100">
-        <Bidi>{value}</Bidi>
-        <DiffBadge value={diff} invertGood={invertGood} suffix={diffSuffix} />
-      </span>
+    <div className="text-[11px]">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-slate-300">{label}</span>
+        <Diff value={diff} />
+        <span className="w-12 text-left font-mono text-xs font-bold tabular-nums text-slate-50"><Bidi>{draft}</Bidi></span>
+      </div>
+      <div className="relative mt-0.5 h-1.5 rounded-full bg-slate-800">
+        <div className="h-full rounded-full bg-gold transition-all duration-150" style={{ width: `${width(draft)}%` }} />
+        {base !== null && diff !== 0 && (
+          <span className="absolute -top-0.5 h-2.5 w-0.5 bg-slate-100" style={{ right: `${width(base)}%` }} />
+        )}
+      </div>
     </div>
   );
 }
 
-interface DivisionStatsPanelProps {
+function Plain({ label, value, diff, lowerIsBetter, title }: { label: string; value: string; diff?: number; lowerIsBetter?: boolean; title?: string }) {
+  return (
+    <div title={title} className="flex items-center gap-2 text-[11px]">
+      <span className="flex-1 text-slate-300">{label}</span>
+      {diff !== undefined && <Diff value={diff} lowerIsBetter={lowerIsBetter} />}
+      <span className="font-mono text-xs font-bold tabular-nums text-slate-50"><Bidi>{value}</Bidi></span>
+    </div>
+  );
+}
+
+function Group({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5 rounded-lg border border-border bg-panel/80 p-2.5">
+      <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-100">
+        {icon}
+        {title}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** What the draft is worth, what it costs against the stockpile, and how it fares on each terrain. */
+export function DivisionStatsPanel({
+  draftStats: s,
+  baseStats,
+  battalions,
+  supportCompanies,
+  detail,
+}: {
   draftStats: DivisionStats;
   baseStats: DivisionStats | null;
   battalions: readonly BattalionType[];
   supportCompanies: readonly SupportCompanyType[];
-  activeTank: TankDesignConfig;
-  countryId: string;
-}
-
-/**
- * Right-hand stats summary for the HOI4-style Division Designer:
- * - Soldier or Tank showcase image
- * - Three grouped stat cards: Basic, Combat, Cost (with live green/red diff before saving)
- * - Terrain chips with +/- modifiers
- */
-export function DivisionStatsPanel({
-  draftStats,
-  baseStats,
-  battalions,
-  supportCompanies,
-  activeTank,
-  countryId,
-}: DivisionStatsPanelProps) {
-  const diff = computeTemplateDiff(baseStats, draftStats);
-  const terrains = computeTerrainModifiers(battalions, supportCompanies);
-  const hasArmor = battalions.includes('armor');
-  const eqTotal = sumEquipment(draftStats);
-  const primaryKind = hasArmor ? 'armor' : battalions[0] ?? 'infantry';
-  const soldierSprite = getGroundUnitSpriteSrc(primaryKind, countryId);
-
+  detail: CountryDetailView | null;
+}) {
+  const diff = computeTemplateDiff(baseStats, s);
+  const bar = (label: string, stat: BarStat) => (
+    <StatBar label={label} stat={stat} draft={s[stat]} base={baseStats?.[stat] ?? null} diff={diff[stat]} />
+  );
   return (
-    <div className="space-y-2.5">
-      {/* Soldier or Tank Visual Showcase */}
-      <div className="rounded-lg border border-gold/40 bg-surface/90 p-2 text-center">
-        <div className="mb-1 text-[11px] font-bold text-gold">
-          {hasArmor ? DESIGNER_U8_AR.tankShowcase : DESIGNER_U8_AR.soldierShowcase}
-        </div>
-        {hasArmor ? (
-          <>
-            <TankSvg config={activeTank} className="mx-auto h-16 w-full max-w-[210px]" />
-            <div className="text-[11px] font-bold text-slate-200">{activeTank.nameAr}</div>
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center">
-            <UnitSprite
-              src={soldierSprite}
-              alt={DESIGNER_U8_AR.soldierShowcase}
-              className="h-16 w-16 object-contain"
-              fallback={<DivisionIconSvg kind={primaryKind} className="h-10 w-14 text-sky-300" />}
-            />
-          </div>
-        )}
-      </div>
+    <div className="space-y-2">
+      <Group icon={<Swords size={12} className="text-rose-300" />} title={DESIGNER_U8_AR.groupCombat}>
+        {bar('هجوم على المشاة', 'softAttack')}
+        {bar('هجوم على المدرعات', 'hardAttack')}
+        {bar('الدفاع', 'defense')}
+        <div className="border-t border-border pt-1 text-[11px] font-bold text-slate-400">{DESIGNER_U8_AR.groupBasic}</div>
+        {bar('التنظيم', 'organization')}
+        {bar('السرعة', 'speed')}
+        <Plain
+          label={DIVISION_DESIGNER_AR.breakthrough}
+          title={DIVISION_DESIGNER_AR.breakthroughTitle}
+          value={`${Math.round(ARMOR_BREAKTHROUGH * getArmorShare(s) * 100)}%`}
+        />
+      </Group>
 
-      {diff.hasChanges && (
-        <div className="rounded-md border border-sky-500/40 bg-sky-500/12 px-2 py-1 text-center text-[11px] font-bold text-sky-200">
-          {DESIGNER_U8_AR.unsavedChanges}
-        </div>
-      )}
+      <Group icon={<Coins size={12} className="text-gold" />} title={DESIGNER_U8_AR.groupCost}>
+        <Plain label="الجنود" value={fmtNum(s.manpowerCost)} diff={diff.manpowerCost} lowerIsBetter />
+        <Plain label="مدة التدريب" value={daysAr(s.trainingDays)} diff={diff.trainingDays} lowerIsBetter />
+        <Plain label="استهلاك الإمداد" value={`${s.supplyUse}`} diff={diff.supplyUse} lowerIsBetter />
+        <table className="w-full text-[11px]">
+          <thead className="text-slate-400">
+            <tr>
+              <th />
+              <th className="font-normal">{PANELS_AR.designer.need}</th>
+              <th className="font-normal">{PANELS_AR.designer.stock}</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono tabular-nums">
+            {NEED_TYPES.filter((t) => s.equipmentCost[t] > 0).map((t) => {
+              const have = Math.floor(detail?.equipmentStockpile[t] ?? 0);
+              return (
+                <tr key={t} className="border-t border-border/60">
+                  <td className="py-0.5 font-sans text-slate-300">{EQUIPMENT_DEFS[t].nameAr}</td>
+                  <td className="text-center font-bold text-slate-50"><Bidi>{fmtNum(s.equipmentCost[t])}</Bidi></td>
+                  <td className={`text-center font-bold ${have >= s.equipmentCost[t] ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    <Bidi>{fmtNum(have)}</Bidi>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Group>
 
-      {/* Three Stat Groups: Basic, Combat, Cost */}
-      <div className="grid grid-cols-1 gap-2">
-        {/* 1. Basic */}
-        <div className="space-y-1 rounded-lg border border-border bg-panel/80 p-2">
-          <div className="flex items-center gap-1 text-[11px] font-extrabold text-sky-300">
-            <Shield size={12} />
-            <span>{DESIGNER_U8_AR.groupBasic}</span>
-          </div>
-          <StatRow label="التنظيم" value={draftStats.organization} diff={diff.organization} />
-          <StatRow label="السرعة" value={draftStats.speed} diff={diff.speed} />
-          <StatRow label="استهلاك الإمداد" value={draftStats.supplyUse} diff={diff.supplyUse} invertGood />
-        </div>
-
-        {/* 2. Combat */}
-        <div className="space-y-1 rounded-lg border border-border bg-panel/80 p-2">
-          <div className="flex items-center gap-1 text-[11px] font-extrabold text-rose-300">
-            <Swords size={12} />
-            <span>{DESIGNER_U8_AR.groupCombat}</span>
-          </div>
-          <StatRow label="هجوم على المشاة" value={draftStats.softAttack} diff={diff.softAttack} />
-          <StatRow label="هجوم على المدرعات" value={draftStats.hardAttack} diff={diff.hardAttack} />
-          <StatRow label="الدفاع" value={draftStats.defense} diff={diff.defense} />
-          <StatRow
-            label={DIVISION_DESIGNER_AR.breakthrough}
-            value={`${Math.round(ARMOR_BREAKTHROUGH * getArmorShare(draftStats) * 100)}%`}
-            title={DIVISION_DESIGNER_AR.breakthroughTitle}
-          />
-        </div>
-
-        {/* 3. Cost */}
-        <div className="space-y-1 rounded-lg border border-border bg-panel/80 p-2">
-          <div className="flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
-            <Coins size={12} />
-            <span>{DESIGNER_U8_AR.groupCost}</span>
-          </div>
-          <StatRow
-            label="الجنود"
-            value={fmtNum(draftStats.manpowerCost)}
-            diff={diff.manpowerCost}
-            invertGood
-          />
-          <StatRow
-            label={DESIGNER_U8_AR.totalEquipment}
-            value={fmtNum(eqTotal)}
-            diff={diff.equipmentTotal}
-            invertGood
-          />
-          <StatRow
-            label="مدة التدريب"
-            value={daysAr(draftStats.trainingDays)}
-            diff={diff.trainingDays}
-            invertGood
-            diffSuffix=" ي"
-          />
-          <div className="pt-0.5 text-[11px] text-slate-400">
-            <Bidi>
-              مشاة {draftStats.equipmentCost.infantryGear} · مدرعات {draftStats.equipmentCost.armor} · مدفعية{' '}
-              {draftStats.equipmentCost.artillery} · دعم {draftStats.equipmentCost.supportGear}
-            </Bidi>
-          </div>
-        </div>
-      </div>
-
-      {/* Terrain Chips */}
-      <div className="rounded-lg border border-border bg-panel/80 p-2">
-        <div className="mb-1.5 flex items-center gap-1 text-[11px] font-extrabold text-emerald-300">
-          <Mountain size={12} />
-          <span>{DESIGNER_U8_AR.terrainTitle}</span>
-        </div>
+      <Group icon={<Mountain size={12} className="text-emerald-300" />} title={DESIGNER_U8_AR.terrainTitle}>
         <div className="grid grid-cols-2 gap-1">
-          {terrains.map((t) => {
-            const tone =
-              t.pct > 0
-                ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-300'
-                : t.pct < 0
-                  ? 'border-rose-500/45 bg-rose-500/12 text-rose-300'
-                  : 'border-border bg-surface/70 text-slate-400';
-            return (
-              <div
-                key={t.id}
-                className={`flex items-center justify-between rounded border px-2 py-1 text-[11px] font-bold ${tone}`}
-              >
-                <span>{t.labelAr}</span>
-                <span className="font-mono tabular-nums">
-                  <Bidi>
-                    {t.pct > 0 ? `+${t.pct}%` : `${t.pct}%`}
-                  </Bidi>
-                </span>
-              </div>
-            );
-          })}
+          {computeTerrainModifiers(battalions, supportCompanies).map((t) => (
+            <div key={t.id} className="flex justify-between rounded border border-border bg-surface/80 px-2 py-0.5 text-[11px]">
+              <span className="text-slate-300">{t.labelAr}</span>
+              <span className={`font-mono font-bold tabular-nums ${t.pct > 0 ? 'text-emerald-300' : t.pct < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
+                <Bidi>{`${t.pct > 0 ? '+' : ''}${t.pct}%`}</Bidi>
+              </span>
+            </div>
+          ))}
         </div>
-      </div>
+      </Group>
     </div>
   );
 }
