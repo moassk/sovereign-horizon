@@ -90,6 +90,12 @@ export const PANELS_AR = {
     trainNote: 'التعديل يخص الفرق التي تُدرّب بعده، ولا يغيّر الفرق القائمة.',
     canTrain: (n: number) => `تكفي لتدريب ${n}`,
   },
+  fuel: {
+    title: 'وقود الجيش',
+    perMonth: (v: number) => `يصرف ${v.toFixed(1)} في الشهر`,
+    parts: (divisions: number, aircraft: number, ships: number) =>
+      `فرق ${divisions.toFixed(1)} · طائرات ${aircraft.toFixed(1)} · سفن ${ships.toFixed(1)}`,
+  },
   stock: {
     stock: 'المخزون',
     need: 'تحتاج',
@@ -160,6 +166,7 @@ export const PANELS_AR = {
     missing: (list: string) => `ناقص في المخزون: ${list}`,
     money: (title: string) => title,
     ceasefire: 'عرض وقف إطلاق نار ينتظر ردك',
+    noFuel: 'نفد وقود الجيش: المدرعات أبطأ وهجومها أضعف',
     research: 'خانة بحث فارغة',
     crisis: (title: string) => `أزمة: ${title}`,
   },

@@ -59,3 +59,16 @@ describe('N3: menus', () => {
     expect(crewsOf(3, 12)).toEqual([5, 5, 2]);
   });
 });
+
+describe('N1.3: army fuel', () => {
+  it('warns under three months and turns red when the fuel is gone', () => {
+    const fuel = (over: object) => {
+      const base = { stock: 5, capacity: 100, armyPerMonth: 2, divisions: 1, aircraft: 1, ships: 0, monthsLeft: null, outOfFuel: false, textAr: 'يكفي شهرين' };
+      return buildAlerts({ detail: detail({ fuel: { ...base, ...over } }), newsInbox: [], stability: 80, collapseDaysLeft: null, crises: [] }).find((a) => a.id === 'fuel');
+    };
+    expect(fuel({})).toBeUndefined();
+    expect(fuel({ monthsLeft: 2 })?.tone).toBe('warn');
+    expect(fuel({ monthsLeft: 5 })).toBeUndefined();
+    expect(fuel({ outOfFuel: true, monthsLeft: 0 })?.tone).toBe('danger');
+  });
+});

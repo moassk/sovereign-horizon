@@ -12,6 +12,7 @@ export type AlertId =
   | 'money'
   | 'crisis'
   | 'supply'
+  | 'fuel'
   | 'stock'
   | 'tree'
   | 'research'
@@ -49,6 +50,9 @@ export function buildAlerts({ detail, newsInbox, stability, collapseDaysLeft, cr
   if (money && money.level > 0) out.push({ id: 'money', tone: money.level > 1 ? 'danger' : 'warn', text: T.money(money.titleAr ?? '') });
   const running = crises.filter((c) => c.running);
   if (running.length > 0) out.push({ id: 'crisis', tone: 'warn', text: T.crisis(running.map((c) => c.titleAr).join('، ')), count: running.length });
+  const fuel = detail?.fuel;
+  if (fuel?.outOfFuel) out.push({ id: 'fuel', tone: 'danger', text: T.noFuel });
+  else if (fuel && fuel.monthsLeft !== null && fuel.monthsLeft < 3) out.push({ id: 'fuel', tone: 'warn', text: fuel.textAr });
   if (base.lowSupply) out.push({ id: 'supply', tone: 'danger', text: A.lowSupply(base.lowSupplyCount), count: base.lowSupplyCount || undefined });
   if (detail) {
     const short = EQUIPMENT_TYPES.filter((t) => stockLine(detail, t).missing > 0);

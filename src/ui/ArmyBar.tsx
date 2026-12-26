@@ -29,7 +29,8 @@ export function ArmyBar() {
   const drawerOpen = useSimStore(
     (s) => s.selectedCountry !== null || s.activeSidePanel !== null || s.influenceMarketOpen,
   );
-  const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
+  // The battle window and the list of wars use the same corner.
+  const battleOpen = useSimStore((s) => s.selectedBattleId !== null || s.warsOpen);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
 

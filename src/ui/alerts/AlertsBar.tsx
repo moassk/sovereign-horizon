@@ -3,6 +3,7 @@ import {
   Bell,
   Coins,
   FlaskConical,
+  Fuel,
   Hammer,
   Handshake,
   Lightbulb,
@@ -31,6 +32,7 @@ const ICON: Record<AlertId, LucideIcon> = {
   money: Coins,
   crisis: Siren,
   supply: Truck,
+  fuel: Fuel,
   stock: Package,
   tree: Lightbulb,
   research: FlaskConical,
@@ -106,6 +108,8 @@ export function AlertsBar() {
         return st.selectCountry(st.playerCountry);
       case 'supply':
         return setUnitLens('supply');
+      case 'fuel':
+        return st.setInfluenceMarketOpen(true);
       case 'stock':
         return st.setActiveSidePanel('stockpile');
       case 'tree':

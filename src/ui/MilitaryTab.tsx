@@ -52,6 +52,7 @@ import {
   type HoverTooltipInfo,
 } from './DivisionDesignerModal';
 import { PANELS_AR } from '../i18n/panelsAr';
+import { FuelLine } from './panels/FuelLine';
 import { Fold } from './components/Fold';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { deterrenceSignalAction, type PendingAction } from './confirmActions';
@@ -417,6 +418,8 @@ export function MilitaryTab({ countryIndex, isPlayer, view = 'all' }: MilitaryTa
           </Bidi></div>
         </div>
       </div>
+
+      {isPlayer && detail?.fuel && <FuelLine fuel={detail.fuel} />}
 
       {/* 4 Internal Sub-Tabs (hidden when hosted inside a dedicated side panel) */}
       {view === 'all' && (
