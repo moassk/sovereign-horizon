@@ -51,6 +51,7 @@ import {
 } from './saveLoad';
 import { useUnitLens } from './LensBar';
 import { VictoryPathsContent } from './VictoryPanel';
+import { savingShare } from '../sim-core/economy';
 import { TreasuryExtras } from './panels/TreasuryExtras';
 import { useSimStore } from './store';
 import { PANELS_AR } from '../i18n/panelsAr';
@@ -249,7 +250,10 @@ export function TopBar() {
   const monthlyExpenses = fields.monthlyExpenses[playerCountry] ?? 0;
   const monthlyNet = fields.monthlyNet[playerCountry] ?? 0;
   const politicalPower = fields.politicalPower[playerCountry] ?? 0;
-  const dailyPpGain = fields.dailyPoliticalPowerGain[playerCountry] ?? 0;
+  // Above 1000 points the engine lets less of the daily gain through.
+  const fullPpGain = fields.dailyPoliticalPowerGain[playerCountry] ?? 0;
+  const ppShare = fullPpGain > 0 ? savingShare(politicalPower) : 1;
+  const dailyPpGain = fullPpGain * ppShare;
   const cfBreakdown = playerDetail?.cashflowBreakdown;
   const ppBreakdown = playerDetail?.politicalPowerBreakdown;
   const daysToSettlement = 30 - (day % 30);
@@ -399,7 +403,7 @@ export function TopBar() {
 
   return (
     <>
-    <header className="fixed top-0 right-0 left-0 z-30 flex h-14 items-center justify-between gap-1 border-b border-border bg-surface/96 px-2.5 shadow-lg backdrop-blur-md">
+    <header className="fixed top-0 right-0 left-0 z-[31] flex h-14 items-center justify-between gap-1 border-b border-border bg-surface/96 px-2.5 shadow-lg backdrop-blur-md">
       {/* Right to left: flag, PP, stability, manpower, divisions, factories, fuel, supply, ships */}
       <div className="flex shrink-0 items-center gap-0.5">
         <button
@@ -430,6 +434,7 @@ export function TopBar() {
               <Row name={HUD_AR.leaders} value={<DeltaValue value={ppBreakdown?.leaders ?? 0} decimals={2} />} />
               <Row name={HUD_AR.tree} value={<DeltaValue value={ppBreakdown?.focusTree ?? 0} decimals={2} />} />
               <div className="mt-1 border-t border-border/60 pt-1">
+                {ppShare < 1 && <div className="text-amber-300"><Bidi>{PANELS_AR.pp.slower(Math.round((1 - ppShare) * 100))}</Bidi></div>}
                 <Row name={HUD_AR.perDay} value={<DeltaValue value={dailyPpGain} decimals={2} />} />
               </div>
             </>

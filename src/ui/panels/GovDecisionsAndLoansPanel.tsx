@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Coins, Crown, Scale } from 'lucide-react';
 import { daysAr, moneyAr, ppAr, U7_AR } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
+import { PANELS_AR } from '../../i18n/panelsAr';
 import type { GovDecisionView } from '../../sim-core';
 import { useSimStore } from '../store';
 
@@ -117,6 +118,11 @@ export function GovDecisionsAndLoansPanel() {
                         </span>
                       </button>
                     </div>
+                    {d.baseCost !== undefined && d.baseCostInDays !== undefined && d.cost > d.baseCost && (
+                      <p className="mt-1 text-left text-[11px] text-amber-300">
+                        <Bidi>{PANELS_AR.pp.repeated(d.baseCost, d.baseCostInDays)}</Bidi>
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
