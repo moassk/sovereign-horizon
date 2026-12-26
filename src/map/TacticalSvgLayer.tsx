@@ -14,6 +14,7 @@ import {
   type LngLatPoint,
 } from './frontPlanDraw';
 import type { SceneMarker } from './markerScene';
+import { playerEnemies } from './worldMapLayers';
 import { frontPlanLines, holderLookup } from './frontierLines';
 import { divisionTileId } from '../sim-core/theater';
 import { useSimStore } from '../ui/store';
@@ -54,6 +55,9 @@ export function TacticalSvgLayer({
 }: TacticalSvgLayerProps) {
   const zoneControl = useSimStore((s) => s.zoneControl);
   const tileControl = useSimStore((s) => s.tileControl);
+  const wars = useSimStore((s) => s.wars);
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const enemies = playerEnemies(wars, playerCountry);
   const holder = holderLookup(zoneControl, tileControl);
   // Where our divisions stand face to face with an enemy, along the real border.
   const standing = [...new Set((playerDetail?.divisions ?? []).map(divisionTileId))];
@@ -296,7 +300,8 @@ export function TacticalSvgLayer({
                 />
               </>
             )}
-            {pStart && pEnd && (
+            {/* In peace the plan only guards the border: there is nothing to attack. */}
+            {pStart && pEnd && enemies.has(plan.targetIndex) && (
               <>
                 <line
                   x1={pStart.x}

@@ -21,6 +21,8 @@ export function surpriseWarAction(
   country: number,
   target: number,
   joiners?: readonly WarJoinerItem[],
+  /** The exact figure of the engine (`surpriseWarTension`); 18 before the leaders soften it. */
+  tension = 18,
 ): PendingAction {
   const name = countryNameAr(target);
   const joinersText =
@@ -36,7 +38,7 @@ export function surpriseWarAction(
       : '';
   return {
     title: CONFIRM_AR.surpriseWarTitle(name),
-    body: `${CONFIRM_AR.surpriseWarBody}${joinersText}`,
+    body: `${CONFIRM_AR.surpriseWarBody(tension)}${joinersText}`,
     confirmLabel: CONFIRM_AR.surpriseWarConfirm,
     command: { type: 'declareWar', country, target, allowSurprise: true },
     successToast: CONFIRM_AR.surpriseWarDone(name),

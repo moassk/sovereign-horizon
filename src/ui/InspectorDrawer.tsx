@@ -221,7 +221,7 @@ export function InspectorDrawer() {
                     <div className="flex items-center justify-between text-[11px] text-slate-100">
                       <span>{activeFocusNameAr}</span>
                       <span className="font-mono text-[11px] text-sky-300">
-                        {activeFocus.daysDone}/{daysAr(activeFocus.durationDays)}
+                        {Math.floor(activeFocus.daysDone)}/{daysAr(activeFocus.durationDays)}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">

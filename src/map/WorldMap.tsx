@@ -637,6 +637,20 @@ export function WorldMap() {
     // Only when a campaign begins or is loaded: later the camera belongs to the player.
   }, [phase, playerCountry]);
 
+  // The peace conference opens over the right half: bring the land it talks about to the left half.
+  const conferenceLoser = useSimStore(
+    (s) =>
+      s.peaceConferences.find(
+        (c) => c.status === 'open' && (c.loserIndex === s.playerCountry || c.victors.some((v) => v.countryIndex === s.playerCountry)),
+      )?.loserIndex ?? null,
+  );
+  useEffect(() => {
+    const map = mapRef.current;
+    const anchor = labelAnchors.find((a) => a.countryIndex === conferenceLoser);
+    if (!map || !anchor || phase !== 'playing') return;
+    map.easeTo({ center: [anchor.lon, anchor.lat], offset: [-325, 0], duration: 450 });
+  }, [conferenceLoser]);
+
   // Make tile & zone borders clearer whenever a division is selected.
   useEffect(() => {
     const map = mapRef.current;
