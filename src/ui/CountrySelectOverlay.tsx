@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Sparkles } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
-import { NATION_TREES } from '../data/trees';
-import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, UI_AR, PLAIN_LABEL_AR, countAr } from '../i18n/ar';
+import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, U9_AR, UI_AR, PLAIN_LABEL_AR, countAr } from '../i18n/ar';
+import type { SimSpeed } from '../worker/protocol';
+import { getNationDecisionCount } from './FileTreeModal';
 import { LeaderPortrait } from './components/LeaderPortrait';
-import { listSaveSlots, loadLatestSave } from './saveLoad';
+import { hasAnySave, loadLatestSaveWithMeta } from './saveLoad';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -24,16 +25,23 @@ export function CountrySelectOverlay() {
   const setSettingsOpen = useSimStore((s) => s.setSettingsOpen);
   const startCampaign = useSimStore((s) => s.startCampaign);
   const loadSave = useSimStore((s) => s.loadSave);
+  const setSpeed = useSimStore((s) => s.setSpeed);
 
-  const slots = useMemo(() => listSaveSlots().filter((s) => s !== null), []);
+  const [canContinue, setCanContinue] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void hasAnySave().then((has) => {
+      if (active) setCanContinue(has);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const country = COUNTRIES[playerCountry] ?? COUNTRIES[0];
   const profile = useMemo(() => getCountryProfile(country.countryId), [country.countryId]);
 
-  // Nations with their own tree file use it, together with the satellite programmes.
-  const tree = NATION_TREES[country.countryId];
-  const decisionCount = tree
-    ? tree.decisions.length + profile.focusTree.filter((f) => f.id.startsWith('sat_')).length
-    : profile.focusTree.length;
+  // Unified decision count across start screen, inspector, and decision tree modal.
+  const decisionCount = useMemo(() => getNationDecisionCount(country.countryId), [country.countryId]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-35 flex flex-col justify-between p-4 sm:p-6">
@@ -233,13 +241,27 @@ export function CountrySelectOverlay() {
               <span>{UI_AR.startCampaign}</span>
             </button>
 
-            {slots.length > 0 && (
+            {canContinue && (
               <button
                 type="button"
-                title="تحميل آخر حفظ"
+                title={U9_AR.continueLatestTitle}
                 onClick={() => {
-                  const s = loadLatestSave();
-                  if (s) loadSave(s);
+                  void loadLatestSaveWithMeta().then((res) => {
+                    if (!res) return;
+                    loadSave(res.save);
+                    const ui = res.ui;
+                    if (ui) {
+                      if (typeof ui.quickGuideDismissed === 'boolean' && ui.quickGuideDismissed) {
+                        useSimStore.getState().dismissQuickGuide();
+                      }
+                      if (ui.guideProgress) {
+                        useSimStore.setState({ guideProgress: ui.guideProgress });
+                      }
+                      if (ui.speed && ui.speed >= 1 && ui.speed <= 5) {
+                        setSpeed(ui.speed as Exclude<SimSpeed, 0>, true);
+                      }
+                    }
+                  });
                 }}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
               >

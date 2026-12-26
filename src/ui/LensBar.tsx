@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Anchor, Flame, Globe2, Package, Plane, Shield, Swords, TrendingUp } from 'lucide-react';
 import { create } from 'zustand';
 import { CONFLICT_HEAT, ECON_HEAT } from '../map/lensColors';
+import { usePoliticalColorsStore } from '../map/worldMapLayers';
 import {
   LENS_LABEL_AR,
   LENS_LEGEND_AR,
@@ -34,11 +35,20 @@ export const UNIT_LENSES: ReadonlyArray<{
   { id: 'supply', key: 'F4', icon: Package },
 ];
 
+/** Applies a unit lens; F1 ('army') also resets the map lens to normal and clears any political coloring. */
+export function selectUnitLens(id: UnitLens): void {
+  useUnitLens.getState().setLens(id);
+  if (id === 'army') {
+    useSimStore.getState().setLens('political');
+    usePoliticalColorsStore.getState().setOn(false);
+  }
+}
+
 /** Registers F1–F4; returns the cleanup. */
 export function registerUnitLensKeys(): () => void {
   const unregister = UNIT_LENSES.map(({ id, key }) =>
     registerKey(key, () => {
-      useUnitLens.getState().setLens(id);
+      selectUnitLens(id);
       return true;
     }),
   );
@@ -87,7 +97,6 @@ export function LensBar() {
   const setLens = useSimStore((s) => s.setLens);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
   const unitLens = useUnitLens((s) => s.lens);
-  const setUnitLens = useUnitLens((s) => s.setLens);
 
   useEffect(() => registerUnitLensKeys(), []);
 
@@ -102,7 +111,7 @@ export function LensBar() {
           <button
             key={id}
             type="button"
-            onClick={() => setUnitLens(id)}
+            onClick={() => selectUnitLens(id)}
             aria-pressed={unitLens === id}
             aria-label={UNIT_LENS_AR[id]}
             title={`${UNIT_LENS_AR[id]} (${key})`}

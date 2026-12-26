@@ -148,31 +148,56 @@ export function buildScene(
     const selected = new Set(input.selectedDivisionIds);
     const rank = (s: DivisionStack) =>
       s.ownerIndex !== input.playerCountry ? 2 : s.divs.some((d) => selected.has(d.id)) ? 0 : 1;
-    const items = input.stacks.flatMap((stack) => {
-      const p = project(stack.zone.lng, stack.zone.lat);
-      return p ? [{ ...p, weight: stack.divs.length, group: stack.ownerIndex, stack }] : [];
-    });
-    // Merge nearby units more aggressively as the player zooms out, before hiding them at far zoom.
-    const mergeRadius = near ? 44 : zoom < 4.5 ? 88 : 64;
-    clusterByDistance(items, mergeRadius)
-      .map((c) => {
-        // Anchor at the largest member's zone so counters at rest never drift outside their country.
-        const anchor = c.members.reduce((best, m) => (m.weight > best.weight ? m : best), c.members[0]!);
-        return {
-          x: anchor.x,
-          y: anchor.y,
-          zones: c.members.map((m) => m.stack.zone),
-          stack: { zone: anchor.stack.zone, ownerIndex: c.group, divs: c.members.flatMap((m) => m.stack.divs) },
-        };
-      })
-      .sort((a, b) => rank(a.stack) - rank(b.stack))
-      .forEach(({ x, y, zones, stack }) => {
-        const width = counterWidth(stack.divs.length, stack.divs.some((d) => d.supplyStatus < 50));
-        const padW = width + 6;
-        const box: Box = near ? [x - padW / 2, y - 80, x + padW / 2, y + 2] : centred(x, y, padW, 42);
-        // Enough shift room so opposing/friendly counters in crowded fronts (e.g. Yemen) never overlap.
-        markers.push({ x, y, box, maxShift: near ? 120 : 96, data: { kind: 'counter', stack, zones, width } });
+
+    if (near) {
+      // Near zoom: separate every single division into its own card so each shows its equipment.
+      const singles: Array<{ x: number; y: number; zones: StrategicZoneDef[]; stack: DivisionStack }> = [];
+      for (const stack of input.stacks) {
+        const p = project(stack.zone.lng, stack.zone.lat);
+        if (!p) continue;
+        for (const div of stack.divs) {
+          singles.push({
+            x: p.x,
+            y: p.y,
+            zones: [stack.zone],
+            stack: { zone: stack.zone, ownerIndex: stack.ownerIndex, divs: [div] },
+          });
+        }
+      }
+      singles
+        .sort((a, b) => rank(a.stack) - rank(b.stack) || a.stack.divs[0]!.id - b.stack.divs[0]!.id)
+        .forEach(({ x, y, zones, stack }) => {
+          const width = counterWidth(1, stack.divs[0]!.supplyStatus < 50) + 18;
+          const padW = width + 6;
+          const box: Box = centred(x, y, padW, 56);
+          markers.push({ x, y, box, maxShift: 150, data: { kind: 'counter', stack, zones, width } });
+        });
+    } else {
+      // Middle zoom: merge nearby stacks into compact soldier counters.
+      const items = input.stacks.flatMap((stack) => {
+        const p = project(stack.zone.lng, stack.zone.lat);
+        return p ? [{ ...p, weight: stack.divs.length, group: stack.ownerIndex, stack }] : [];
       });
+      const mergeRadius = zoom < 3.2 ? 88 : 64;
+      clusterByDistance(items, mergeRadius)
+        .map((c) => {
+          // Anchor at the largest member's zone so counters at rest never drift outside their country.
+          const anchor = c.members.reduce((best, m) => (m.weight > best.weight ? m : best), c.members[0]!);
+          return {
+            x: anchor.x,
+            y: anchor.y,
+            zones: c.members.map((m) => m.stack.zone),
+            stack: { zone: anchor.stack.zone, ownerIndex: c.group, divs: c.members.flatMap((m) => m.stack.divs) },
+          };
+        })
+        .sort((a, b) => rank(a.stack) - rank(b.stack))
+        .forEach(({ x, y, zones, stack }) => {
+          const width = counterWidth(stack.divs.length, stack.divs.some((d) => d.supplyStatus < 50));
+          const padW = width + 6;
+          const box: Box = centred(x, y, padW, 42);
+          markers.push({ x, y, box, maxShift: 96, data: { kind: 'counter', stack, zones, width } });
+        });
+    }
   }
 
   const name = input.playerName;

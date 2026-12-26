@@ -8,6 +8,7 @@ export interface PersistedSettings {
   reducedEffects: boolean;
   legacyMapControls: boolean;
   mapControlsHintSeen: boolean;
+  mapDragSpeed: number;
 }
 
 const SETTINGS_STORAGE_KEY = 'sh2000_settings_v1';
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   reducedEffects: false,
   legacyMapControls: false,
   mapControlsHintSeen: false,
+  mapDragSpeed: 0.55,
 };
 
 export function loadPersistedSettings(): PersistedSettings {
@@ -49,6 +51,10 @@ export function loadPersistedSettings(): PersistedSettings {
         typeof parsed.mapControlsHintSeen === 'boolean'
           ? parsed.mapControlsHintSeen
           : DEFAULT_SETTINGS.mapControlsHintSeen,
+      mapDragSpeed:
+        typeof parsed.mapDragSpeed === 'number' && Number.isFinite(parsed.mapDragSpeed)
+          ? Math.max(0.2, Math.min(1.5, Math.round(parsed.mapDragSpeed * 100) / 100))
+          : DEFAULT_SETTINGS.mapDragSpeed,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

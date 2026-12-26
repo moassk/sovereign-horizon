@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { MAP_CONTROLS_AR, UI_AR } from './i18n/ar';
+import { MAP_CONTROLS_AR, U9_AR, UI_AR } from './i18n/ar';
 import { DEV_SCENARIO_IDS, type DevScenarioId } from './sim-core';
 import { WorldMap } from './map/WorldMap';
 import { ArmyBar } from './ui/ArmyBar';
@@ -17,7 +17,7 @@ import { NewspaperModal } from './ui/NewspaperModal';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
 import { CommandWindows } from './ui/CommandWindows';
-import { saveAutosaveRotating } from './ui/saveLoad';
+import { saveAutosaveRotating, saveErrorReasonAr } from './ui/saveLoad';
 import { SidePanelsHost } from './ui/SidePanelsHost';
 import { SettingsModal } from './ui/SettingsModal';
 import { StabilityWarningModal } from './ui/StabilityWarningModal';
@@ -78,14 +78,16 @@ export function App() {
     const st = useSimStore.getState();
     void st
       .exportSave()
-      .then((save) => {
+      .then((save) =>
         saveAutosaveRotating(save, {
           quickGuideDismissed: st.quickGuideDismissed,
           guideProgress: st.guideProgress,
           speed: st.speed,
-        });
-      })
-      .catch(() => {});
+        }),
+      )
+      .catch((err) => {
+        useSimStore.getState().showToast(U9_AR.autosaveFailedWithReason(saveErrorReasonAr(err)));
+      });
   }, [phase, day]);
 
   return (

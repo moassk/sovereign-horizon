@@ -23,7 +23,7 @@ import {
   type StrategicZoneDef,
 } from '../sim-core';
 import { useSimStore } from '../ui/store';
-import { registerKey } from '../ui/keyboard';
+import { isTypingTarget, registerKey } from '../ui/keyboard';
 import { SelectionPanel } from '../ui/SelectionPanel';
 import { findTileAt } from './tileGeoJson';
 import {
@@ -54,6 +54,33 @@ import { TacticalMapBadges } from './TacticalMapBadges';
 import { TacticalPopovers } from './TacticalPopovers';
 
 export { fleetBadgeShape, nearestSeaTile, stackSoldiers, visibleDivisionList };
+
+export type PanDir = 'up' | 'down' | 'left' | 'right';
+
+/** Maps Arrow keys and WASD (physical code so Arabic layout works too) to a pan direction. */
+export function panDirectionFromKey(key: string, code?: string): PanDir | null {
+  if (key === 'ArrowUp' || code === 'KeyW' || key === 'w' || key === 'W') return 'up';
+  if (key === 'ArrowDown' || code === 'KeyS' || key === 's' || key === 'S') return 'down';
+  if (key === 'ArrowLeft' || code === 'KeyA' || key === 'a' || key === 'A') return 'left';
+  if (key === 'ArrowRight' || code === 'KeyD' || key === 'd' || key === 'D') return 'right';
+  return null;
+}
+
+/** Scales raw right/middle-drag mouse deltas by the configured map drag speed. */
+export function computeDragPanDelta(dx: number, dy: number, speed: number): [number, number] {
+  const clamped = Math.max(0.2, Math.min(1.5, speed));
+  return [-dx * clamped, -dy * clamped];
+}
+
+/** Screen-edge panning stays disabled in legacy mode or while any drag / mouse button is active. */
+export function shouldEdgePan(opts: {
+  legacyMapControls: boolean;
+  pointerActive: boolean;
+  isDragging: boolean;
+  buttons: number;
+}): boolean {
+  return !opts.legacyMapControls && opts.pointerActive && !opts.isDragging && opts.buttons === 0;
+}
 
 interface TacticalMapOverlayProps {
   map: MapLibreMap | null;
@@ -376,6 +403,8 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       e.preventDefault();
     };
 
+    let isDragging = false;
+
     const onMouseDown = (e: MouseEvent) => {
       const bounds = canvas.getBoundingClientRect();
       const at = (m: MouseEvent) => ({ x: m.clientX - bounds.left, y: m.clientY - bounds.top });
@@ -387,11 +416,15 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         let dragging = false;
         const onMove = (m: MouseEvent) => {
           const cur = at(m);
-          if (!dragging && isDragGesture(start, cur)) dragging = true;
+          if (!dragging && isDragGesture(start, cur)) {
+            dragging = true;
+            isDragging = true;
+          }
           if (dragging) setBox(boxBetween(start, cur));
         };
         const onUp = (u: MouseEvent) => {
           window.removeEventListener('mousemove', onMove);
+          isDragging = false;
           setBox(null);
           if (!dragging) return;
           const ids = divisionsInBox(
@@ -406,20 +439,23 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
         return;
       }
 
-      // Right-button or middle-button: pan on drag; short right-click marches selected divisions
+      // Right-button or middle-button: gentle pan on drag (using configured drag speed); short right-click marches
       if (e.button === 2 || e.button === 1) {
         e.preventDefault();
+        isDragging = true;
         let prev = { x: e.clientX, y: e.clientY };
         const onMove = (m: MouseEvent) => {
           const dx = m.clientX - prev.x;
           const dy = m.clientY - prev.y;
           prev = { x: m.clientX, y: m.clientY };
           if (dx !== 0 || dy !== 0) {
-            map.panBy([-dx, -dy], { animate: false });
+            const speed = useSimStore.getState().mapDragSpeed;
+            map.panBy(computeDragPanDelta(dx, dy, speed), { animate: false });
           }
         };
         const onUp = (u: MouseEvent) => {
           window.removeEventListener('mousemove', onMove);
+          isDragging = false;
           if (e.button === 2 && classifyPointerGesture(start, at(u)) === 'click') {
             const st = useSimStore.getState();
             const ids = st.selectedDivisionIds;
@@ -447,53 +483,97 @@ export function TacticalMapOverlay({ map, playerName = null }: TacticalMapOverla
       }
     };
 
-    // Arrow keys pan the map when not typing in an input
+    // Smooth continuous WASD + Arrow-key panning (blocked while typing in an input or using modifiers)
+    const heldPanKeys = new Set<PanDir>();
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-      const step = 90;
-      if (e.key === 'ArrowUp') { e.preventDefault(); map.panBy([0, -step], { duration: 120 }); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); map.panBy([0, step], { duration: 120 }); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); map.panBy([-step, 0], { duration: 120 }); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); map.panBy([step, 0], { duration: 120 }); }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) {
+        heldPanKeys.clear();
+        return;
+      }
+      const dir = panDirectionFromKey(e.key, e.code);
+      if (!dir) return;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+      heldPanKeys.add(dir);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const dir = panDirectionFromKey(e.key, e.code);
+      if (dir) heldPanKeys.delete(dir);
+    };
+    const onWinBlur = () => {
+      heldPanKeys.clear();
+      isDragging = false;
+      pointer.active = false;
     };
 
-    // Gentle screen-edge panning in new mode
-    let edgeRaf = 0;
-    const pointer = { x: -1, y: -1, active: false };
+    // Unified rAF loop for smooth keyboard panning + gentle screen-edge panning (disabled while dragging)
+    let panRaf = 0;
+    let lastFrameTime = performance.now();
+    const KEY_PAN_PX_PER_SEC = 620;
+    const pointer = { x: -1, y: -1, active: false, buttons: 0 };
     const onWinMove = (e: MouseEvent) => {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
+      pointer.buttons = e.buttons;
       pointer.active = e.target === canvas;
     };
-    const onWinLeave = () => { pointer.active = false; };
-    const tickEdge = () => {
-      if (!legacyMapControls && pointer.active) {
-        const margin = 16;
-        const speed = 10;
-        let dx = 0;
-        let dy = 0;
-        if (pointer.x >= 0 && pointer.x < margin) dx = -speed;
-        else if (pointer.x > window.innerWidth - margin) dx = speed;
-        if (pointer.y > 96 && pointer.y < 96 + margin) dy = -speed;
-        else if (pointer.y > window.innerHeight - margin) dy = speed;
-        if (dx !== 0 || dy !== 0) map.panBy([dx, dy], { animate: false });
-      }
-      edgeRaf = requestAnimationFrame(tickEdge);
+    const onWinLeave = () => {
+      pointer.active = false;
     };
-    edgeRaf = requestAnimationFrame(tickEdge);
+    const tickPan = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      let dx = 0;
+      let dy = 0;
+
+      if (heldPanKeys.size > 0) {
+        let kx = (heldPanKeys.has('right') ? 1 : 0) - (heldPanKeys.has('left') ? 1 : 0);
+        let ky = (heldPanKeys.has('down') ? 1 : 0) - (heldPanKeys.has('up') ? 1 : 0);
+        if (kx !== 0 && ky !== 0) {
+          kx *= Math.SQRT1_2;
+          ky *= Math.SQRT1_2;
+        }
+        dx += kx * KEY_PAN_PX_PER_SEC * dt;
+        dy += ky * KEY_PAN_PX_PER_SEC * dt;
+      }
+
+      if (
+        shouldEdgePan({
+          legacyMapControls,
+          pointerActive: pointer.active,
+          isDragging,
+          buttons: pointer.buttons,
+        })
+      ) {
+        const margin = 16;
+        const edgeSpeed = 560 * dt;
+        if (pointer.x >= 0 && pointer.x < margin) dx -= edgeSpeed;
+        else if (pointer.x > window.innerWidth - margin) dx += edgeSpeed;
+        if (pointer.y > 96 && pointer.y < 96 + margin) dy -= edgeSpeed;
+        else if (pointer.y > window.innerHeight - margin) dy += edgeSpeed;
+      }
+
+      if (dx !== 0 || dy !== 0) map.panBy([dx, dy], { animate: false });
+      panRaf = requestAnimationFrame(tickPan);
+    };
+    panRaf = requestAnimationFrame(tickPan);
 
     canvas.addEventListener('contextmenu', onContextMenu);
     canvas.addEventListener('mousedown', onMouseDown);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWinBlur);
     window.addEventListener('mousemove', onWinMove, { passive: true });
     window.addEventListener('mouseleave', onWinLeave);
 
     return () => {
-      cancelAnimationFrame(edgeRaf);
+      cancelAnimationFrame(panRaf);
       canvas.removeEventListener('contextmenu', onContextMenu);
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWinBlur);
       window.removeEventListener('mousemove', onWinMove);
       window.removeEventListener('mouseleave', onWinLeave);
       map.dragPan?.enable();

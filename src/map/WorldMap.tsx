@@ -42,6 +42,7 @@ import {
   stripePattern,
   useCloudsStore,
   useGraphicsStore,
+  usePoliticalColorsStore,
   WORLD_IMAGE_CORNERS,
   wrapProjection,
   type GraphicsTier,
@@ -64,6 +65,7 @@ export {
   softenColor,
   useCloudsStore,
   useGraphicsStore,
+  usePoliticalColorsStore,
   type GraphicsTier,
 };
 
@@ -122,7 +124,8 @@ export function WorldMap() {
     return s;
   }, [wars]);
   const enemies = useMemo(() => playerEnemies(wars, playerCountry), [wars, playerCountry]);
-  const [politicalColors, setPoliticalColors] = useState(false);
+  const politicalColors = usePoliticalColorsStore((s) => s.on);
+  const togglePoliticalColors = usePoliticalColorsStore((s) => s.toggle);
   const tier = useGraphicsStore((s) => s.tier);
 
   // Graphics tier: satellite resolution and render sharpness.
@@ -704,7 +707,7 @@ export function WorldMap() {
           </button>
           <button
             type="button"
-            onClick={() => setPoliticalColors((v) => !v)}
+            onClick={togglePoliticalColors}
             disabled={lens !== 'political'}
             aria-pressed={politicalColors}
             title={lens === 'political' ? undefined : MAP_UI_AR.politicalColorsOnlyPlain}

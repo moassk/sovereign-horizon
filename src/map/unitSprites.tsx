@@ -248,14 +248,14 @@ export function getDivisionIconKind(template?: DivisionTemplate): BattalionType 
   return 'infantry';
 }
 
-/** Semantic accent class for each battalion/division icon kind (paired with distinct SVG silhouette). */
+/** Semantic accent class for each battalion/division icon kind (simple blue icons inside unit cards). */
 export const DIVISION_ICON_TONE: Record<BattalionType, string> = {
-  infantry: 'text-sky-300',
-  armor: 'text-gold',
-  artillery: 'text-rose-400',
-  mountaineer: 'text-emerald-400',
-  marine: 'text-cyan-300',
-  paratrooper: 'text-violet-300',
+  infantry: 'text-sky-400',
+  armor: 'text-sky-400',
+  artillery: 'text-sky-400',
+  mountaineer: 'text-sky-300',
+  marine: 'text-sky-300',
+  paratrooper: 'text-sky-300',
 };
 
 /**
@@ -477,8 +477,8 @@ export function CountryMiniFlag({
 }
 
 /**
- * Standardized NATO-inspired inline SVG unit type icon for both
- * division designer / military tab and tactical map counters (zero external assets).
+ * Simple, readable inline SVG unit-type silhouettes (soldier, tank, cannon, etc.)
+ * replacing abstract X / triangle NATO symbols.
  */
 export function DivisionIconSvg({
   kind,
@@ -491,47 +491,62 @@ export function DivisionIconSvg({
     case 'armor':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <ellipse cx="12" cy="8" rx="7.2" ry="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          {/* Simple tank silhouette */}
+          <rect x="8" y="3.2" width="7.2" height="3.6" rx="1.1" fill="currentColor" />
+          <line x1="15.2" y1="4.8" x2="22" y2="4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M3.5 7.2 L20.5 7.2 L19 10.6 L4.5 10.6 Z" fill="currentColor" />
+          <rect x="3" y="10.8" width="18" height="3.2" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <circle cx="6.2" cy="12.4" r="0.9" fill="currentColor" />
+          <circle cx="10" cy="12.4" r="0.9" fill="currentColor" />
+          <circle cx="13.8" cy="12.4" r="0.9" fill="currentColor" />
+          <circle cx="17.6" cy="12.4" r="0.9" fill="currentColor" />
         </svg>
       );
     case 'artillery':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <path d="M5.5 11.8 L12 4.4 L18.5 11.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="12" cy="11.4" r="1.4" fill="currentColor" />
+          {/* Simple field cannon / howitzer silhouette */}
+          <line x1="8.5" y1="8.2" x2="21" y2="3.2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+          <line x1="3.5" y1="12.8" x2="12" y2="8.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="12.5" cy="11.2" r="3.1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="12.5" cy="11.2" r="1" fill="currentColor" />
         </svg>
       );
     case 'mountaineer':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <path d="M4 12.8 L9.5 4.2 L13.2 9.4 L15.8 6.2 L20 12.8 Z" fill="currentColor" fillOpacity="0.88" />
+          <path d="M2.5 13.5 L9 4 L13 9.5 L16 5.8 L21.5 13.5 Z" fill="currentColor" fillOpacity="0.9" />
+          <path d="M7.2 6.8 L9 4 L10.8 6.8 L9 6 Z" fill="#0f172a" fillOpacity="0.55" />
         </svg>
       );
     case 'marine':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <circle cx="12" cy="4.2" r="1.3" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M12 5.5 L12 12.5 M8.5 7.2 L15.5 7.2 M6.5 10.2 Q12 14.5 17.5 10.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="12" cy="3.6" r="1.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M12 5.2 L12 13.2 M8 7.2 L16 7.2 M5.8 10.2 Q12 15.2 18.2 10.2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
         </svg>
       );
     case 'paratrooper':
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <path d="M5 7.5 Q12 1.8 19 7.5 Z" fill="currentColor" fillOpacity="0.28" stroke="currentColor" strokeWidth="1.3" />
-          <path d="M7.5 7.5 L12 13 L16.5 7.5 M12 7.5 L12 13" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M4.5 7.5 Q12 1.2 19.5 7.5 Z" fill="currentColor" fillOpacity="0.85" />
+          <path d="M6.8 7.5 L12 12.2 L17.2 7.5 M12 7.5 L12 12.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          <circle cx="12" cy="13.5" r="1.3" fill="currentColor" />
         </svg>
       );
     default:
       return (
         <svg viewBox="0 0 24 16" className={className} aria-hidden="true">
-          <rect x="1" y="1" width="22" height="14" rx="1.8" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.25" />
-          <line x1="2.2" y1="2.2" x2="21.8" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
-          <line x1="21.8" y1="2.2" x2="2.2" y2="13.8" stroke="currentColor" strokeWidth="1.5" />
+          {/* Simple soldier silhouette */}
+          <circle cx="10.2" cy="4.1" r="2.2" fill="currentColor" />
+          <path d="M6.4 13.8 C6.4 9.5, 8 7.5, 10.2 7.5 C12.4 7.5, 14 9.5, 14 13.8 Z" fill="currentColor" />
+          <line x1="13.2" y1="8.8" x2="19.8" y2="5.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
   }
