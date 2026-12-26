@@ -8,6 +8,8 @@ const PLAYER = 0;
 function world() {
   const w = createWorld(7);
   w.player = PLAYER;
+  // Both need research since the generations came (generations.test.ts).
+  w.research[PLAYER].done.push('fixed_radar', 'fixed_air_defense');
   w.treasury[PLAYER] = 100;
   return w;
 }
