@@ -11,7 +11,6 @@ import {
   Shield,
   Terminal,
 } from 'lucide-react';
-import { useState } from 'react';
 import { COUNTRIES } from '../data';
 import { CONSTRUCTION_UI_AR, SIDE_PANEL_AR } from '../i18n/ar';
 import { PANELS_AR } from '../i18n/panelsAr';
@@ -24,6 +23,7 @@ import { MilitaryTab } from './MilitaryTab';
 import { DevPanel } from './panels/DevPanel';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
 import { GovDecisionsAndLoansPanel } from './panels/GovDecisionsAndLoansPanel';
+import { PowerPanel, useBuildTab } from './panels/PowerPanel';
 import { PalestinePanel } from './panels/PalestinePanel';
 import { ResearchWindow } from './panels/ResearchPanel';
 import { useSimStore, type SidePanelId } from './store';
@@ -52,7 +52,8 @@ export function SidePanelsHost() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const selectedCountry = useSimStore((s) => s.selectedCountry);
   const phase = useSimStore((s) => s.phase);
-  const [constructionTab, setConstructionTab] = useState<'construction' | 'companies'>('construction');
+  const { tab: constructionTab, setTab: setConstructionTab } = useBuildTab();
+  const power = useSimStore((st) => st.playerDetail?.power);
 
   if (phase !== 'playing' || !active) return null;
 
@@ -88,31 +89,29 @@ export function SidePanelsHost() {
 
       {active === 'construction' && (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-panel p-1">
-            <button
-              type="button"
-              onClick={() => setConstructionTab('construction')}
-              className={`rounded-md py-1.5 text-[11px] font-bold transition duration-150 ${
-                constructionTab === 'construction'
-                  ? 'border border-gold/60 bg-gold/18 text-amber-100'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {PANELS_AR.build.tab}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConstructionTab('companies')}
-              className={`rounded-md py-1.5 text-[11px] font-bold transition duration-150 ${
-                constructionTab === 'companies'
-                  ? 'border border-gold/60 bg-gold/18 text-amber-100'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {CONSTRUCTION_UI_AR.companies}
-            </button>
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-panel p-1">
+            {(
+              [
+                ['construction', PANELS_AR.build.tab],
+                ['power', PANELS_AR.power.tab],
+                ['companies', CONSTRUCTION_UI_AR.companies],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={constructionTab === id}
+                onClick={() => setConstructionTab(id)}
+                className={`rounded-md py-1.5 text-[11px] font-bold transition duration-150 ${
+                  constructionTab === id ? 'border border-gold/60 bg-gold/18 text-amber-100' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <ConstructionPanel countryIndex={playerCountry} isPlayer section={constructionTab} />
+          {constructionTab === 'power' && power && <PowerPanel power={power} />}
+          {constructionTab !== 'power' && <ConstructionPanel countryIndex={playerCountry} isPlayer section={constructionTab} />}
         </div>
       )}
 

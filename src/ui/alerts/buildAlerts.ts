@@ -1,4 +1,4 @@
-import { MENU_STRIP_AR } from '../../i18n/ar';
+import { daysAr, MENU_STRIP_AR } from '../../i18n/ar';
 import { PANELS_AR } from '../../i18n/panelsAr';
 import type { CountryDetailView, CrisisView, NewspaperEvent } from '../../sim-core';
 import { EQUIPMENT_DEFS } from '../../sim-core/equipment';
@@ -13,6 +13,7 @@ export type AlertId =
   | 'crisis'
   | 'supply'
   | 'fuel'
+  | 'power'
   | 'stock'
   | 'tree'
   | 'research'
@@ -50,6 +51,10 @@ export function buildAlerts({ detail, newsInbox, stability, collapseDaysLeft, cr
   if (money && money.level > 0) out.push({ id: 'money', tone: money.level > 1 ? 'danger' : 'warn', text: T.money(money.titleAr ?? '') });
   const running = crises.filter((c) => c.running);
   if (running.length > 0) out.push({ id: 'crisis', tone: 'warn', text: T.crisis(running.map((c) => c.titleAr).join('، ')), count: running.length });
+  const grace = detail?.power?.graceDaysLeft ?? null;
+  if (grace !== null) {
+    out.push({ id: 'power', tone: 'danger', text: grace > 0 ? PANELS_AR.power.alert(daysAr(grace)) : PANELS_AR.power.alertOver, count: grace || undefined });
+  }
   const fuel = detail?.fuel;
   if (fuel?.outOfFuel) out.push({ id: 'fuel', tone: 'danger', text: T.noFuel });
   else if (fuel && fuel.monthsLeft !== null && fuel.monthsLeft < 3) out.push({ id: 'fuel', tone: 'warn', text: fuel.textAr });
