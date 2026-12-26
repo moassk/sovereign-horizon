@@ -301,12 +301,15 @@ export function getResourceTradeQuote(
   exporter: number,
   resource: StrategicResourceId,
   amount: number,
+  discountPct = 0,
 ): ResourceTradeQuote {
   const cleanAmount = Math.round(clamp(amount, 1, 80));
   const civFactoriesNeeded = Math.max(1, Math.ceil(cleanAmount / 8));
   const unitPrice = getResourcePrice(w, resource);
   const ri = STRATEGIC_RESOURCE_INDEX[resource];
-  const monthlyCostBillions = r2(unitPrice * saleVolume(soldBy(w, exporter, resource), cleanAmount));
+  const marketCost = r2(unitPrice * saleVolume(soldBy(w, exporter, resource), cleanAmount));
+  // A friend's discount is taken off the market price, to the million, so that small contracts feel it too.
+  const monthlyCostBillions = discountPct > 0 ? Math.round(marketCost * (100 - discountPct) * 10) / 1000 : marketCost;
 
   if (importer < 0 || exporter < 0 || importer >= w.n || exporter >= w.n || importer === exporter) {
     return {
@@ -395,9 +398,10 @@ export function createResourceTrade(
   exporter: number,
   resource: StrategicResourceId,
   amount: number,
+  discountPct = 0,
 ): ResourceTradeContract | null {
   const cleanAmount = Math.round(clamp(amount, 1, 80));
-  const quote = getResourceTradeQuote(w, importer, exporter, resource, cleanAmount);
+  const quote = getResourceTradeQuote(w, importer, exporter, resource, cleanAmount, discountPct);
   if (!quote.canCreate) return null;
 
   const contract: ResourceTradeContract = {

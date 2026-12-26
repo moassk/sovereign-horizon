@@ -5,6 +5,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { blocRuleProblem, GCC_2000, NATO_2000 } from './blocRules';
 import { blocAccepts } from './subjects';
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, setCause } from './causality';
@@ -62,7 +63,7 @@ export function createInitialBlocs(index: Record<string, number>): BlocState[] {
       kind: 'defense',
       descriptionAr: 'منظومة دفاع جماعي خليجية لحماية أمن الخليج ومنشآت الطاقة.',
       leaderIndex: index['SAU'] ?? 0,
-      members: resolveList(['SAU', 'ARE']),
+      members: resolveList([...GCC_2000]),
       associateMembers: [],
       collectiveDefense: true,
       nextSummitDay: 240,
@@ -77,7 +78,7 @@ export function createInitialBlocs(index: Record<string, number>): BlocState[] {
       kind: 'defense',
       descriptionAr: 'المادة الخامسة للدفاع الجماعي والردع الاستراتيجي المشترك.',
       leaderIndex: index['USA'] ?? 0,
-      members: resolveList(['USA', 'TUR', 'GBR', 'FRA', 'DEU']),
+      members: resolveList([...NATO_2000]),
       associateMembers: [],
       collectiveDefense: true,
       nextSummitDay: 270,
@@ -198,7 +199,7 @@ export function evaluateBlocMemberVote(
   const commsBonus = getSatelliteBonuses(w, proposer).blocResponsivenessBonus * 100; // +12 vote weight with Comms Relay
   const baseDiplomatic = rProp * 0.35 + infWeight + commsBonus;
 
-  if (bloc.kind === 'economic') {
+  if (bloc.kind === 'economic' && motion !== 'INVITE_MEMBER') {
     if (motion === 'OIL_CUT') {
       const lowPriceUrgency = (35 - w.oilPrice) * 1.9;
       const fiscalNeed = Math.max(0, w.debtToGdp[voter] - 35) * 0.28 + Math.max(0, -w.budgetBalance[voter]) * 3.0;
@@ -300,7 +301,7 @@ export function canProposeBlocMotion(
     return { ok: false, reasonAr: `فترة انتظار بين التصويتات (${60 - (w.day - bloc.lastVoteDay)} يوماً متبقياً)` };
   }
   const isOilMotion = motion === 'OIL_CUT' || motion === 'OIL_HOLD' || motion === 'OIL_BOOST';
-  if (bloc.kind === 'economic' && !isOilMotion) {
+  if (bloc.kind === 'economic' && !isOilMotion && motion !== 'INVITE_MEMBER') {
     return { ok: false, reasonAr: 'هذا المقترح مخصص للتكتلات الدفاعية فقط' };
   }
   if (bloc.kind === 'defense' && isOilMotion) {
@@ -308,7 +309,9 @@ export function canProposeBlocMotion(
   }
   if (motion === 'INVITE_MEMBER') {
     if (target < 0 || target >= w.n) return { ok: false, reasonAr: 'اختر دولة صالحة للدعوة' };
-    if (bloc.members.includes(target)) return { ok: false, reasonAr: 'هذه الدولة عضو بالفعل في التكتل' };
+    if (isBlocMember(bloc, target)) return { ok: false, reasonAr: 'هذه الدولة عضو بالفعل في التكتل' };
+    const problem = blocRuleProblem(w, blocId, target);
+    if (problem) return { ok: false, reasonAr: problem };
     if (!blocAccepts(w, bloc, target)) return { ok: false, reasonAr: 'هذه الدولة تابعة لدولة ليست في التكتل' };
     if (rel(w, proposer, target) < 10) return { ok: false, reasonAr: 'العلاقات مع الدولة المدعوة منخفضة جداً (يتطلب ≥ 10)' };
     for (const m of bloc.members) {
@@ -347,7 +350,7 @@ export function proposeBlocMotion(
 
   if (tally.willPass) {
     w.stats.blocVotesPassed++;
-    if (bloc.kind === 'economic') {
+    if (bloc.kind === 'economic' && motion !== 'INVITE_MEMBER') {
       applyOpecVoteOutcome(w, bloc, proposer, motion);
     } else {
       applyDefenseBlocVoteOutcome(w, bloc, proposer, motion, target);
@@ -401,7 +404,7 @@ function applyOpecVoteOutcome(
         addRelation(w, proposer, impIdx, -7);
       }
     }
-    adjustWorldTension(w, 3, 'opec_oil_cut');
+    adjustWorldTension(w, 3, 'opec_oil_cut', { actor: proposer });
   } else if (motion === 'OIL_BOOST') {
     bloc.quotaStance = 1;
     w.opecOilModifier = clamp(w.opecOilModifier - 0.24, -0.35, 0.55);
@@ -416,7 +419,7 @@ function applyOpecVoteOutcome(
         addRelation(w, proposer, impIdx, 7);
       }
     }
-    adjustWorldTension(w, -2, 'opec_oil_boost');
+    adjustWorldTension(w, -2, 'opec_oil_boost', { actor: proposer });
   } else {
     bloc.quotaStance = 0;
     w.opecOilModifier *= 0.45;
@@ -487,8 +490,8 @@ function applyDefenseBlocVoteOutcome(
     for (const m of bloc.members) {
       if (m !== target) {
         addRelation(w, m, target, 12);
-        w.alliances[m * w.n + target] = 1;
-        w.alliances[target * w.n + m] = 1;
+        // An oil cartel binds nobody to fight.
+        if (bloc.kind === 'defense') w.alliances[m * w.n + target] = w.alliances[target * w.n + m] = 1;
       }
     }
     const evId = emitEvent(

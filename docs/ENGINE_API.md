@@ -21,6 +21,20 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 { "id": 9, "key": "war_40_77_12", "category": "war", "needsDecision": false }
 ```
 
+### `tensionCauses` ✅ (F7)
+`{ day, amount, reason, textAr, actor, target }[]`: why world tension moved, newest first, at most 12. `amount` is the real change in points. `textAr` is ready to show: the name of the historical event or decision when there is one. `actor` and `target` are country indexes, -1 for nobody. The monthly calm has the reason `peace_cooling`.
+
+```json
+[{ "day": 1110, "amount": -2, "reason": "peace_cooling", "textAr": "شهر من الهدوء بلا حروب", "actor": -1, "target": -1 },
+ { "day": 1105, "amount": 1.5, "reason": "border_incident", "textAr": "حادث حدودي بين خصمين قديمين", "actor": 26, "target": 27 }]
+```
+
+### News of the trees and peace offers ✅ (F7)
+`bodyAr` tells what happened and never holds effects. The effects of each answer are in its own `choices[].effectsSummaryAr`, parts separated by ` · `. An AI enemy that wants peace sends news with the key `peaceoffer:<warId>:<day>` and the choices `peaceoffer:accept:<warId>` and `peaceoffer:refuse:<warId>`, answered like any news (`resolveNewspaperChoice`). The war goes on until a yes.
+
+### Who may join a bloc ✅ (F7)
+`proposeBlocMotion` with `INVITE_MEMBER` now also works for `opec_plus`. NATO takes European nations (not RUS, BLR), USA, CAN and TUR; the GCC takes Gulf states; OPEC+ takes oil exporters. `blocRuleProblem(world, blocId, country)` gives the Arabic reason or null, and `canProposeBlocMotion` includes it.
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 
@@ -259,6 +273,7 @@ Off in every new campaign. `country` is always the player who gives the order. A
 | `devFinish` | `{ "type": "devFinish", "country": 5, "kind": "construction" }` | `decision`, `construction`, `training`, `research`. Optional `nation`. |
 | `devFireEvent` | `{ "type": "devFireEvent", "country": 5, "eventId": "sau_ev_riyadh" }` | An event of the decision trees, or `crisis:` with insurgency, unrest, debt, succession, border, terror or refugees. |
 | `devReveal` | `{ "type": "devReveal", "country": 5, "on": true }` | Lifts the fog of the player's view only. |
+| `devIgnoreTreeDates` | `{ "type": "devIgnoreTreeDates", "country": 5, "on": true }` | The player's tree decisions open whatever their dates. Other conditions still hold. State in `playerDetail.dev.ignoreTreeDates`. |
 | `devLoadScenario` | `{ "type": "devLoadScenario", "country": 5, "scenarioId": "big_battle" }` | Replaces the campaign; answered with a full SNAPSHOT. A long one goes on as a time jump. |
 
 Scenario ids (`DEV_SCENARIO_IDS`): `iraq_2003`, `player_loses_war`, `player_is_subject`, `stability_20`, `near_collapse`, `near_victory`, `big_battle`, `encirclement`, `peace_as_winner`, `landing`, `bankrupt`, `news_with_decision`.

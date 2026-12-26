@@ -5,23 +5,32 @@
 import * as act from '../actions';
 import { rivalryDepth } from '../rivalry';
 import type { WorldState } from '../types';
-import { countAlliances, isAllied, rel } from '../util';
+import { countAlliances, findWar, isAdjacent, isAllied, militaryPower, projectionScore, rel } from '../util';
 
 /** Alliances between two states an AI nation keeps at most, by tier. */
 export const MAX_AI_ALLIANCES = [0, 4, 2, 1] as const;
-/** Relations at or below this make a third country a danger both can agree on. */
-const DANGER_RELATIONS = -35;
+/** Relations at or below these make a third country a danger: in a calm world it takes open hostility. */
+const DANGER_RELATIONS = { calm: -50, tense: -35 } as const;
+const TENSE_WORLD = 40;
+/** A danger has at least this share of the army of the nation it frightens, and can reach it. */
+const DANGER_POWER = 0.4;
 /** An old quarrel this deep with a friend of the other side rules an alliance out. */
 const QUARREL_DEPTH = 0.45;
 /** Below these relations an alliance is dead paper. */
 const DEAD_ALLIANCE_RELATIONS = 15;
 
-const feels = (w: WorldState, c: number, o: number): boolean => rivalryDepth(w, c, o) > 0 || rel(w, c, o) <= DANGER_RELATIONS;
+/** Does `o` threaten `c` today? An old quarrel that has cooled down does not count. */
+function threatens(w: WorldState, o: number, c: number): boolean {
+  if (findWar(w, c, o)) return true;
+  if (rel(w, c, o) > (w.worldTension >= TENSE_WORLD ? DANGER_RELATIONS.tense : DANGER_RELATIONS.calm)) return false;
+  if (!isAdjacent(w, o, c) && projectionScore(w, o) <= 0.3) return false;
+  return militaryPower(w, o) >= militaryPower(w, c) * DANGER_POWER;
+}
 
-/** A third country both of them have reason to fear or resent. */
+/** A third country that threatens both of them now. */
 export function commonDanger(w: WorldState, a: number, b: number): number | null {
   for (let o = 0; o < w.n; o++) {
-    if (o !== a && o !== b && feels(w, a, o) && feels(w, b, o)) return o;
+    if (o !== a && o !== b && threatens(w, o, a) && threatens(w, o, b)) return o;
   }
   return null;
 }

@@ -937,7 +937,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
   }
 
   if (totalTensionAdded > 0) {
-    adjustWorldTension(w, totalTensionAdded);
+    adjustWorldTension(w, totalTensionAdded, 'peace_terms', { target: conf.loserIndex });
   }
 
   conf.status = 'finalized';

@@ -19,10 +19,13 @@ function setFlag(w: WorldState, c: number, bit: number, on: boolean): void {
 export function monthlyPoliticsTick(w: WorldState): void {
   w.monthlyTicks++;
 
-  // Global tension gently cools when few wars rage; diplomatic leaders dampen global tension slightly
-  const activeWarLoad = Math.min(40, w.wars.length * 7);
-  const playerTensionCool = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
-  driftWorldTension(w, clamp(w.tension + (20 + activeWarLoad - playerTensionCool - w.tension) * 0.08, 5, 100));
+  // Wars pull world tension towards their own level; without any it only falls (monthlyDiplomacyWarTick).
+  w.tensionRoutine = 0;
+  if (w.wars.length > 0) {
+    const playerTensionCool = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
+    const activeWarLoad = Math.min(40, w.wars.length * 7);
+    driftWorldTension(w, clamp(w.worldTension + (20 + activeWarLoad - playerTensionCool - w.worldTension) * 0.08, 5, 100), 'war_drift');
+  }
 
   for (let i = 0; i < w.n; i++) {
     const leader = leaderBonuses(w, i);

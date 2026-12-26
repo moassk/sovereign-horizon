@@ -85,10 +85,11 @@ describe('M2.5-A — Campaign Loop, Victory/Loss + AI Race, World Pulse, Merged 
     expect(w1.victory.outcome).toBe('victory');
 
     // Path 2: regional leadership — lead the strongest defensive alliance of the region, 5+ members
+    // (three more than in 2000, when the four other Gulf states already stood with the Saudis)
     const w2 = createWorld(20000101);
     w2.player = sau;
     w2.day = VICTORY_MIN_DAY;
-    for (const id of ['ARE', 'KWT', 'QAT', 'OMN', 'BHR', 'JOR', 'LBN']) {
+    for (const id of ['ARE', 'KWT', 'QAT', 'OMN', 'BHR', 'JOR', 'LBN', 'EGY']) {
       const ally = COUNTRY_INDEX_BY_ID[id];
       if (ally === undefined) continue;
       w2.alliances[sau * w2.n + ally] = 1;

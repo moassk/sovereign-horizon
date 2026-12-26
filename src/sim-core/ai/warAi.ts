@@ -5,14 +5,14 @@
  */
 import { cancelDivisionTraining, computeDivisionStats, disbandDivision, queueDivisionTraining } from '../divisions';
 import { liberateNation } from '../occupation';
-import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision } from '../systems/military';
+import { armyBattalions, armyUpkeepCeiling, canAiRaiseDivision, startingArmyBattalions } from '../systems/military';
 import { updateAiPlans } from '../frontPlans';
 import { commandLine } from '../lineCommand';
 import { getZoneSovereign } from '../theater';
 import { expeditionDivisions } from '../seaTransport';
 import type { DivisionUnit, WorldState } from '../types';
 import { findWar, isAdjacent, isAtWar } from '../util';
-import { computeForceUpkeep } from '../economy';
+import { computeForceUpkeep, isCreditRefused } from '../economy';
 import { enemiesAtWar } from './assess';
 import { mayInvest } from './plan';
 import { aiExpeditionOrders, aiSendExpedition } from './expeditionAi';
@@ -29,11 +29,14 @@ export function aiTrainDivision(w: WorldState, c: number): void {
     else if (!newest || !disbandDivision(w, c, newest.id)) break;
   }
   const war = isAtWar(w, c);
-  // An army the budget does not cover shrinks by its newest division while the money is short.
+  // Divisions the budget does not cover go home, the newest first, while the money is short. What ships
+  // and aircraft cost, in service or in storage, is no reason: fewer soldiers would not lower it. A
+  // passing budget cut does not dissolve the core of the army of 2000; only lost credit does.
   const upkeep = computeForceUpkeep(w, c);
-  if (!war && upkeep.extraB > 0 && w.monthlyNet[c] < 0) {
+  if (!war && upkeep.divisionsB > upkeep.budgetB && w.monthlyNet[c] < 0) {
     const newest = w.divisions[c].filter((d) => !d.isMercenary && !d.targetZoneId).at(-1);
-    if (newest && w.divisions[c].length > 1) disbandDivision(w, c, newest.id);
+    const core = isCreditRefused(w, c) ? 0 : startingArmyBattalions(w, c) * CORE_ARMY_SHARE;
+    if (newest && w.divisions[c].length > 1 && armyBattalions(w, c) - newest.stats.totalBattalions >= core) disbandDivision(w, c, newest.id);
     return;
   }
   if (w.divisionTrainingQueue[c].length > 0 || !mayInvest(w, c)) return;
@@ -58,6 +61,8 @@ export function aiTrainDivision(w: WorldState, c: number): void {
 /** Peacetime rules for a new division: every other one is at this strength, and upkeep stays below this share of the budget. */
 const FILLED_STRENGTH = 90;
 const ARMY_BUDGET_SHARE = 0.95;
+/** Share of the army of 2000 that a nation at peace keeps through lean years. */
+const CORE_ARMY_SHARE = 0.8;
 
 /** Neighbours at war with this much more army than its own make a nation stand on the defensive. */
 export const OUTNUMBERED = 1.5;

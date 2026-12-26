@@ -8,6 +8,7 @@ import { COUNTRIES } from '../../data/countries';
 import { grantAccess } from '../access';
 import { endWar, startWar } from '../actions';
 import { joinWarOrAsk } from '../callToWar';
+import { isPlayersWar, offerPeaceToPlayer } from '../peaceOffers';
 import { addInfluence } from '../tradeInfluence';
 import { startLiberationWar } from '../palestine';
 import type { Gauge } from '../palestineRules';
@@ -40,7 +41,7 @@ const GROUPS: Record<string, (o: number, w: WorldState) => boolean> = {
   gcc: (o) => COUNTRIES[o].bloc === 'gcc',
   arab: (o) => COUNTRIES[o].bloc === 'gcc' || COUNTRIES[o].bloc === 'arab',
   west: (o) => COUNTRIES[o].bloc === 'west',
-  europe: (o) => COUNTRIES[o].regionId.startsWith('europe'),
+  europe: (o) => COUNTRIES[o].geoRegion === 'europe',
   islamic: (o, w) => ISLAMIC.includes(w.ids[o]),
   majors: (o) => COUNTRIES[o].aiTier === 1,
   armsSellers: (o, w) => ARMS_SELLERS.includes(w.ids[o]),
@@ -98,7 +99,7 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
       w.inflation[c] = clamp(w.inflation[c] + n, -2, 120);
       break;
     case 'worldTension':
-      adjustWorldTension(w, n);
+      adjustWorldTension(w, n, 'tree_event');
       break;
     case 'deterrence':
       w.strategicMunitions[c] = clamp(w.strategicMunitions[c] + n, 0, 100);
@@ -162,7 +163,8 @@ function applyInstant(w: WorldState, c: number, key: string, value: unknown): vo
     case 'endWar': {
       const pair = NAMED_WARS[value as string];
       const war = pair && findWar(w, w.index[pair[0]], w.index[pair[1]]);
-      if (war) endWar(w, war, 'peace');
+      if (war && c !== w.player && isPlayersWar(w, war)) offerPeaceToPlayer(w, war);
+      else if (war) endWar(w, war, 'peace');
       break;
     }
     case 'gauges':

@@ -33,6 +33,7 @@ for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json'))) {
   }
   for (const e of evs) {
     if (!isDate(e.date)) err(f, `"${e.name}": التاريخ غلط`);
+    if (!((e.news ?? '').split(/[.؟!](?:\s|$)/).filter((x) => x.trim()).length >= 2)) err(f, `"${e.name}": الخبر news ناقص. اكتب جملتين أو ثلاثًا عما حدث`);
     for (const m of e.changedBy ?? []) if (!dec.has(m.decision)) err(f, `"${e.name}": مربوط بقرار غير موجود "${m.decision}"`);
   }
   const CONDITIONS = [/^iraq_crisis_active$/, /^iran_deal_broken$/, /^regime:IRQ=(old|new)$/, /^(not_)?decision:\w+\.\w+$/, /^relation:\w+>=-?\d+$/, /^at_war:(YEM_houthi|IRQ_coalition)$/, /^gauge:(unity|recognition|institutions|resilience|pressure|force)(>=|<)\d+$/, /^palestine:(occupied|free|divided|united|war_ready)$/, /^event_option:\w+=\d+$/];

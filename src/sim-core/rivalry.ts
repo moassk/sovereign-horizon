@@ -4,7 +4,7 @@
  */
 import { RIVALRIES } from '../data/rivalries';
 import type { WorldState } from './types';
-import { clamp, setWorldTension } from './util';
+import { adjustWorldTension, clamp } from './util';
 
 /** Rivals start to move at the first and are fully awake at the second. */
 export const RIVALRY_TENSION = { wakes: 35, full: 75 } as const;
@@ -53,11 +53,11 @@ export function asHistory<T>(w: WorldState, run: () => T): T {
 }
 
 /** The monthly pull of tension towards the level of the era and of the wars under way. */
-export function driftWorldTension(w: WorldState, next: number): void {
+export function driftWorldTension(w: WorldState, next: number, reason: 'peace_cooling' | 'war_drift'): void {
   const rise = next - w.worldTension;
   if (rise > 0) {
     const historical = w.wars.filter((x) => x.isHistorical).length;
     w.scriptedTension += rise * ((20 + historical * 7) / (20 + w.wars.length * 7));
   }
-  setWorldTension(w, next);
+  adjustWorldTension(w, rise, reason);
 }

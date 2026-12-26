@@ -2,7 +2,10 @@
  * The dated events of the tree files. Each happens once; a completed decision may change its
  * strength. The player answers events with options; AI nations take the first one.
  */
+import { COUNTRIES } from '../../data/countries';
 import { asHistory } from '../rivalry';
+import { withTensionSource } from '../worldTension';
+import { treeEffectsAr } from './treeText';
 import { NATION_TREES, type TreeEffects, type TreeEvent } from '../../data/trees';
 import { bringQuestionForward, triggerCrisisChapterNewspaper } from '../pulse';
 import type { NewspaperChoice, WorldState } from '../types';
@@ -42,20 +45,31 @@ function announce(w: WorldState, event: TreeEvent, country: number, choices: New
   triggerCrisisChapterNewspaper(w, {
     key: `tree:${event.id}`,
     headlineAr: event.name,
-    subheadlineAr: event.text,
-    bodyAr: event.text,
+    subheadlineAr: `${COUNTRIES[country].nameAr} · ${dateAr(event.date)}`,
+    bodyAr: event.news,
     countryIndex: country,
     choices,
   });
   if (choices.length > 1) bringQuestionForward(w, `tree:${event.id}`);
 }
 
-const choice = (event: TreeEvent, index: number, label: string): NewspaperChoice => ({
-  id: `tree:${event.id}:${index}`,
-  labelAr: label,
-  descAr: event.text,
-  effectsSummaryAr: event.text,
-});
+const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const dateAr = (iso: string): string => {
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${day} ${MONTHS_AR[month - 1]} ${year}`;
+};
+
+/** The news tells what happened; what it changes stands apart from it, on the answer. */
+function choice(w: WorldState, c: number, event: TreeEvent, index: number, label: string): NewspaperChoice {
+  const effects = (event.options ? event.options[index]?.effects : index === 0 ? event.effects : undefined) ?? {};
+  const effectAr = [treeEffectsAr(w, strengthened(w, c, event, effects)), event.note].filter(Boolean).join(' · ');
+  return {
+    id: `tree:${event.id}:${index}`,
+    labelAr: label,
+    descAr: event.options || event.id === INVASION ? 'يسري أثره اليوم.' : 'خبر للعلم.',
+    effectsSummaryAr: effectAr || 'لا أثر مباشر',
+  };
+}
 
 /** Nations that decided to support the war: the player is asked, AI nations support it without soldiers. */
 function askSupporters(w: WorldState, irq: number): void {
@@ -127,7 +141,7 @@ function unshared(w: WorldState, c: number, event: TreeEvent, effects: TreeEffec
 }
 
 function fire(w: WorldState, c: number, event: TreeEvent, tensionBefore: number): void {
-  asHistory(w, () => happen(w, c, event, tensionBefore));
+  withTensionSource({ actor: c, textAr: event.name }, () => asHistory(w, () => happen(w, c, event, tensionBefore)));
 }
 
 function happen(w: WorldState, c: number, event: TreeEvent, tensionBefore: number): void {
@@ -136,7 +150,7 @@ function happen(w: WorldState, c: number, event: TreeEvent, tensionBefore: numbe
   if (event.options) {
     if (c === w.player) {
       w.treeState.fired[event.id] = AWAITING;
-      announce(w, event, c, event.options.map((o, i) => choice(event, i, o.name)));
+      announce(w, event, c, event.options.map((o, i) => choice(w, c, event, i, o.name)));
     } else {
       w.treeState.fired[event.id] = 0;
       applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.options[0].effects), tensionBefore));
@@ -149,14 +163,14 @@ function happen(w: WorldState, c: number, event: TreeEvent, tensionBefore: numbe
     // A player who leads the United States decides whether the war happens.
     if (w.player === w.index['USA']) {
       w.treeState.fired[event.id] = AWAITING;
-      announce(w, event, w.player, [choice(event, 0, 'نبدأ الحرب'), choice(event, 1, 'لا نغزو')]);
+      announce(w, event, w.player, [choice(w, c, event, 0, 'نبدأ الحرب'), choice(w, c, event, 1, 'لا نغزو')]);
       return;
     }
     launchInvasion(w, c, event);
   } else {
     applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, event.effects ?? {}), tensionBefore));
   }
-  if (c === w.player) announce(w, event, c, [choice(event, 0, 'علمنا')]);
+  if (c === w.player) announce(w, event, c, [choice(w, c, event, 0, 'علمنا')]);
 }
 
 /** The player's answer to a tree event. */
@@ -170,7 +184,7 @@ export function resolveTreeEventChoice(w: WorldState, choiceId: string): void {
     const i = Number(index);
     w.treeState.fired[eventId] = i;
     const options = event.options;
-    if (options) asHistory(w, () => applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, options[i].effects), 0)));
+    if (options) withTensionSource({ actor: c, textAr: event.name }, () => asHistory(w, () => applyTreeEffects(w, c, unshared(w, c, event, strengthened(w, c, event, options[i].effects), 0))));
     else if (eventId === INVASION) {
       if (i === 0) asHistory(w, () => launchInvasion(w, c, event));
       else w.treeState.flags.push('iraqCrisisEnded');

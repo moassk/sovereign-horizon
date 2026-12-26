@@ -34,8 +34,10 @@ import {
   isAllied,
   leaderBonuses,
   rel,
-  setWorldTension,
 } from './util';
+
+import { driftWorldTension } from './rivalry';
+import { peaceTension, TENSION } from './worldTension';
 
 export { adjustWorldTension, setWorldTension } from './util';
 
@@ -331,7 +333,7 @@ export function startCasusBelliJustification(
   w.politicalPower[attacker] = r2(Math.max(0, w.politicalPower[attacker] - def.ppCost));
   const tensionCool = 1 - clamp(leaderBonuses(w, attacker).tensionReduction, 0, 0.3);
   const tensionAdded = r2(def.justifyTension * tensionCool);
-  adjustWorldTension(w, tensionAdded, 'casus_belli_justification');
+  adjustWorldTension(w, tensionAdded, 'casus_belli_justification', { actor: attacker, target });
   addRelation(w, attacker, target, -14);
 
   const cb: CasusBelli = {
@@ -781,7 +783,7 @@ export function dailyCasusBelliTick(w: WorldState): void {
   }
 }
 
-/** Monthly maintenance: expires guarantees/treaties and applies deterministic peacetime World Tension decay. */
+/** Monthly maintenance: expires guarantees and treaties, and lets world tension fall in peace. */
 export function monthlyDiplomacyWarTick(w: WorldState): void {
   // Expire outdated defensive guarantees
   if (w.defensiveGuarantees && w.defensiveGuarantees.length > 0) {
@@ -810,15 +812,9 @@ export function monthlyDiplomacyWarTick(w: WorldState): void {
     }
   }
 
-  // Gradual peacetime World Tension decay (and lockstep sync with w.tension)
-  const baseTension = Number.isFinite(w.worldTension) ? w.worldTension : w.tension;
+  // A month without any war always calms the world down.
   if (w.wars.length === 0) {
-    const activeJustifications = w.casusBellis.filter((cb) => cb.status === 'justifying').length;
-    const decay = Math.max(0.4, 1.4 - activeJustifications * 0.35);
-    const targetFloor = 12;
-    const next = baseTension > targetFloor ? Math.max(targetFloor, baseTension - decay) : baseTension;
-    setWorldTension(w, next);
-  } else {
-    setWorldTension(w, baseTension);
+    const calmLeader = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
+    driftWorldTension(w, peaceTension(w.worldTension, Math.max(5, TENSION.peaceFloor - calmLeader)), 'peace_cooling');
   }
 }

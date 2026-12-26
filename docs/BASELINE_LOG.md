@@ -1016,3 +1016,22 @@
   - `worldTensionPerYear`: `[25.2,32.5,47.5,74.8,55.9,41.1,32.3,17.3,16.1,13.8]` → `[25.2,32.5,47.5,74.8,55.9,41.1,34,18.3,16.2,13.7]`
   - `collapses`: `0` → `0`
 - **Reason:** Decided by the user after `docs/balance/COMBAT.md`: deserts take 20% off an infantry attack and 30% off a heavy one, instead of 50% and 60%.
+
+## F7 - calm peace, bloc members of 2000, alliances with a reason
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2.15` → `2`
+  - `avgWarsActive`: `0` → `0`
+  - `avgAlliancesFormed`: `40.35` → `26.55`
+  - `avgSanctionsImposed`: `19.65` → `19.3`
+  - `avgFocusesCompleted`: `215.15` → `215.3`
+  - `avgWorldGdpT`: `50.36` → `52.65`
+  - `avgStability`: `79.9` → `80.3`
+  - `avgOilPriceUsd`: `39.3` → `38.1`
+  - `avgMaxInflationPct`: `8` → `7.7`
+  - `worldTensionPerYear`: `[25.2,32.5,47.5,74.8,55.9,41.1,34,18.3,16.2,13.7]` → `[10,14.3,10.6,22.9,10.3,9.9,9.9,9.7,10.1,9.3]`
+  - `collapses`: `0` → `0`
+- **Reason:** Requested by the user. World tension always falls in peace and everyday friction adds at most 1.5 points a month (border incidents added 10 each time before); an AI alliance needs a danger that threatens both today; NATO has its 19 members and the GCC five; AI nations no longer dissolve divisions for the upkeep of ships and aircraft; effects on relations with Europe work (they matched no country before).
+- **Wars:** 2.15 → 2 in ten years. What is left are the two dated wars on Iraq; before, 3 more wars came in 20 runs (2 the AI chose itself), and none now, because the world is calm. NATO with 5 or with 19 members gives the same number (2). Below the hoped 3: logged, no war rule was loosened.

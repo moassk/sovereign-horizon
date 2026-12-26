@@ -33,6 +33,7 @@ import {
   syncCashflow,
 } from './economy';
 import { DEMILITARIZE_MAX_MIL_SPEND } from './peaceConference';
+import { offerPeaceToPlayer, withdrawPeaceOffer } from './peaceOffers';
 import { triggerWarEndedNewspaper, triggerWarNewspaper } from './pulse';
 import { chance } from './rng';
 import { getContentPackDecisionNode, getDecisionCost } from './systems/focus';
@@ -477,7 +478,7 @@ export function startWar(
       addRelation(w, c, a, -28);
     }
   }
-  adjustWorldTension(w, warTensionDelta(w, a, d, meta?.tensionOverrideDelta ?? 8));
+  adjustWorldTension(w, warTensionDelta(w, a, d, meta?.tensionOverrideDelta ?? 8), 'war_declared', { actor: a, target: d });
   w.stats.warsStarted++;
   triggerWarNewspaper(w, a, d, warReasonAr(meta), eventId, meta?.onBehalfOf);
 
@@ -506,6 +507,7 @@ export function endWar(
 ): number {
   const idx = w.wars.indexOf(war);
   if (idx >= 0) w.wars.splice(idx, 1);
+  withdrawPeaceOffer(w, war.id);
   const { attacker: a, defender: d } = war;
   demobilize(w, a);
   demobilize(w, d);
@@ -540,7 +542,10 @@ export function independenceTooYoung(w: WorldState, war: War): boolean {
   return Boolean(war.isIndependenceWar) && w.day - war.startDay < SUBJECT.independenceWarDays;
 }
 
-/** Peace negotiation: succeeds if opponent is exhausted, losing, or player offers favorable terms. */
+/**
+ * Peace negotiation: an AI opponent agrees if it is exhausted, losing or offered favorable terms. The
+ * player is only asked: the war goes on until the answer (peaceOffers.ts).
+ */
 export function proposePeace(
   w: WorldState,
   from: number,
@@ -550,6 +555,11 @@ export function proposePeace(
   const war = findWar(w, from, to);
   if (!war || independenceTooYoung(w, war) || blocWarTooYoung(w, war) || cooldownDaysLeft(w, 'peace', from, to) > 0) return false;
   startCooldown(w, 'peace', from, to);
+  // The player decides about the player's own wars.
+  if (to === w.player) {
+    offerPeaceToPlayer(w, war);
+    return false;
+  }
   const other = war.attacker === from ? war.defender : war.attacker;
   const fromFront = war.attacker === from ? war.front : -war.front;
   const otherWinning = -fromFront > 25;

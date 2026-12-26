@@ -985,6 +985,25 @@ export const STRATEGIC_RESOURCE_INDEX: Record<StrategicResourceId, number> = {
   rareEarths: 4,
 };
 
+/** One change of world tension, for the list of causes on the screen. */
+export interface TensionCause {
+  day: number;
+  /** Points added (or taken, when negative). */
+  amount: number;
+  reason: string;
+  textAr: string;
+  /** Country indexes, -1 when nobody in particular. */
+  actor: number;
+  target: number;
+}
+
+/** An AI enemy asks the player for peace. */
+export interface PendingPeaceOffer {
+  warId: number;
+  from: number;
+  day: number;
+}
+
 export interface ResourceTradeContract {
   id: number;
   importerIndex: number;
@@ -2009,6 +2028,14 @@ export interface WorldState {
   /** Developer mode (E13): whether it is on, and whether any of its orders was ever used. */
   devMode: boolean;
   devUsed: boolean;
+  /** The player's tree decisions ignore their dates. */
+  devIgnoreTreeDates: boolean;
+  /** The latest changes of world tension with their causes, oldest first (worldTension.ts). */
+  tensionLog: TensionCause[];
+  /** What everyday friction has added to world tension this month. */
+  tensionRoutine: number;
+  /** Peace offers of AI enemies that wait for the player's answer. */
+  peaceOffers: PendingPeaceOffer[];
   /** The player's own view is without fog. */
   devReveal: boolean;
   /** The time jump under way, or the last one. */

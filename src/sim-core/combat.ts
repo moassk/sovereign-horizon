@@ -31,14 +31,13 @@ import { getBuildingCombatBonuses } from './construction';
 import { awardCombatXp, getEffectiveGeneralBonuses } from './generals';
 import { recordBattleCasualties } from './manpower';
 import { ARMOR_BREAKTHROUGH, getArmorShare, isDivisionEncircled, surrenderDivision } from './divisions';
-import { ensureZoneOccupation } from './occupation';
+import { seizeTile } from './occupation';
 import {
   hasReachedZoneCapitulation,
   openPeaceConference,
   recordWarContribution,
 } from './peaceConference';
 import {
-  captureTile,
   cleanTileControl,
   computeDivisionSupplyStatus,
   divisionTileId,
@@ -414,8 +413,7 @@ function enterTile(div: DivisionUnit, tileId: string): void {
 
 /** Takes a tile from `loser`; a zone that flips is occupied and may make the loser capitulate. */
 function takeTile(w: WorldState, tileId: string, c: number, loser: number): void {
-  if (!captureTile(w, tileId, c)) return;
-  ensureZoneOccupation(w, getTile(tileId)!.zoneId);
+  if (!seizeTile(w, tileId, c, loser)) return;
   const war = findWar(w, c, loser);
   if (war && hasReachedZoneCapitulation(w, loser)) openPeaceConference(w, loser, war, c);
 }
@@ -572,8 +570,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
 
     if (battle.defenderDivisionIds.length === 0) {
       // Attacker wins by default
-      const flipped = captureTile(w, battleTile.id, battle.attackerIndex);
-      if (flipped) ensureZoneOccupation(w, battle.zoneId);
+      seizeTile(w, battleTile.id, battle.attackerIndex, battle.defenderIndex);
       recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);
@@ -711,7 +708,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     if (battle.progress >= 100 || defAliveOrg <= 0.1) {
       // Checked before the zone changes hands: an encircled defender has nowhere to retreat to.
       const trapped = isDivisionEncircled(w, battle.defenderIndex, battle);
-      if (captureTile(w, battleTile.id, battle.attackerIndex)) ensureZoneOccupation(w, battle.zoneId);
+      seizeTile(w, battleTile.id, battle.attackerIndex, battle.defenderIndex);
       recordWarContribution(w, battle.attackerIndex, battle.defenderIndex, 1, battle.defenderCasualties);
       for (const aid of battle.attackerDivisionIds) {
         const d = findDivision(w, battle.attackerIndex, aid);

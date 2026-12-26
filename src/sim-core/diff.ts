@@ -120,6 +120,7 @@ import type {
   PoliticalPowerBreakdown,
   PuppetRelation,
   ResourceTradeContract,
+  TensionCause,
   SatelliteId,
   ShadowWarOperation,
   StrategicResourceSummary,
@@ -137,6 +138,7 @@ import type {
 } from './types';
 import { computeArmsLeverage, isUnderAnySanctions } from './unsc';
 import { militaryPower, warTensionDelta } from './util';
+import { tensionCausesView } from './worldTension';
 import type { WorldWarView } from './types';
 import { buildWorldWarView } from './worldWar';
 import { computeVictoryStatus } from './victory';
@@ -348,6 +350,8 @@ export interface WorldSnapshot {
   marketPrices: number[];
   tension: number;
   worldTension: number;
+  /** Why world tension moved: the latest causes with their points, newest first. */
+  tensionCauses: TensionCause[];
   casusBellis: CasusBelli[];
   defensiveGuarantees: DefensiveGuarantee[];
   peaceConferences: PeaceConference[];
@@ -410,6 +414,8 @@ export interface WorldDelta {
   marketPrices: number[];
   tension: number;
   worldTension: number;
+  /** Why world tension moved: the latest causes with their points, newest first. */
+  tensionCauses: TensionCause[];
   casusBellis: CasusBelli[];
   defensiveGuarantees: DefensiveGuarantee[];
   peaceConferences: PeaceConference[];
@@ -798,6 +804,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
+        tensionCauses: tensionCausesView(w),
         casusBellis: (w.casusBellis ?? []).map((cb) => ({ ...cb })),
         defensiveGuarantees: (w.defensiveGuarantees ?? []).filter((g) => g.active).map((g) => ({ ...g })),
         peaceConferences: (w.peaceConferences ?? []).slice(-10).map((pc) => ({
@@ -901,6 +908,7 @@ export function createDiffTracker(relEpsilon = 1e-4): DiffTracker {
         marketPrices: Array.from(w.market.price, (p) => Math.round(p * 100) / 100),
         tension: Math.round(w.tension),
         worldTension: Math.round((w.worldTension ?? w.tension) * 10) / 10,
+        tensionCauses: tensionCausesView(w),
         casusBellis: (w.casusBellis ?? []).map((cb) => ({ ...cb })),
         defensiveGuarantees: (w.defensiveGuarantees ?? []).filter((g) => g.active).map((g) => ({ ...g })),
         peaceConferences: (w.peaceConferences ?? []).slice(-10).map((pc) => ({

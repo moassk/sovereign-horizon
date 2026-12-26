@@ -209,7 +209,6 @@ describe('M2.5-B — Influence & Arms Market Hub, Unified Blocs/OPEC Voting & We
     const w = createWorld(20000101);
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     const are = COUNTRY_INDEX_BY_ID['ARE'];
-    const egy = COUNTRY_INDEX_BY_ID['EGY'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     const usa = COUNTRY_INDEX_BY_ID['USA'];
     const tur = COUNTRY_INDEX_BY_ID['TUR'];
@@ -237,15 +236,12 @@ describe('M2.5-B — Influence & Arms Market Hub, Unified Blocs/OPEC Voting & We
     expect(getDefenseBlocAirUpkeepDiscount(w, sau)).toBeCloseTo(0.1, 4);
     expect(computeBudget(w, sau)).toBeGreaterThanOrEqual(budgetBeforeLink);
 
-    // 3. Invite new member (EGY joins GCC Shield)
-    gcc.lastVoteDay = -999;
-    w.relations[sau * w.n + egy] = 60;
-    w.relations[egy * w.n + sau] = 60;
-    w.relations[are * w.n + egy] = 60;
-    w.relations[egy * w.n + are] = 60;
-    const invVote = proposeBlocMotion(w, sau, 'gcc_shield', 'INVITE_MEMBER', egy);
+    // 3. Invite a new member: Romania joins NATO (Egypt fits neither bloc, see blocRules.test.ts)
+    const rou = COUNTRY_INDEX_BY_ID['ROU'];
+    for (const m of nato.members) w.relations[m * w.n + rou] = w.relations[rou * w.n + m] = 60;
+    const invVote = proposeBlocMotion(w, usa, 'nato', 'INVITE_MEMBER', rou);
     expect(invVote?.status).toBe('passed');
-    expect(gcc.members).toContain(egy);
+    expect(nato.members).toContain(rou);
 
     // 4. Collective Defense deterrence & war response
     expect(deterrence(w, irq, tur)).toBeGreaterThan(2.5); // NATO collective defense deterrence

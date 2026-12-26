@@ -15,6 +15,7 @@ export function buildDevView(w: WorldState): DevView | undefined {
     mode: w.devMode,
     used: w.devUsed,
     reveal: w.devReveal,
+    ignoreTreeDates: w.devIgnoreTreeDates,
     job: structuredClone(w.devJob),
     scenario: w.devScenario?.id ?? null,
   };

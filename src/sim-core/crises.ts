@@ -282,7 +282,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
     size: 'big',
     pressure: (w, c) => (borderRival(w, c) >= 0 ? over(w.tension, 40) : 0),
     bodyAr: (home) => `حشود وتصريحات غاضبة على حدود ${home} مع جار بينهما خلاف قديم. لا أحد أعلن حربًا.`,
-    monthly: (w, _c, share) => adjustWorldTension(w, 1 * share, 'crisis_border'),
+    monthly: (w, c, share) => adjustWorldTension(w, 1 * share, 'crisis_border_month', { actor: c }),
     monthlyAr: 'التوتر العالمي يرتفع كل شهر',
     own: [
       {
@@ -293,7 +293,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
         apply: (w, c) => {
           const rival = borderRival(w, c);
           if (rival >= 0) addRelation(w, c, rival, 10);
-          adjustWorldTension(w, -4, 'crisis_border');
+          adjustWorldTension(w, -4, 'crisis_border', { actor: c });
           addStability(w, c, -2);
           return 0;
         },
@@ -307,7 +307,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
           addStability(w, c, 3);
           w.interceptors[c] += 15;
           addDebt(w, c, 1);
-          adjustWorldTension(w, 4, 'crisis_border');
+          adjustWorldTension(w, 4, 'crisis_border', { actor: c });
           return 1;
         },
       },
@@ -320,7 +320,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
         effectsAr: () => '+6 علاقات معها · -4 توتر · الأزمة تخف إلى النصف',
         apply: (w, c, home) => {
           addRelation(w, c, home, 6);
-          adjustWorldTension(w, -4, 'crisis_border');
+          adjustWorldTension(w, -4, 'crisis_border', { actor: c });
           return 0.5;
         },
       },

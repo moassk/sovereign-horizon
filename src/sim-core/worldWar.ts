@@ -6,6 +6,7 @@
 import { COUNTRIES } from '../data/countries';
 import { canDeclareWar, endWar, startWar } from './actions';
 import { emitEvent } from './causality';
+import { isPlayersWar, offerPeaceToPlayer } from './peaceOffers';
 import { enqueueNotice, enqueueWarCall } from './pulse';
 import { freshTension, rivalryDepth } from './rivalry';
 import { overlordOf } from './subjects';
@@ -204,7 +205,11 @@ export const blocWarTooYoung = (w: WorldState, x: War): boolean =>
 function finish(w: WorldState): void {
   const wars = w.wars.filter((x) => isBlocWar(w, x));
   const blocs = w.worldWar.blocs;
-  for (const x of wars) endWar(w, x, 'peace');
+  // The player's own war ends only with the player's yes.
+  for (const x of wars) {
+    if (isPlayersWar(w, x)) offerPeaceToPlayer(w, x, 'توقفت الدول الكبرى عن القتال، وانتهت الحرب العالمية.');
+    else endWar(w, x, 'peace');
+  }
   w.worldWar = { ...w.worldWar, active: false, endedDay: w.day, tenseDays: 0 };
   adjustWorldTension(w, -30, 'world_war_ended');
   enqueueNotice(w, {

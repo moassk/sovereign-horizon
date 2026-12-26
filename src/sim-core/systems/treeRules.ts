@@ -88,6 +88,9 @@ export type TreeBlock =
   | { kind: 'early' | 'late'; date: string }
   | { kind: 'condition'; condition: string };
 
+/** Developer mode: the player takes decisions whatever their dates. */
+const ignoresDates = (w: WorldState, c: number): boolean => w.devMode && w.devIgnoreTreeDates && c === w.player;
+
 /** The state of a decision, ignoring whether something else is being worked on. */
 export function decisionBlock(w: WorldState, c: number, node: TreeDecision): TreeBlock {
   const done = w.completedFocuses[c];
@@ -105,10 +108,12 @@ export function decisionBlock(w: WorldState, c: number, node: TreeDecision): Tre
   if (node.requiresAny?.length && !node.requiresAny.some((id) => done.includes(id))) {
     return { kind: 'needs', ids: node.requiresAny };
   }
-  const today = isoDate(w.day);
-  const opens = opensOnDate(node);
-  if (opens && today < opens) return { kind: 'early', date: opens };
-  if (node.closes && today > node.closes) return { kind: 'late', date: node.closes };
+  if (!ignoresDates(w, c)) {
+    const today = isoDate(w.day);
+    const opens = opensOnDate(node);
+    if (opens && today < opens) return { kind: 'early', date: opens };
+    if (node.closes && today > node.closes) return { kind: 'late', date: node.closes };
+  }
   if (!conditionHolds(w, c, node.showIf)) return { kind: 'condition', condition: node.showIf! };
   return { kind: 'open' };
 }
@@ -134,7 +139,8 @@ export function aiChoices(w: WorldState, c: number): string[] {
 /** Groups whose closing date has passed with no choice made: the default is taken for the nation. */
 export function dueDefaults(w: WorldState, c: number): TreeDecision[] {
   const tree = nationTree(w, c);
-  if (!tree) return [];
+  // A closing date that does not bind takes no choice away either.
+  if (!tree || ignoresDates(w, c)) return [];
   const today = isoDate(w.day);
   const out: TreeDecision[] = [];
   for (const [group, id] of Object.entries(tree.defaults)) {

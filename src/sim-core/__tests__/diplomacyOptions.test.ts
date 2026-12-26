@@ -121,6 +121,8 @@ describe('P5.17 — offers from friendly nations', () => {
   it('an AI nation asks for the alliance and signs only when the player accepts', () => {
     const { w, sau, jor } = setup();
     relate(w, sau, jor, 80);
+    // Iraq threatens both: an alliance needs a common danger.
+    relate(w, jor, w.index['IRQ'], -80);
     w.day = OFFER_INTERVAL_DAYS;
     expect(offerAllianceToPlayer(w, jor)).toBe(true);
     expect(isAllied(w, sau, jor)).toBe(false);
@@ -135,6 +137,8 @@ describe('P5.17 — offers from friendly nations', () => {
   it('declining signs nothing, and the same offer does not return for three years', () => {
     const { w, sau, jor } = setup();
     relate(w, sau, jor, 80);
+    // Iraq threatens both: an alliance needs a common danger.
+    relate(w, jor, w.index['IRQ'], -80);
     w.day = OFFER_INTERVAL_DAYS;
     offerAllianceToPlayer(w, jor);
     const news = offerInNews(w)!;
@@ -177,6 +181,8 @@ describe('P5.17 — offers from friendly nations', () => {
   it('an offer whose terms no longer hold is not signed', () => {
     const { w, sau, jor } = setup();
     relate(w, sau, jor, 80);
+    // Iraq threatens both: an alliance needs a common danger.
+    relate(w, jor, w.index['IRQ'], -80);
     w.day = OFFER_INTERVAL_DAYS;
     offerAllianceToPlayer(w, jor);
     const news = offerInNews(w)!;

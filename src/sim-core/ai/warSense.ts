@@ -7,6 +7,7 @@ import { SCENARIO_2000 } from '../../data/scenario2000';
 import { COALITION } from '../systems/iraq';
 import { asHistory, rivalTension } from '../rivalry';
 import { conditionHolds } from '../systems/treeRules';
+import { cooldownDaysLeft, startCooldown } from '../cooldowns';
 import { emitEvent, getCause, setCause } from '../causality';
 import { CAUSE_SLOT, type WorldState } from '../types';
 import { addRelation, adjustWorldTension, findWar, isAllied, rel } from '../util';
@@ -37,7 +38,9 @@ const OLD_QUARREL = -60;
 const QUARREL_RETURN_PER_MONTH = 1;
 /** Falling through this, the two sides clash on the border and the world takes notice. */
 const INCIDENT_RELATION = -64;
-const INCIDENT_TENSION = 10;
+const INCIDENT_TENSION = 2;
+/** The same two neighbours make the news once in this long: relations that hover around the line are no new crisis. */
+const INCIDENT_PAUSE_DAYS = 3 * 365;
 
 /** Monthly: once a truce has lapsed, old enemies slide back to the hostility they started with. */
 export function monthlyOldQuarrelsTick(w: WorldState): void {
@@ -50,7 +53,9 @@ export function monthlyOldQuarrelsTick(w: WorldState): void {
     addRelation(w, a, b, -QUARREL_RETURN_PER_MONTH);
     if (before <= INCIDENT_RELATION || rel(w, a, b) > INCIDENT_RELATION) continue;
     // The standing quarrels of the era are its background, not a new crisis.
-    asHistory(w, () => adjustWorldTension(w, INCIDENT_TENSION));
+    if (cooldownDaysLeft(w, 'incident', a, b) > 0) continue;
+    startCooldown(w, 'incident', a, b, INCIDENT_PAUSE_DAYS);
+    asHistory(w, () => adjustWorldTension(w, INCIDENT_TENSION, 'border_incident', { actor: a, target: b }));
     const id = emitEvent(w, 'border_incident', a, b, [getCause(w, a, CAUSE_SLOT.war)], INCIDENT_TENSION);
     setCause(w, a, CAUSE_SLOT.diplomacy, id);
     setCause(w, b, CAUSE_SLOT.diplomacy, id);

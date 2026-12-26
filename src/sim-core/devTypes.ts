@@ -57,6 +57,8 @@ export type DevCommand =
   /** A dated event of the decision trees, or `crisis:<kind>` for a crisis in the player's country. */
   | { type: 'devFireEvent'; country: number; eventId: string }
   | { type: 'devReveal'; country: number; on: boolean }
+  /** The player's tree decisions open whatever their dates; other conditions still hold. */
+  | { type: 'devIgnoreTreeDates'; country: number; on: boolean }
   | { type: 'devLoadScenario'; country: number; scenarioId: DevScenarioId };
 
 /** A decision the time jump took for the player: always the first option. */
@@ -87,6 +89,8 @@ export interface DevView {
   /** Once true the campaign never records a victory. */
   used: boolean;
   reveal: boolean;
+  /** Tree decisions of the player ignore their dates. */
+  ignoreTreeDates: boolean;
   /** The running time jump, or the last one with the choices it took. */
   job: DevJob | null;
   /** The scenario still being built. */

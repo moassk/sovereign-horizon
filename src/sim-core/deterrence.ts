@@ -150,7 +150,7 @@ export function setDeterrenceDoctrine(
   if (quote.debtCostPct > 0) {
     w.debtToGdp[c] = clamp(w.debtToGdp[c] + quote.debtCostPct, 0, 300);
   }
-  adjustWorldTension(w, quote.tensionDelta, 'deterrence_doctrine_change');
+  adjustWorldTension(w, quote.tensionDelta, 'deterrence_doctrine_change', { actor: c });
 
   if (nextIdx > prevIdx) {
     // Escalating doctrine creates friction with non-allied major powers
@@ -230,7 +230,7 @@ export function signalDeterrence(w: WorldState, c: number, target: number): bool
 
   w.escalationLevel[c] = nextStage;
   w.escalationLevel[target] = targetNext;
-  adjustWorldTension(w, nextStage >= 3 ? 11 : 7, 'deterrence_signal');
+  adjustWorldTension(w, nextStage >= 3 ? 11 : 7, 'deterrence_signal', { actor: c, target });
   addRelation(w, c, target, -10);
 
   // Brinkmanship imposes war weariness / stability pressure on the rival proportional to doctrine & munitions
@@ -417,7 +417,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
     if (occCount > 0) {
       const overextMul = getExpansionOverextensionMultiplier(occCount);
       const monthlyExpansionTension = Math.round(occCount * 0.16 * overextMul * 100) / 100;
-      adjustWorldTension(w, monthlyExpansionTension, 'expansion_deterrence');
+      adjustWorldTension(w, monthlyExpansionTension, 'expansion_deterrence', { actor: c });
       if (occCount >= 3) {
         const relHit = -clamp((overextMul - 1) * 1.8, 0.5, 4);
         for (let o = 0; o < w.n; o++) {
@@ -476,7 +476,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
       const stage = next as EscalationLevel;
       if (stage >= 2) {
         w.stats.deterrenceAlerts++;
-        adjustWorldTension(w, stage >= 3 ? 9 : 5, 'deterrence_escalation_tick');
+        adjustWorldTension(w, stage >= 3 ? 9 : 5, 'deterrence_escalation_tick', { actor: c, target: primaryOpponent });
         const evId = emitEvent(
           w,
           stage >= 3 ? 'deterrence_standoff' : 'escalation_alert',
@@ -499,7 +499,7 @@ export function monthlyDeterrenceTick(w: WorldState): void {
     // Standoff stability drag when stuck at stage >= 3
     if (w.escalationLevel[c] >= 3) {
       w.stability[c] = clamp(w.stability[c] - 1.2, 0, 100);
-      adjustWorldTension(w, 1.5, 'deterrence_standoff_drag');
+      adjustWorldTension(w, 1.5, 'deterrence_standoff_drag', { actor: c });
     }
   }
 }

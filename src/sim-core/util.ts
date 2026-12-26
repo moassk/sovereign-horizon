@@ -10,6 +10,7 @@ import { decisionModifiers } from './decisionModifiers';
 import { getSuccessionTraitDeltas, hasNewHeadOfState } from './succession';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
+import { allowedTension, noteTension, type TensionSource } from './worldTension';
 
 export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -29,11 +30,14 @@ export function setWorldTension(w: WorldState, value: number): number {
 
 /**
  * Single deterministic World Tension adjuster (0..100).
- * Keeps `w.worldTension` and legacy `w.tension` synchronized immediately.
+ * Keeps `w.worldTension` and legacy `w.tension` synchronized immediately. The reason decides how much
+ * of it counts and is written down for the player (worldTension.ts).
  */
-export function adjustWorldTension(w: WorldState, delta: number, _reason?: string): number {
+export function adjustWorldTension(w: WorldState, delta: number, reason = 'other', source: TensionSource = {}): number {
   const current = Number.isFinite(w.worldTension) ? w.worldTension : w.tension;
-  return setWorldTension(w, current + delta);
+  const next = setWorldTension(w, current + allowedTension(w, delta, reason, source));
+  noteTension(w, next - current, reason, source);
+  return next;
 }
 
 /** A treasury may be overdrawn by at most a year of GDP; the steps of moneyTrouble.ts come long before. */

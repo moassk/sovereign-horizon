@@ -8,6 +8,8 @@
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
 import { resolveOffer } from './offers';
+import { shiftGauge } from './palestineState';
+import { resolvePeaceOffer } from './peaceOffers';
 import { acceptCeasefireOffer, getPendingCeasefireOffer, refuseCeasefireOffer } from './peaceConference';
 import { resolveTreeEventChoice } from './systems/treeEvents';
 import { COUNTRIES } from '../data/countries';
@@ -92,7 +94,7 @@ export function computeGdpRanks(w: WorldState): Int16Array {
 }
 
 /** Choices put to the player's own nation: its tree, a crisis at home, an offer or a call to war. */
-const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|ceasefire|dilemma|recession)[:_]/;
+const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|ceasefire|peaceoffer|dilemma|recession)[:_]/;
 
 /**
  * True only when the news concerns the player's nation (it is a party, or an ally or a neighbour of
@@ -130,9 +132,12 @@ export function enqueueNotice(
     countryIndex: number;
     targetIndex?: number;
     triggerEventId?: number;
+    /** What it changed, shown apart from the text. */
+    effectAr?: string;
   },
 ): boolean {
-  return enqueueNewspaper(w, { ...payload, choices: [PLAIN_ACK] });
+  const { effectAr, ...news } = payload;
+  return enqueueNewspaper(w, { ...news, choices: [effectAr ? { ...PLAIN_ACK, effectsSummaryAr: effectAr } : PLAIN_ACK] });
 }
 
 /** How a war the player fought ended: 1 the attacker won, -1 the defender won, 0 peace. */
@@ -162,8 +167,9 @@ export function triggerDecisionDoneNewspaper(w: WorldState, c: number, id: strin
     key: `decision_done_${id}`,
     category: 'geopolitics',
     headlineAr: `اكتمل القرار: ${nameAr}`,
-    subheadlineAr: givesAr,
-    bodyAr: `انتهى العمل على «${nameAr}». النتيجة: ${givesAr}. يمكنك الآن اختيار القرار التالي.`,
+    subheadlineAr: 'أصبح القرار نافذًا اليوم',
+    bodyAr: `انتهت الحكومة من تنفيذ «${nameAr}»، وبدأ العمل به في ${COUNTRIES[c].nameAr}. يمكنك الآن اختيار القرار التالي.`,
+    effectAr: givesAr,
     countryIndex: c,
     triggerEventId,
   });
@@ -306,6 +312,36 @@ function buildEarlyDilemmaForPlayer(w: WorldState): {
   const cid = w.ids[p];
   const nameAr = COUNTRIES[p].nameAr;
   const lev = computeArmsLeverage(w, p);
+
+  // Palestine has no army to modernize: its question of the spring of 2000 is the land still promised to it.
+  if (cid === 'PSE') {
+    return {
+      headlineAr: 'إسرائيل تؤجل الانسحاب الثالث من الضفة الغربية',
+      subheadlineAr: 'رام الله تختار طريقها قبل أشهر من الموعد النهائي لاتفاق الحل النهائي',
+      bodyAr:
+        'تنص الاتفاقات على انسحاب إسرائيلي ثالث من أراضٍ في الضفة، لكن الحكومة الإسرائيلية تؤجله من جديد. يطلب الناس في نابلس والخليل وغزة نتيجة يرونها في حياتهم اليومية. اجتمعت القيادة في رام الله لتقرر أين تضع جهدها هذا الصيف.',
+      choices: [
+        {
+          id: 'dilemma_pse_diplomacy',
+          labelAr: 'حملة دبلوماسية في واشنطن والعواصم العربية',
+          descAr: 'نطلب ضغطًا دوليًا لتنفيذ الانسحاب في موعده.',
+          effectsSummaryAr: '+2 الاعتراف · +6 علاقات مع الولايات المتحدة · +4 علاقات مع الدول العربية · -2 استقرار',
+        },
+        {
+          id: 'dilemma_pse_institutions',
+          labelAr: 'نبني مؤسسات الدولة من الآن',
+          descAr: 'محاكم وبلديات ومالية منظمة، حتى قبل الاتفاق.',
+          effectsSummaryAr: '+3 الدولة · -4 فساد إداري · +2.0% دين عام',
+        },
+        {
+          id: 'dilemma_pse_people',
+          labelAr: 'ندعم المزارعين وسكان القرى المهددة',
+          descAr: 'طرق وآبار ومدارس تثبّت الناس في أرضهم.',
+          effectsSummaryAr: '+3 الصمود · +3 استقرار · +1.5% دين عام · -4 علاقات مع إسرائيل',
+        },
+      ],
+    };
+  }
 
   // Variant 1: Major Oil & Energy Exporters (SAU, ARE, IRQ, IRN, RUS, etc.)
   if (
@@ -833,6 +869,28 @@ export function resolveNewspaperChoice(
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
       break;
     }
+    case 'dilemma_pse_diplomacy': {
+      shiftGauge(w, 'recognition', 2, true);
+      addRelation(w, c, w.index['USA'], 6);
+      for (let o = 0; o < w.n; o++) {
+        if (o !== c && (COUNTRIES[o].bloc === 'arab' || COUNTRIES[o].bloc === 'gcc')) addRelation(w, c, o, 4);
+      }
+      w.stability[c] = clamp(w.stability[c] - 2, 0, 100);
+      break;
+    }
+    case 'dilemma_pse_institutions': {
+      shiftGauge(w, 'institutions', 3, true);
+      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
+      break;
+    }
+    case 'dilemma_pse_people': {
+      shiftGauge(w, 'resilience', 3, true);
+      w.stability[c] = clamp(w.stability[c] + 3, 0, 100);
+      w.debtToGdp[c] = clamp(w.debtToGdp[c] + 1.5, 0, 300);
+      addRelation(w, c, w.index['ISR'], -4);
+      break;
+    }
     case 'dilemma_arms_accept': {
       const lev = computeArmsLeverage(w, c);
       if (lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined) {
@@ -927,6 +985,8 @@ export function resolveNewspaperChoice(
         resolveWarCall(w, c, choiceId);
       } else if (choiceId.startsWith('offer:')) {
         resolveOffer(w, c, choiceId);
+      } else if (choiceId.startsWith('peaceoffer:')) {
+        resolvePeaceOffer(w, choiceId);
       } else if (choiceId.startsWith('ceasefire:')) {
         const [, answer, warId] = choiceId.split(':');
         if (answer === 'accept') acceptCeasefireOffer(w, Number(warId));

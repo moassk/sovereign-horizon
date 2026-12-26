@@ -33,7 +33,7 @@ import {
   returnZone,
 } from './theater';
 import { EQUIPMENT_TYPES, type DivisionUnit, type WorldState } from './types';
-import { findWar, isAllied, setWorldTension } from './util';
+import { adjustWorldTension, findWar, isAllied } from './util';
 
 export interface DevResult {
   ok: boolean;
@@ -92,7 +92,7 @@ function setNation(w: WorldState, c: number, values: DevNationValues | undefined
     w.relations[c * w.n + v.relations.with] = v.relations.value;
     w.relations[v.relations.with * w.n + c] = v.relations.value;
   }
-  if (v.worldTension !== undefined) setWorldTension(w, v.worldTension);
+  if (v.worldTension !== undefined) adjustWorldTension(w, v.worldTension - w.worldTension, 'dev');
   return OK;
 }
 
@@ -347,6 +347,10 @@ function execute(w: WorldState, cmd: DevCommand): DevResult {
     case 'devReveal':
       w.devReveal = cmd.on === true;
       return OK;
+    case 'devIgnoreTreeDates':
+      if (typeof cmd.on !== 'boolean') return no('القيمة إما تشغيل أو إيقاف.');
+      w.devIgnoreTreeDates = cmd.on;
+      return OK;
     case 'devLoadScenario': {
       if (!DEV_SCENARIO_IDS.includes(cmd.scenarioId)) return no('السيناريو غير معروف.');
       if (scenarioMissing(cmd.scenarioId)) return no(COMING_SOON_AR);
@@ -368,6 +372,7 @@ export function runDevCommand(w: WorldState, cmd: DevCommand): DevResult {
     if (!cmd.on) {
       stopDevWork(w);
       w.devReveal = false;
+      w.devIgnoreTreeDates = false;
     }
     return OK;
   }

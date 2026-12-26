@@ -124,7 +124,10 @@ describe('G1 — alliances need a reason', () => {
     expect(like('GRC', 'TUR')).toBe(false);
     expect(commonDanger(w, w.index['BRA'], w.index['ZAF'])).toBeNull();
     expect(like('BRA', 'ZAF')).toBe(false);
-    expect(commonDanger(w, w.index['KWT'], w.index['QAT'])).not.toBeNull();
+    // Iraq frightens Kuwait; Qatar has to feel it too.
+    expect(commonDanger(w, w.index['KWT'], w.index['QAT'])).toBeNull();
+    w.relations[w.index['IRQ'] * w.n + w.index['QAT']] = w.relations[w.index['QAT'] * w.n + w.index['IRQ']] = -80;
+    expect(commonDanger(w, w.index['KWT'], w.index['QAT'])).toBe(w.index['IRQ']);
   });
 
   it('leaves the world with few alliances, none of them between rivals', () => {

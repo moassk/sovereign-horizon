@@ -3,7 +3,7 @@ import type { WorldState } from './types';
 
 export const DIPLOMACY_COOLDOWN_DAYS = 30;
 
-export type CooldownKind = 'peace' | 'relations' | 'autonomy';
+export type CooldownKind = 'peace' | 'relations' | 'autonomy' | 'incident';
 
 const keyOf = (kind: CooldownKind, from: number, to: number) => `${kind}:${from}:${to}`;
 

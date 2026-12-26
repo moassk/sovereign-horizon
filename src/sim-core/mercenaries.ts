@@ -268,7 +268,7 @@ export function hireMercenaryContract(
 
   // Mild World Tension & diplomatic penalty (heavier when operating 2 active PMC contracts)
   const heavyUse = quote.activeCount + 1 >= MAX_ACTIVE_MERCENARY_CONTRACTS;
-  adjustWorldTension(w, def.tensionDelta + (heavyUse ? 2.5 : 0));
+  adjustWorldTension(w, def.tensionDelta + (heavyUse ? 2.5 : 0), 'mercenaries_hired', { actor: c });
   const dipPenalty = heavyUse ? -7 : -3;
   for (let o = 0; o < w.n; o++) {
     if (o !== c && w.aiTier[o] === 1 && w.gov[o] === GOV.dem) {
@@ -407,7 +407,7 @@ export function monthlyMercenaryDiplomacyTick(w: WorldState): void {
   }
   for (const [c, count] of countByCountry.entries()) {
     if (count >= MAX_ACTIVE_MERCENARY_CONTRACTS) {
-      adjustWorldTension(w, 0.4);
+      adjustWorldTension(w, 0.4, 'mercenaries_upkeep', { actor: c });
       for (let o = 0; o < w.n; o++) {
         if (o !== c && w.aiTier[o] === 1 && w.gov[o] === GOV.dem) {
           addRelation(w, o, c, -0.5);

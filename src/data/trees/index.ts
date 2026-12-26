@@ -40,7 +40,12 @@ export interface TreeEvent {
   id: string;
   name: string;
   date: string;
+  /** Short note for the author of the file; the game writes the effects from the numbers. */
   text: string;
+  /** What the player reads: two or three sentences about what happened, without the effects. */
+  news: string;
+  /** Something the event opens, shown beside its effects. */
+  note?: string;
   pauses?: boolean;
   showIf?: string;
   effects?: TreeEffects;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { proposePeace, startWar } from '../actions';
+import { sharesDefenseBloc } from '../blocs';
 import { createDiffTracker, createWorld, exportWorldState, hashWorld, importWorldState, runDays, stepDay } from '../index';
 import { resolveNewspaperChoice } from '../pulse';
 import { asHistory } from '../rivalry';
@@ -101,7 +102,12 @@ describe('F4 — the blocs', () => {
     startWar(w, aut, ita, [], 0.7);
     const helpers = w.wars.filter((x) => x.attacker !== ita && x.defender === aut).map((x) => worldWarSide(w, x.attacker));
     expect(helpers.length).toBeGreaterThan(0);
-    for (const s of helpers) expect(s).toBe(worldWarSide(w, ita));
+    // The smaller members of NATO stand outside the blocs of the war and help Italy by treaty.
+    expect(helpers).toContain(worldWarSide(w, ita));
+    for (const s of helpers) expect([worldWarSide(w, ita), -1]).toContain(s);
+    for (const x of w.wars.filter((y) => y.defender === aut && worldWarSide(w, y.attacker) < 0 && y.attacker !== ita)) {
+      expect(sharesDefenseBloc(w, x.attacker, ita)).toBe(true);
+    }
   });
 
   it('never enlists the player: the news asks', () => {

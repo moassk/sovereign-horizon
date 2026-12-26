@@ -12,6 +12,7 @@ import {
   nuclearDeterrenceScore,
   runDays,
   setWorldTension,
+  startWar,
   weeklyOccupationTick,
 } from '../index';
 
@@ -59,6 +60,8 @@ describe('P2.5 — Convex expansion cost (large neighbor costs more per zone tha
     expect(largeProfile.weeklyWorldTensionPerZone).toBeGreaterThan(smallProfile.weeklyWorldTensionPerZone);
 
     // 2. Run 4 weekly occupation ticks + 1 monthly deterrence tick and verify actual per-zone costs
+    // Occupation counts most while a war is on; in peace its share of world tension is capped (worldTension.ts).
+    for (const w of [wSmall, wLarge]) startWar(w, w.index['IND'], w.index['PAK'], [], 0.8, true);
     const smallTreasury0 = wSmall.treasury[sau];
     const largeTreasury0 = wLarge.treasury[sau];
     const smallTension0 = wSmall.worldTension;

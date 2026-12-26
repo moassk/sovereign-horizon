@@ -2,13 +2,13 @@ import type { CountryProfile } from './types';
 
 /**
  * Historical Year-2000 Profile: Republic of Turkey (TUR).
- * Baseline 2000: GDP $274B, Debt 52%, Inflation 54%, Stability 58, Energy -65, Industry L1.
+ * Baseline 2000: GDP $274B, Debt 52%, Inflation 22%, Stability 58, Energy -65, Industry L1.
  */
 export const TUR_PROFILE: CountryProfile = {
   countryId: 'TUR',
   eraTitleAr: 'الجمهورية التركية — تحدي التضخم والصعود الصناعي 2000',
   summaryAr:
-    'تمتلك تركيا عام 2000 ثاني أكبر جيش في الناتو وقاعدة صناعية واعدة (TAI/أسيلسان)، لكنها تواجه تضخماً مرتفعاً (54%) واعتماداً شديداً على استيراد الطاقة، مما يضعها أمام مفترق طرق بين كبح التضخم أو التحول إلى عملاق تصنيع دفاعي.',
+    'تمتلك تركيا عام 2000 ثاني أكبر جيش في الناتو وقاعدة صناعية واعدة (TAI/أسيلسان)، لكنها تواجه تضخماً مرتفعاً (22%) واعتماداً شديداً على استيراد الطاقة، مما يضعها أمام مفترق طرق بين كبح التضخم أو التحول إلى عملاق تصنيع دفاعي.',
   initialIndustryLevel: 1,
   defaultTankVisual: {
     nameAr: 'Leopard 1T / M60A3',
@@ -124,7 +124,7 @@ export const TUR_PROFILE: CountryProfile = {
       branchAr: 'كبح التضخم والانطلاق الاقتصادي',
       tier: 1,
       nameAr: 'برنامج استقرار الليرة وإعادة هيكلة البنوك',
-      descriptionAr: 'إجراءات نقدية حاسمة لكسر موجة التضخم المزمن (54%) وإعادة الثقة للأسواق.',
+      descriptionAr: 'إجراءات نقدية حاسمة لكسر موجة التضخم المزمن (22%) وإعادة الثقة للأسواق.',
       durationDays: 65,
       prerequisites: [],
       effects: { inflationDelta: -18, stabilityDelta: 4, debtDelta: 5 },

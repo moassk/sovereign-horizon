@@ -5,13 +5,14 @@
 import { COUNTRIES } from '../data/countries';
 import { accessUntil, grantAccess } from './access';
 import { canFormAlliance, formAlliance } from './actions';
+import { commonDanger } from './ai/alliances';
 import { emitEvent, getCause } from './causality';
 import { enqueueOffer } from './pulse';
 import { chance } from './rng';
 import { createResourceTrade, getResourceTradeQuote, STRATEGIC_RESOURCE_META } from './strategicResources';
 import { CAUSE_SLOT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCES, type WorldState } from './types';
 import { baselinePairRelation } from './unsc';
-import { addRelation, findWar, isAdjacent, rel } from './util';
+import { addRelation, clamp, findWar, isAdjacent, rel } from './util';
 import { callAllyProblem, callAllyToWar, standsWith } from './warAid';
 
 /** Days between two offers of any kind. */
@@ -21,6 +22,8 @@ const OFFER_CHANCE = 0.5;
 export const DECLINED_DAYS = 3 * 365;
 export const FRIEND_RELATIONS = 50;
 const DECLINE_RELATIONS = 2;
+/** A friend sells below the market price: the least at FRIEND_RELATIONS, the most at 100. */
+export const FRIEND_DISCOUNT = { min: 10, max: 20 } as const;
 const MIN_TRADE = 5;
 const MAX_TRADE = 20;
 
@@ -38,6 +41,11 @@ interface Offer {
 
 /** Old enemies do not turn up with an offer, however far relations have thawed. */
 const wereNoEnemies = (w: WorldState, from: number) => baselinePairRelation(from, w.player) >= 0;
+
+export function friendDiscountPct(w: WorldState, seller: number, buyer: number): number {
+  const warmth = clamp((rel(w, seller, buyer) - FRIEND_RELATIONS) / (100 - FRIEND_RELATIONS), 0, 1);
+  return Math.round(FRIEND_DISCOUNT.min + warmth * (FRIEND_DISCOUNT.max - FRIEND_DISCOUNT.min));
+}
 
 const nameAr = (c: number) => COUNTRIES[c].nameAr;
 
@@ -61,15 +69,20 @@ function tradeOffer(w: WorldState, from: number): Offer | null {
       const amount = Math.floor(Math.min(-net(buyer), net(seller) * 0.8, MAX_TRADE));
       if (amount < MIN_TRADE) continue;
       const resource = STRATEGIC_RESOURCES[r];
-      const quote = getResourceTradeQuote(w, buyer, seller, resource, amount);
+      const discount = kind === 'sell' ? friendDiscountPct(w, seller, buyer) : 0;
+      const quote = getResourceTradeQuote(w, buyer, seller, resource, amount, discount);
+      const market = getResourceTradeQuote(w, buyer, seller, resource, amount).monthlyCostBillions;
       if (!quote.canCreate || w.treasury[buyer] < quote.monthlyCostBillions * 6) continue;
       const what = `${amount} من ${STRATEGIC_RESOURCE_META[resource].nameAr}`;
       return {
-        kind, from, args: [r, amount],
+        kind, from, args: kind === 'sell' ? [r, amount, discount] : [r, amount],
         headlineAr: kind === 'buy' ? `${nameAr(from)} تريد شراء ${what} منك` : `${nameAr(from)} تعرض بيعك ${what}`,
-        bodyAr: `السعر ${quote.monthlyCostBillions} مليار في الشهر، وهو سعر السوق. تستطيع إلغاء العقد في أي وقت.`,
+        bodyAr:
+          kind === 'sell'
+            ? `لأن علاقتكما جيدة، تبيعك بخصم ${discount}% عن سعر السوق: ${quote.monthlyCostBillions} مليار في الشهر بدل ${market} مليار. تستطيع إلغاء العقد في أي وقت.`
+            : `السعر ${quote.monthlyCostBillions} مليار في الشهر، وهو سعر السوق. تستطيع إلغاء العقد في أي وقت.`,
         yesAr: 'نوقّع العقد',
-        effectAr: kind === 'buy' ? `+${quote.monthlyCostBillions} مليار شهريًا` : `-${quote.monthlyCostBillions} مليار شهريًا`,
+        effectAr: kind === 'buy' ? `+${quote.monthlyCostBillions} مليار شهريًا` : `-${quote.monthlyCostBillions} مليار شهريًا · خصم ${discount}%`,
       };
     }
   }
@@ -105,7 +118,7 @@ function bestOffer(w: WorldState, from: number): Offer | null {
       };
     }
   }
-  if (!wasDeclined(w, 'alliance', from) && rel(w, from, p) >= FRIEND_RELATIONS + 10 && canFormAlliance(w, p, from)) return allianceOffer(from);
+  if (!wasDeclined(w, 'alliance', from) && rel(w, from, p) >= FRIEND_RELATIONS + 10 && canFormAlliance(w, p, from) && commonDanger(w, p, from) !== null) return allianceOffer(from);
   return tradeOffer(w, from);
 }
 
@@ -136,7 +149,7 @@ function present(w: WorldState, offer: Offer): boolean {
 
 /** An AI nation that wants the player as an ally asks; it never signs for the player. */
 export function offerAllianceToPlayer(w: WorldState, from: number): boolean {
-  if (w.day - w.lastOfferDay < OFFER_INTERVAL_DAYS || !wereNoEnemies(w, from) || !canFormAlliance(w, from, w.player)) return false;
+  if (w.day - w.lastOfferDay < OFFER_INTERVAL_DAYS || !wereNoEnemies(w, from) || !canFormAlliance(w, from, w.player) || commonDanger(w, from, w.player) === null) return false;
   return present(w, allianceOffer(from));
 }
 
@@ -155,7 +168,7 @@ export function monthlyOffersTick(w: WorldState): void {
 
 /** The player's answer. Terms that no longer hold are refused with the reason. */
 export function resolveOffer(w: WorldState, c: number, choiceId: string): void {
-  const [, answer, kind, fromId, first, second] = choiceId.split(':');
+  const [, answer, kind, fromId, first, second, third] = choiceId.split(':');
   const from = Number(fromId);
   if (answer !== 'accept') {
     w.declinedOffers[`${kind}:${from}`] = w.day;
@@ -173,7 +186,7 @@ export function resolveOffer(w: WorldState, c: number, choiceId: string): void {
     }
   } else {
     const [buyer, seller] = kind === 'buy' ? [from, c] : [c, from];
-    ok = createResourceTrade(w, buyer, seller, STRATEGIC_RESOURCES[Number(first)], Number(second)) !== null;
+    ok = createResourceTrade(w, buyer, seller, STRATEGIC_RESOURCES[Number(first)], Number(second), kind === 'sell' ? Number(third ?? 0) : 0) !== null;
   }
   if (!ok) {
     w.lastCommandError = {

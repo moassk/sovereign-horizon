@@ -328,7 +328,7 @@ export function launchCyberOperation(
     addRelation(w, target, actor, -28);
     addRelation(w, falseFlagTarget, actor, -24);
     w.stability[actor] = clamp(w.stability[actor] - 3.0, 0, 100);
-    adjustWorldTension(w, 5, 'shadow_false_flag_exposed');
+    adjustWorldTension(w, 5, 'shadow_false_flag_exposed', { actor, target });
     w.shadowThreatBias[target * w.n + actor] = clamp(w.shadowThreatBias[target * w.n + actor] + 45, 0, 100);
     w.shadowThreatBias[falseFlagTarget * w.n + actor] = clamp(
       w.shadowThreatBias[falseFlagTarget * w.n + actor] + 35,
@@ -354,7 +354,7 @@ export function launchCyberOperation(
   } else if (useFalseFlag && apparentActorIndex === falseFlagTarget) {
     // Successful false flag: shift target's diplomatic hostility & AI threat perception toward framed nation!
     addRelation(w, target, falseFlagTarget, -18);
-    adjustWorldTension(w, 3, 'shadow_false_flag_misattributed');
+    adjustWorldTension(w, 3, 'shadow_false_flag_misattributed', { actor: falseFlagTarget, target });
     w.shadowThreatBias[target * w.n + falseFlagTarget] = clamp(
       w.shadowThreatBias[target * w.n + falseFlagTarget] + 40,
       0,
@@ -376,7 +376,7 @@ export function launchCyberOperation(
     // Standard detection of true perpetrator
     const relHit = op.attributionConfidence >= 75 ? -16 : -9;
     addRelation(w, target, actor, relHit);
-    adjustWorldTension(w, 2, 'shadow_cyber_op_detected');
+    adjustWorldTension(w, 2, 'shadow_cyber_op_detected', { actor, target });
     w.shadowThreatBias[target * w.n + actor] = clamp(
       w.shadowThreatBias[target * w.n + actor] + (op.attributionConfidence >= 75 ? 30 : 16),
       0,

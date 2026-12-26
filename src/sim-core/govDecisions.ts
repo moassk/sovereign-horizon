@@ -1,4 +1,5 @@
 /** Repeatable government decisions: what they cost, what they change, and when they are open. */
+import { withTensionSource } from './worldTension';
 import { GOV_DECISIONS, type GovDecision, type GovNeed } from '../data/govDecisions';
 import type { TreeEffects } from '../data/trees';
 import { emitEvent, getCause, isWorthLogging } from './causality';
@@ -89,7 +90,7 @@ export function dailyGovDecisionsTick(w: WorldState): void {
   for (const g of due) {
     const d = GOV_DECISIONS.find((x) => x.id === g.id);
     if (!d) continue;
-    if (d.once) applyOnce(w, g.country, d.once);
+    if (d.once) withTensionSource({ actor: g.country, textAr: d.nameAr }, () => applyOnce(w, g.country, d.once!));
     if (d.lasting) applyTreeEffects(w, g.country, { timed: [{ effect: d.lasting.effects, forDays: d.lasting.days }] });
     if (isWorthLogging(w, g.country)) emitEvent(w, 'policy_change', g.country, -1, [getCause(w, g.country, CAUSE_SLOT.focus)], d.cost, d.nameAr);
   }

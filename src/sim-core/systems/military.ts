@@ -31,7 +31,7 @@ export function targetUnits(w: WorldState, c: number): number {
 const BATTALIONS_PER_STANDING_DIVISION = 6;
 
 /** Battalions a nation fielded on 1 January 2000 (its army was already funded then). */
-function startingArmyBattalions(w: WorldState, c: number): number {
+export function startingArmyBattalions(w: WorldState, c: number): number {
   const table = STANDING_DIVISIONS_2000[w.ids[c]];
   const divisions = table
     ? table.infantry + table.armoured

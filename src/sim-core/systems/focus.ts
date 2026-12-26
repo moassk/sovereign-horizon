@@ -1,6 +1,7 @@
 /**
  * DAILY TICK — Focus Tree progression & completion effects + CausalEvent emission.
  */
+import { withTensionSource } from '../worldTension';
 import { asHistory } from '../rivalry';
 import { dayToDate } from '../calendar';
 import { applyTreeEffects, treeModsDailyTick } from './treeEffects';
@@ -59,8 +60,10 @@ function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): voi
   setCause(w, c, CAUSE_SLOT.focus, id);
   triggerDecisionDoneNewspaper(w, c, node.id, node.name, node.gives, id);
   // What the leaders of other nations decide in their trees is the story of the era; the player's choice is not.
-  if (c === w.player) applyTreeEffects(w, c, node.effects);
-  else asHistory(w, () => applyTreeEffects(w, c, node.effects));
+  withTensionSource({ actor: c, textAr: node.name }, () => {
+    if (c === w.player) applyTreeEffects(w, c, node.effects);
+    else asHistory(w, () => applyTreeEffects(w, c, node.effects));
+  });
 }
 
 /** Returns the tension added by choices that lapsed to their default today: part of today's story, not a second one. */

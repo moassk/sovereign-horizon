@@ -3,6 +3,7 @@
  * & Arms Supplier Leverage Engine.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { isPlayersWar, offerPeaceToPlayer } from './peaceOffers';
 import { useVotePromise, votePromised } from './favors';
 import {
   BLOC_RELATIONS,
@@ -520,21 +521,23 @@ export function proposeUnscResolution(
     if (type === 'ARMS_EMBARGO_SANCTIONS') {
       w.inflation[target] = clamp(w.inflation[target] + 2.2, -2, 120);
       w.stability[target] = clamp(w.stability[target] - 3.5, 0, 100);
-      adjustWorldTension(w, 4, 'unsc_arms_embargo_sanctions');
+      adjustWorldTension(w, 4, 'unsc_arms_embargo_sanctions', { actor: proposer, target });
       triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type], eventId);
     } else if (type === 'NO_FLY_ZONE') {
       w.stability[target] = clamp(w.stability[target] - 4, 0, 100);
-      adjustWorldTension(w, 5, 'unsc_no_fly_zone');
+      adjustWorldTension(w, 5, 'unsc_no_fly_zone', { actor: proposer, target });
     } else if (type === 'INTERVENTION_MANDATE') {
       w.stability[target] = clamp(w.stability[target] - 6, 0, 100);
-      adjustWorldTension(w, 7, 'unsc_intervention_mandate');
+      adjustWorldTension(w, 7, 'unsc_intervention_mandate', { actor: proposer, target });
       triggerUnscSanctionNewspaper(w, target, UNSC_RESOLUTION_LABELS_AR[type], eventId);
     } else if (type === 'CEASEFIRE_PEACEKEEPERS') {
       const targetWars = w.wars.filter((war) => war.attacker === target || war.defender === target);
       for (const war of targetWars) {
-        endWar(w, war, 'peace', [eventId]);
+        // A resolution of others asks the player; it does not decide for them.
+        if (proposer !== w.player && isPlayersWar(w, war)) offerPeaceToPlayer(w, war, 'طلب مجلس الأمن وقف القتال وعرض إرسال قوات سلام.');
+        else endWar(w, war, 'peace', [eventId]);
       }
-      adjustWorldTension(w, -8, 'unsc_ceasefire_peacekeepers');
+      adjustWorldTension(w, -8, 'unsc_ceasefire_peacekeepers', { actor: proposer, target });
     }
   } else {
     status = 'failed';

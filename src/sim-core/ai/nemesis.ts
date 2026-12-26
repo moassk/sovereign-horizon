@@ -19,6 +19,7 @@ import { getShadowThreatBias, launchCyberOperation } from '../shadowWar';
 import { CAUSE_SLOT, type NemesisState, type WorldState } from '../types';
 import {
   addRelation,
+  adjustWorldTension,
   clamp,
   findWar,
   hasSanctions,
@@ -258,7 +259,7 @@ export function executeNemesisCounterMove(w: WorldState, force = false): boolean
     addRelation(w, rival, p, -(4 + lvl * 2));
     act.setPolicies(w, rival, { milSpendPct: Math.min(11, w.milSpendPct[rival] + 0.35) }, false);
     w.strategicMunitions[rival] = clamp(w.strategicMunitions[rival] + 4 + lvl, 0, 100);
-    w.tension = clamp(w.tension + 2, 5, 100);
+    adjustWorldTension(w, 2, 'nemesis_pressure', { actor: rival, target: p });
     actionAr = 'ضغط دبلوماسي مضاد وتسريع التسلح الإقليمي';
   }
 

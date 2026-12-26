@@ -8,15 +8,20 @@
  *   in a threatened zone to starve advancing enemies of supply (costs Political Power & damages postwar economy).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { getTile, getZoneTiles } from '../data/tiles';
+import { accessUntil, grantAccess } from './access';
+import { sharesDefenseBloc } from './blocs';
 import { makeSubject } from './subjects';
 import { lossesAreToCoalition } from './systems/iraq';
 import { emitEvent, getCause, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { addEquipment } from './equipment';
 import {
+  captureTile,
   getCountryStrategicZones,
   getNationZones,
   getStrategicZoneById,
+  getTileOwner,
   getZoneOwner,
   getZoneSovereign,
   returnZone,
@@ -30,7 +35,7 @@ import {
   type WorldState,
   type ZoneOccupationState,
 } from './types';
-import { addRelation, clamp, findWar, isAtWar, treasuryFloor } from './util';
+import { addRelation, clamp, findWar, isAllied, isAtWar, treasuryFloor } from './util';
 
 export const SCORCHED_EARTH_PP_COST = 25;
 export const LOOT_WORLD_TENSION_SPIKE = 10;
@@ -244,11 +249,56 @@ export function liberateNation(w: WorldState, nation: number, occupier: number):
   return freed;
 }
 
-export type SeizedNationOutcome = 'puppet' | 'return' | 'share';
+/** True when a nation holds none of its own zones any more. Only then does somebody else decide its fate. */
+export const hasFallen = (w: WorldState, nation: number): boolean => {
+  const zones = getNationZones(w, nation);
+  return zones.length > 0 && zones.every((z) => getZoneOwner(w, z.id) !== nation);
+};
+
+/** Does `captor` take this ground from `enemy` for `owner`? Allies do, and those who fight the same enemy. */
+function fightsFor(w: WorldState, captor: number, owner: number, enemy: number): boolean {
+  if (captor === owner || owner === enemy || findWar(w, captor, owner)) return false;
+  return isAllied(w, captor, owner) || sharesDefenseBloc(w, captor, owner) || (Boolean(findWar(w, owner, enemy)) && Boolean(findWar(w, captor, enemy)));
+}
+
+/**
+ * Takes a tile from `enemy` (see captureTile). Ground of a partner that has not fallen, home or annexed,
+ * is the partner's again at once. Returns true when the zone changed hands.
+ */
+export function seizeTile(w: WorldState, tileId: string, captor: number, enemy: number): boolean {
+  const zoneId = getTile(tileId)?.zoneId ?? tileId;
+  const owner = getZoneSovereign(w, zoneId);
+  const forPartner = fightsFor(w, captor, owner, enemy) && !hasFallen(w, owner);
+  if (forPartner && getZoneOwner(w, zoneId) === owner) {
+    delete w.tileControl[tileId];
+    welcome(w, captor, owner);
+    return false;
+  }
+  if (!captureTile(w, tileId, captor)) return false;
+  if (!forPartner) {
+    ensureZoneOccupation(w, zoneId);
+    return true;
+  }
+  // What the enemy still holds of the zone stays to be taken.
+  const enemyTiles = getZoneTiles(zoneId).map((t) => t.id).filter((id) => getTileOwner(w, id) === enemy);
+  returnZone(w, zoneId);
+  for (const id of enemyTiles) w.tileControl[id] = enemy;
+  delete w.zoneOccupation[zoneId];
+  welcome(w, captor, owner);
+  return true;
+}
+
+/** The soldiers who freed the land may stand on it and march on. */
+function welcome(w: WorldState, guest: number, host: number): void {
+  if (!isAllied(w, guest, host) && accessUntil(w, guest, host) === null) grantAccess(w, guest, host);
+}
+
+export type SeizedNationOutcome = 'puppet' | 'freed' | 'return' | 'share';
 
 /**
  * A third power decides the fate of an occupied nation whose zones it took from another occupier.
- * Relations pick the path: it frees a nation it is not hostile to as a puppet. A hostile one it
+ * Relations pick the path: it frees a nation it is not hostile to, as a puppet when that nation had
+ * fallen completely, and with no strings when it still stands. A hostile one it
  * negotiates over with the previous occupier, and interests decide: a neighbour of the nation shares
  * (keeps what it took), a distant power hands the zones back.
  */
@@ -265,12 +315,12 @@ export function decideSeizedNations(w: WorldState, c: number): { nation: number;
   const decisions: { nation: number; outcome: SeizedNationOutcome }[] = [];
   for (const [nation, { previous, zoneIds }] of seized) {
     const likesNation = w.relations[c * w.n + nation] >= 0;
-    const outcome: SeizedNationOutcome = likesNation ? 'puppet' : w.adjacency[c].includes(nation) ? 'share' : 'return';
+    const outcome: SeizedNationOutcome = likesNation ? (hasFallen(w, nation) ? 'puppet' : 'freed') : w.adjacency[c].includes(nation) ? 'share' : 'return';
 
     for (const zoneId of zoneIds) delete w.zoneOccupation[zoneId].seizedFromIndex;
-    if (outcome === 'puppet') {
+    if (outcome === 'puppet' || outcome === 'freed') {
       liberateNation(w, nation, c);
-      makeSubject(w, nation, c);
+      if (outcome === 'puppet') makeSubject(w, nation, c);
     } else {
       if (outcome === 'return') {
         for (const zoneId of zoneIds) {
@@ -283,7 +333,7 @@ export function decideSeizedNations(w: WorldState, c: number): { nation: number;
       addRelation(w, c, previous, 15);
     }
 
-    const label = outcome === 'puppet' ? 'تحرير وإقامة حكومة موالية' : outcome === 'return' ? 'إعادة الأراضي بالتفاوض' : 'اقتسام بالتفاوض';
+    const label = outcome === 'puppet' ? 'تحرير وإقامة حكومة موالية' : outcome === 'freed' ? 'إعادة الأرض إلى صاحبها' : outcome === 'return' ? 'إعادة الأراضي بالتفاوض' : 'اقتسام بالتفاوض';
     const id = emitEvent(
       w,
       'occupation_sabotage',
@@ -421,7 +471,7 @@ export function lootZone(w: WorldState, actor: number, zoneId: string): LootZone
   state.infraDamage = r2(clamp(state.infraDamage + 0.35, 0, 0.75));
   w.zoneLogisticsDamage[zoneId] = r2(clamp((w.zoneLogisticsDamage[zoneId] ?? 0) + 0.3, 0, 0.75));
 
-  adjustWorldTension(w, LOOT_WORLD_TENSION_SPIKE);
+  adjustWorldTension(w, LOOT_WORLD_TENSION_SPIKE, 'zone_looted', { actor, target: victim });
   addRelation(w, actor, victim, -25);
   for (let c = 0; c < w.n; c++) {
     if (c !== actor && c !== victim && w.aiTier[c] === 1) {
@@ -534,7 +584,7 @@ export function scorchedEarth(w: WorldState, actor: number, zoneId: string): Sco
   w.warDamage[targetNation] = clamp(w.warDamage[targetNation] + 0.06, 0, 0.45);
   w.gdpBillions[targetNation] = r2(Math.max(0.5, w.gdpBillions[targetNation] * 0.985));
 
-  adjustWorldTension(w, SCORCHED_WORLD_TENSION_SPIKE);
+  adjustWorldTension(w, SCORCHED_WORLD_TENSION_SPIKE, 'scorched_earth', { actor });
   w.stats.scorchedEarthActions++;
 
   const evId = emitEvent(
@@ -726,7 +776,7 @@ export function weeklyOccupationTick(w: WorldState): void {
 
     // World tension rises faster per zone as total occupied territory expands
     if (profile.totalWeeklyWorldTension > 0) {
-      adjustWorldTension(w, profile.totalWeeklyWorldTension);
+      adjustWorldTension(w, profile.totalWeeklyWorldTension, 'occupation', { actor: occupier });
     }
   }
 }
