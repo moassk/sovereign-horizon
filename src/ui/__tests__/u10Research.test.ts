@@ -1,7 +1,10 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { RESEARCH_ITEMS } from '../../data/research';
 import { RESEARCH_UI_AR } from '../../i18n/ar';
+import { PANELS_AR } from '../../i18n/panelsAr';
+import { eraOf, RESEARCH_ERAS, researchTable } from '../research/researchTable';
 import { ResearchPanelContent } from '../panels/ResearchPanel';
 
 describe('U10 — Research Panel (E9)', () => {
@@ -29,6 +32,7 @@ describe('U10 — Research Panel (E9)', () => {
               id: 'at_wire',
               nameAr: 'صواريخ موجهة بالسلك',
               category: 'artillery',
+              branch: 'antiTank',
               lineAr: 'مضاد دروع',
               year: 2000,
               daysNow: 365,
@@ -42,6 +46,7 @@ describe('U10 — Research Panel (E9)', () => {
               id: 'at_fire_forget',
               nameAr: 'صواريخ أطلق وانسَ',
               category: 'artillery',
+              branch: 'antiTank',
               lineAr: 'مضاد دروع',
               year: 2005,
               daysNow: 900,
@@ -52,6 +57,8 @@ describe('U10 — Research Panel (E9)', () => {
             },
           ],
         },
+        year: 2000,
+        onClose: () => {},
         onStart: () => {},
         onCancel: () => {},
         onSetScholarships: () => {},
@@ -63,8 +70,18 @@ describe('U10 — Research Panel (E9)', () => {
     expect(html).toContain('صواريخ موجهة بالسلك');
     expect(html).toContain('يزيد الاختراق للمشاة');
     expect(html).toContain('يحتاج: صواريخ موجهة بالسلك');
-    for (const label of Object.values(RESEARCH_UI_AR.categories)) {
-      expect(html).toContain(label);
-    }
+    expect(html).toContain('ضد الدبابات');
+    expect(html).toContain(PANELS_AR.research.branches.antiTank);
+    for (const era of RESEARCH_ERAS) expect(html).toContain(String(era));
+  });
+
+  it('puts every research of the game in one cell of its branch, by era', () => {
+    const items = RESEARCH_ITEMS.map((i) => ({ ...i, daysNow: 1, timing: 'onTime', state: 'open' })) as never;
+    const table = researchTable(items);
+    const placed = table.flatMap((b) => b.rows.flatMap((r) => r.cells.flat()));
+    expect(new Set(placed.map((i) => i.id)).size).toBe(RESEARCH_ITEMS.length);
+    expect(placed).toHaveLength(RESEARCH_ITEMS.length);
+    for (const b of table) for (const r of b.rows) r.cells.forEach((c, era) => c.forEach((i) => expect(eraOf(i.year)).toBe(era)));
+    expect([eraOf(1980), eraOf(1994), eraOf(1995), eraOf(2024), eraOf(2040)]).toEqual([0, 0, 1, 3, 4]);
   });
 });

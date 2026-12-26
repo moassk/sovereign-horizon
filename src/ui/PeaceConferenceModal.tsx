@@ -9,6 +9,16 @@ import {
   type PeaceConference,
 } from '../sim-core';
 
+/**
+ * The zones on the table, the most important first: those the player holds (nobody can outbid them),
+ * then those nobody holds, then an ally's; within each group by worth.
+ */
+export function spoilsInOrder(conf: Pick<PeaceConference, 'zoneOccupiers' | 'loserIndex'>, player: number): string[] {
+  const group = (id: string) => (conf.zoneOccupiers[id] === player ? 0 : conf.zoneOccupiers[id] === conf.loserIndex ? 1 : 2);
+  const worth = (id: string) => computeZoneAnnexBaseCost(id, conf.loserIndex);
+  return Object.keys(conf.zoneOccupiers).sort((a, b) => group(a) - group(b) || worth(b) - worth(a) || (a < b ? -1 : 1));
+}
+
 /** Computes ceasefire-aware header labels and flags for a PeaceConference. */
 export function peaceConferenceHeader(
   conf: Pick<PeaceConference, 'ceasefire' | 'loserIndex'>,
@@ -24,6 +34,7 @@ export function peaceConferenceHeader(
       : PEACE_AR.intro;
   return { isCeasefire, isPlayerLoser, allowPuppet: !isCeasefire, title, intro };
 }
+import { PANELS_AR } from '../i18n/panelsAr';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -59,7 +70,7 @@ export function PeaceConferenceModal() {
     activeConf,
     playerCountry,
   );
-  const zoneIds = Object.keys(activeConf.zoneOccupiers);
+  const zoneIds = spoilsInOrder(activeConf, playerCountry);
   const daysLeft = Math.max(0, activeConf.deadlineDay - day);
 
   if (minimized) {
@@ -293,7 +304,7 @@ export function PeaceConferenceModal() {
                 <span>
                   {isPlayerLoser
                     ? `${U6_AR.peace.demandsList} (${zoneIds.length})`
-                    : `مناطق يمكن ضمها (${zoneIds.length})`}
+                    : PANELS_AR.war.spoils(zoneIds.length)}
                 </span>
               </span>
               <span className="text-[11px] font-normal text-slate-400">
@@ -302,7 +313,7 @@ export function PeaceConferenceModal() {
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {zoneIds.map((zoneId) => {
+              {zoneIds.map((zoneId, rank) => {
                 const zone = getStrategicZoneById(zoneId);
                 const occupier = activeConf.zoneOccupiers[zoneId];
                 const isPlayerOccupier = occupier === playerCountry;
@@ -332,9 +343,14 @@ export function PeaceConferenceModal() {
                           : 'border-slate-800 bg-slate-900/75'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-col items-start gap-1.5">
                       <div>
-                        <div className="font-bold text-slate-100">{zone?.nameAr ?? zoneId}</div>
+                        <div className="font-bold text-slate-100">
+                          {zone?.nameAr ?? zoneId}
+                          {rank === 0 && zoneIds.length > 1 && (
+                            <span className="mr-1.5 rounded bg-gold/25 px-1.5 text-[11px] text-amber-100">{PANELS_AR.war.best}</span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-slate-400">
                           {PEACE_AR.heldBy(countryNameAr(occupier))}
                         </div>

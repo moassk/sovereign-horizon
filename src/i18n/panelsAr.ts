@@ -1,4 +1,5 @@
 /** Arabic texts of the panels added after U11 (Palestine, tension causes, world war, invitations). */
+import type { ResearchBranch } from '../sim-core';
 import { countAr, daysAr } from './ar';
 
 export const PANELS_AR = {
@@ -171,6 +172,45 @@ export const PANELS_AR = {
     empty: 'لا يوجد حدث له سبب معروف بعد.',
     before: 'وما سبب ذلك؟',
     more: 'أظهر المزيد',
+  },
+  research: {
+    title: 'الأبحاث',
+    branch: 'الفرع',
+    today: (year: number) => `نحن في ${year}`,
+    emptySlot: 'خانة فارغة',
+    noSlot: 'لا توجد خانة فارغة',
+    days: 'يستغرق اليوم',
+    daysLeft: 'باقي',
+    started: (name: string) => `بدأ البحث: ${name}`,
+    cancelled: (name: string) => `أُلغي البحث: ${name}`,
+    scholarships: (level: string) => `الابتعاث: ${level}`,
+    branches: {
+      smallArms: 'الرشاشات',
+      support: 'الدعم',
+      vehicles: 'المركبات',
+      tanks: 'الدبابات',
+      artillery: 'المدفعية',
+      antiTank: 'مضاد الدروع',
+      airDefense: 'الدفاع الجوي',
+      air: 'الطيران',
+      helicopters: 'المروحيات',
+      navy: 'البحرية',
+      industry: 'الصناعة',
+      construction: 'البناء',
+      power: 'الكهرباء',
+      health: 'الصحة',
+    } as Record<ResearchBranch, string>,
+  },
+  war: {
+    open: 'الخسائر والاستسلام',
+    title: (a: string, b: string) => `حرب ${a} و${b}`,
+    since: (date: string) => `بدأت ${date}.`,
+    rule: 'تستسلم الدولة إذا سقطت عاصمتها ومعها 65% من مناطقها، أو 75% منها بلا العاصمة.',
+    surrender: 'قربها من الاستسلام',
+    losses: 'الخسائر',
+    fog: 'أرقام دولتك وحلفائك دقيقة. أرقام العدو تقديرية، وتضيق كلما زادت معلوماتك.',
+    spoils: (n: number) => `الغنائم، الأهم أولًا (${n})`,
+    best: 'الأهم',
   },
   palestine: {
     menu: 'التحرر',
