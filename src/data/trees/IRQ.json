@@ -363,6 +363,519 @@
           "gcc": 5
         }
       }
+    },
+    {
+      "id": "irq_quds",
+      "name": "جيش القدس",
+      "branch": "crisis",
+      "col": 2,
+      "row": 1,
+      "days": 120,
+      "icon": "focus_09",
+      "requires": [],
+      "showIf": "regime:IRQ=old",
+      "history": "2001-02-17",
+      "gives": "تنظيم الفرق +3%، استقرار +2",
+      "cost": "نمو -0.1% لسنة",
+      "effects": {
+        "divisionOrg": 3,
+        "stability": 2,
+        "timed": [
+          {
+            "effect": {
+              "growth": -0.1
+            },
+            "forDays": 365
+          }
+        ]
+      }
+    },
+    {
+      "id": "irq_nofly",
+      "name": "تحدي مناطق حظر الطيران",
+      "branch": "crisis",
+      "col": 1,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_18",
+      "requires": [
+        "irq_guard"
+      ],
+      "showIf": "regime:IRQ=old",
+      "history": "2001-02-16",
+      "gives": "الدفاع الجوي +8%",
+      "cost": "أمريكا -8، بريطانيا -6، توتر +1",
+      "effects": {
+        "airDefense": 8,
+        "worldTension": 1,
+        "relations": {
+          "USA": -8,
+          "GBR": -6
+        }
+      }
+    },
+    {
+      "id": "irq_contracts",
+      "name": "عقود النفط مع موسكو وباريس",
+      "branch": "crisis",
+      "col": 2,
+      "row": 3,
+      "days": 150,
+      "icon": "focus_21",
+      "requires": [],
+      "showIf": "regime:IRQ=old",
+      "history": "2000-09-22",
+      "gives": "روسيا +12، فرنسا +8، الصين +6",
+      "cost": "أمريكا -6",
+      "effects": {
+        "relations": {
+          "RUS": 12,
+          "FRA": 8,
+          "CHN": 6,
+          "USA": -6
+        }
+      }
+    },
+    {
+      "id": "irq_beirut",
+      "name": "العودة إلى الصف العربي",
+      "branch": "crisis",
+      "col": 3,
+      "row": 3,
+      "days": 90,
+      "icon": "focus_13",
+      "requires": [
+        "irq_neighbors"
+      ],
+      "showIf": "regime:IRQ=old",
+      "history": "2002-03-28",
+      "gives": "السعودية +10، الكويت +10",
+      "cost": "استقرار -1، أمريكا -3",
+      "effects": {
+        "stability": -1,
+        "relations": {
+          "SAU": 10,
+          "KWT": 10,
+          "USA": -3
+        }
+      }
+    },
+    {
+      "id": "irq_sv_kurd",
+      "name": "حكم ذاتي موسّع لكردستان",
+      "branch": "survive",
+      "col": 2,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_14",
+      "requires": [
+        "irq_sv_break"
+      ],
+      "showIf": "regime:IRQ=old",
+      "gives": "استقرار +4، الدول الغربية +3",
+      "cost": "تركيا -8، دخل النفط -2%",
+      "effects": {
+        "stability": 4,
+        "oilIncome": -2,
+        "relations": {
+          "west": 3,
+          "TUR": -8
+        }
+      }
+    },
+    {
+      "id": "irq_sv_private",
+      "name": "خصخصة المصانع الصغيرة",
+      "branch": "survive",
+      "col": 1,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_02",
+      "requires": [
+        "irq_sv_open"
+      ],
+      "showIf": "regime:IRQ=old",
+      "gives": "نمو +0.25%، مصنع مدني",
+      "cost": "استقرار -3",
+      "effects": {
+        "growth": 0.25,
+        "civilianFactories": 1,
+        "stability": -3
+      }
+    },
+    {
+      "id": "irq_sv_region",
+      "name": "استعادة الدور الإقليمي",
+      "branch": "survive",
+      "col": 2,
+      "row": 3,
+      "days": 150,
+      "icon": "focus_30",
+      "requires": [
+        "irq_sv_kurd"
+      ],
+      "showIf": "regime:IRQ=old",
+      "gives": "الدول العربية +10",
+      "cost": "إيران -8، استقرار -1",
+      "effects": {
+        "stability": -1,
+        "relations": {
+          "arab": 10,
+          "IRN": -8
+        }
+      }
+    },
+    {
+      "id": "irq_sv_missiles",
+      "name": "صواريخ الصمود",
+      "branch": "survive",
+      "col": 3,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_18",
+      "requires": [
+        "irq_sv_arms"
+      ],
+      "showIf": "regime:IRQ=old",
+      "gives": "الردع +8، الدفاع الصاروخي +8%",
+      "cost": "أمريكا -10، إسرائيل -10، توتر +2",
+      "effects": {
+        "deterrence": 8,
+        "missileDefense": 8,
+        "worldTension": 2,
+        "relations": {
+          "USA": -10,
+          "ISR": -10
+        }
+      }
+    },
+    {
+      "id": "irq_nw_sahwa",
+      "name": "مجالس الصحوة",
+      "branch": "newstate",
+      "col": 2,
+      "row": 2,
+      "days": 120,
+      "icon": "focus_22",
+      "requires": [],
+      "requiresAny": [
+        "irq_nw_keep",
+        "irq_nw_dissolve"
+      ],
+      "showIf": "regime:IRQ=new",
+      "opens": "2006-09-14",
+      "history": "2006-09-14",
+      "gives": "استقرار +3، خطر الإرهاب أقل 25%",
+      "cost": "الدين +2%",
+      "effects": {
+        "stability": 3,
+        "terrorRisk": -25,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irq_nw_ctservice",
+      "name": "جهاز مكافحة الإرهاب",
+      "branch": "newstate",
+      "col": 1,
+      "row": 3,
+      "days": 180,
+      "icon": "focus_20",
+      "requires": [
+        "irq_nw_usa"
+      ],
+      "showIf": "regime:IRQ=new",
+      "history": "2007-04-01",
+      "gives": "تنظيم الفرق +6%، خطر الإرهاب أقل 10%",
+      "cost": "الدين +2%",
+      "effects": {
+        "divisionOrg": 6,
+        "terrorRisk": -10,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irq_nw_integrity",
+      "name": "حملة على الفساد",
+      "branch": "newstate",
+      "col": 2,
+      "row": 3,
+      "days": 240,
+      "icon": "focus_16",
+      "requires": [
+        "irq_nw_sahwa"
+      ],
+      "showIf": "regime:IRQ=new",
+      "history": "2015-08-09",
+      "gives": "دخل الضرائب +5%، استقرار +2",
+      "cost": "استقرار -3 لستة أشهر",
+      "effects": {
+        "taxIncome": 5,
+        "stability": 2,
+        "timed": [
+          {
+            "effect": {
+              "stability": -3
+            },
+            "forDays": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "irq_nw_hashd",
+      "name": "ضم الحشد الشعبي إلى الدولة",
+      "branch": "newstate",
+      "col": 3,
+      "row": 3,
+      "days": 120,
+      "icon": "focus_15",
+      "requires": [],
+      "requiresAny": [
+        "irq_nw_iran",
+        "irq_nw_sahwa"
+      ],
+      "showIf": "regime:IRQ=new",
+      "opens": "2014-06-13",
+      "history": "2016-11-26",
+      "gives": "تنظيم الفرق +5%، استقرار +1",
+      "cost": "أمريكا -6، ونفوذ إيران عندك +5%",
+      "effects": {
+        "divisionOrg": 5,
+        "stability": 1,
+        "influence": {
+          "country": "IRQ",
+          "by": "IRN",
+          "pct": 5
+        },
+        "relations": {
+          "USA": -6
+        }
+      }
+    },
+    {
+      "id": "irq_nw_f16",
+      "name": "طائرات F-16",
+      "branch": "newstate",
+      "col": 1,
+      "row": 4,
+      "days": 240,
+      "icon": "focus_11",
+      "requires": [
+        "irq_nw_ctservice"
+      ],
+      "showIf": "regime:IRQ=new",
+      "history": "2011-09-27",
+      "gives": "الدفاع الجوي +8%، المقاتلات الأمريكية أرخص 5%",
+      "cost": "الدين +3%، إيران -4",
+      "effects": {
+        "airDefense": 8,
+        "debt": 3,
+        "importPrice": [
+          {
+            "from": "USA",
+            "item": "fighters",
+            "pct": -5
+          }
+        ],
+        "relations": {
+          "IRN": -4
+        }
+      }
+    },
+    {
+      "id": "irq_nw_erbil",
+      "name": "اتفاق بغداد وأربيل",
+      "branch": "newstate",
+      "col": 2,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_13",
+      "requires": [
+        "irq_nw_integrity"
+      ],
+      "showIf": "regime:IRQ=new",
+      "history": "2014-12-02",
+      "gives": "استقرار +3، دخل النفط +4%",
+      "cost": "الدين +1%",
+      "effects": {
+        "stability": 3,
+        "oilIncome": 4,
+        "debt": 1
+      }
+    },
+    {
+      "id": "irq_nw_mediator",
+      "name": "بغداد وسيط بين الجيران",
+      "branch": "newstate",
+      "col": 3,
+      "row": 4,
+      "days": 120,
+      "icon": "focus_21",
+      "requires": [],
+      "requiresAny": [
+        "irq_nw_hashd",
+        "irq_nw_erbil"
+      ],
+      "showIf": "regime:IRQ=new",
+      "history": "2021-08-28",
+      "gives": "السعودية وإيران +6، الأردن ومصر +8",
+      "cost": "تركيا -2",
+      "effects": {
+        "relations": {
+          "SAU": 6,
+          "IRN": 6,
+          "JOR": 8,
+          "EGY": 8,
+          "TUR": -2
+        }
+      }
+    },
+    {
+      "id": "irq_euro",
+      "name": "بيع النفط باليورو",
+      "branch": "economy",
+      "col": 1,
+      "row": 1,
+      "days": 60,
+      "icon": "focus_03",
+      "requires": [],
+      "showIf": "regime:IRQ=old",
+      "history": "2000-11-06",
+      "gives": "أوروبا +4، دفعة مال 0.5% من الناتج",
+      "cost": "أمريكا -8",
+      "effects": {
+        "treasuryPctGdp": 0.5,
+        "relations": {
+          "europe": 4,
+          "USA": -8
+        }
+      }
+    },
+    {
+      "id": "irq_banias",
+      "name": "أنبوب كركوك وبانياس",
+      "branch": "economy",
+      "col": 3,
+      "row": 1,
+      "days": 150,
+      "icon": "dec_petrochemicals",
+      "requires": [],
+      "showIf": "regime:IRQ=old",
+      "history": "2000-11-20",
+      "gives": "دخل النفط +4%، سوريا +12",
+      "cost": "أمريكا -4",
+      "effects": {
+        "oilIncome": 4,
+        "relations": {
+          "SYR": 12,
+          "USA": -4
+        }
+      }
+    },
+    {
+      "id": "irq_port",
+      "name": "توسعة ميناء أم قصر",
+      "branch": "economy",
+      "col": 1,
+      "row": 2,
+      "days": 180,
+      "icon": "focus_04",
+      "requires": [
+        "irq_oilfood"
+      ],
+      "gives": "مصنع مدني، نمو +0.1%",
+      "cost": "الدين +2%",
+      "effects": {
+        "civilianFactories": 1,
+        "growth": 0.1,
+        "debt": 2
+      }
+    },
+    {
+      "id": "irq_grid",
+      "name": "إصلاح شبكة الكهرباء",
+      "branch": "economy",
+      "col": 3,
+      "row": 2,
+      "days": 240,
+      "icon": "focus_06",
+      "requires": [
+        "irq_oilfood"
+      ],
+      "gives": "طاقة أكثر، استقرار +2",
+      "cost": "الدين +3%",
+      "effects": {
+        "power": 6,
+        "stability": 2,
+        "debt": 3
+      }
+    },
+    {
+      "id": "irq_housing",
+      "name": "مدينة بسماية السكنية",
+      "branch": "economy",
+      "col": 1,
+      "row": 3,
+      "days": 365,
+      "icon": "focus_05",
+      "requires": [
+        "irq_port"
+      ],
+      "history": "2012-05-30",
+      "gives": "استقرار +3، نمو +0.15%",
+      "cost": "الدين +4%",
+      "effects": {
+        "stability": 3,
+        "growth": 0.15,
+        "debt": 4
+      }
+    },
+    {
+      "id": "irq_missions",
+      "name": "البعثات والجامعات",
+      "branch": "economy",
+      "col": 3,
+      "row": 3,
+      "days": 180,
+      "icon": "dec_scholarships",
+      "requires": [
+        "irq_grid"
+      ],
+      "history": "2009-01-01",
+      "gives": "سرعة البحث +6% بعد سنتين",
+      "cost": "الدين +1%",
+      "effects": {
+        "debt": 1,
+        "timed": [
+          {
+            "effect": {
+              "researchSpeed": 6
+            },
+            "afterDays": 730
+          }
+        ]
+      }
+    },
+    {
+      "id": "irq_rounds",
+      "name": "جولات التراخيص النفطية",
+      "branch": "economy",
+      "col": 2,
+      "row": 4,
+      "days": 240,
+      "icon": "focus_01",
+      "requires": [
+        "irq_fields"
+      ],
+      "history": "2009-06-30",
+      "gives": "دخل النفط +8%، نمو +0.2%",
+      "cost": "استقرار -2",
+      "effects": {
+        "oilIncome": 8,
+        "growth": 0.2,
+        "stability": -2
+      }
     }
   ],
   "events": [
