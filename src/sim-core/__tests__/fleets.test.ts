@@ -94,7 +94,7 @@ describe('P3.2 — Naval fleets creation, sea-zone movement & regional convoy ro
     expect(primarySeaZoneForCountry('PRT', 'mena')).toBe('red_sea');
 
     w.treasury[prt] = 200;
-    const trade = createResourceTrade(w, prt, usa, 'oil', 10);
+    const trade = createResourceTrade(w, prt, usa, 'aluminum', 10);
     expect(trade).not.toBeNull();
 
     weeklyNavalTick(w);

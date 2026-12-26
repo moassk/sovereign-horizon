@@ -13,7 +13,7 @@ export const MAX_AI_ALLIANCES = [0, 4, 2, 1] as const;
 const DANGER_RELATIONS = { calm: -50, tense: -35 } as const;
 const TENSE_WORLD = 40;
 /** A danger has at least this share of the army of the nation it frightens, and can reach it. */
-const DANGER_POWER = 0.4;
+const DANGER_POWER = 0.5;
 /** An old quarrel this deep with a friend of the other side rules an alliance out. */
 const QUARREL_DEPTH = 0.45;
 /** Below these relations an alliance is dead paper. */
