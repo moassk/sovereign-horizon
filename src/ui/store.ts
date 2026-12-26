@@ -48,6 +48,7 @@ export type {
   SimStore,
 };
 
+const NO_WORLD_WAR: SimStore['worldWar'] = { active: false, startedDay: -1, blocs: [], playerBloc: -1 };
 const MAX_UI_EVENTS = 600;
 const DEFAULT_SEED = 20000101;
 const DEFAULT_PLAYER = COUNTRY_INDEX_BY_ID['SAU'] ?? 0;
@@ -134,6 +135,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
   marketPrices: [28, 4.2, 115, 100, 100],
   tension: 26,
   worldTension: 26,
+  tensionCauses: [],
+  victoryEnabled: true,
+  worldWar: NO_WORLD_WAR,
   casusBellis: [],
   defensiveGuarantees: [],
   peaceConferences: [],
@@ -183,6 +187,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
       switch (msg.type) {
         case 'SNAPSHOT': {
           const snap = msg.snapshot;
+          // «devSwitchPlayer» and a loaded scenario can hand the player another nation: show that one.
+          const before = get();
+          const switched = before.phase === 'playing' && snap.player >= 0 && snap.player !== before.playerCountry;
           set((st) => ({
             ready: true,
             error: null,
@@ -202,6 +209,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
             marketPrices: snap.marketPrices,
             tension: snap.tension,
             worldTension: snap.worldTension,
+            tensionCauses: snap.tensionCauses ?? [],
+            victoryEnabled: snap.victoryEnabled ?? true,
+            worldWar: snap.worldWar ?? NO_WORLD_WAR,
             casusBellis: snap.casusBellis,
             defensiveGuarantees: snap.defensiveGuarantees,
             peaceConferences: snap.peaceConferences,
@@ -246,6 +256,10 @@ export const useSimStore = create<SimStore>((set, get) => ({
             causalLinks: snap.causalLinks,
             dataVersion: st.dataVersion + 1,
           }));
+          if (switched) {
+            get().clearDivisionSelection();
+            get().selectCountry(snap.player);
+          }
           break;
         }
         case 'DELTA': {
@@ -305,6 +319,9 @@ export const useSimStore = create<SimStore>((set, get) => ({
             marketPrices: msg.delta.marketPrices,
             tension: msg.delta.tension,
             worldTension: msg.delta.worldTension,
+            tensionCauses: msg.delta.tensionCauses ?? st.tensionCauses,
+            victoryEnabled: msg.delta.victoryEnabled ?? st.victoryEnabled,
+            worldWar: msg.delta.worldWar ?? st.worldWar,
             casusBellis: msg.delta.casusBellis,
             defensiveGuarantees: msg.delta.defensiveGuarantees,
             peaceConferences: msg.delta.peaceConferences,

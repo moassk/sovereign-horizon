@@ -22,6 +22,8 @@ import {
   type BlocState,
   type BlocVoteChoice,
 } from '../sim-core';
+import { PANELS_AR } from '../i18n/panelsAr';
+import { inviteCandidates } from './blocInvites';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -115,19 +117,46 @@ export function BlocsModal() {
     );
   };
 
+  /** Only nations that the bloc's own rule accepts and that like the player enough. */
+  const renderInvite = (bloc: BlocState, cooldownLeft: number) => {
+    const candidates = inviteCandidates(bloc, playerRelations);
+    if (candidates.length === 0) {
+      return <p className="text-[11px] text-slate-400"><Bidi>{PANELS_AR.blocs.nobody}</Bidi></p>;
+    }
+    const target = candidates.includes(inviteTarget) ? inviteTarget : candidates[0];
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label={PANELS_AR.blocs.invite}
+          value={target}
+          onChange={(e) => setInviteTarget(Number(e.target.value))}
+          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-slate-200"
+        >
+          {candidates.map((idx) => (
+            <option key={idx} value={idx}>
+              {countryNameAr(idx)} (علاقات {playerRelations[idx] ?? 0})
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={cooldownLeft > 0}
+          title={cooldownLeft > 0 ? `انتظار التصويت التالي: ${daysAr(cooldownLeft)}` : undefined}
+          onClick={() => handlePropose(bloc.id, 'INVITE_MEMBER', target)}
+          className="flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
+        >
+          <UserPlus size={12} />
+          <span>{PANELS_AR.blocs.invite}</span>
+        </button>
+      </div>
+    );
+  };
+
   const renderDefenseBlocCard = (bloc: BlocState) => {
     const isMember = bloc.members.includes(playerCountry);
     const cooldownLeft = bloc.lastVoteDay >= 0 ? Math.max(0, 60 - (day - bloc.lastVoteDay)) : 0;
     const exercisesLeft = Math.max(0, bloc.exercisesExpiresDay - day);
     const airLinkLeft = Math.max(0, bloc.airDefenseLinkExpiresDay - day);
-
-    const inviteCandidates = COUNTRIES.map((c, idx) => ({ idx, c }))
-      .filter(({ idx, c }) => !bloc.members.includes(idx) && c.aiTier <= 2 && (playerRelations[idx] ?? 0) >= 10)
-      .slice(0, 25);
-
-    const validInviteTarget = inviteCandidates.some((c) => c.idx === inviteTarget)
-      ? inviteTarget
-      : (inviteCandidates[0]?.idx ?? -1);
 
     return (
       <div
@@ -219,30 +248,7 @@ export function BlocsModal() {
               )}
             </div>
 
-            {inviteCandidates.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={validInviteTarget}
-                  onChange={(e) => setInviteTarget(Number(e.target.value))}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-bold text-slate-200"
-                >
-                  {inviteCandidates.map(({ idx, c }) => (
-                    <option key={c.countryId} value={idx}>
-                      {c.nameAr} (علاقات {playerRelations[idx] ?? 0})
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={cooldownLeft > 0 || validInviteTarget < 0}
-                  onClick={() => handlePropose(bloc.id, 'INVITE_MEMBER', validInviteTarget)}
-                  className="flex items-center gap-1 rounded-lg border border-emerald-400/45 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
-                >
-                  <UserPlus size={12} />
-                  <span>دعوة عضو جديد</span>
-                </button>
-              </div>
-            )}
+            {renderInvite(bloc, cooldownLeft)}
           </div>
         )}
       </div>
@@ -440,6 +446,9 @@ export function BlocsModal() {
                     <p className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300">
                       دولتك ({countryNameAr(playerCountry)}) ليست عضواً في منظمة أوبك+. يمكنك مراقبة سعر النفط الحي وقرارات المنظمة وأثرها على التضخم والنمو من هنا.
                     </p>
+                  )}
+                  {isOpecMember && (
+                    <div className="mt-3 border-t border-slate-800 pt-2.5">{renderInvite(opec, oilCooldownLeft)}</div>
                   )}
                 </div>
               </div>

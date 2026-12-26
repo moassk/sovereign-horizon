@@ -126,8 +126,11 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
     cbSpecialOk &&
     playerPp >= selectedCbDef.ppCost;
 
-  const improveRelationsDisabledReason =
-    rel >= 100 ? DIPLOMACY_DISABLED_AR.relationsFull : playerPp < PP_COSTS.improveRelations
+  const waitDays = (kind: 'peace' | 'relations') =>
+    playerDetail?.cooldowns?.find((k) => k.kind === kind && k.target === countryIndex)?.daysLeft ?? 0;
+  const improveRelationsDisabledReason = waitDays('relations') > 0
+    ? DIPLOMACY_DISABLED_AR.wait(waitDays('relations'))
+    : rel >= 100 ? DIPLOMACY_DISABLED_AR.relationsFull : playerPp < PP_COSTS.improveRelations
       ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.improveRelations, playerPp)
       : null;
 
@@ -142,7 +145,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
       ? DIPLOMACY_DISABLED_AR.needRelations(35, rel)
       : playerPp < PP_COSTS.formAlliance
         ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.formAlliance, playerPp)
-        : null;
+        : (selectedDetail?.dealings?.allianceProblem ?? null);
 
   const liftSanctionsDisabledReason =
     playerPp < PP_COSTS.liftSanctions
@@ -712,20 +715,22 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
             ) : (
               <button
                 type="button"
+                disabled={waitDays('peace') > 0}
+                title={waitDays('peace') > 0 ? DIPLOMACY_DISABLED_AR.wait(waitDays('peace')) : undefined}
                 onClick={() => {
                   sendCommand(
                     { type: 'proposePeace', country: playerCountry, target: countryIndex },
                     `تم تقديم مقترح سلام إلى ${countryNameAr(countryIndex)}`,
                   );
                 }}
-                className="flex w-full items-center justify-between rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-2.5 text-xs font-bold text-sky-100 transition hover:bg-sky-500/30"
+                className="flex w-full items-center justify-between rounded-lg border border-sky-400/50 bg-sky-500/20 px-3 py-2.5 text-xs font-bold text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span className="flex items-center gap-2">
                   <Scale size={15} />
                   مفاوضات سلام
                 </span>
                 <span className="text-[11px] text-sky-200">
-                  الجبهة: {activeWarWithPlayer.front.toFixed(0)}
+                  <Bidi>{waitDays('peace') > 0 ? DIPLOMACY_DISABLED_AR.wait(waitDays('peace')) : `الجبهة: ${activeWarWithPlayer.front.toFixed(0)}`}</Bidi>
                 </span>
               </button>
             )}

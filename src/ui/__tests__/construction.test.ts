@@ -25,7 +25,9 @@ describe('construction panel shared by the side tab and the wide window', () => 
   });
 
   it('still sends all three construction commands', () => {
-    const source = readFileSync(new URL('../ConstructionModal.tsx', import.meta.url), 'utf8');
+    const source = ['../ConstructionModal.tsx', '../BuildSection.tsx']
+      .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
+      .join();
     for (const command of ['queueBuilding', 'cancelBuilding', 'upgradeCompany']) {
       expect(source).toContain(`type: '${command}'`);
     }

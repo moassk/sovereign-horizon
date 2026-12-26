@@ -14,6 +14,7 @@ import { InspectorDrawer } from './ui/InspectorDrawer';
 import { LensBar } from './ui/LensBar';
 import { MenuStrip } from './ui/MenuStrip';
 import { NewspaperModal } from './ui/NewspaperModal';
+import { PalestineIntro } from './ui/PalestineIntro';
 import { PeaceConferenceModal } from './ui/PeaceConferenceModal';
 import { QuickGuideCard } from './ui/QuickGuideCard';
 import { CommandWindows } from './ui/CommandWindows';
@@ -120,13 +121,15 @@ export function App() {
           <WorldLedgerModal />
           <NewspaperModal />
           <StabilityWarningModal />
+          <PalestineIntro />
           <PeaceConferenceModal />
           <VictoryModal />
           {!legacyMapControls && !mapControlsHintSeen && (
             <div
               dir="rtl"
               data-testid="map-controls-hint"
-              className="pointer-events-auto fixed top-[104px] left-1/2 z-40 flex max-w-[min(92vw,38rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-gold/65 bg-surface/98 px-3.5 py-2 text-[11px] font-bold text-slate-100 shadow-2xl backdrop-blur-md"
+              // Between the news corner on the left and the side panel (420 px) on the right.
+              className="pointer-events-auto fixed top-[104px] right-[432px] left-[276px] z-20 mx-auto flex max-w-[38rem] items-center gap-2 rounded-xl border border-gold/65 bg-surface/98 px-3.5 py-2 text-[11px] font-bold text-slate-100 shadow-2xl backdrop-blur-md"
             >
               <span>{MAP_CONTROLS_AR.hintText}</span>
               <button
@@ -145,8 +148,10 @@ export function App() {
       <CommandWindows />
 
       {toast && (
-        <div className="pointer-events-none fixed top-[104px] left-1/2 z-50 -translate-x-1/2 rounded-lg [body:has([role$=dialog])_&]:top-2 border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
-          {toast}
+        <div className="pointer-events-none fixed top-[164px] right-[432px] left-[276px] z-50 flex justify-center [body:has([role$=dialog])_&]:top-2">
+          <div className="rounded-lg border border-sky-400/50 bg-[#0b1120]/95 px-4 py-2 text-xs font-bold text-sky-200 shadow-2xl backdrop-blur-md">
+            {toast}
+          </div>
         </div>
       )}
 

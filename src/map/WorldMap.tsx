@@ -78,6 +78,19 @@ interface HoverState {
   props: CountryFeatureProps;
 }
 
+/** Camera that fits a country `spanDeg` wide in the part of the screen no panel covers. */
+export function startCamera(spanDeg: number, width: number, selecting: boolean): { offset: [number, number]; zoom: number } {
+  const [right, left] = selecting ? [START_DOCK_PX.right, START_DOCK_PX.left] : [396, 264];
+  const free = Math.max(320, width - right - left);
+  // From zoom 4 every division gets its own card: only a tiny country starts that close.
+  const ceiling = selecting || spanDeg < 4 ? 5 : 3.9;
+  const fit = Math.log2((free * 0.72 * 360) / (512 * Math.max(1, spanDeg)));
+  return { offset: [(left - right) / 2, selecting ? 12 : -50], zoom: Math.max(1.3, Math.min(ceiling, fit)) };
+}
+
+/** Width of the two docks of the start screen, margins included. */
+export const START_DOCK_PX = { right: 348, left: 348 };
+
 export function WorldMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -589,18 +602,23 @@ export function WorldMap() {
     map.setLayoutProperty('clouds', 'visibility', cloudsOn ? 'visible' : 'none');
   }, [cloudsOn]);
 
-  // Keep the start camera focused on the previewed player country above the selection dock.
+  // The player's country stays in the free middle of the screen: between the two start docks,
+  // and left of the country panel once the campaign begins.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !playerAnchor) return;
     if (phase === 'select') {
-      map.easeTo({
-        center: [playerAnchor.lon, Math.max(-50, playerAnchor.lat - 4.5)],
-        zoom: Math.max(2.6, Math.min(4.2, 5.2 - Math.sqrt(playerAnchor.spanDeg) * 0.45)),
-        duration: 450,
-      });
+      const { offset, zoom } = startCamera(playerAnchor.spanDeg, map.getContainer().clientWidth, true);
+      map.easeTo({ center: [playerAnchor.lon, playerAnchor.lat], offset, zoom, duration: 450 });
     }
   }, [phase, playerAnchor]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !playerAnchor || phase !== 'playing') return;
+    const { offset, zoom } = startCamera(playerAnchor.spanDeg, map.getContainer().clientWidth, false);
+    map.easeTo({ center: [playerAnchor.lon, playerAnchor.lat], offset, zoom, duration: 450 });
+    // Only when a campaign begins or is loaded: later the camera belongs to the player.
+  }, [phase, playerCountry]);
 
   // Make tile & zone borders clearer whenever a division is selected.
   useEffect(() => {

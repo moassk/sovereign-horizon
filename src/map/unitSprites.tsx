@@ -244,7 +244,9 @@ export function getDivisionIconKind(template?: DivisionTemplate): BattalionType 
   if (template.battalions.includes('marine')) return 'marine';
   if (template.battalions.includes('mountaineer')) return 'mountaineer';
   if (template.battalions.includes('armor')) return 'armor';
-  if (template.battalions.includes('artillery')) return 'artillery';
+  // One gun battalion in an infantry division does not make it an artillery division.
+  const guns = template.battalions.filter((b) => b === 'artillery').length;
+  if (guns * 2 >= template.battalions.length) return 'artillery';
   return 'infantry';
 }
 
@@ -281,6 +283,15 @@ export function CountryMiniFlag({
           <rect width="18" height="12" fill="#006C35" />
           <rect x="4" y="4" width="10" height="1.5" rx="0.4" fill="#f8fafc" />
           <line x1="4.5" y1="8.2" x2="13.5" y2="8.2" stroke="#f8fafc" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'PSE':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#111827" />
+          <rect y="4" width="18" height="4" fill="#f8fafc" />
+          <rect y="8" width="18" height="4" fill="#007A3D" />
+          <path d="M0 0 L6.5 6 L0 12 Z" fill="#CE1126" />
         </svg>
       );
     case 'USA':
