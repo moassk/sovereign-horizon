@@ -110,7 +110,6 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
   const dataVersion = useSimStore((s) => s.dataVersion);
   const playerDetail = useSimStore((s) => s.playerDetail);
   const selectedDetail = useSimStore((s) => s.selectedDetail);
-  const resourceTrades = useSimStore((s) => s.resourceTrades);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const [hoverInfo, setHoverInfo] = useState<HoverTooltipInfo | null>(null);
 
@@ -122,18 +121,6 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
   const treasury = fields.treasury[countryIndex];
   const gdp = fields.gdpBillions[countryIndex];
   const politicalPower = fields.politicalPower[countryIndex];
-  const totalCivFactories = detail?.buildings.civilianFactory ?? 0;
-  const allocatedCivFactories = resourceTrades
-    .filter((t) => t.active && t.importerIndex === countryIndex)
-    .reduce((sum, t) => sum + t.civFactoriesAllocated, 0);
-  const availableCivFactories = Math.max(1, totalCivFactories - allocatedCivFactories);
-  const powerEff = detail?.powerEfficiency ?? 1;
-  const buildSpeedMul = (() => {
-    const lv = detail?.companies.constructionLogistics ?? 1;
-    return lv === 3 ? 1.38 : lv === 2 ? 1.18 : 1.0;
-  })();
-  const pointsPerFactory = 10 * powerEff * buildSpeedMul;
-
   const computeCompanyUpgradeCost = (sector: CompanySectorId, nextLevel: 2 | 3) => {
     const def = COMPANY_SECTOR_DEFS[sector];
     const raw = gdp * def.gdpTreasuryFactorByNextLevel[nextLevel];
@@ -152,8 +139,6 @@ export function ConstructionPanel({ countryIndex, isPlayer, section, wide = fals
           countryIndex={countryIndex}
           isPlayer={isPlayer}
           detail={detail}
-          factories={availableCivFactories}
-          pointsPerFactory={pointsPerFactory}
           wide={wide}
         />
       )}

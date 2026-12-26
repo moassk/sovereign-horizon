@@ -503,8 +503,9 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
       <p className="mt-1 text-[11px] leading-relaxed text-slate-400"><Bidi>{QUICK_BUILD_AR.hint}</Bidi></p>
       <p className="text-[11px] text-slate-300"><Bidi>{QUICK_BUILD_AR.status(treasury.toFixed(1), queued)}</Bidi></p>
       <div className="mt-2 grid max-h-[340px] grid-cols-2 gap-1 overflow-y-auto">
-        {BUILDING_TYPES.map((type) => {
+        {BUILDING_TYPES.filter((type) => !detail.notResearched?.[type]).map((type) => {
           const def = BUILDING_DEFS[type];
+          const priceB = detail.construction?.pricesB[type] ?? def.treasuryCostB;
           const count = detail.buildings[type] ?? 0;
           const ordered = detail.buildQueue.filter((q) => q.type === type).length;
           const reason =
@@ -516,7 +517,7 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
                   ? QUICK_BUILD_AR.noSlot
                   : count + ordered >= def.maxCount
                     ? QUICK_BUILD_AR.maxed
-                    : treasury < def.treasuryCostB
+                    : treasury < priceB
                       ? QUICK_BUILD_AR.noMoney
                       : null;
           return (
@@ -534,7 +535,7 @@ export function QuickBuild({ at, onClose }: { at: QuickBuildAt; onClose: () => v
             >
               <span className="block text-[11px] font-bold text-slate-100">{def.nameAr}</span>
               <span className={`block text-[11px] ${reason ? 'text-rose-300' : 'text-slate-400'}`}><Bidi>
-                {reason ?? QUICK_BUILD_AR.cost(def.treasuryCostB.toFixed(1), count)}
+                {reason ?? QUICK_BUILD_AR.cost(priceB.toFixed(1), count)}
               </Bidi></span>
             </button>
           );
