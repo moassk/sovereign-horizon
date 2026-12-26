@@ -1,3 +1,4 @@
+import { buildFrontier } from './frontierLines';
 import { findTileAt, getTileBorders } from './tileGeoJson';
 import { ZOOM_MIDDLE } from './MapLabelsCanvas';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -205,6 +206,7 @@ export function WorldMap() {
         'urban-areas': { type: 'geojson', data: '/data/urban_areas.geojson' },
         annexed: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         occupation: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        frontier: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         clouds: {
           type: 'image',
           url: buildCloudImage(),
@@ -377,6 +379,21 @@ export function WorldMap() {
             'line-width': borderWidth(0.5, 1, 1.4),
             'line-opacity': 0.9,
           },
+        },
+        {
+          // The border as it stands today: it moves with every tile taken or lost.
+          id: 'frontier-casing',
+          type: 'line',
+          source: 'frontier',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#0B1014', 'line-width': borderWidth(3, 5, 7), 'line-opacity': 0.85 },
+        },
+        {
+          id: 'frontier-line',
+          type: 'line',
+          source: 'frontier',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#FFFFFF', 'line-width': borderWidth(1.2, 2.2, 3) },
         },
         {
           // Drawn apart from the shared lines, so a neighbour's border never paints over the gold.
@@ -620,6 +637,20 @@ export function WorldMap() {
     // Only when a campaign begins or is loaded: later the camera belongs to the player.
   }, [phase, playerCountry]);
 
+  // The peace conference opens over the right half: bring the land it talks about to the left half.
+  const conferenceLoser = useSimStore(
+    (s) =>
+      s.peaceConferences.find(
+        (c) => c.status === 'open' && (c.loserIndex === s.playerCountry || c.victors.some((v) => v.countryIndex === s.playerCountry)),
+      )?.loserIndex ?? null,
+  );
+  useEffect(() => {
+    const map = mapRef.current;
+    const anchor = labelAnchors.find((a) => a.countryIndex === conferenceLoser);
+    if (!map || !anchor || phase !== 'playing') return;
+    map.easeTo({ center: [anchor.lon, anchor.lat], offset: [-325, 0], duration: 450 });
+  }, [conferenceLoser]);
+
   // Make tile & zone borders clearer whenever a division is selected.
   useEffect(() => {
     const map = mapRef.current;
@@ -649,6 +680,7 @@ export function WorldMap() {
       if (image) map.addImage(pattern, image);
     }
     (map.getSource('occupation') as GeoJSONSource | undefined)?.setData(areas);
+    (map.getSource('frontier') as GeoJSONSource | undefined)?.setData(buildFrontier(zoneControl, tileControl));
     const annexedAreas = buildAnnexedAreas(annexedZones, playerCountry);
     (map.getSource('annexed') as GeoJSONSource | undefined)?.setData(annexedAreas);
   }, [zoneControl, tileControl, annexedZones, playerCountry, dataVersion]);

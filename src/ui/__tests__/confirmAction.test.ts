@@ -42,6 +42,11 @@ describe('confirmation before a surprise war or a deterrence signal', () => {
     expect(log).toEqual(['cancel', 'modal']);
   });
 
+  it('uses the exact tension of the engine', () => {
+    expect(surpriseWarAction(sau, isr, undefined, 16.2).body).toContain('+16.2');
+    expect(surpriseWarAction(sau, isr).body).toContain('+18');
+  });
+
   it('lists likely war joiners in the surprise war confirmation body, including overlord', () => {
     const usa = COUNTRY_INDEX_BY_ID['USA'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];

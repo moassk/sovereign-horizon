@@ -366,8 +366,8 @@ export const COMMAND_ERROR_AR: Record<string, string> = {
 export const CONFIRM_AR = {
   cancel: 'إلغاء',
   surpriseWarTitle: (name: string) => `حرب مفاجئة على ${name}؟`,
-  surpriseWarBody:
-    'تبدأ الحرب فوراً ولا يمكن التراجع: +18 توتر عالمي، −15 استقرار، وعقوبات من القوى العظمى.',
+  surpriseWarBody: (tension: number) =>
+    `تبدأ الحرب فوراً ولا يمكن التراجع: +${tension} توتر عالمي، −15 استقرار، وعقوبات من القوى العظمى.`,
   surpriseWarConfirm: 'أعلن الحرب',
   surpriseWarDone: (name: string) => `تم إعلان حرب مفاجئة على ${name} (عقوبات دولية!)`,
   joinWarTitle: (enemy: string) => `ندخل الحرب ضد ${enemy}؟`,

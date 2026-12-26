@@ -53,6 +53,7 @@ import { useUnitLens } from './LensBar';
 import { VictoryPathsContent } from './VictoryPanel';
 import { TreasuryExtras } from './panels/TreasuryExtras';
 import { useSimStore } from './store';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 
 const SPEED_OPTIONS: Array<Exclude<SimSpeed, 0>> = [1, 2, 3, 4, 5];
@@ -511,6 +512,14 @@ export function TopBar() {
               <div className="mt-1 border-t border-border/60 pt-1">
                 <Row name={S.oilNet} value={<DeltaValue value={oil?.net ?? 0} decimals={0} />} />
               </div>
+              {playerDetail?.fuel && (
+                <>
+                  <Row name={PANELS_AR.fuel.title} value={PANELS_AR.fuel.perMonth(playerDetail.fuel.armyPerMonth)} />
+                  <div className={playerDetail.fuel.outOfFuel ? 'text-rose-300' : 'text-slate-400'}>
+                    <Bidi>{playerDetail.fuel.textAr}</Bidi>
+                  </div>
+                </>
+              )}
             </>
           }
         />

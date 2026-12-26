@@ -29,7 +29,8 @@ export function ArmyBar() {
   const drawerOpen = useSimStore(
     (s) => s.selectedCountry !== null || s.activeSidePanel !== null || s.influenceMarketOpen,
   );
-  const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
+  // The battle window and the list of wars use the same corner.
+  const battleOpen = useSimStore((s) => s.selectedBattleId !== null || s.warsOpen);
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
 
@@ -113,7 +114,10 @@ export function ArmyBar() {
 
   return (
     <div
-      className={`pointer-events-none fixed bottom-2 z-25 flex flex-col items-center gap-1.5 *:pointer-events-auto ${stripPlace(drawerOpen, battleOpen)}`}
+      className={`pointer-events-none fixed bottom-2 z-25 flex flex-col gap-1.5 *:pointer-events-auto ${
+        // With nothing open on the right the bar leaves the middle of the map free.
+        drawerOpen || battleOpen ? 'items-center' : 'items-start'
+      } ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
       {frontDrawMode && (

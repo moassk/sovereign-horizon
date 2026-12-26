@@ -16,7 +16,7 @@ export function LensStrip({ lens }: { lens: Exclude<UnitLens, 'army'> }) {
   const drawerOpen = useSimStore(
     (s) => s.selectedCountry !== null || s.activeSidePanel !== null || s.influenceMarketOpen,
   );
-  const battleOpen = useSimStore((s) => s.selectedBattleId !== null);
+  const battleOpen = useSimStore((s) => s.selectedBattleId !== null || s.warsOpen);
 
   let empty: string = LENS_STRIP_AR.noDivisions;
   let items: Array<{ key: string; title: string; detail: string; warn?: boolean; onClick?: () => void }> = [];

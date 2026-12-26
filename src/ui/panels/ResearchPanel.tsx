@@ -1,306 +1,317 @@
-import { useState } from 'react';
-import { CheckCircle2, Clock, FlaskConical, GraduationCap, Lock, Search, X } from 'lucide-react';
-import { daysAr, HUD_AR, moneyAr, RESEARCH_UI_AR } from '../../i18n/ar';
-import { Bidi } from '../../i18n/numberFormat';
-import type { CountryDetailView, ResearchCategory } from '../../sim-core';
+import { Check, Clock, FlaskConical, GraduationCap, Lock, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { daysAr, HUD_AR, moneyAr, RESEARCH_UI_AR, UI_AR } from '../../i18n/ar';
+import { Bidi, isolateNumbers } from '../../i18n/numberFormat';
+import { PANELS_AR } from '../../i18n/panelsAr';
+import { dayToDate, type CountryDetailView, type ResearchItemView } from '../../sim-core';
+import { BranchIcon } from '../research/BranchIcon';
+import { eraOf, RESEARCH_ERAS, researchTable } from '../research/researchTable';
 import { useSimStore } from '../store';
 
-type ResearchViewData = NonNullable<CountryDetailView['research']>;
+type Research = NonNullable<CountryDetailView['research']>;
+const T = PANELS_AR.research;
 
-const CATEGORIES: ResearchCategory[] = ['artillery', 'tanks', 'air', 'helicopters', 'navy', 'industry'];
+/** Five eras from the left, then the name of the branch on the right. */
+const GRID = 'repeat(5, minmax(0, 1fr)) 140px';
 
-const TIMING_TONE = {
-  early: 'border-amber-500/45 bg-amber-500/12 text-amber-200',
-  onTime: 'border-emerald-500/45 bg-emerald-500/12 text-emerald-200',
-  late: 'border-sky-500/45 bg-sky-500/12 text-sky-200',
+const TILE: Record<ResearchItemView['state'], string> = {
+  done: 'border-air-green/70 bg-air-green/18 text-emerald-100',
+  active: 'border-sky-400 bg-sky-500/25 text-sky-50',
+  open: 'border-gold bg-gold/12 text-amber-50 hover:bg-gold/25',
+  locked: 'border-border bg-surface/70 text-slate-400 hover:border-slate-500',
 };
 
-export function ResearchPanelContent({
-  research,
+const TIMING_TONE = { early: 'text-amber-300', onTime: 'text-emerald-300', late: 'text-sky-300' };
+
+function StateMark({ item }: { item: ResearchItemView }) {
+  if (item.state === 'done') return <Check size={12} className="text-emerald-300" />;
+  if (item.state === 'active') return <Clock size={12} className="text-sky-200" />;
+  if (item.state === 'locked') return <Lock size={11} className="text-slate-500" />;
+  return null;
+}
+
+/** The chosen research: what it gives, how long it takes today, why it is closed, and its button. */
+function Details({
+  item,
+  slotFree,
   onStart,
   onCancel,
-  onSetScholarships,
 }: {
-  research: ResearchViewData;
-  onStart: (itemId: string, nameAr: string) => void;
-  onCancel: (itemId: string, nameAr: string) => void;
-  onSetScholarships: (level: 0 | 1 | 2) => void;
+  item: ResearchItemView;
+  slotFree: boolean;
+  onStart: (id: string, name: string) => void;
+  onCancel: (id: string, name: string) => void;
 }) {
-  const [activeCat, setActiveCat] = useState<ResearchCategory>('artillery');
-  const [search, setSearch] = useState('');
-  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
-
-  const q = search.trim().toLowerCase();
-  const visibleItems = research.items.filter((item) => {
-    if (q) {
-      return (
-        item.nameAr.toLowerCase().includes(q) ||
-        item.lineAr.toLowerCase().includes(q) ||
-        item.effectAr.toLowerCase().includes(q)
-      );
-    }
-    return item.category === activeCat;
-  });
-
-  const lines = Array.from(new Set(visibleItems.map((i) => i.lineAr)));
-  const sch = research.scholarships;
-
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setAsking(false), [item.id]);
   return (
-    <div className="space-y-3 text-xs" dir="rtl">
-      {/* Points, Slots, Sources & Next Slot */}
-      <section className="space-y-2 rounded-xl border border-cyan-500/40 bg-panel/85 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-extrabold text-cyan-200">
-            <FlaskConical size={14} />
-            <span>
-              <Bidi>{RESEARCH_UI_AR.slots(research.slotsUsed, research.slots)}</Bidi>
-            </span>
-          </div>
-          <span className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-200">
-            <Bidi>{RESEARCH_UI_AR.pointsPerMonth(research.pointsPerMonth)}</Bidi>
-          </span>
+    <div className="flex items-center gap-4 text-xs">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-2">
+          <span className="font-editorial text-lg font-bold text-amber-100">{item.nameAr}</span>
+          <span className="font-mono tabular-nums text-slate-300">{item.year}</span>
+          {item.state !== 'done' && <span className={`font-bold ${TIMING_TONE[item.timing]}`}>{RESEARCH_UI_AR.timing[item.timing]}</span>}
         </div>
-
-        {research.sources.length > 0 && (
-          <div className="space-y-0.5 rounded-lg border border-border/70 bg-surface/75 p-2 text-[11px]">
-            {research.sources.map((src, i) => (
-              <div key={i} className="flex items-center justify-between gap-2">
-                <span className="text-slate-300">{src.labelAr}</span>
-                <span className={`font-mono font-bold ${src.points >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                  <Bidi>{src.points >= 0 ? `+${src.points.toFixed(1)}` : src.points.toFixed(1)}</Bidi>
-                </span>
-              </div>
-            ))}
+        <div className="font-bold text-emerald-300"><Bidi>{item.effectAr}</Bidi></div>
+        {item.noteAr && <div className="text-[11px] text-slate-400"><Bidi>{item.noteAr}</Bidi></div>}
+        {item.reasonAr && item.state === 'locked' && (
+          <div className="flex items-center gap-1 font-bold text-rose-300">
+            <Lock size={11} />
+            <Bidi>{item.reasonAr}</Bidi>
           </div>
         )}
-
-        {research.nextSlotAr && (
-          <div className="text-[11px] text-amber-200/90">
-            <Bidi>{research.nextSlotAr}</Bidi>
-          </div>
-        )}
-      </section>
-
-      {/* Scholarships (setScholarships) */}
-      {sch && (
-        <section className="space-y-1.5 rounded-xl border border-violet-500/35 bg-panel/80 p-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-bold text-violet-200">
-              <GraduationCap size={14} />
-              <span>{RESEARCH_UI_AR.scholarshipsTitle}</span>
-            </div>
-            <span className="font-mono text-[11px] text-slate-300">
-              <Bidi>
-                {RESEARCH_UI_AR.abroadCount(sch.abroad)} · {moneyAr(sch.yearlyCostB, 2)}/سنة
-              </Bidi>
-            </span>
-          </div>
-          <p className="text-[11px] leading-snug text-slate-400">
-            <Bidi>{sch.textAr}</Bidi>
-          </p>
-          <div className="grid grid-cols-3 gap-1">
-            {([0, 1, 2] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => onSetScholarships(lvl)}
-                className={`rounded-lg border py-1 text-[11px] font-bold transition ${
-                  sch.level === lvl
-                    ? 'border-violet-400 bg-violet-500/25 text-violet-100'
-                    : 'border-border bg-surface text-slate-300 hover:border-violet-400/50'
-                }`}
-              >
-                {RESEARCH_UI_AR.scholarshipsLevel(lvl)}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Search & Category Tabs */}
-      <div className="space-y-2">
-        <div className="relative">
-          <Search size={12} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={RESEARCH_UI_AR.searchPlaceholder}
-            className="w-full rounded-lg border border-border bg-surface py-1.5 pr-7 pl-2 text-[11px] text-slate-100 outline-none focus:border-cyan-400"
-          />
-        </div>
-
-        <div className="grid grid-cols-3 gap-1">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setActiveCat(cat);
-              }}
-              className={`rounded-lg border px-1.5 py-1 text-[11px] font-bold transition ${
-                !q && activeCat === cat
-                  ? 'border-gold/75 bg-gold/20 text-amber-100'
-                  : 'border-border bg-panel text-slate-300 hover:border-gold/50'
-              }`}
-            >
-              {RESEARCH_UI_AR.categories[cat]}
-            </button>
-          ))}
+      </div>
+      <div className="shrink-0 text-center">
+        <div className="text-[11px] text-slate-400">{item.state === 'active' ? T.daysLeft : T.days}</div>
+        <div className="font-mono text-base font-bold tabular-nums text-slate-50">
+          <Bidi>{item.state === 'done' ? '—' : daysAr(item.state === 'active' ? (item.daysLeft ?? item.daysNow) : item.daysNow)}</Bidi>
         </div>
       </div>
-
-      {/* Research Items grouped by lineAr */}
-      <div className="space-y-3">
-        {lines.map((line) => (
-          <div key={line} className="space-y-1.5">
-            <div className="text-[11px] font-extrabold text-amber-200">{line}</div>
-            {visibleItems
-              .filter((i) => i.lineAr === line)
-              .map((item) => {
-                const isConfirming = confirmCancelId === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-xl border p-2.5 text-[11px] ${
-                      item.state === 'done'
-                        ? 'border-emerald-500/50 bg-emerald-950/25'
-                        : item.state === 'active'
-                          ? 'border-cyan-400/70 bg-cyan-950/30'
-                          : item.state === 'open'
-                            ? 'border-gold/45 bg-surface/90'
-                            : 'border-border/75 bg-panel/60 opacity-80'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-extrabold text-slate-100">{item.nameAr}</span>
-                          <span className="font-mono text-slate-400">({item.year})</span>
-                          <span className={`rounded border px-1 py-px text-[11px] font-bold ${TIMING_TONE[item.timing]}`}>
-                            {RESEARCH_UI_AR.timing[item.timing]}
-                          </span>
-                        </div>
-                        <div className="mt-1 font-semibold text-emerald-300">
-                          <Bidi>{item.effectAr}</Bidi>
-                        </div>
-                        {item.noteAr && (
-                          <div className="mt-0.5 text-slate-400">
-                            <Bidi>{item.noteAr}</Bidi>
-                          </div>
-                        )}
-                        {item.state === 'locked' && item.reasonAr && (
-                          <div className="mt-0.5 flex items-center gap-1 font-semibold text-rose-300">
-                            <Lock size={10} className="shrink-0" />
-                            <span>
-                              <Bidi>{item.reasonAr}</Bidi>
-                            </span>
-                          </div>
-                        )}
-                        {item.state === 'active' && item.daysLeft !== undefined && (
-                          <div className="mt-1 flex items-center gap-1 font-mono font-bold text-cyan-200">
-                            <Clock size={11} />
-                            <span>
-                              <Bidi>المتبقي: {daysAr(item.daysLeft)}</Bidi>
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="shrink-0">
-                        {item.state === 'done' ? (
-                          <span className="flex items-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 font-bold text-emerald-200">
-                            <CheckCircle2 size={12} />
-                            <span>{RESEARCH_UI_AR.done}</span>
-                          </span>
-                        ) : item.state === 'active' ? (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelId(isConfirming ? null : item.id)}
-                            className="flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-500/15 px-2 py-1 font-bold text-rose-200 hover:bg-rose-500/30"
-                          >
-                            <X size={11} />
-                            <span>{RESEARCH_UI_AR.cancel}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={item.state !== 'open' || research.slotsUsed >= research.slots}
-                            onClick={() => onStart(item.id, item.nameAr)}
-                            className="flex flex-col items-center rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-2.5 py-1 font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <span>{RESEARCH_UI_AR.start}</span>
-                            <span className="font-mono text-slate-300">
-                              <Bidi>{daysAr(item.daysNow)}</Bidi>
-                            </span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {isConfirming && (
-                      <div className="mt-2 rounded-lg border border-rose-500/50 bg-rose-950/40 p-2">
-                        <p className="text-rose-200">{RESEARCH_UI_AR.cancelConfirm}</p>
-                        <div className="mt-1.5 flex justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelId(null)}
-                            className="rounded border border-border bg-panel px-2 py-0.5 font-bold text-slate-300"
-                          >
-                            {HUD_AR.cancel}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onCancel(item.id, item.nameAr);
-                              setConfirmCancelId(null);
-                            }}
-                            className="rounded border border-rose-400/60 bg-rose-500/25 px-2 py-0.5 font-bold text-rose-100"
-                          >
-                            {RESEARCH_UI_AR.cancelYes}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-          </div>
-        ))}
+      <div className="w-44 shrink-0">
+        {item.state === 'done' ? (
+          <span className="flex items-center justify-center gap-1 rounded-lg border border-air-green/60 py-2 font-bold text-emerald-200">
+            <Check size={13} />
+            {RESEARCH_UI_AR.done}
+          </span>
+        ) : item.state === 'active' ? (
+          asking ? (
+            <div className="space-y-1">
+              <p className="text-[11px] leading-tight text-rose-200">{RESEARCH_UI_AR.cancelConfirm}</p>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => onCancel(item.id, item.nameAr)}
+                  className="flex-1 rounded border border-contested-red bg-contested-red/25 py-1 text-[11px] font-bold text-rose-100"
+                >
+                  {RESEARCH_UI_AR.cancelYes}
+                </button>
+                <button type="button" onClick={() => setAsking(false)} className="flex-1 rounded border border-border bg-panel py-1 text-[11px] font-bold">
+                  {HUD_AR.cancel}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAsking(true)}
+              className="w-full rounded-lg border border-contested-red/70 py-2 font-bold text-rose-200 hover:bg-contested-red/20"
+            >
+              {RESEARCH_UI_AR.cancel}
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            disabled={item.state !== 'open' || !slotFree}
+            title={item.state === 'open' && !slotFree ? T.noSlot : item.reasonAr}
+            onClick={() => onStart(item.id, item.nameAr)}
+            className="w-full rounded-lg bg-gold py-2 font-extrabold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {item.state === 'open' && !slotFree ? T.noSlot : RESEARCH_UI_AR.start}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-export function ResearchPanel() {
-  const playerCountry = useSimStore((s) => s.playerCountry);
-  const research = useSimStore((s) => s.playerDetail?.research);
-  const sendCommand = useSimStore((s) => s.sendCommand);
-
-  if (!research) {
-    return (
-      <div className="rounded-xl border border-dashed border-border bg-panel/60 p-4 text-center text-xs text-slate-400">
-        قريبًا
-      </div>
-    );
-  }
+/** Years run from left to right, one row for each line, its branch on the right. */
+export function ResearchPanelContent({
+  research,
+  year,
+  onStart,
+  onCancel,
+  onSetScholarships,
+  onClose,
+}: {
+  research: Research;
+  year: number;
+  onStart: (itemId: string, nameAr: string) => void;
+  onCancel: (itemId: string, nameAr: string) => void;
+  onSetScholarships: (level: 0 | 1 | 2) => void;
+  onClose: () => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const q = search.trim();
+  const hit = (i: ResearchItemView) => !q || [i.nameAr, i.lineAr, i.effectAr].some((t) => t.includes(q));
+  const items = research.items;
+  const chosen =
+    items.find((i) => i.id === picked) ?? items.find((i) => i.state === 'active') ?? items.find((i) => i.state === 'open') ?? items[0];
+  const active = items.filter((i) => i.state === 'active');
+  const slotFree = research.slotsUsed < research.slots;
+  const now = eraOf(year);
+  const sch = research.scholarships;
 
   return (
-    <ResearchPanelContent
-      research={research}
-      onStart={(itemId, nameAr) =>
-        sendCommand({ type: 'startResearch', country: playerCountry, itemId }, `بدأ البحث: ${nameAr}`)
-      }
-      onCancel={(itemId, nameAr) =>
-        sendCommand({ type: 'cancelResearch', country: playerCountry, itemId }, `أُلغي البحث: ${nameAr}`)
-      }
-      onSetScholarships={(level) =>
-        sendCommand(
-          { type: 'setScholarships', country: playerCountry, level },
-          `تم ضبط الابتعاث على ${RESEARCH_UI_AR.scholarshipsLevel(level)}`,
-        )
-      }
-    />
+    <div className="flex h-full flex-col text-[11px]" dir="rtl">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-panel px-4 py-2">
+        <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-amber-100">
+          <FlaskConical size={16} className="text-sky-300" />
+          {T.title}
+        </h2>
+        <div className="flex flex-1 items-center gap-1.5">
+          {Array.from({ length: research.slots }, (_, i) => {
+            const a = active[i];
+            return a ? (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setPicked(a.id)}
+                className="flex max-w-[190px] items-center gap-1.5 rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-1 font-bold text-sky-50"
+              >
+                <Clock size={12} className="shrink-0" />
+                <span className="truncate">{a.nameAr}</span>
+                <span className="shrink-0 font-mono text-sky-200"><Bidi>{daysAr(a.daysLeft ?? a.daysNow)}</Bidi></span>
+              </button>
+            ) : (
+              <span key={i} className="rounded-lg border border-dashed border-tension-amber/70 px-2 py-1 font-bold text-amber-300">
+                {T.emptySlot}
+              </span>
+            );
+          })}
+          {research.nextSlotAr && (
+            <span title={isolateNumbers(research.nextSlotAr)} className="flex items-center rounded-lg border border-border px-1.5 py-1 text-slate-500">
+              <Lock size={12} />
+              <span className="sr-only">{research.nextSlotAr}</span>
+            </span>
+          )}
+        </div>
+        <span
+          title={research.sources.map((s) => `${s.labelAr}: ${s.points >= 0 ? '+' : ''}${s.points.toFixed(1)}`).join('\n')}
+          className="rounded-lg border border-border bg-surface px-2 py-1 font-bold text-slate-100"
+        >
+          <Bidi>{RESEARCH_UI_AR.pointsPerMonth(research.pointsPerMonth)}</Bidi>
+        </span>
+        {sch && (
+          <div title={isolateNumbers(sch.textAr)} className="flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-0.5">
+            <GraduationCap size={13} className="text-gold" />
+            <span className="font-bold text-slate-200">{RESEARCH_UI_AR.scholarshipsTitle}</span>
+            {([0, 1, 2] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                aria-pressed={sch.level === lvl}
+                title={`${RESEARCH_UI_AR.scholarshipsLevel(lvl)} · ${moneyAr(sch.yearlyCostB, 2)}`}
+                onClick={() => onSetScholarships(lvl)}
+                className={`h-5 w-6 rounded border font-mono font-bold ${sch.level === lvl ? 'border-gold bg-gold/25 text-amber-100' : 'border-border text-slate-300 hover:border-gold/60'}`}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="relative">
+          <Search size={12} className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={RESEARCH_UI_AR.searchPlaceholder}
+            className="w-36 rounded-lg border border-border bg-surface py-1 pr-7 pl-2 text-slate-100 outline-none focus:border-gold"
+          />
+        </label>
+        <button type="button" onClick={onClose} aria-label={UI_AR.close} className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface text-slate-300 hover:border-gold/60">
+          <X size={14} />
+        </button>
+      </header>
+
+      {/* The page reads right to left; time inside the table runs left to right. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" dir="ltr">
+        <div className="sticky top-0 z-10 grid gap-1 border-b border-border bg-surface py-1.5" style={{ gridTemplateColumns: GRID }}>
+          {RESEARCH_ERAS.map((era, i) => (
+            <div
+              key={era}
+              className={`flex items-center justify-center gap-3 rounded py-1 font-mono text-sm font-bold tabular-nums ${i === now ? 'bg-gold/20 text-amber-100' : 'text-slate-400'}`}
+            >
+              {era}
+              {i === now && <span dir="rtl" className="font-sans text-[11px]">{T.today(year)}</span>}
+            </div>
+          ))}
+          <div dir="rtl" className="self-center px-2 text-right text-slate-400">{T.branch}</div>
+        </div>
+        {researchTable(items).map(({ branch, rows }) => (
+          <section key={branch} data-branch={branch} className="space-y-1 border-b border-border/70 py-1.5">
+            {rows.map((row, r) => (
+              <div key={row.lineAr} className="grid gap-1" style={{ gridTemplateColumns: GRID }}>
+                {row.cells.map((cell, era) => (
+                  <div key={era} className={`flex min-h-10 gap-1 rounded p-0.5 ${era === now ? 'bg-gold/6' : 'bg-panel/40'}`}>
+                    {cell.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        dir="rtl"
+                        data-research={item.state}
+                        aria-pressed={item.id === chosen?.id}
+                        title={isolateNumbers([`${item.nameAr} (${item.year})`, item.effectAr, item.state === 'locked' ? item.reasonAr : daysAr(item.daysLeft ?? item.daysNow)].filter(Boolean).join('\n'))}
+                        onClick={() => setPicked(item.id)}
+                        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md border px-1.5 py-1 text-right leading-tight transition duration-150 ${TILE[item.state]} ${
+                          item.id === chosen?.id ? 'ring-2 ring-slate-100' : ''
+                        } ${hit(item) ? '' : 'opacity-25'}`}
+                      >
+                        <span className="line-clamp-2 flex-1 font-bold">{item.nameAr}</span>
+                        <StateMark item={item} />
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                <div dir="rtl" className="flex flex-col justify-center rounded bg-panel px-2 leading-tight">
+                  {r === 0 && (
+                    <span className="flex items-center gap-2 text-xs font-bold text-slate-50">
+                      <BranchIcon branch={branch} />
+                      {T.branches[branch]}
+                    </span>
+                  )}
+                  {rows.length > 1 && <span className="truncate text-slate-400">{row.lineAr}</span>}
+                </div>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+
+      {chosen && (
+        <footer className="shrink-0 border-t border-gold/45 bg-panel px-4 py-2.5">
+          <Details item={chosen} slotFree={slotFree} onStart={onStart} onCancel={onCancel} />
+        </footer>
+      )}
+    </div>
+  );
+}
+
+/** The research table needs the full width; it opens from the menu strip and closes with Escape. */
+export function ResearchWindow() {
+  const playerCountry = useSimStore((s) => s.playerCountry);
+  const research = useSimStore((s) => s.playerDetail?.research);
+  const year = useSimStore((s) => dayToDate(s.day).year);
+  const sendCommand = useSimStore((s) => s.sendCommand);
+  const setActive = useSimStore((s) => s.setActiveSidePanel);
+  const close = () => setActive(null);
+  if (!research) return null;
+
+  return (
+    <div className="fixed inset-x-0 top-24 bottom-0 z-40 bg-slate-950/60 p-3" onClick={close}>
+      <div
+        role="dialog"
+        aria-label={T.title}
+        onClick={(e) => e.stopPropagation()}
+        className="mx-auto h-full max-w-[1560px] overflow-hidden rounded-xl border border-gold/45 bg-surface shadow-2xl"
+      >
+        <ResearchPanelContent
+          research={research}
+          year={year}
+          onClose={close}
+          onStart={(itemId, nameAr) =>
+            sendCommand({ type: 'startResearch', country: playerCountry, itemId }, T.started(nameAr))
+          }
+          onCancel={(itemId, nameAr) =>
+            sendCommand({ type: 'cancelResearch', country: playerCountry, itemId }, T.cancelled(nameAr))
+          }
+          onSetScholarships={(level) =>
+            sendCommand({ type: 'setScholarships', country: playerCountry, level }, T.scholarships(RESEARCH_UI_AR.scholarshipsLevel(level)))
+          }
+        />
+      </div>
+    </div>
   );
 }

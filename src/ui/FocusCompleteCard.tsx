@@ -16,6 +16,15 @@ interface CompletedNotice {
 }
 
 /**
+ * The decision that has just finished, or null. Loading a save or jumping in time brings many days
+ * at once: those decisions are old news and get no card.
+ */
+export function freshDecision(before: ReadonlySet<string>, now: readonly string[], daysPassed: number): string | null {
+  if (daysPassed < 0 || daysPassed > 31) return null;
+  return now.find((id) => !before.has(id)) ?? null;
+}
+
+/**
  * Non-pausing corner celebration card when a decision tree node completes:
  * displays its image, two lines + real effects, plays a sound, and offers "اختر التالي".
  */
@@ -27,7 +36,9 @@ export function FocusCompleteCard() {
   const sfxVolume = useSimStore((s) => s.sfxVolume);
   const setFocusTreeOpen = useSimStore((s) => s.setFocusTreeOpen);
 
+  const day = useSimStore((s) => s.day);
   const prevRef = useRef<Set<string> | null>(null);
+  const prevDayRef = useRef(day);
   const [notice, setNotice] = useState<CompletedNotice | null>(null);
 
   useEffect(() => {
@@ -37,10 +48,12 @@ export function FocusCompleteCard() {
     }
     if (prevRef.current === null) {
       prevRef.current = new Set(completed);
+      prevDayRef.current = day;
       return;
     }
-    const newlyDone = completed.find((id) => !prevRef.current!.has(id));
+    const newlyDone = freshDecision(prevRef.current, completed, day - prevDayRef.current);
     prevRef.current = new Set(completed);
+    prevDayRef.current = day;
     if (!newlyDone) return;
 
     const country = COUNTRIES[playerCountry];
@@ -55,7 +68,13 @@ export function FocusCompleteCard() {
       effects: treeNode?.gives ?? profileNode?.effectSummaryAr.join(' · ') ?? '',
       icon: treeNode?.icon ?? 'focus_27',
     });
-  }, [phase, completed, playerCountry, sfxEnabled, sfxVolume]);
+  }, [phase, completed, day, playerCountry, sfxEnabled, sfxVolume]);
+
+  // Once the next decision is under way the card has done its job.
+  const nextStarted = useSimStore((s) => Boolean(s.playerDetail?.activeFocus));
+  useEffect(() => {
+    if (nextStarted) setNotice(null);
+  }, [nextStarted]);
 
   if (!notice) return null;
 
