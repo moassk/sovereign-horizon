@@ -4,7 +4,6 @@ vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: (
 
 import type { CausalEvent } from '../../sim-core';
 import { buildAlerts } from '../alerts/buildAlerts';
-import { crewsOf } from '../buildDays';
 import { buildProblem } from '../BuildSection';
 import { explain } from '../causes';
 
@@ -56,7 +55,7 @@ describe('N3: menus', () => {
     expect(buildProblem('civilianFactory', detail({}), 0)).toContain('الخزينة');
     expect(buildProblem('navalDockyard', detail({ isCoastal: false }), 100)).toContain('ساحل');
     expect(buildProblem('civilianFactory', detail({ buildingSlotsUsed: 5 }), 100)).toContain('خانة');
-    expect(crewsOf(3, 12)).toEqual([5, 5, 2]);
+    expect(buildProblem('civilianFactory', detail({ construction: { pricesB: { civilianFactory: 7 } } }), 6)).toContain('7');
   });
 });
 

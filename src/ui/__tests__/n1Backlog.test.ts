@@ -3,7 +3,8 @@ import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../../data';
 import { createWorld, resolveMinistersForYear } from '../../sim-core';
 import { startCamera } from '../../map/WorldMap';
 import { inviteCandidates } from '../blocInvites';
-import { queueDays } from '../buildDays';
+import { buildConstructionView, queueBuilding, setProjectFactories } from '../../sim-core/construction';
+import { crewOfNew, daysWith } from '../buildDays';
 import { ministersInOffice } from '../ministers';
 
 const summaries = (year: number) =>
@@ -31,12 +32,33 @@ describe('N1: the backlog of ENGINE_TO_UI.md', () => {
     expect(inviteCandidates(blocs.find((b) => b.id === 'nato')!, COUNTRIES.map(() => 0))).toEqual([]);
   });
 
-  it('counts at most five factories on a project and hands them on when it ends', () => {
-    const job = { cost: 1000, progress: 0 };
-    expect(queueDays([job], 12, 10)).toEqual([20]);
-    expect(queueDays([job, job, job], 12, 10)).toEqual([20, 20, 32]);
-    expect(queueDays([job, job], 5, 10)).toEqual([20, 40]);
-    expect(queueDays([job], 0, 10)).toEqual([null]);
+  it('gives a project the same days as the engine, for every crew from 1 to 10', () => {
+    const w = createWorld(3);
+    w.player = COUNTRY_INDEX_BY_ID.CHN;
+    w.treasury[w.player] = 500;
+    const item = queueBuilding(w, w.player, 'civilianFactory')!;
+    for (let n = 1; n <= 10; n++) {
+      expect(setProjectFactories(w, w.player, item.id, n).ok).toBe(true);
+      const view = buildConstructionView(w, w.player);
+      expect(view.projects[0].factories).toBe(n);
+      expect(daysWith(n, item.cost - item.progress, view.pointsPerFactory)).toBe(view.projects[0].daysLeft);
+    }
+    expect(daysWith(0, 100, 10)).toBeNull();
+  });
+
+  it('foretells the crew of the next project, and that it waits past the limit', () => {
+    const w = createWorld(3);
+    w.player = COUNTRY_INDEX_BY_ID.SAU;
+    w.treasury[w.player] = 500;
+    for (const chosen of [null, 4, null, null, null, 2]) {
+      const before = buildConstructionView(w, w.player);
+      const expected = crewOfNew(before, chosen);
+      const item = queueBuilding(w, w.player, 'civilianFactory')!;
+      if (chosen !== null) setProjectFactories(w, w.player, item.id, chosen);
+      const after = buildConstructionView(w, w.player);
+      if (chosen === null || expected === 0) expect(after.projects.at(-1)!.factories).toBe(expected);
+      else expect(after.projects.at(-1)!.factories).toBeGreaterThanOrEqual(expected);
+    }
   });
 
   it('keeps the player country in the uncovered part of the screen', () => {
