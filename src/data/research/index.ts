@@ -56,7 +56,9 @@ interface Line {
 interface StartFile {
   /** Every nation knows the items up to this year. */
   everyone: number;
-  /** These also know everything up to 1995, and every weapon of the year 2000. */
+  /** The nations of the first class know everything up to 1995. */
+  upTo1995: string[];
+  /** These know every weapon of the year 2000 too. */
   allMilitary2000: string[];
   nations: Record<string, string[]>;
 }
@@ -99,8 +101,9 @@ export const UNLOCKED_BY: ReadonlyMap<string, ResearchItem> = new Map(RESEARCH_I
 /** What a nation already knows on 1 January 2000. */
 export function startingResearch(countryId: string): string[] {
   const full = start.allMilitary2000.includes(countryId);
+  const first = start.upTo1995.includes(countryId);
   const own = new Set(start.nations[countryId]);
   return RESEARCH_ITEMS.filter(
-    (i) => i.year <= start.everyone || own.has(i.id) || (full && (i.year <= 1995 || (i.category !== 'industry' && i.year === 2000))),
+    (i) => i.year <= start.everyone || own.has(i.id) || (first && i.year <= 1995) || (full && i.category !== 'industry' && i.year === 2000),
   ).map((i) => i.id);
 }
