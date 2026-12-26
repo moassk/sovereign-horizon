@@ -77,6 +77,7 @@ export const MAP_CITIES: readonly MapCity[] = [
   city('دبي', 55.27, 25.2),
   city('الكويت', 47.98, 29.37, true),
   city('الدوحة', 51.53, 25.29, true),
+  city('المنامة', 50.58, 26.22, true),
   city('مسقط', 58.41, 23.59, true),
   city('صنعاء', 44.21, 15.35, true),
   city('عمّان', 35.93, 31.95, true),
