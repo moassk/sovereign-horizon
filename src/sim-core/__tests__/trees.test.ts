@@ -30,8 +30,8 @@ function setup(date = '2000-01-01') {
 describe('5F0.1 — tree files and their rules', () => {
   it('loads every decision of the files', () => {
     expect(NATION_TREES.SAU.decisions).toHaveLength(46);
-    expect(NATION_TREES.IRQ.decisions).toHaveLength(15);
-    expect(NATION_TREES.IRN.decisions).toHaveLength(15);
+    expect(NATION_TREES.IRQ.decisions).toHaveLength(37);
+    expect(NATION_TREES.IRN.decisions).toHaveLength(38);
   });
 
   it('takes time only and locks the rest of a choice group', () => {
