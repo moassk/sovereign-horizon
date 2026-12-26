@@ -190,7 +190,7 @@ export function recomputeStrategicResources(w: WorldState): void {
 
   for (let c = 0; c < n; c++) {
     const off = c * STRATEGIC_RESOURCE_COUNT;
-    const compMul = getCompanyBonuses(w, c).resourceExtractionMul;
+    const compMul = getCompanyBonuses(w, c).resourceExtractionMul * researchMul(w, c, 'extraction');
     const pwr = getPowerEfficiency(w, c);
     const warMul = 1 - clamp(w.warDamage[c], 0, 0.45) * 0.55;
     const refineries = getBuildingCount(w, c, 'refinery');

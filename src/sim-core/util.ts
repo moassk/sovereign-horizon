@@ -7,6 +7,7 @@ import { getDeterrenceCombatModifiers } from './deterrence';
 import { getEquipmentCount } from './equipment';
 import { getSatelliteBonuses, tankArmorCombatMultiplier } from './industry';
 import { decisionModifiers } from './decisionModifiers';
+import { armyStats } from './researchValues';
 import { getSuccessionTraitDeltas, hasNewHeadOfState } from './succession';
 import type { War, WorldState } from './types';
 import { computeArmsLeverage, hasActiveUnscMeasure } from './unsc';
@@ -277,12 +278,14 @@ export function groundAttack(w: WorldState, c: number, shared: PowerInputs = pow
   let s = 0;
   const divs = w.divisions[c];
   if (divs && divs.length > 0) {
+    const equipped = armyStats(w, c);
     for (let i = 0; i < divs.length; i++) {
       const d = divs[i];
       if (d.strength <= 0) continue;
       const strMul = d.strength / 100;
-      const softPart = d.stats.softAttack * strMul * 0.1;
-      const hardPart = d.stats.hardAttack * strMul * 0.08 * tankMul;
+      const stats = equipped(d.stats);
+      const softPart = stats.softAttack * strMul * 0.1;
+      const hardPart = stats.hardAttack * strMul * 0.08 * tankMul;
       s += softPart + hardPart;
     }
   } else {
@@ -313,12 +316,13 @@ export function groundDefense(w: WorldState, c: number, shared: PowerInputs = po
   let s = 0;
   const divs = w.divisions[c];
   if (divs && divs.length > 0) {
+    const equipped = armyStats(w, c);
     for (let i = 0; i < divs.length; i++) {
       const d = divs[i];
       if (d.strength <= 0) continue;
       const strMul = d.strength / 100;
       const armorBonus = d.stats.hardAttack > 0 ? 1 + (tankMul - 1) * 0.25 : 1;
-      s += d.stats.defense * strMul * 0.13 * armorBonus;
+      s += equipped(d.stats).defense * strMul * 0.13 * armorBonus;
     }
   } else {
     s += getEquipmentCount(w, c, 'infantryGear') * 0.006 + getEquipmentCount(w, c, 'artillery') * 0.05;

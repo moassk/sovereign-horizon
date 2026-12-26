@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiffTracker, createWorld, enqueueCommand, flushCommands, exportWorldState, hashWorld, importWorldState, runDays, stepDay } from '../index';
-import { RESEARCH_BY_ID, RESEARCH_EFFECT_KEYS, RESEARCH_ITEMS } from '../../data/research';
+import { RESEARCH_BY_ID, RESEARCH_EFFECT_KEYS, RESEARCH_ITEMS, type ResearchItem } from '../../data/research';
 import { getAirSuperiority, missionAircraft } from '../air';
 import { computeSideCombatPower } from '../combat';
 import { getPowerEfficiency } from '../construction';
@@ -14,6 +14,8 @@ import { EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT } from '../types';
 import type { PlayerCommand, WorldState } from '../types';
 
 const item = (id: string) => RESEARCH_BY_ID.get(id)!;
+/** The generations and the fixed air defense came after the approved table (generations.test.ts). */
+const isNew = (i: ResearchItem) => i.generation !== undefined || (i.unlocks !== undefined);
 
 function saudi(seed = 901) {
   const w = createWorld(seed);
@@ -32,14 +34,14 @@ function saudi(seed = 901) {
 describe('E9 — the approved table', () => {
   it('has 49 items, each with real effects and the one before it', () => {
     // Palestine has eight more of its own (E14).
-    const shared = RESEARCH_ITEMS.filter((i) => !i.nation);
+    const shared = RESEARCH_ITEMS.filter((i) => !i.nation && !isNew(i));
     expect(shared).toHaveLength(49);
     expect(RESEARCH_ITEMS.filter((i) => i.nation === 'PSE')).toHaveLength(8);
-    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(57);
+    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(57 + 35 + 2);
     const count = (c: string) => shared.filter((i) => i.category === c).length;
     expect(['artillery', 'tanks', 'air', 'helicopters', 'navy', 'industry'].map(count)).toEqual([12, 5, 13, 6, 5, 8]);
     for (const i of RESEARCH_ITEMS) {
-      expect(Object.keys(i.effects).length, i.id).toBeGreaterThan(0);
+      if (i.generation !== 0 && !i.unlocks) expect(Object.keys(i.effects).length, i.id).toBeGreaterThan(0);
       for (const k of Object.keys(i.effects)) expect(RESEARCH_EFFECT_KEYS, i.id).toContain(k);
       if (i.after) expect(item(i.after).year, i.id).toBeLessThanOrEqual(i.year);
     }
@@ -47,7 +49,7 @@ describe('E9 — the approved table', () => {
 
   it('starts each nation with what it knew in 2000', () => {
     const { w } = saudi();
-    const done = (id: string) => w.research[w.index[id]].done;
+    const done = (id: string) => w.research[w.index[id]].done.filter((r) => !isNew(item(r)));
     const military = RESEARCH_ITEMS.filter((i) => i.category !== 'industry' && i.year === 2000).length;
     for (const id of ['USA', 'RUS', 'CHN']) expect(done(id)).toHaveLength(military);
     for (const id of ['TUR', 'EGY', 'IRN', 'IRQ']) {
@@ -56,10 +58,10 @@ describe('E9 — the approved table', () => {
       for (const r of done(id)) expect(item(r).year).toBe(2000);
     }
     const basic = ['tank_upgrade', 'art_self_propelled', 'air_active_radar', 'strike_guided'];
-    for (const id of ['GBR', 'FRA']) expect(done(id)).toEqual([...basic, 'ship_missiles']);
-    expect(done('DEU')).toEqual(basic);
-    expect(done('JPN')).toEqual(['air_active_radar', 'ship_missiles', 'aa_manpads']);
-    expect(done('ISR')).toEqual([...basic, 'aa_manpads']);
+    for (const id of ['GBR', 'FRA']) expect(done(id).sort()).toEqual([...basic, 'ship_missiles'].sort());
+    expect(done('DEU').sort()).toEqual([...basic].sort());
+    expect(done('JPN').sort()).toEqual(['aa_manpads', 'air_active_radar', 'ship_missiles']);
+    expect(done('ISR').sort()).toEqual([...basic, 'aa_manpads'].sort());
     expect(done('PSE')).toEqual(['at_wire']);
     for (const id of ['SAU', 'ARE']) expect(done(id)).toHaveLength(0);
   });
@@ -264,14 +266,16 @@ describe('E9 — the AI and saves', () => {
     runDays(w, 100);
     runDays(loaded, 100);
     expect(hashWorld(loaded)).toBe(hashWorld(w));
-    expect(w.research[sau].done).toEqual(['at_wire']);
+    const learned = (x: WorldState) => x.research[sau].done.filter((r) => !isNew(item(r)));
+    expect(learned(w)).toEqual(['at_wire']);
 
     const old = JSON.parse(JSON.stringify(exportWorldState(w)));
     delete old.research;
     old.version = 44;
     const opened = importWorldState(old);
     expect(opened.research).toHaveLength(opened.n);
-    expect(opened.research[sau].done).toEqual([]);
+    expect(learned(opened)).toEqual([]);
+    expect(opened.research[sau].done).toContain('gen_tanks_1985');
     runDays(opened, 20);
   });
 });

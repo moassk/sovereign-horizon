@@ -1,4 +1,5 @@
 {
+  "everyone": 1985,
   "allMilitary2000": ["USA", "RUS", "CHN"],
   "nations": {
     "TUR": ["tank_upgrade", "art_self_propelled", "air_active_radar", "ship_missiles"],

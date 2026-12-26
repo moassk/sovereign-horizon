@@ -60,13 +60,14 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { calibrateUpkeep } from './upkeep';
 import { SUBJECT } from './subjectRules';
 import { repairTiles } from './mapUpgrade';
+import { startingResearch } from '../data/research';
 import { exportPlainState, importPlainState, type PlainState } from './plainState';
 import { newsNeedsDecision } from './pulse';
 import { recomputeStrategicResources } from './strategicResources';
 import { skipPastTreeEvents } from './systems/treeEvents';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 51;
+export const SAVE_VERSION = 52;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -944,6 +945,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
   repairTiles(w);
   // The history of Palestine before the day of an older save is over: it does not all happen at once.
   if (data.version < 50) skipPastTreeEvents(w, 'PSE');
+  // Before version 52 there were no generations: each nation gets those it had in 2000.
+  if (data.version < 52) for (const [c, r] of w.research.entries()) r.done = [...new Set([...startingResearch(w.ids[c]), ...r.done])];
   // Saves from before version 37 do not say which news waits for a decision.
   for (const news of [w.activeNewspaper, ...w.newspaperQueue]) {
     if (news) news.needsDecision ??= newsNeedsDecision(w, news);

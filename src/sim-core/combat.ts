@@ -292,7 +292,7 @@ function sideArtillery(w: WorldState, c: number, divIds: number[]): number {
     const d = findDivision(w, c, id);
     if (d) total += (d.stats.equipmentCost.artillery * d.strength) / 100;
   }
-  return total;
+  return total * researchMul(w, c, 'artilleryPower');
 }
 
 /**

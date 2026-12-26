@@ -754,10 +754,18 @@ export interface VictoryProgressView {
 
 export type ResearchCategory = 'artillery' | 'tanks' | 'air' | 'helicopters' | 'navy' | 'industry';
 
+export type ResearchBranch =
+  | 'smallArms' | 'vehicles' | 'support' | 'tanks' | 'artillery' | 'antiTank' | 'airDefense'
+  | 'air' | 'helicopters' | 'navy' | 'industry' | 'construction' | 'health' | 'power';
+
 export interface ResearchItemView {
   id: string;
   nameAr: string;
   category: ResearchCategory;
+  /** A finer grouping than `category`. */
+  branch?: ResearchBranch;
+  /** 0 for 1985 up to 4 for 2025, on the lines that go by generations. */
+  generation?: number;
   lineAr: string;
   year: number;
   /** Days it takes if started today. */

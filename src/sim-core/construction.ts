@@ -4,7 +4,7 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { researchMul, researchValue } from './researchValues';
+import { lockedByResearch, researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
@@ -383,6 +383,7 @@ export function getPowerEfficiency(w: WorldState, c: number): number {
   const plants = w.buildings[base + BUILDING_INDEX.powerPlant];
   let demand = treeValue(w, c, 'powerDemand');
   for (const [i, each] of POWER_USERS) demand += w.buildings[base + i] * each;
+  demand *= 1 - researchValue(w, c, 'powerUse') / 100;
   const baseCapacity = Math.max(4, plants * 6.0) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
   const gridDisrupted =
     w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
@@ -456,6 +457,8 @@ export interface QueueBuildingQuote {
   treasuryCostB: number;
   buildCost: number;
   reasonAr?: string;
+  /** Not known yet: the UI leaves it out of the list. */
+  needsResearch?: boolean;
 }
 
 export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingType): QueueBuildingQuote {
@@ -471,6 +474,8 @@ export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingTy
       reasonAr: 'هذه المنشأة تتطلب منفذاً ساحلياً',
     };
   }
+  const locked = lockedByResearch(w, c, type);
+  if (locked) return { canQueue: false, treasuryCostB: def.treasuryCostB, buildCost: def.buildCost, reasonAr: locked, needsResearch: true };
   const existing = getBuildingCount(w, c, type);
   const queuedSame = (w.buildQueue[c] ?? []).filter((q) => q.type === type).length;
   if (existing + queuedSame >= def.maxCount) {
@@ -628,7 +633,7 @@ export function dailyConstructionTick(w: WorldState): void {
 
     const workforceMul = 1 + treeValue(w, c, 'workforce') / 100;
 
-    const perFactory = 10 * workforceMul * pwr * compMul * warMul * deficitMul * conscriptionMul;
+    const perFactory = 10 * researchMul(w, c, 'buildSpeed') * workforceMul * pwr * compMul * warMul * deficitMul * conscriptionMul;
     let free = availCiv;
 
     // The first project takes its crew of factories, the next one the factories left, and so on.

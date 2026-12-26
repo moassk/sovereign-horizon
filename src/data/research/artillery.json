@@ -1,6 +1,36 @@
 [
   {
-    "lineAr": "مضاد دروع", "weapon": "antiTank",
+    "lineAr": "أجيال الرشاشات", "branch": "smallArms", "generations": true, "weapon": "infantryGear",
+    "items": [
+      {"id": "gen_arms_1985", "nameAr": "بنادق ورشاشات الثمانينات", "year": 1985, "days": 120, "effectAr": "هجوم المشاة ×1 (الأساس)", "noteAr": "كل جيل أقوى 30% من الذي قبله. دفاع المشاة يأخذ نصفه من الرشاشات ونصفه من المركبات.", "effects": {}},
+      {"id": "gen_arms_1995", "nameAr": "بنادق ورشاشات التسعينات", "year": 1995, "days": 160, "effectAr": "هجوم المشاة ×1.3", "effects": {"smallArms": 30}},
+      {"id": "gen_arms_2005", "nameAr": "رشاشات بمناظير ليلية", "year": 2005, "days": 220, "effectAr": "هجوم المشاة ×1.69", "effects": {"smallArms": 30}},
+      {"id": "gen_arms_2015", "nameAr": "أسلحة مشاة مترابطة", "year": 2015, "days": 280, "effectAr": "هجوم المشاة ×2.2", "effects": {"smallArms": 30}},
+      {"id": "gen_arms_2025", "nameAr": "أسلحة مشاة ذكية", "year": 2025, "days": 340, "effectAr": "هجوم المشاة ×2.86", "effects": {"smallArms": 30}}
+    ]
+  },
+  {
+    "lineAr": "أجيال المدفعية", "branch": "artillery", "generations": true, "weapon": "artillery",
+    "items": [
+      {"id": "gen_artillery_1985", "nameAr": "مدفعية الثمانينات", "year": 1985, "days": 120, "effectAr": "قوة المدفعية ×1 (الأساس)", "effects": {}},
+      {"id": "gen_artillery_1995", "nameAr": "مدفعية التسعينات ذاتية الحركة", "year": 1995, "days": 160, "effectAr": "قوة المدفعية ×1.3", "effects": {"artilleryPower": 30}},
+      {"id": "gen_artillery_2005", "nameAr": "مدفعية رقمية", "year": 2005, "days": 220, "effectAr": "قوة المدفعية ×1.69", "effects": {"artilleryPower": 30}},
+      {"id": "gen_artillery_2015", "nameAr": "مدفعية بعيدة المدى", "year": 2015, "days": 280, "effectAr": "قوة المدفعية ×2.2", "effects": {"artilleryPower": 30}},
+      {"id": "gen_artillery_2025", "nameAr": "مدفعية ذاتية التلقيم", "year": 2025, "days": 340, "effectAr": "قوة المدفعية ×2.86", "effects": {"artilleryPower": 30}}
+    ]
+  },
+  {
+    "lineAr": "معدات الدعم", "branch": "support", "generations": true,
+    "items": [
+      {"id": "gen_support_1985", "nameAr": "راديو ميداني", "year": 1985, "days": 120, "effectAr": "تفتح سرية الاتصالات وسرية اللوجستيات", "noteAr": "الفرق والقوالب الموجودة عام 2000 تبقى كما هي.", "effects": {}, "unlocks": ["radio", "logistics"]},
+      {"id": "gen_support_1995", "nameAr": "منظار ليلي ومستشفى ميداني", "year": 1995, "days": 160, "effectAr": "أثر سرايا الدعم ×1.3، وتفتح سرية الهندسة والسرية الطبية", "effects": {"supportPower": 30}, "unlocks": ["engineer", "medical"]},
+      {"id": "gen_support_2005", "nameAr": "راديو رقمي ومناظير حرارية", "year": 2005, "days": 220, "effectAr": "أثر سرايا الدعم ×1.69", "effects": {"supportPower": 30}},
+      {"id": "gen_support_2015", "nameAr": "شبكة ميدان ومستشفى متنقل", "year": 2015, "days": 280, "effectAr": "أثر سرايا الدعم ×2.2", "effects": {"supportPower": 30}},
+      {"id": "gen_support_2025", "nameAr": "دعم بالذكاء الاصطناعي", "year": 2025, "days": 340, "effectAr": "أثر سرايا الدعم ×2.86", "effects": {"supportPower": 30}}
+    ]
+  },
+  {
+    "lineAr": "مضاد دروع", "branch": "antiTank", "weapon": "antiTank",
     "items": [
       {"id": "at_wire", "nameAr": "صواريخ موجهة بالسلك", "year": 2000, "days": 150, "effectAr": "ضد الدبابات +10%", "effects": {"antiTank": 10}},
       {"id": "at_fire_forget", "nameAr": "صواريخ أطلق وانسَ", "year": 2005, "days": 200, "effectAr": "ضد الدبابات +15%", "effects": {"antiTank": 15}},
@@ -9,7 +39,7 @@
     ]
   },
   {
-    "lineAr": "دعم", "weapon": "artillery",
+    "lineAr": "دعم", "branch": "artillery", "weapon": "artillery",
     "items": [
       {"id": "art_self_propelled", "nameAr": "مدفعية ذاتية الحركة حديثة", "year": 2000, "days": 150, "effectAr": "هجوم المدفعية +10%", "effects": {"artilleryAttack": 10}},
       {"id": "art_guided_shells", "nameAr": "قذائف موجهة بالأقمار", "year": 2007, "days": 210, "effectAr": "هجوم المدفعية +12%", "effects": {"artilleryAttack": 12}},
@@ -18,12 +48,19 @@
     ]
   },
   {
-    "lineAr": "مضاد طيران", "weapon": "antiAir",
+    "lineAr": "مضاد طيران", "branch": "airDefense", "weapon": "antiAir",
     "items": [
       {"id": "aa_manpads", "nameAr": "صواريخ محمولة على الكتف", "year": 2000, "days": 120, "effectAr": "ضد الطيران +10%", "effects": {"antiAir": 10}},
       {"id": "aa_short_mobile", "nameAr": "دفاع قصير المدى متحرك", "year": 2004, "days": 190, "effectAr": "ضد الطيران والمروحيات +12%", "effects": {"antiAir": 12, "antiHeli": 12}},
       {"id": "aa_medium", "nameAr": "دفاع متوسط المدى", "year": 2010, "days": 230, "effectAr": "ضد الطيران +15%", "effects": {"antiAir": 15}},
       {"id": "aa_counter_drone", "nameAr": "دفاع ضد المسيّرات", "year": 2019, "days": 220, "effectAr": "ضد المسيّرات +25%", "noteAr": "تنقص إصابات المسيّرات في الضربات البعيدة.", "effects": {"antiDrone": 25}}
+    ]
+  },
+  {
+    "lineAr": "الرادار والدفاع الثابت", "branch": "airDefense",
+    "items": [
+      {"id": "fixed_radar", "nameAr": "محطات الرادار", "year": 1990, "days": 130, "effectAr": "تفتح بناء محطات الرادار", "noteAr": "المحطات الموجودة عام 2000 تعمل بلا بحث.", "effects": {}, "unlocks": ["radar"]},
+      {"id": "fixed_air_defense", "nameAr": "الدفاع الجوي الثابت", "year": 1995, "days": 160, "effectAr": "تفتح بناء منظومات الدفاع الجوي الثابتة", "noteAr": "المنظومات الموجودة عام 2000 تعمل بلا بحث.", "effects": {}, "unlocks": ["antiAir"]}
     ]
   }
 ]

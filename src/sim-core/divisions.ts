@@ -18,6 +18,7 @@ import { emitEvent, getCause, setCause } from './causality';
 import { addEquipment, getEquipmentCount } from './equipment';
 import { divisionLimit } from './palestineState';
 import { drawReplacements } from './manpower';
+import { lockedByResearch } from './researchValues';
 import {
   computeDivisionSupplyStatus,
   getCountryStrategicZones,
@@ -578,7 +579,13 @@ export function getSaveDivisionTemplateQuote(
 
   const cleanId = raw.id.trim().slice(0, 48);
   const list = w.divisionTemplates[c] ?? [];
-  const isNew = !list.some((t) => t.id === cleanId);
+  const before = list.find((t) => t.id === cleanId);
+  // A company the template already has stays, researched or not.
+  for (const s of uniqueSupport) {
+    const locked = before?.supportCompanies.includes(s) ? null : lockedByResearch(w, c, s);
+    if (locked) return { canSave: false, stats: null, code: 'TEMPLATE_NOT_RESEARCHED', reasonAr: `${SUPPORT_COMPANY_DEFS[s].nameAr}: ${locked}` };
+  }
+  const isNew = !before;
   if (isNew && list.length >= 12) {
     return {
       canSave: false,
