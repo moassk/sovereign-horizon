@@ -6,6 +6,7 @@
 import { createWorld, enqueueCommand, getBuildingCount, stepDay } from '../src/sim-core';
 import { RESEARCH_ITEMS } from '../src/data/research';
 import { getEffectiveBuildingSlotsMax, getBuildingSlotsUsed, buildingPriceB, projectLimit } from '../src/sim-core/construction';
+import { powerDemand, powerSupply } from '../src/sim-core/power';
 import { treeDecisionsReady } from './player-bot';
 
 const arg = (name: string, fallback: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -22,7 +23,7 @@ for (const seed of arg('seeds', '1').split(',').map(Number)) {
       if (w.activeNewspaper) enqueueCommand(w, { type: 'resolveNewspaperChoice', country: c, eventId: w.activeNewspaper.id, choiceId: w.activeNewspaper.choices[0].id });
       if (d % 15 === 0) {
         const cash = w.treasury[c];
-        const wantsPower = w.buildQueue[c].every((q) => q.type !== 'powerPlant') && (0) + (getBuildingCount(w, c, 'civilianFactory') > getBuildingCount(w, c, 'powerPlant') * 3 ? 1 : 0) > 0;
+        const wantsPower = w.buildQueue[c].every((q) => q.type !== 'powerPlant') && powerSupply(w, c) < powerDemand(w, c) + 4;
         if (w.buildQueue[c].length < projectLimit(w, c) + 1 && cash > buildingPriceB(w, c, 'civilianFactory') * 1.5) {
           const rail = getBuildingSlotsUsed(w, c) >= getEffectiveBuildingSlotsMax(w, c) - 3;
           enqueueCommand(w, { type: 'queueBuilding', country: c, buildingType: wantsPower ? 'powerPlant' : rail ? 'railwayLevel' : 'civilianFactory' });

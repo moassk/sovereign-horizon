@@ -63,6 +63,13 @@ Prices, crews and days, worked out by the rules of the engine. Each factory afte
 { "projectLimit": 2, "factories": 12, "factoriesFree": 0, "maxFactoriesPerProject": 10, "extraFactoryPct": 15, "pointsPerFactory": 10, "pricesB": { "civilianFactory": 1.16 }, "projects": [{ "itemId": 4, "factories": 7, "auto": false, "daysLeft": 192 }] }
 ```
 
+### `playerDetail.power` ✅ (N2)
+Electricity made and used. `level`: `enough`, `mild` (80% efficiency), `heavy` (50%), `deep` (only the first of `priority` work, at 80%). Nothing slows down while `graceDaysLeft` is above 0. `users[].workingPct` is what holds today. Command: `setPowerPriority` with the buildings that come first. `powerEfficiency` is now the average of the users, 0 to 1.
+
+```json
+{ "production": 36, "consumption": 33.1, "surplus": 2.9, "level": "enough", "shortDays": 0, "graceDaysLeft": null, "textAr": "الكهرباء كافية.", "users": [{ "type": "civilianFactory", "count": 12, "each": 1, "total": 12, "workingPct": 100 }], "priority": ["civilianFactory", "militaryFactory", "navalDockyard"] }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 
