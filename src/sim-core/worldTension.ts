@@ -93,7 +93,8 @@ export function allowedTension(w: WorldState, delta: number, reason: string, sou
   const decidedByAi = reason === 'tree_event' && currentSource?.decision === true && currentSource.actor !== w.player;
   const everyday = kind === 'routine' || decidedByAi || (kind === 'order' && (w.player < 0 || source.actor !== w.player));
   if (delta <= 0 || !everyday) return delta;
-  const most = w.wars.length > 0 ? TENSION.routinePerMonthWar : TENSION.routinePerMonthPeace;
+  // A short war of limited aim does not set the whole world on edge.
+  const most = w.wars.some((x) => x.limitedUntilDay === undefined) ? TENSION.routinePerMonthWar : TENSION.routinePerMonthPeace;
   const allowed = Math.max(0, Math.min(delta, most - w.tensionRoutine));
   w.tensionRoutine = Math.round((w.tensionRoutine + allowed) * 100) / 100;
   return allowed;
