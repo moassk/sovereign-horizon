@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { daysAr, FRONT_PLAN_AR, MAP_UI_AR, SELECTION_AR } from '../i18n/ar';
 import { PANELS_AR } from '../i18n/panelsAr';
-import { divisionStatusLabelAr } from '../map/frontPlanDraw';
+import { divisionState } from './divisionState';
 import { DIVISION_ICON_TONE, DivisionIconSvg, getDivisionIconKind } from '../map/unitSprites';
 import { Bidi } from '../i18n/numberFormat';
 import { getStrategicZoneById, type DivisionUnit } from '../sim-core';
@@ -90,6 +90,7 @@ export function SelectionPanel({
   onClear: () => void;
 }) {
   const detail = useSimStore((s) => s.playerDetail);
+  const day = useSimStore((s) => s.day);
   const drawMode = useSimStore((s) => s.frontDrawMode);
   const setDrawMode = useSimStore((s) => s.setFrontDrawMode);
   const sidePanel = useSimStore((s) => s.activeSidePanel);
@@ -125,7 +126,7 @@ export function SelectionPanel({
       <p className="shrink-0 text-[11px] text-slate-400">{MAP_UI_AR.moveHint}</p>
       <ul className="min-h-16 flex-1 space-y-1 overflow-y-auto">
         {divisions.map((d) => {
-          const live = statuses.get(d.id);
+          const state = divisionState(d, statuses.get(d.id), day);
           const kind = getDivisionIconKind(detail?.divisionTemplates.find((t) => t.id === d.templateId));
           const org = Math.min(100, (d.organization / Math.max(1, d.stats.organization)) * 100);
           return (
@@ -145,8 +146,8 @@ export function SelectionPanel({
               <button type="button" title={T.only} onClick={() => onSelect([d.id])} className="min-w-0 flex-1 text-right">
                 <span className="flex justify-between gap-1">
                   <span className="truncate font-bold text-slate-100">{d.nameAr}</span>
-                  <span className="shrink-0 text-sky-200">
-                    <Bidi>{divisionStatusLabelAr(live?.status ?? (d.targetZoneId ? 'moving' : 'ready'), live?.daysToFull)}</Bidi>
+                  <span className={`shrink-0 ${state.tone}`}>
+                    <Bidi>{state.text}</Bidi>
                   </span>
                 </span>
                 <span className="block truncate text-slate-400">

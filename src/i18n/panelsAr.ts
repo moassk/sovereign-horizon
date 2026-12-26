@@ -58,6 +58,8 @@ export const PANELS_AR = {
     assigned: (name: string) => `تم إسناد الفرقة إلى ${name}`,
     details: 'تفاصيل القائد والفرق',
     dragHint: 'اسحب الفرقة إلى أي جنرال لتكون تحت قيادته.',
+    encircled: (days: number) => `محاصرة منذ ${daysAr(days)}`,
+    retreated: 'منسحبة، تتعافى ببطء',
     draw: 'خطة على الخريطة',
     org: 'التنظيم',
     strength: 'القوة',
