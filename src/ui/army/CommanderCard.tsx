@@ -94,13 +94,13 @@ export function CommanderCard({
     ...(planText ? [planText] : []),
   ].join('\n');
   const frame = dropping
-    ? 'border-emerald-400 bg-emerald-500/20'
+    ? 'border-emerald-400 bg-emerald-950'
     : marshal
       ? selected
-        ? 'border-gold bg-gold/25'
+        ? 'border-gold bg-[#3B3320]'
         : 'border-gold/65 bg-surface/96'
       : selected
-        ? 'border-sky-400 bg-sky-900/80'
+        ? 'border-sky-400 bg-sky-900'
         : 'border-border bg-surface/96 hover:border-slate-500';
   return (
     <div

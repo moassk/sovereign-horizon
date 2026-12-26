@@ -27,6 +27,7 @@ import { TankCustomizerModal } from './ui/TankCustomizerModal';
 import { TopBar } from './ui/TopBar';
 import { UnscPanel } from './ui/UnscPanel';
 import { VictoryModal } from './ui/VictoryModal';
+import { WarSummaryWindow } from './ui/WarSummaryWindow';
 import { WarWindow } from './ui/WarWindow';
 import { WarsDrawer } from './ui/WarsDrawer';
 import { WorldLedgerModal } from './ui/WorldLedgerModal';
@@ -124,6 +125,7 @@ export function App() {
           <StabilityWarningModal />
           <PalestineIntro />
           <WarWindow />
+          <WarSummaryWindow />
           <PeaceConferenceModal />
           <VictoryModal />
           {!legacyMapControls && !mapControlsHintSeen && (
