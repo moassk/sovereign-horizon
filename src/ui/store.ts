@@ -121,6 +121,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
   reducedEffects: INITIAL_SETTINGS.reducedEffects,
   legacyMapControls: INITIAL_SETTINGS.legacyMapControls,
   mapControlsHintSeen: INITIAL_SETTINGS.mapControlsHintSeen,
+  mapDragSpeed: INITIAL_SETTINGS.mapDragSpeed,
   quickGuideDismissed: false,
   guideProgress: { ...INITIAL_GUIDE },
 
@@ -676,6 +677,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 
@@ -691,6 +693,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 
@@ -706,6 +709,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 
@@ -720,6 +724,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 
@@ -734,6 +739,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: enabled,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 
@@ -748,6 +754,23 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: enabled,
       mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: st.mapDragSpeed,
+    });
+  },
+
+  setMapDragSpeed(speed) {
+    const clean = Math.max(0.2, Math.min(1.5, Math.round(speed * 100) / 100));
+    set({ mapDragSpeed: clean });
+    const st = get();
+    savePersistedSettings({
+      sfxEnabled: st.sfxEnabled,
+      sfxVolume: st.sfxVolume,
+      autoPauseNewspaper: st.autoPauseNewspaper,
+      portraitMode: st.portraitMode,
+      reducedEffects: st.reducedEffects,
+      legacyMapControls: st.legacyMapControls,
+      mapControlsHintSeen: st.mapControlsHintSeen,
+      mapDragSpeed: clean,
     });
   },
 
@@ -762,6 +785,7 @@ export const useSimStore = create<SimStore>((set, get) => ({
       reducedEffects: st.reducedEffects,
       legacyMapControls: st.legacyMapControls,
       mapControlsHintSeen: true,
+      mapDragSpeed: st.mapDragSpeed,
     });
   },
 

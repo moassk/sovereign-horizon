@@ -27,6 +27,7 @@ export function SettingsModal() {
   const portraitMode = useSimStore((s) => s.portraitMode);
   const reducedEffects = useSimStore((s) => s.reducedEffects);
   const legacyMapControls = useSimStore((s) => s.legacyMapControls);
+  const mapDragSpeed = useSimStore((s) => s.mapDragSpeed);
   const phase = useSimStore((s) => s.phase);
   const playerCountry = useSimStore((s) => s.playerCountry);
   const devMode = useSimStore((s) => Boolean(s.playerDetail?.dev?.mode));
@@ -41,6 +42,7 @@ export function SettingsModal() {
   const setPortraitMode = useSimStore((s) => s.setPortraitMode);
   const setReducedEffects = useSimStore((s) => s.setReducedEffects);
   const setLegacyMapControls = useSimStore((s) => s.setLegacyMapControls);
+  const setMapDragSpeed = useSimStore((s) => s.setMapDragSpeed);
   const resetSettings = useSimStore((s) => s.resetSettings);
   const setConfirmDialogOpen = useSimStore((s) => s.setConfirmDialogOpen);
 
@@ -179,6 +181,27 @@ export function SettingsModal() {
               >
                 {legacyMapControls ? MAP_CONTROLS_AR.modeLegacy : MAP_CONTROLS_AR.modeNew}
               </button>
+            </div>
+            <div className="mt-3 border-t border-slate-800 pt-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+                <label htmlFor="map-drag-speed-slider" className="shrink-0 text-[11px] font-bold text-slate-200">
+                  {MAP_CONTROLS_AR.dragSpeedTitle}
+                </label>
+                <input
+                  id="map-drag-speed-slider"
+                  type="range"
+                  min={20}
+                  max={150}
+                  step={5}
+                  value={Math.round(mapDragSpeed * 100)}
+                  onChange={(e) => setMapDragSpeed(Number(e.target.value) / 100)}
+                  className="h-1.5 min-w-0 flex-1 cursor-pointer accent-sky-400"
+                />
+                <span className="w-10 shrink-0 text-left font-mono text-[11px] font-extrabold text-sky-300">
+                  <Bidi>{Math.round(mapDragSpeed * 100)}%</Bidi>
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400">{MAP_CONTROLS_AR.dragSpeedDesc}</p>
             </div>
           </section>
 

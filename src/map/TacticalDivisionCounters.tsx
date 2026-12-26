@@ -3,17 +3,44 @@ import { AlertTriangle, Layers } from 'lucide-react';
 import { COUNTRIES } from '../data';
 import { divisionCounterTitleAr, formatSoldiersApproxAr, formatSoldiersAr } from '../i18n/ar';
 import { isolateNumbers } from '../i18n/numberFormat';
-import { getStrategicZoneById, type CountryDetailView } from '../sim-core';
+import type { BattalionType, CountryDetailView, DivisionTemplate } from '../sim-core';
 import type { SceneMarker } from './markerScene';
-import { project, stackSoldiers } from './tacticalOverlayHelpers';
+import { stackSoldiers } from './tacticalOverlayHelpers';
 import {
   CountryMiniFlag,
   DIVISION_ICON_TONE,
   DivisionIconSvg,
   getDivisionIconKind,
-  getGroundUnitSpriteSrc,
-  UnitSprite,
 } from './unitSprites';
+
+const EQUIPMENT_ORDER: readonly BattalionType[] = [
+  'armor',
+  'artillery',
+  'infantry',
+  'mountaineer',
+  'marine',
+  'paratrooper',
+];
+
+/** Summarizes a division template's battalions into compact equipment icon entries. */
+export function summarizeDivisionEquipment(
+  tpl: DivisionTemplate | undefined,
+  fallbackKind: BattalionType,
+): Array<{ kind: BattalionType; count: number }> {
+  if (!tpl || tpl.battalions.length === 0) {
+    return [{ kind: fallbackKind, count: 1 }];
+  }
+  const counts = new Map<BattalionType, number>();
+  for (const b of tpl.battalions) {
+    counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  const out: Array<{ kind: BattalionType; count: number }> = [];
+  for (const kind of EQUIPMENT_ORDER) {
+    const c = counts.get(kind);
+    if (c && c > 0) out.push({ kind, count: c });
+  }
+  return out.length > 0 ? out : [{ kind: fallbackKind, count: 1 }];
+}
 
 export interface TacticalDivisionCountersProps {
   map: MapLibreMap;
@@ -33,7 +60,6 @@ export interface TacticalDivisionCountersProps {
 }
 
 export function TacticalDivisionCounters({
-  map,
   markers,
   nearZoom,
   playerCountry,
@@ -50,7 +76,7 @@ export function TacticalDivisionCounters({
 }: TacticalDivisionCountersProps) {
   return (
     <>
-      {markers.map(({ data, box: b, x: homeX }) => {
+      {markers.map(({ data, box: b }) => {
         if (data.kind !== 'counter') return null;
         const { stack, zones, width } = data;
         const zoneNames = zones.map((z) => z.nameAr).join('، ');
@@ -70,14 +96,11 @@ export function TacticalDivisionCounters({
           : (playerDetail?.enemyForces?.find((f) => f.countryIndex === stack.ownerIndex) ?? selectedDetail);
         const tpl = owner?.divisionTemplates.find((t) => t.id === primary.templateId);
         const iconKind = getDivisionIconKind(tpl);
-        const spriteSrc = getGroundUnitSpriteSrc(iconKind, nationMeta?.countryId);
-        const targetZone = primary.targetZoneId ? getStrategicZoneById(primary.targetZoneId) : undefined;
-        const targetPt = targetZone ? project(map, targetZone.lng, targetZone.lat) : null;
-        const movingLeft = targetPt !== null && targetPt.x < homeX - 1;
         const strengthPct = Math.round(Math.max(0, Math.min(100, avgStr * 100)));
         const orgPct = Math.round(Math.max(5, Math.min(100, avgOrg * 100)));
         const strBarPct = Math.round(Math.max(5, Math.min(100, avgStr * 100)));
         const soldiers = stackSoldiers(stack.divs);
+        const equipment = nearZoom ? summarizeDivisionEquipment(tpl, iconKind) : [];
 
         const cardClass = anySelected
           ? 'z-30 border-[#D4A13E] bg-[#161B22]/96 ring-2 ring-[#D4A13E]/65'
@@ -103,7 +126,7 @@ export function TacticalDivisionCounters({
             ? 'text-emerald-300'
             : isEnemy
               ? 'text-rose-300'
-              : 'text-slate-300';
+              : 'text-sky-300';
 
         const strengthTextClass = isPlayer
           ? 'text-amber-100'
@@ -113,9 +136,14 @@ export function TacticalDivisionCounters({
               ? 'text-rose-200'
               : 'text-slate-200';
 
+        // Unique key: at near zoom every division is separated by id; at middle zoom by owner + zone.
+        const counterKey = nearZoom
+          ? `div-${stack.ownerIndex}-${primary.id}`
+          : `div-${stack.ownerIndex}-${stack.zone.id}`;
+
         return (
           <button
-            key={`div-${stack.ownerIndex}-${stack.zone.id}`}
+            key={counterKey}
             type="button"
             dir="ltr"
             onClick={() => {
@@ -145,33 +173,13 @@ export function TacticalDivisionCounters({
               if (selectedDivisionIds.length > 0) handleIssueMove(stack.zone.id);
             }}
             style={{ left: b[0], top: b[1], width, height: b[3] - b[1] }}
-            className={`group pointer-events-auto absolute flex flex-col items-center justify-end transition duration-150 hover:scale-105 ${
+            className={`group pointer-events-auto absolute flex flex-col items-center justify-center transition duration-150 hover:scale-105 ${
               anySelected ? 'z-30' : 'z-20'
             }`}
           >
-            {nearZoom && (
-              <>
-                <div
-                  className="pointer-events-none -mb-1 h-10 w-10 shrink-0 drop-shadow-[0_3px_5px_rgba(0,0,0,0.85)]"
-                  style={movingLeft ? { transform: 'scaleX(-1)' } : undefined}
-                >
-                  <UnitSprite
-                    src={spriteSrc}
-                    alt={primary.nameAr}
-                    className="h-full w-full object-contain"
-                    fallback={<DivisionIconSvg kind={iconKind} className="h-6 w-8" />}
-                  />
-                </div>
-                {(iconKind === 'mountaineer' || iconKind === 'marine' || iconKind === 'paratrooper') && (
-                  <span className={`-mt-2 mb-0.5 rounded-[2px] bg-[#11161B] ${iconToneClass}`}>
-                    <DivisionIconSvg kind={iconKind} className="h-[14px] w-[21px]" />
-                  </span>
-                )}
-              </>
-            )}
-
             <div
               data-counter-card=""
+              data-zoom-tier={nearZoom ? 'near' : 'middle'}
               className={`flex w-full flex-col rounded-[4px] border shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
                 nearZoom ? 'px-1 py-0.5' : 'px-0.5 py-px'
               } ${cardClass}`}
@@ -180,19 +188,22 @@ export function TacticalDivisionCounters({
                 <div className="flex items-center gap-0.5">
                   <span className="h-3 w-[2px] shrink-0 rounded-[1px]" style={{ backgroundColor: accentBarColor }} />
                   <CountryMiniFlag countryId={nationMeta?.countryId} fallbackColor={nationMeta?.mapColor} />
+                  {/* Middle zoom: simple blue soldier icon; near zoom: primary unit-type blue icon */}
                   <span className={iconToneClass}>
-                    <DivisionIconSvg kind={iconKind} className="h-[13px] w-[19px]" />
+                    <DivisionIconSvg kind={nearZoom ? iconKind : 'infantry'} className="h-[13px] w-[19px]" />
                   </span>
                 </div>
 
                 <div className="ml-auto flex items-center gap-0.5 leading-none">
-                  <span
-                    data-counter="divisions"
-                    className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100"
-                  >
-                    <Layers size={10} aria-hidden="true" />
-                    {stack.divs.length}
-                  </span>
+                  {(!nearZoom || stack.divs.length > 1) && (
+                    <span
+                      data-counter="divisions"
+                      className="flex items-center gap-0.5 rounded-[2px] border border-slate-400 bg-slate-800 px-0.5 font-mono text-[11px] font-extrabold tabular-nums text-slate-100"
+                    >
+                      <Layers size={10} aria-hidden="true" />
+                      {stack.divs.length}
+                    </span>
+                  )}
                   {lowSupply && (
                     <AlertTriangle size={10} className="shrink-0 text-amber-400" aria-label="نقص إمداد" />
                   )}
@@ -207,6 +218,23 @@ export function TacticalDivisionCounters({
                 >
                   {isPlayer ? formatSoldiersAr(soldiers) : formatSoldiersApproxAr(soldiers)}
                 </span>
+              )}
+
+              {/* Near zoom: show the individual division's equipment icons inside the card */}
+              {nearZoom && equipment.length > 0 && (
+                <div
+                  data-counter="equipment"
+                  className="mt-0.5 flex flex-wrap items-center justify-center gap-1 rounded-[2px] bg-slate-900/80 px-1 py-px"
+                >
+                  {equipment.slice(0, 3).map(({ kind, count }) => (
+                    <span key={kind} className={`inline-flex items-center gap-0.5 ${iconToneClass}`}>
+                      <DivisionIconSvg kind={kind} className="h-[11px] w-[15px]" />
+                      <span className="font-mono text-[11px] font-bold leading-none tabular-nums text-sky-200">
+                        {count}
+                      </span>
+                    </span>
+                  ))}
+                </div>
               )}
 
               <div className="mt-0.5 flex w-full flex-col gap-px">

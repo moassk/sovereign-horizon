@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { NATION_TREES } from '../data/trees';
+import { getNationDecisionCount } from './FileTreeModal';
 import { IntelSection } from './IntelSection';
 import { SubjectStateSection } from './panels/SubjectStateSection';
 import { VictoryPanel } from './VictoryPanel';
@@ -90,11 +91,7 @@ export function InspectorDrawer() {
       contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
       getFocusNode(def.countryId, activeFocus.focusId)?.nameAr
     : undefined;
-  const totalFocusNodes = NATION_TREES[def.countryId]
-    ? NATION_TREES[def.countryId].decisions.length
-    : contentPack && contentPack.decisionTree.length > 0
-      ? contentPack.decisionTree.length
-      : profile.focusTree.length;
+  const totalFocusNodes = getNationDecisionCount(def.countryId);
 
   const gdp = fields.gdpBillions[selected];
   const gdpTrend = fields.gdpTrendPct[selected];

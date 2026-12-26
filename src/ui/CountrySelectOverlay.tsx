@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Crown, Flame, FolderOpen, Globe2, History, Play, Settings, Shield, Sparkles } from 'lucide-react';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID, getCountryProfile, QUICK_PICK_IDS } from '../data';
-import { NATION_TREES } from '../data/trees';
 import { formatGdpAr, GEO_REGION_AR, TIER_LABEL_AR, U9_AR, UI_AR, PLAIN_LABEL_AR, countAr } from '../i18n/ar';
 import type { SimSpeed } from '../worker/protocol';
+import { getNationDecisionCount } from './FileTreeModal';
 import { LeaderPortrait } from './components/LeaderPortrait';
 import { hasAnySave, loadLatestSaveWithMeta } from './saveLoad';
 import { useSimStore } from './store';
@@ -40,11 +40,8 @@ export function CountrySelectOverlay() {
   const country = COUNTRIES[playerCountry] ?? COUNTRIES[0];
   const profile = useMemo(() => getCountryProfile(country.countryId), [country.countryId]);
 
-  // Nations with their own tree file use it, together with the satellite programmes.
-  const tree = NATION_TREES[country.countryId];
-  const decisionCount = tree
-    ? tree.decisions.length + profile.focusTree.filter((f) => f.id.startsWith('sat_')).length
-    : profile.focusTree.length;
+  // Unified decision count across start screen, inspector, and decision tree modal.
+  const decisionCount = useMemo(() => getNationDecisionCount(country.countryId), [country.countryId]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-35 flex flex-col justify-between p-4 sm:p-6">

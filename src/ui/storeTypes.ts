@@ -121,6 +121,7 @@ export interface SimStore {
   reducedEffects: boolean;
   legacyMapControls: boolean;
   mapControlsHintSeen: boolean;
+  mapDragSpeed: number;
   quickGuideDismissed: boolean;
   guideProgress: QuickGuideProgress;
 
@@ -221,6 +222,7 @@ export interface SimStore {
   setPortraitMode: (mode: PortraitRenderMode) => void;
   setReducedEffects: (enabled: boolean) => void;
   setLegacyMapControls: (enabled: boolean) => void;
+  setMapDragSpeed: (speed: number) => void;
   dismissMapControlsHint: () => void;
   resetSettings: () => void;
   dismissQuickGuide: () => void;

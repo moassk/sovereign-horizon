@@ -3,6 +3,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Lock, Search, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { NATION_TREES, type NationTree, type TreeDecision } from '../data/trees';
 import { COUNTRIES, getCountryProfile } from '../data';
+import { getNationContentPack } from '../sim-core';
+
+/** Unified decision count for a nation: file tree + satellite programmes (matches FileTreeModal). */
+export function getNationDecisionCount(countryId: string): number {
+  const profile = getCountryProfile(countryId);
+  const tree = NATION_TREES[countryId];
+  if (tree) {
+    return tree.decisions.length + profile.focusTree.filter((f) => f.id.startsWith('sat_')).length;
+  }
+  const contentPack = getNationContentPack(countryId);
+  if (contentPack && contentPack.decisionTree.length > 0) {
+    return contentPack.decisionTree.length;
+  }
+  return profile.focusTree.length;
+}
 import { TREE_AR, U7_AR } from '../i18n/ar';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
 import { UnitSprite } from '../map/unitSprites';

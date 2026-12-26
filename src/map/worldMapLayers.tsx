@@ -25,6 +25,14 @@ export const useCloudsStore = create<{ on: boolean; toggle: () => void }>((set) 
   toggle: () => set((s) => ({ on: !s.on })),
 }));
 
+export const usePoliticalColorsStore = create<{ on: boolean; setOn: (on: boolean) => void; toggle: () => void }>(
+  (set) => ({
+    on: false,
+    setOn: (on) => set({ on }),
+    toggle: () => set((s) => ({ on: !s.on })),
+  }),
+);
+
 export type GraphicsTier = 'low' | 'medium' | 'high';
 
 export const GRAPHICS_TIERS: Record<GraphicsTier, { satellite: string; maxPixelRatio: number; animations: boolean }> = {
