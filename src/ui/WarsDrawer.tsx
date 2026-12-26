@@ -1,6 +1,6 @@
 import { Swords, X } from 'lucide-react';
 import { TankMapIcon } from '../assets/units/TankSvg';
-import { BATTLE_AR, countryNameAr, formatSimDateAr, U6_AR, U9_AR, UI_AR } from '../i18n/ar';
+import { BATTLE_AR, countryNameAr, daysAr, formatSimDateAr, U6_AR, U9_AR, UI_AR } from '../i18n/ar';
 import { getStrategicZoneById, type CeasefireOffer, type ZoneProgressView } from '../sim-core';
 import type { WarReport, WarSideReport } from '../sim-core/warReport';
 import { formatRange } from './IntelSection';
@@ -125,6 +125,7 @@ export function WarsDrawer() {
   const ceasefireOffers = useSimStore((s) => s.playerDetail?.ceasefireOffers) ?? [];
   const playerCountry = useSimStore((s) => s.playerCountry);
   const sendCommand = useSimStore((s) => s.sendCommand);
+  const day = useSimStore((s) => s.day);
   const zoneProgress = useSimStore((s) => s.zoneProgress);
   const selectCountry = useSimStore((s) => s.selectCountry);
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
@@ -208,6 +209,11 @@ export function WarsDrawer() {
                     )}
                   </span>
                 </div>
+                {w.limitedUntilDay !== undefined && (
+                  <p className="mt-1 font-bold text-amber-200">
+                    <Bidi>{PANELS_AR.war.limited(daysAr(Math.max(0, w.limitedUntilDay - day)))}</Bidi>
+                  </p>
+                )}
                 <WarSummary
                   report={reports?.find((r) => r.warId === w.id)}
                   contested={zoneProgress.filter(

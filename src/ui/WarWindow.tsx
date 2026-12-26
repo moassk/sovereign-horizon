@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { COUNTRIES } from '../data';
-import { BATTLE_AR, countryNameAr, formatSimDateAr, U6_AR } from '../i18n/ar';
+import { BATTLE_AR, countryNameAr, daysAr, formatSimDateAr, U6_AR } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { PANELS_AR } from '../i18n/panelsAr';
 import { CountryMiniFlag } from '../map/unitSprites';
@@ -63,13 +63,14 @@ export function WarWindow() {
   const war = useSimStore((s) => s.wars.find((w) => w.id === warId));
   const report = useSimStore((s) => s.playerDetail?.warReports?.find((r) => r.warId === warId));
   const player = useSimStore((s) => s.playerCountry);
+  const day = useSimStore((s) => s.day);
   if (!war || !report) return null;
   const [left, right] = report.sides[1].country === player ? [report.sides[1], report.sides[0]] : report.sides;
 
   return (
     <WideModal open title={T.title(countryNameAr(left.country), countryNameAr(right.country))} onClose={close}>
       <p className="mb-3 text-xs text-slate-300">
-        <Bidi>{T.since(formatSimDateAr(war.startDay))}</Bidi> {T.rule}
+        <Bidi>{T.since(formatSimDateAr(war.startDay))}</Bidi> {war.limitedUntilDay === undefined ? T.rule : <Bidi>{T.limited(daysAr(Math.max(0, war.limitedUntilDay - day)))}</Bidi>}
       </p>
       <div className="grid grid-cols-2 gap-3">
         <SurrenderGauge side={left} mine={left.country === player} />

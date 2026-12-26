@@ -268,6 +268,7 @@ export const PANELS_AR = {
   },
   war: {
     open: 'الخسائر والاستسلام',
+    limited: (days: string) => `حرب محدودة، تنتهي خلال ${days}. لا أحد يحتل الآخر.`,
     title: (a: string, b: string) => `حرب ${a} و${b}`,
     since: (date: string) => `بدأت ${date}.`,
     rule: 'تستسلم الدولة إذا سقطت عاصمتها ومعها 65% من مناطقها، أو 75% منها بلا العاصمة.',
