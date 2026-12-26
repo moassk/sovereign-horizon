@@ -1,3 +1,4 @@
+import type { PlantKind } from '../data/powerPlants';
 import type {
   DefenseIndustryLevel,
   TankCalculatedStats,
@@ -1180,6 +1181,8 @@ export interface BuildQueueItem {
   startedDay: number;
   /** Civilian factories the player put on it, 1 to 10; absent: an even share. */
   factories?: number;
+  /** For a power plant that is not a regular one. */
+  plant?: PlantKind;
 }
 
 export interface PowerView {
@@ -1195,6 +1198,31 @@ export interface PowerView {
   users: { type: BuildingType; count: number; each: number; total: number; workingPct: number }[];
   /** The full order in which buildings keep their power. */
   priority: BuildingType[];
+  plants: PlantView[];
+  /** Gas plants stop when the oil stock falls below this percent of its capacity. */
+  gasStopPct: number;
+}
+
+/** One kind of power plant for one nation. */
+export interface PlantView {
+  kind: PlantKind;
+  nameAr: string;
+  descAr: string;
+  count: number;
+  /** Units one plant makes here (sun and wind differ by country), and what all of them make today. */
+  output: number;
+  made: number;
+  /** Days with one factory on it. */
+  days: number;
+  priceB: number;
+  upkeepPerYearB: number;
+  /** Oil units a month. */
+  fuelPerMonth: number;
+  /** Price, upkeep and fuel of ten years for one unit of electricity here: the lowest suits the nation best. */
+  costOfTenYearsB: number;
+  running: boolean;
+  /** Why it cannot be built yet. */
+  reasonAr?: string;
 }
 
 export interface ConstructionView {
@@ -1618,6 +1646,7 @@ export type PlayerCommand =
   | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
   /** Buildings that keep their electricity first, in this order; those left out follow in the usual one. */
+  | { type: 'setGasStop'; country: number; pct: number }
   | { type: 'setPowerPriority'; country: number; order: BuildingType[] }
   /** 1 to 10 civilian factories on a project of the queue; null: an even share again. */
   | { type: 'setProjectFactories'; country: number; itemId: number; factories: number | null }
@@ -1625,6 +1654,8 @@ export type PlayerCommand =
       type: 'queueBuilding';
       country: number;
       buildingType: BuildingType;
+      /** Which kind of `powerPlant`; absent: a regular one. */
+      plant?: PlantKind;
       /** Civilian factories on the project, 1 to 10; absent: an even share of the free ones. */
       factories?: number;
       /** Queue as many as money, slots, the queue and the building cap allow. */
@@ -1833,6 +1864,8 @@ export interface MonthlyCashflowBreakdown {
   contractsNet?: number;
   /** What the army costs beyond its budget; already inside `military`. */
   upkeepExtra?: number;
+  /** Upkeep of the power plants; already inside `domestic`. */
+  powerPlants?: number;
 }
 
 /** Monthly cost of the armed forces, in USD billions. */
@@ -1930,6 +1963,10 @@ export interface WorldState {
   buildQueue: BuildQueueItem[][]; // length n
   /** Days in a row without enough electricity, by nation. */
   powerShortDays: number[];
+  /** Plants that are not regular, by nation; `buildings.powerPlant` counts them too. */
+  plants: Partial<Record<PlantKind, number>>[];
+  /** Percent of the oil stock below which gas plants stop, where the player changed it. */
+  gasStopPct: Record<number, number>;
   /** What keeps its power first in a deep shortage; empty: the usual order. */
   powerPriority: BuildingType[][];
   /** Power users other than factories finished since 2000, oldest first, as building indexes. */

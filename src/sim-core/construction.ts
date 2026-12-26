@@ -4,6 +4,8 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { PLANT_DEFS, type PlantKind } from '../data/powerPlants';
+import { plantLockedAr, plantPriceB } from './plants';
 import { buildingPower } from './power';
 import { lockedByResearch, researchMul } from './researchValues';
 import { treeValue } from './systems/treeValues';
@@ -200,8 +202,8 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     type: 'powerPlant',
     nameAr: 'محطة طاقة كهربائية',
     descAr: 'ترفع كفاءة المصانع والرادارات؛ عرضة لهجمات تعطيل الشبكات السيبرانية',
-    buildCost: 2400,
-    treasuryCostB: 1.4,
+    buildCost: 3000,
+    treasuryCostB: 1.6,
     usesSlot: true,
     coastalOnly: false,
     maxCount: 300,
@@ -318,7 +320,6 @@ export function getEffectiveBuildingSlotsMax(w: WorldState, c: number): number {
   return base + railwayBonus + infraBonus + constructionGeneration(w, c) * BUILD_RULES.slotsPerGeneration;
 }
 
-const PLANT_OUTPUT = 6;
 const STARTING_POWER_MARGIN = 1.08;
 
 /** Computes initial Year-2000 buildings and base slot cap for each country deterministically. */
@@ -364,7 +365,7 @@ export function initializeBuildingsForWorld(
     buildings[base + BUILDING_INDEX.fuelMunitionsSilo] = silo;
     // The grid of 2000 carries what stands, with a little to spare.
     const demand = BUILDING_TYPES.reduce((sum, t) => sum + buildings[base + BUILDING_INDEX[t]] * BUILDING_DEFS[t].powerDemand, 0);
-    const powerPlant = Math.max(1, Math.ceil((demand * STARTING_POWER_MARGIN) / PLANT_OUTPUT));
+    const powerPlant = Math.max(1, Math.ceil((demand * STARTING_POWER_MARGIN) / PLANT_DEFS.regular.output));
     buildings[base + BUILDING_INDEX.powerPlant] = powerPlant;
 
     const usedSlots = civ + mil + dock + refinery + extraction + powerPlant + silo;
@@ -501,29 +502,32 @@ export interface QueueBuildingQuote {
   needsResearch?: boolean;
 }
 
-export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingType): QueueBuildingQuote {
+export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingType, plant: PlantKind = 'regular'): QueueBuildingQuote {
   const def = BUILDING_DEFS[type];
   if (!def || c < 0 || c >= w.n) {
     return { canQueue: false, treasuryCostB: 0, buildCost: 0, reasonAr: 'منشأة غير صالحة' };
   }
-  const treasuryCostB = buildingPriceB(w, c, type);
+  const kind = type === 'powerPlant' ? PLANT_DEFS[plant] : undefined;
+  if (type === 'powerPlant' && !kind) return { canQueue: false, treasuryCostB: 0, buildCost: 0, reasonAr: 'منشأة غير صالحة' };
+  const treasuryCostB = kind ? plantPriceB(w, c, plant) : buildingPriceB(w, c, type);
+  const buildCost = kind ? kind.days * BUILD_RULES.pointsPerFactory : def.buildCost;
   if (def.coastalOnly && !isCoastalCountry(w.ids[c])) {
     return {
       canQueue: false,
       treasuryCostB,
-      buildCost: def.buildCost,
+      buildCost,
       reasonAr: 'هذه المنشأة تتطلب منفذاً ساحلياً',
     };
   }
-  const locked = lockedByResearch(w, c, type);
-  if (locked) return { canQueue: false, treasuryCostB, buildCost: def.buildCost, reasonAr: locked, needsResearch: true };
+  const locked = kind ? plantLockedAr(w, c, plant) : lockedByResearch(w, c, type);
+  if (locked) return { canQueue: false, treasuryCostB, buildCost, reasonAr: locked, needsResearch: true };
   const existing = getBuildingCount(w, c, type);
   const queuedSame = (w.buildQueue[c] ?? []).filter((q) => q.type === type).length;
   if (existing + queuedSame >= def.maxCount) {
     return {
       canQueue: false,
       treasuryCostB,
-      buildCost: def.buildCost,
+      buildCost,
       reasonAr: `تم بلوغ الحد الأقصى (${def.maxCount}) لهذه المنشأة`,
     };
   }
@@ -534,7 +538,7 @@ export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingTy
       return {
         canQueue: false,
         treasuryCostB,
-        buildCost: def.buildCost,
+        buildCost,
         reasonAr: `لا توجد خانات بناء شاغرة (${used}/${max}) — طوّر البنية التحتية أو السكك`,
       };
     }
@@ -543,7 +547,7 @@ export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingTy
     return {
       canQueue: false,
       treasuryCostB,
-      buildCost: def.buildCost,
+      buildCost,
       reasonAr: 'طابور البناء ممتلئ (الحد الأقصى 8 مشاريع)',
     };
   }
@@ -551,14 +555,14 @@ export function getQueueBuildingQuote(w: WorldState, c: number, type: BuildingTy
     return {
       canQueue: false,
       treasuryCostB,
-      buildCost: def.buildCost,
+      buildCost,
       reasonAr: `الرصيد النقدي غير كافٍ (المطلوب ${treasuryCostB} مليار $)`,
     };
   }
   return {
     canQueue: true,
     treasuryCostB,
-    buildCost: def.buildCost,
+    buildCost,
   };
 }
 
@@ -566,6 +570,7 @@ export interface QueueBuildingOptions {
   max?: boolean;
   toTop?: boolean;
   factories?: number;
+  plant?: PlantKind;
 }
 
 /**
@@ -580,7 +585,7 @@ export function orderBuilding(
 ): BuildQueueItem[] {
   const added: BuildQueueItem[] = [];
   do {
-    const item = queueBuilding(w, c, type);
+    const item = queueBuilding(w, c, type, options.plant);
     if (!item) break;
     if (options.factories !== undefined) setProjectFactories(w, c, item.id, options.factories);
     added.push(item);
@@ -593,8 +598,8 @@ export function orderBuilding(
   return added;
 }
 
-export function queueBuilding(w: WorldState, c: number, type: BuildingType): BuildQueueItem | null {
-  const quote = getQueueBuildingQuote(w, c, type);
+export function queueBuilding(w: WorldState, c: number, type: BuildingType, plant: PlantKind = 'regular'): BuildQueueItem | null {
+  const quote = getQueueBuildingQuote(w, c, type, plant);
   if (!quote.canQueue) return null;
 
   w.treasury[c] = Math.round((w.treasury[c] - quote.treasuryCostB) * 100) / 100;
@@ -605,6 +610,7 @@ export function queueBuilding(w: WorldState, c: number, type: BuildingType): Bui
     cost: quote.buildCost,
     treasuryPaid: quote.treasuryCostB,
     startedDay: w.day,
+    ...(type === 'powerPlant' && plant !== 'regular' ? { plant } : {}),
   };
   w.buildQueue[c].push(item);
   return item;
@@ -648,6 +654,7 @@ export function completeQueuedBuilding(w: WorldState, c: number, place = 0): voi
   if (w.buildings[bIdx] < def.maxCount) {
     w.buildings[bIdx]++;
     if (head.type === 'civilianFactory') w.gdpBillions[c] += CIVILIAN_FACTORY_GDP_B;
+    else if (head.plant) w.plants[c][head.plant] = (w.plants[c][head.plant] ?? 0) + 1;
     // Remembered only where age decides who keeps the light on (power.ts).
     else if (def.powerDemand > 0 && head.type !== 'militaryFactory') w.builtSince2000[c].push(BUILDING_INDEX[head.type]);
   }
@@ -655,7 +662,7 @@ export function completeQueuedBuilding(w: WorldState, c: number, place = 0): voi
   // The world finishes hundreds of buildings a year: far away only every fifth of a kind is written down.
   const near = c === w.player || (w.player >= 0 && w.adjacency[c].includes(w.player));
   if (!near && w.buildings[bIdx] % LOGGED_ABROAD !== 0) return;
-  const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], def.nameAr);
+  const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], head.plant ? PLANT_DEFS[head.plant].nameAr : def.nameAr);
   setCause(w, c, CAUSE_SLOT.gdp, id);
 }
 

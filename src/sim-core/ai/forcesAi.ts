@@ -4,8 +4,9 @@
  */
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
-import { powerDemand, POWER_RULES, powerSupply } from '../power';
-import { BUILDING_DEFS, getAvailableCivilianFactories, getBuildingCount, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
+import { powerDemand, powerSupply } from '../power';
+import { bestPlant, plantOutput } from '../plants';
+import { BUILDING_DEFS, getAvailableCivilianFactories, getBuildingCount, getBuildingSlotsUsed, getEffectiveBuildingSlotsMax, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
 import {
   dismissMercenaryContract,
   getActiveMercenaryContracts,
@@ -43,7 +44,7 @@ function needsPlant(w: WorldState, c: number): boolean {
   let supply = powerSupply(w, c);
   for (const q of w.buildQueue[c]) {
     demand += BUILDING_DEFS[q.type].powerDemand;
-    if (q.type === 'powerPlant') supply += POWER_RULES.plantOutput;
+    if (q.type === 'powerPlant') supply += plantOutput(w, c, q.plant ?? 'regular');
   }
   return supply < demand + POWER_MARGIN;
 }
@@ -70,8 +71,9 @@ function aiBuildOne(w: WorldState, c: number, atWar: boolean): boolean {
     'civilianFactory',
   );
   for (const type of wants) {
-    const quote = getQueueBuildingQuote(w, c, type);
-    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * (racing ? RACE_CASH_FACTOR : BUILD_CASH_FACTOR) && queueBuilding(w, c, type)) return true;
+    const plant = type === 'powerPlant' ? bestPlant(w, c, w.powerShortDays[c] > 0, getEffectiveBuildingSlotsMax(w, c) - getBuildingSlotsUsed(w, c)) : undefined;
+    const quote = getQueueBuildingQuote(w, c, type, plant);
+    if (quote.canQueue && w.treasury[c] >= quote.treasuryCostB * (racing ? RACE_CASH_FACTOR : BUILD_CASH_FACTOR) && queueBuilding(w, c, type, plant)) return true;
   }
   return false;
 }

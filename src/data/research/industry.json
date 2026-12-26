@@ -43,6 +43,13 @@
     ]
   },
   {
+    "lineAr": "الطاقة المتجددة", "branch": "power",
+    "items": [
+      {"id": "power_wind_plants", "nameAr": "محطات الهواء", "year": 2000, "days": 150, "effectAr": "تفتح بناء محطات الهواء", "noteAr": "تناسب البلاد البعيدة عن خط الاستواء.", "effects": {}, "unlocks": ["wind"]},
+      {"id": "power_solar_plants", "nameAr": "محطات الطاقة الشمسية", "year": 2005, "days": 190, "effectAr": "تفتح بناء المحطات الشمسية", "noteAr": "تناسب البلاد المشمسة.", "effects": {}, "unlocks": ["solar"]}
+    ]
+  },
+  {
     "lineAr": "الماء والغذاء", "nation": "PSE",
     "items": [
       {"id": "pse_water", "nameAr": "تحلية المياه وإعادة استخدامها", "year": 2002, "days": 170, "effectAr": "الصمود +4", "effects": {"resilience": 4}},

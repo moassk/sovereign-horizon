@@ -147,7 +147,7 @@ describe('E0 — the contract with the UI', () => {
     expect(subject).toMatchObject({ subjectIndex: c('IRQ'), overlordIndex: c('USA'), startedDay: 5, autonomy: 20 });
     expect(subject.freedomPaths.map((p) => p.id)).toEqual(['peaceful', 'war', 'overlordFall']);
     expect(Object.values(detail().treeOpensOn!).every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))).toBe(true);
-    expect(detail().research?.items).toHaveLength(49 + 35 + 2);
+    expect(detail().research?.items).toHaveLength(49 + 35 + 4);
   });
 
   it('shows how far the player is on each victory path', () => {

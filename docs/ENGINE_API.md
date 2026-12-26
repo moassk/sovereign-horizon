@@ -70,6 +70,13 @@ Electricity made and used. `level`: `enough`, `mild` (80% efficiency), `heavy` (
 { "production": 36, "consumption": 33.1, "surplus": 2.9, "level": "enough", "shortDays": 0, "graceDaysLeft": null, "textAr": "الكهرباء كافية.", "users": [{ "type": "civilianFactory", "count": 12, "each": 1, "total": 12, "workingPct": 100 }], "priority": ["civilianFactory", "militaryFactory", "navalDockyard"] }
 ```
 
+### `playerDetail.power.plants` ✅ (N2)
+The four kinds (`regular`, `gas`, `solar`, `wind`) with what they make in this country. `buildings.powerPlant` counts all of them. Order one with `queueBuilding` and `plant`; `setGasStop` moves the level of the oil stock at which gas plants stop (`power.gasStopPct`, 30 at first).
+
+```json
+{ "kind": "gas", "nameAr": "محطة بنزين", "descAr": "الأسرع والأقوى، وتحرق من مخزون الوقود", "count": 2, "output": 11, "made": 22, "days": 150, "priceB": 0.58, "upkeepPerYearB": 0.069, "fuelPerMonth": 1.6, "costOfTenYearsB": 0.145, "running": true }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 

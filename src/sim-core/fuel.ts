@@ -4,6 +4,7 @@
  * electricity. What the army burns is also part of the oil the nation needs, so it is bought like
  * any other oil; a nation cut off from oil lives on its stock until that is gone.
  */
+import { plantFuelPerMonth } from './plants';
 import { emitEvent, getCause, isWorthLogging, setCause } from './causality';
 import { CAUSE_SLOT, EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX, type DivisionStats, type DivisionUnit, type EquipmentType, type FuelView, type WorldState } from './types';
 import { getArmorShare } from './divisions';
@@ -106,7 +107,7 @@ export function dailyFuelTick(w: WorldState): void {
     const i = oilIndex(c);
     const before = w.resourceStockpile[i];
     if (before <= 0) continue;
-    const left = before - armyFuelPerMonth(w, c, abroad).total / DAYS_PER_MONTH;
+    const left = before - (armyFuelPerMonth(w, c, abroad).total + plantFuelPerMonth(w, c)) / DAYS_PER_MONTH;
     w.resourceStockpile[i] = left > 0 ? Math.round(left * 10_000) / 10_000 : 0;
     if (left <= 0 && w.divisions[c].length > 0 && isWorthLogging(w, c)) {
       const id = emitEvent(w, 'fuel_depleted', c, -1, [getCause(w, c, CAUSE_SLOT.war)], 0, 'نفد وقود الجيش');
@@ -116,13 +117,13 @@ export function dailyFuelTick(w: WorldState): void {
 }
 
 /**
- * What the month adds to the oil stock. The army is served first: its share of the oil at hand goes
+ * What the month adds to the oil stock. The army and the gas plants, which burn from the stock, are served first: its share of the oil at hand goes
  * back into the stock it burns from. Of what is left over a quarter is stored; what is missing is
  * taken from the stock down to the reserve of the army.
  */
 export function monthlyOilStockChange(w: WorldState, c: number): number {
   const i = oilIndex(c);
-  const army = armyFuelPerMonth(w, c).total;
+  const army = armyFuelPerMonth(w, c).total + plantFuelPerMonth(w, c);
   const supply = Math.max(0, w.resourceNet[i] + w.resourceCons[i]);
   const forArmy = Math.min(army, supply);
   const rest = supply - forArmy - Math.max(0, w.resourceCons[i] - army);

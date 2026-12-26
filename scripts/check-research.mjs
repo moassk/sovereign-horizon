@@ -1,8 +1,8 @@
 // يفحص ملفات جدول الأبحاث. التشغيل: node scripts/check-research.mjs
 import { readFileSync } from 'node:fs';
 const DIR = 'src/data/research';
-/** The approved table, the generations of 1985 to 2025 (5 each) and the two items of the fixed air defense. */
-const EXPECTED = { artillery: 12 + 15 + 2, tanks: 5 + 10, air: 13, helicopters: 6, navy: 5, industry: 8 + 10 };
+/** The approved table, the generations of 1985 to 2025 (5 each) the two items of the fixed air defense and the two of renewable power. */
+const EXPECTED = { artillery: 12 + 15 + 2, tanks: 5 + 10, air: 13, helicopters: 6, navy: 5, industry: 8 + 10 + 2 };
 /** Items of one nation only (Palestine, E14). */
 const OWN = { industry: 8 };
 let bad = 0;

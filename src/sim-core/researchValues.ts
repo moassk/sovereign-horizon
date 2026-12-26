@@ -1,5 +1,6 @@
 /** What finished research is worth: the systems read their numbers here. */
 import { RESEARCH_ITEMS, UNLOCKED_BY, type ResearchEffectKey } from '../data/research';
+import { PLANT_KINDS } from '../data/powerPlants';
 import { BATTALION_DEFS } from './divisions';
 import type { BuildingType, DivisionStats, SupportCompanyType, WorldState } from './types';
 
@@ -121,6 +122,8 @@ function mix(whole: number, fromTanks: number, fromGuns: number, infantryMul: nu
 export function listNotResearched(w: WorldState, c: number): Partial<Record<BuildingType | SupportCompanyType, string>> {
   const out: Partial<Record<BuildingType | SupportCompanyType, string>> = {};
   for (const thing of UNLOCKED_BY.keys() as IterableIterator<BuildingType | SupportCompanyType>) {
+    // Kinds of power plants tell it themselves (plants.ts).
+    if ((PLANT_KINDS as readonly string[]).includes(thing)) continue;
     const why = lockedByResearch(w, c, thing);
     if (why) out[thing] = why;
   }

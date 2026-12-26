@@ -97,6 +97,7 @@ import {
 } from './tradeInfluence';
 import { allianceProblem } from './ai/alliances';
 import { PP_COSTS } from './economy';
+import { setGasStop } from './plants';
 import { setPowerPriority } from './power';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
@@ -492,9 +493,15 @@ export function applyCommands(w: WorldState): void {
       case 'queueBuilding':
         attempt(
           'BUILD_REJECTED',
-          () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop, factories: cmd.factories }).length > 0,
-          () => getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
+          () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop, factories: cmd.factories, plant: cmd.plant }).length > 0,
+          () => getQueueBuildingQuote(w, c, cmd.buildingType, cmd.plant).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
         );
+        break;
+      case 'setGasStop':
+      {
+        const result = setGasStop(w, c, cmd.pct);
+        if (!result.ok) refuse(w, c, 'GAS_STOP_REJECTED', result.reasonAr);
+      }
         break;
       case 'setPowerPriority':
       {

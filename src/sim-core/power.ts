@@ -6,13 +6,12 @@
 import { emitEvent, isWorthLogging } from './causality';
 import { getCompanyBonuses } from './companies';
 import { BUILDING_DEFS } from './construction';
+import { buildPlantViews, gasStopPct, plantsMade } from './plants';
 import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { BUILDING_INDEX, BUILDING_TYPE_COUNT, BUILDING_TYPES, type BuildingType, type PowerView, type WorldState } from './types';
 
 export const POWER_RULES = {
-  /** Output of one plant. */
-  plantOutput: 6,
   /** What the smallest grid makes without a plant. */
   minimum: 4,
   graceDays: 30,
@@ -44,7 +43,7 @@ export function powerDemand(w: WorldState, c: number): number {
 }
 
 export function powerSupply(w: WorldState, c: number): number {
-  const made = Math.max(POWER_RULES.minimum, standing(w, c, 'powerPlant') * POWER_RULES.plantOutput) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
+  const made = Math.max(POWER_RULES.minimum, plantsMade(w, c)) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
   const attacked = w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
   if (!attacked) return made;
   return made * (1 - 0.35 * (1 - getCompanyBonuses(w, c).cyberResilience) * (1 - researchValue(w, c, 'gridDamage') / 100));
@@ -163,5 +162,7 @@ export function buildPowerView(w: WorldState, c: number): PowerView {
       workingPct: Math.round(buildingPower(w, c, type) * 100),
     })),
     priority: powerOrder(w, c),
+    plants: buildPlantViews(w, c),
+    gasStopPct: gasStopPct(w, c),
   };
 }

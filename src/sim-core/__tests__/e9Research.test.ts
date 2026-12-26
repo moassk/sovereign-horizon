@@ -37,7 +37,7 @@ describe('E9 — the approved table', () => {
     const shared = RESEARCH_ITEMS.filter((i) => !i.nation && !isNew(i));
     expect(shared).toHaveLength(49);
     expect(RESEARCH_ITEMS.filter((i) => i.nation === 'PSE')).toHaveLength(8);
-    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(57 + 35 + 2);
+    expect(new Set(RESEARCH_ITEMS.map((i) => i.id)).size).toBe(57 + 35 + 4);
     const count = (c: string) => shared.filter((i) => i.category === c).length;
     expect(['artillery', 'tanks', 'air', 'helicopters', 'navy', 'industry'].map(count)).toEqual([12, 5, 13, 6, 5, 8]);
     for (const i of RESEARCH_ITEMS) {

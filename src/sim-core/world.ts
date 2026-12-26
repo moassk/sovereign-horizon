@@ -48,6 +48,8 @@ import {
   DOCTRINES,
   FLAG,
   GOV,
+  BUILDING_INDEX,
+  BUILDING_TYPE_COUNT,
   STRATEGIC_RESOURCE_COUNT,
   STRATEGIC_RESOURCE_INDEX,
   type CampaignMode,
@@ -205,8 +207,13 @@ export function createWorld(
     resourceCons: f64(n * STRATEGIC_RESOURCE_COUNT),
     resourceNet: f64(n * STRATEGIC_RESOURCE_COUNT),
     resourceDeficit: f64(n * STRATEGIC_RESOURCE_COUNT),
-    // Every army starts with some fuel in its tanks, whatever the country produces.
-    resourceStockpile: Float64Array.from(resourceBaseProd, (v, i) => Math.round(clamp(v * 0.6, i % STRATEGIC_RESOURCE_COUNT === STRATEGIC_RESOURCE_INDEX.oil ? STARTING_FUEL : 5, 80) * 100) / 100),
+    // Every army starts with some fuel in its tanks, whatever the country produces, and its stock is nearly half full.
+    resourceStockpile: Float64Array.from(resourceBaseProd, (v, i) => {
+      const c = Math.floor(i / STRATEGIC_RESOURCE_COUNT);
+      const oil = i % STRATEGIC_RESOURCE_COUNT === STRATEGIC_RESOURCE_INDEX.oil;
+      const least = oil ? Math.max(STARTING_FUEL, 0.45 * (100 + 40 * buildings[c * BUILDING_TYPE_COUNT + BUILDING_INDEX.fuelMunitionsSilo])) : 5;
+      return Math.round(clamp(v * 0.6, least, Math.max(80, least)) * 100) / 100;
+    }),
     resourceTrades: [],
     nextTradeContractId: 1,
 
@@ -214,6 +221,8 @@ export function createWorld(
     buildingSlotsMax,
     buildQueue: Array.from({ length: n }, () => []),
     powerShortDays: Array.from({ length: n }, () => 0),
+    plants: Array.from({ length: n }, () => ({})),
+    gasStopPct: {},
     powerPriority: Array.from({ length: n }, () => []),
     builtSince2000: Array.from({ length: n }, () => []),
     nextBuildItemId: 1,

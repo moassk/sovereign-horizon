@@ -2,6 +2,7 @@
  * The research table. The .json files in this folder are the only copy: edit them by hand and the
  * game follows (docs/RESEARCH_GUIDE.md). Each item needs the one before it in its line.
  */
+import type { PlantKind } from '../powerPlants';
 import type { BuildingType, EquipmentType, ResearchBranch, ResearchCategory, SupportCompanyType } from '../../sim-core/types';
 
 export const RESEARCH_EFFECT_KEYS = [
@@ -30,7 +31,7 @@ export interface ResearchItem {
   noteAr?: string;
   effects: Partial<Record<ResearchEffectKey, number>>;
   /** Buildings and support companies that cannot be ordered before it. */
-  unlocks?: (BuildingType | SupportCompanyType)[];
+  unlocks?: (BuildingType | SupportCompanyType | PlantKind)[];
   category: ResearchCategory;
   /** The part of the table it belongs to; several can share a category. */
   branch: ResearchBranch;

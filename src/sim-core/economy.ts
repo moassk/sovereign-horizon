@@ -7,6 +7,7 @@
  *
  * Pure headless sim-core: ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { plantUpkeepB } from './plants';
 import { occupationGrowthDrag, occupationIncomeMul } from './palestineState';
 import { treeValue } from './systems/treeValues';
 import { RESOURCES } from '../data/resources';
@@ -412,8 +413,11 @@ function computeBudgetAndCashflowCore(
   const budgetB = (effMilSpend + detUpkeep) * monthlyGdpScale;
   const extraB = Math.max(0, forceUpkeep(w, c).totalB - budgetB);
 
+  const plantsB = plantUpkeepB(w, c);
+
   const spending =
     effBaseSpend +
+    plantsB / monthlyGdpScale +
     effMilSpend +
     extraB / monthlyGdpScale +
     effInfraSpend +
@@ -434,7 +438,7 @@ function computeBudgetAndCashflowCore(
   const income = cash(revenuePct * monthlyGdpScale + contracts.salesB);
   const military = cash(milPct * monthlyGdpScale + mercUpkeep + extraB);
   const investments = cash(investPct * monthlyGdpScale);
-  const domestic = cash(domesticPct * monthlyGdpScale + contracts.purchasesB);
+  const domestic = cash(domesticPct * monthlyGdpScale + contracts.purchasesB + plantsB);
   const expenses = cash(military + investments + domestic);
   const net = cash(income - expenses);
 
@@ -444,6 +448,7 @@ function computeBudgetAndCashflowCore(
       income, expenses, military, investments, domestic, net,
       contractsNet: r2(contracts.salesB - contracts.purchasesB),
       upkeepExtra: r2(extraB),
+      powerPlants: Math.round(plantsB * 1000) / 1000,
     },
     budgetB,
     extraB,

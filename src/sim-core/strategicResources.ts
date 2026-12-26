@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { plantFuelPerMonth } from './plants';
 import { buildingPower } from './power';
 import { ARMY_RESERVE, armyFuelPerMonth, collectAbroad, monthlyOilStockChange } from './fuel';
 import { researchMul, researchValue } from './researchValues';
@@ -226,11 +227,12 @@ export function recomputeStrategicResources(w: WorldState): void {
     const warBurn = 1 + w.warExposure[c] * 0.45;
     // Needs also follow the army, the population and the climate.
     const army = w.divisions?.[c]?.length ?? 0;
-    const armyFuel = armyFuelPerMonth(w, c, abroad).total;
+    // Burned from the stock: the armed forces and the gas plants.
+    const fuelBurned = armyFuelPerMonth(w, c, abroad).total + plantFuelPerMonth(w, c);
     const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
     const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
     const climate = latitude > 50 || latitude < 25 ? 1 : 0;
-    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100) + armyFuel;
+    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100) + fuelBurned;
     const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4 + army * 0.1) * warBurn;
     // An oil exporter is never short of its own oil in peacetime.
     if (w.resourceBaseProd[off] >= OIL_EXPORTER_OUTPUT && w.warExposure[c] === 0) {
