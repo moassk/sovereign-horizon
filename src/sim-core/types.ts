@@ -517,6 +517,9 @@ export interface BattleLosses {
   armor: number;
   artillery: number;
   supportGear: number;
+  /** Aircraft and helicopters, and ships, worn out or shot down (absent until the first). */
+  aircraft?: number;
+  ships?: number;
   /** Wounded who came back to the ranks. */
   recovered?: number;
   /** Pieces taken from divisions that surrendered to this nation. */

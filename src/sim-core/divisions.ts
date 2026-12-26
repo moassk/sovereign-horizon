@@ -11,7 +11,7 @@ import { dailyTerrainPrepTick } from './terrainPrep';
 import type { TankCalculatedStats } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { getTile } from '../data/tiles';
-import { STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX } from './types';
+import { EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX } from './types';
 import { divisionTileId, getTileOwner } from './theater';
 import { isFriendly } from './fogOfWar';
 import { emitEvent, getCause, setCause } from './causality';
@@ -985,6 +985,32 @@ export function surrenderDivision(w: WorldState, c: number, divisionId: number, 
 }
 
 const GEAR_TYPES = ['infantryGear', 'armor', 'artillery', 'supportGear'] as const;
+
+/** Most strength a division at the front gets from the new weapons of a week. */
+const NEW_WEAPONS_STRENGTH = 5;
+
+/**
+ * The weapons made this week go to the divisions at the front first, weakest first, even while they
+ * fight; only what they do not need stays in the stores.
+ */
+export function reinforceFromProduction(w: WorldState, c: number, divisions: readonly DivisionUnit[]): void {
+  const left = GEAR_TYPES.map((t) => w.equipmentWeeklyProd[c * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX[t]]);
+  for (const div of divisions) {
+    const share = (full: number, strength: number) => Math.round((full * strength) / 100);
+    for (let gain = Math.min(NEW_WEAPONS_STRENGTH, Math.floor(100 - div.strength)); gain >= 1; gain--) {
+      const to = r1(div.strength + gain);
+      const men = share(div.stats.manpowerCost, to) - share(div.stats.manpowerCost, div.strength);
+      const gear = GEAR_TYPES.map((t) => share(div.stats.equipmentCost[t], to) - share(div.stats.equipmentCost[t], div.strength));
+      if (gear.some((n, i) => n > left[i] || n > getEquipmentCount(w, c, GEAR_TYPES[i])) || !drawReplacements(w, c, men)) continue;
+      gear.forEach((n, i) => {
+        left[i] -= n;
+        addEquipment(w, c, GEAR_TYPES[i], -n);
+      });
+      div.strength = to;
+      break;
+    }
+  }
+}
 
 /**
  * Restores up to `REINFORCE_STRENGTH_PER_DAY` strength, paid from the manpower pool and the

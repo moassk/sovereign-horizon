@@ -32,6 +32,9 @@ import {
   totalForces,
 } from '../util';
 
+/** Rounds fired for each one that counts: misses, duds and warning shots empty the stores too. */
+const AMMO_BURN = 1.6;
+
 function strike(w: WorldState, war: War, from: number, to: number): number {
   const fromCmd = commanderBonuses(w, from);
   const supplyThroughput = getSupplyThroughput(w, from);
@@ -41,8 +44,8 @@ function strike(w: WorldState, war: War, from: number, to: number): number {
   const interceptorsBefore = w.interceptors[to];
   const salvoM = Math.min(w.missiles[from], Math.max(0.5, w.missiles[from] * 0.012) * war.intensity * supplyEff);
   const salvoD = Math.min(w.drones[from], Math.max(1.0, w.drones[from] * 0.02) * war.intensity * supplyEff);
-  w.missiles[from] = Math.max(0, w.missiles[from] - salvoM);
-  w.drones[from] = Math.max(0, w.drones[from] - salvoD);
+  w.missiles[from] = Math.max(0, w.missiles[from] - salvoM * AMMO_BURN);
+  w.drones[from] = Math.max(0, w.drones[from] - salvoD * AMMO_BURN);
 
   const cyber = getCyberCombatModifiers(w, from, to);
   const toSat = getSatelliteBonuses(w, to);
@@ -50,7 +53,7 @@ function strike(w: WorldState, war: War, from: number, to: number): number {
   const coverage = ad / (ad + 14);
   const wanted = (salvoM + salvoD * 0.5) * coverage;
   const used = Math.min(w.interceptors[to], wanted);
-  w.interceptors[to] = Math.max(0, w.interceptors[to] - used);
+  w.interceptors[to] = Math.max(0, w.interceptors[to] - used * AMMO_BURN);
   // Early Warning satellite cues interceptors (+15% intercept efficiency) and cuts early-war surprise strike penalty by 35%
   const interceptEff = toSat.hasEarlyWarning ? 0.98 : 0.85;
   const intercepted = used * interceptEff;

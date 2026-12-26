@@ -33,6 +33,9 @@ export interface WarLosses {
   /** Rifles, armor, guns and support gear together. */
   equipmentLost: Figure;
   equipmentCaptured: Figure;
+  tanks: Figure;
+  aircraft: Figure;
+  ships: Figure;
   divisionsDestroyed: Figure;
 }
 
@@ -86,6 +89,9 @@ export function buildWarReport(w: WorldState, war: War): WarReport {
           c,
           losses ? losses.infantryGear + losses.armor + losses.artillery + losses.supportGear : 0,
         ),
+        tanks: figure(w, c, losses?.armor ?? 0),
+        aircraft: figure(w, c, losses?.aircraft ?? 0),
+        ships: figure(w, c, losses?.ships ?? 0),
         equipmentCaptured: figure(w, c, losses?.captured ?? 0),
         divisionsDestroyed: figure(w, c, losses?.divisions ?? 0),
       },
