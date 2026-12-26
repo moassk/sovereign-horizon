@@ -16,6 +16,7 @@ import { makeSubject } from './subjects';
 import { sendDivisionHome } from './homecoming';
 import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
+import { recordSpoils } from './warSummary';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
 import { COUNTRIES } from '../data/countries';
@@ -940,6 +941,7 @@ export function finalizePeaceConference(w: WorldState, conferenceId: number): bo
     adjustWorldTension(w, totalTensionAdded, 'peace_terms', { target: conf.loserIndex });
   }
 
+  recordSpoils(w, conf, overlord);
   conf.status = 'finalized';
   w.stats.peaceConferencesResolved++;
 

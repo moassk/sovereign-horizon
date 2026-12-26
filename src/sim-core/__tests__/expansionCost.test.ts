@@ -8,16 +8,14 @@ import {
   getExpansionDeterrenceScore,
   hashWorld,
   importWorldState,
-  monthlyDeterrenceTick,
   nuclearDeterrenceScore,
   runDays,
   setWorldTension,
-  startWar,
   weeklyOccupationTick,
 } from '../index';
 
 describe('P2.5 — Convex expansion cost (large neighbor costs more per zone than small neighbor)', () => {
-  it('increases garrison need, administration cost, resistance, and world tension per zone for a large neighbor vs a small neighbor', () => {
+  it('increases garrison need, resistance and lost stability per zone for a large neighbor vs a small neighbor', () => {
     const sau = COUNTRY_INDEX_BY_ID['SAU'];
     const kwt = COUNTRY_INDEX_BY_ID['KWT'];
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
@@ -55,34 +53,24 @@ describe('P2.5 — Convex expansion cost (large neighbor costs more per zone tha
     // 1. Per-zone profile costs strictly higher for large neighbor
     expect(largeProfile.overextensionMultiplier).toBeGreaterThan(smallProfile.overextensionMultiplier);
     expect(largeProfile.garrisonNeedPerZone).toBeGreaterThan(smallProfile.garrisonNeedPerZone);
-    expect(largeProfile.weeklyAdminCostBPerZone).toBeGreaterThan(smallProfile.weeklyAdminCostBPerZone);
+    // Holding land costs calm at home, no money and no world tension (N3.3, decided by the user).
+    expect(largeProfile.weeklyStabilityCost / largeProfile.occupiedZonesCount).toBeGreaterThan(smallProfile.weeklyStabilityCost / smallProfile.occupiedZonesCount);
+    expect([largeProfile.totalWeeklyAdminCostB, largeProfile.totalWeeklyWorldTension]).toEqual([0, 0]);
     expect(largeProfile.weeklyResistancePressurePerZone).toBeGreaterThan(smallProfile.weeklyResistancePressurePerZone);
-    expect(largeProfile.weeklyWorldTensionPerZone).toBeGreaterThan(smallProfile.weeklyWorldTensionPerZone);
 
     // 2. Run 4 weekly occupation ticks + 1 monthly deterrence tick and verify actual per-zone costs
-    // Occupation counts most while a war is on; in peace its share of world tension is capped (worldTension.ts).
-    for (const w of [wSmall, wLarge]) startWar(w, w.index['IND'], w.index['PAK'], [], 0.8, true);
-    const smallTreasury0 = wSmall.treasury[sau];
-    const largeTreasury0 = wLarge.treasury[sau];
-    const smallTension0 = wSmall.worldTension;
-    const largeTension0 = wLarge.worldTension;
-
+    const calm = [wSmall, wLarge].map((w) => w.stability[sau]);
+    const [money, tension] = [wLarge.treasury[sau], wLarge.worldTension];
     for (let wk = 0; wk < 4; wk++) {
       weeklyOccupationTick(wSmall);
       weeklyOccupationTick(wLarge);
       wSmall.weeklyTicks++;
       wLarge.weeklyTicks++;
     }
-    monthlyDeterrenceTick(wSmall);
-    monthlyDeterrenceTick(wLarge);
-
-    const smallAdminPerZone = (smallTreasury0 - wSmall.treasury[sau]) / smallProfile.occupiedZonesCount;
-    const largeAdminPerZone = (largeTreasury0 - wLarge.treasury[sau]) / largeProfile.occupiedZonesCount;
-    expect(largeAdminPerZone).toBeGreaterThan(smallAdminPerZone);
-
-    const smallTensionPerZone = (wSmall.worldTension - smallTension0) / smallProfile.occupiedZonesCount;
-    const largeTensionPerZone = (wLarge.worldTension - largeTension0) / largeProfile.occupiedZonesCount;
-    expect(largeTensionPerZone).toBeGreaterThan(smallTensionPerZone);
+    const lost = [wSmall, wLarge].map((w, i) => calm[i] - w.stability[sau]);
+    expect(lost[1] / largeProfile.occupiedZonesCount).toBeGreaterThan(lost[0] / smallProfile.occupiedZonesCount);
+    expect(wLarge.treasury[sau]).toBe(money);
+    expect(wLarge.worldTension).toBe(tension);
 
     const avgRes = (w: typeof wSmall, zoneIds: string[]) =>
       zoneIds.reduce((sum, id) => sum + (w.zoneOccupation[id]?.resistance ?? 0), 0) / zoneIds.length;

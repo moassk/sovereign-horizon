@@ -98,6 +98,7 @@ import {
 import { allianceProblem } from './ai/alliances';
 import { PP_COSTS } from './economy';
 import { setGasStop } from './plants';
+import { repairOccupied } from './warRuins';
 import { setPowerPriority } from './power';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
@@ -496,6 +497,12 @@ export function applyCommands(w: WorldState): void {
           () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop, factories: cmd.factories, plant: cmd.plant }).length > 0,
           () => getQueueBuildingQuote(w, c, cmd.buildingType, cmd.plant).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
         );
+        break;
+      case 'repairOccupied':
+      {
+        const result = repairOccupied(w, c, cmd.zoneId);
+        if (!result.ok) refuse(w, c, 'REPAIR_REJECTED', result.reasonAr);
+      }
         break;
       case 'setGasStop':
       {

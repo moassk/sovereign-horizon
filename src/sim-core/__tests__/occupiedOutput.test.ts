@@ -23,6 +23,10 @@ describe('5E2.4 — occupied resources need guards', () => {
     };
     const before = oil();
     for (let week = 0; week < 6; week++) weeklyOccupationTick(w);
+    // Nothing in the first year (N3.3).
+    expect(state().output).toBe(0);
+    w.day += 365;
+    for (let week = 0; week < 6; week++) weeklyOccupationTick(w);
     expect(state().output).toBeGreaterThan(10);
     expect(oil()).toBeGreaterThan(before);
 

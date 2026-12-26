@@ -5,6 +5,7 @@
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
 import { powerDemand, powerSupply } from '../power';
+import { aiRepairOccupied } from '../warRuins';
 import { bestPlant, plantOutput } from '../plants';
 import { BUILDING_DEFS, getAvailableCivilianFactories, getBuildingCount, getBuildingSlotsUsed, getEffectiveBuildingSlotsMax, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
 import {
@@ -161,6 +162,7 @@ export function aiForces(w: WorldState, c: number): void {
   const error = w.lastCommandError;
   const enemies = enemiesAtWar(w, c);
   aiBuild(w, c, enemies.length > 0);
+  aiRepairOccupied(w, c);
   aiNavy(w, c, enemies);
   aiAir(w, c, enemies);
   aiMercenaries(w, c, enemies);

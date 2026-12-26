@@ -67,7 +67,7 @@ import { recomputeStrategicResources } from './strategicResources';
 import { skipPastTreeEvents } from './systems/treeEvents';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 57;
+export const SAVE_VERSION = 58;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
