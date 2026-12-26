@@ -47,6 +47,7 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
   total += count + own;
 }
 const start = read('start.json');
+for (const list of [start?.upTo1995, start?.allMilitary2000]) if (!Array.isArray(list)) err('start.json', 'قائمة upTo1995 أو allMilitary2000 ناقصة');
 for (const [nation, ids] of Object.entries(start?.nations ?? {})) {
   for (const id of ids) if (!years.has(id)) err('start.json', `${nation}: بحث غير موجود "${id}"`);
 }

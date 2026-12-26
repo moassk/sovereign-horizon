@@ -1,3 +1,4 @@
+import { deployTrainedDivision } from '../divisions';
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_INDEX_BY_ID } from '../../data';
 import { assessWar, WAR_RISK, warStillWorthIt } from '../ai/warRisk';
@@ -117,6 +118,8 @@ describe('E11 — the AI weighs a war first', () => {
   it('sees when going on costs more than it brings', () => {
     const w = goodWar();
     const [irq, kwt] = [c('IRQ'), c('KWT')];
+    // Against an army with some weight: the two divisions of 2000 would be no test.
+    for (const id of ['infantry_div', 'infantry_div', 'armored_bde']) deployTrainedDivision(w, kwt, id, id);
     const war = startWar(w, irq, kwt, [], 0.8, true)!;
     war.front = 40;
     expect(warStillWorthIt(w, irq, kwt)).toBe(true);

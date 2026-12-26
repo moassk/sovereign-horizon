@@ -13,6 +13,7 @@ import { spendTreasuryOrDebt, creditBlockReason } from './economy';
 import { getTile, getZoneTiles } from '../data/tiles';
 import { getStrategicZoneById, getZoneOwner } from './theater';
 import type { ZoneWorkType } from './types';
+import { factories2000 } from '../data/powerClass';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
@@ -326,11 +327,7 @@ export function initializeBuildingsForWorld(
     const base = c * BUILDING_TYPE_COUNT;
     const coastal = isCoastalCountry(d.countryId);
     const ind = industryLevel[c] ?? 0;
-    const gdpLog = Math.log10(Math.max(2, d.gdpBillions));
-    const tierBonus = d.aiTier === 1 ? 3 : d.aiTier === 2 ? 1 : 0;
-
-    const civ = Math.round(clamp(2 + gdpLog * 3.2 + tierBonus, 2, 26));
-    const mil = Math.round(clamp(1 + ind * 2.5 + (d.milSpendPct / 3) + (d.aiTier === 1 ? 2 : 0), 1, 18));
+    const [civ, mil] = factories2000(d.countryId, d.gdpBillions, d.populationM, d.milSpendPct);
     const dock = coastal ? Math.round(clamp(1 + (d.aiTier === 1 ? 2 : 0) + (ind >= 2 ? 2 : 0), 1, 10)) : 0;
     const refinery = d.energyBalance > 20 ? Math.round(clamp(2 + d.energyBalance / 30, 2, 6)) : d.gdpBillions > 200 ? 2 : 1;
     const extraction = Math.round(clamp(1 + (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0) + (ind >= 2 ? 1 : 0), 1, 8));
@@ -343,7 +340,7 @@ export function initializeBuildingsForWorld(
     const radar = Math.round(clamp(1 + ind + (d.aiTier === 1 ? 1 : 0), 1, 5));
     const antiAir = Math.round(clamp(1 + ind + (d.milSpendPct > 4 ? 1 : 0), 1, 5));
     const powerDemand = civ * 1.0 + mil * 1.2 + dock * 1.1 + refinery * 0.9 + extraction * 0.8 + radar * 0.7;
-    const powerPlant = Math.round(clamp(Math.ceil(powerDemand / 5.5), 1, 16));
+    const powerPlant = Math.round(clamp(Math.ceil(powerDemand / 5.5), 1, 30));
     const silo = Math.round(clamp(1 + (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0), 1, 6));
 
     buildings[base + BUILDING_INDEX.civilianFactory] = civ;

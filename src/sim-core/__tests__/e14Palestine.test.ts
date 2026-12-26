@@ -164,7 +164,7 @@ describe('E14 the ways out', () => {
 describe('E14b the Israeli army', () => {
   it('has the size of 2000 and stands on the defensive when neighbours outnumber it together', () => {
     const { w, isr } = palestine();
-    expect(w.divisions[isr]).toHaveLength(10);
+    expect(w.divisions[isr]).toHaveLength(12);
     const [egy, syr, jor] = ['EGY', 'SYR', 'JOR'].map((id) => w.index[id]);
     expect(isOutnumbered(w, isr, [egy])).toBe(false);
     expect(isOutnumbered(w, isr, [syr, jor])).toBe(false);

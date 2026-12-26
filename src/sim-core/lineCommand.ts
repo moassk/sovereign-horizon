@@ -21,6 +21,8 @@ export const AI_RESERVE_SHARE = 0.2;
 /** A defended tile is attacked only with this much more strength than its defenders. */
 export const AI_ATTACK_RATIO = 1.4;
 const MIN_FIT_STRENGTH = 25;
+/** Divisions that stay in a capital on the front line when the others attack. */
+const CAPITAL_GUARD = 3;
 const MIN_ATTACK_ORGANIZATION = 0.5;
 
 /** What a division can put into a fight today, by the same measures the battle uses. */
@@ -136,6 +138,8 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
   const holders = new Map<string, number>();
   for (const d of army) holders.set(postOf(d), (holders.get(postOf(d)) ?? 0) + 1);
   const onBorder = new Set(border);
+  const capital = getTile(`${w.ids[c]}_capital`)?.id;
+  const guard = Math.min(CAPITAL_GUARD, Math.max(1, Math.floor(army.length / 4)));
   /** A division that can leave its post without opening a hole in the line. */
   const spare = (d: DivisionUnit) =>
     !busy.has(d.id) && (!onBorder.has(divisionTileId(d)) || holders.get(divisionTileId(d))! > 1);
@@ -201,10 +205,17 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
   for (const plan of plans) {
     if (plan.ratio < AI_ATTACK_RATIO) continue;
     if (isPocket(w, c, plan.tile, viewer.seesDivision)) continue;
-    // A lone holder may attack only when the target is all it faces: the line then moves with it.
-    const canLeave = (d: DivisionUnit) =>
-      spare(d) ||
-      getTile(divisionTileId(d))!.neighbors.every((n) => n === plan.tile || !enemies.includes(getTileOwner(w, n)));
+    // A post is given up only when the target is all it faces: the line then moves with it. Otherwise
+    // some divisions stay behind, more of them in the capital.
+    const leaving = new Map<string, number>();
+    const canLeave = (d: DivisionUnit) => {
+      const from = divisionTileId(d);
+      if (from !== capital && getTile(from)!.neighbors.every((n) => n === plan.tile || !enemies.includes(getTileOwner(w, n)))) return true;
+      const gone = leaving.get(from) ?? 0;
+      if (onBorder.has(from) && holders.get(from)! - gone <= (from === capital ? guard : 1)) return false;
+      leaving.set(from, gone + 1);
+      return true;
+    };
     let ready = plan.attackers.filter((d) => !busy.has(d.id) && canLeave(d));
     if (attackStrength(ready) < plan.defence * AI_ATTACK_RATIO) continue;
     if (plan.defence === 0) ready = ready.slice(0, 1);

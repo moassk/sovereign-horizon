@@ -258,6 +258,10 @@ export const CORE_EQUIPMENT_2000: Readonly<Record<string, Record<ClassicType, nu
     casBombers: 152,
     transportPlanes: 104,
   },
+  // The land forces of these neighbours are not in FORCES_2000.md: about a third of the paper strength runs.
+  SYR: { infantryGear: 5200, armor: 1500, artillery: 900, supportGear: 380, transportShips: 2, warships: 4, fighters: 110, casBombers: 50, transportPlanes: 8 },
+  JOR: { infantryGear: 2600, armor: 480, artillery: 260, supportGear: 300, transportShips: 2, warships: 2, fighters: 36, casBombers: 18, transportPlanes: 6 },
+  YEM: { infantryGear: 1900, armor: 300, artillery: 210, supportGear: 140, transportShips: 3, warships: 3, fighters: 26, casBombers: 12, transportPlanes: 4 },
   ISR: {
     infantryGear: 7500,
     armor: 2720,

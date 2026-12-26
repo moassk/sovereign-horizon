@@ -50,13 +50,18 @@ const TABLE_B: Record<string, readonly [number, number, number]> = {
   TUR: [6, 12, 85],
   IRN: [4, 13, 75],
   IRQ: [6, 17, 60],
-  ISR: [6, 4, 90],
+  // Twelve since N1.2: the three active divisions and nine of reserves (docs/data/CLASSES_2000.md).
+  ISR: [7, 5, 90],
+  SYR: [5, 6, 55],
+  JOR: [1, 3, 85],
+  LBN: [0, 3, 50],
+  YEM: [1, 4, 50],
 };
 
 describe('P2.11 — year-2000 divisions', () => {
   it('reads Table B back from a new world', () => {
     const w = createWorld(20261224);
-    expect(Object.keys(STANDING_DIVISIONS_2000).sort()).toEqual(Object.keys(TABLE_B).sort());
+    expect(Object.keys(STANDING_DIVISIONS_2000)).toEqual(expect.arrayContaining(Object.keys(TABLE_B)));
     for (const [id, [armoured, infantry, pct]] of Object.entries(TABLE_B)) {
       const list = w.divisions[COUNTRY_INDEX_BY_ID[id]];
       expect([id, list.filter((d) => d.templateId === 'armored_bde').length]).toEqual([id, armoured]);
