@@ -19,9 +19,13 @@ const STEP = 0.04; // raster cell in degrees (~4 km)
 const KM_PER_DEG = 111;
 /** Target area of one tile; a zone gets between 1 and MAX_TILES. */
 const TILE_AREA_KM2 = 45_000;
+/** Nations the player fights over are cut finer. */
+const AREA = { SAU: 27_000, YEM: 20_000, IRQ: 16_000, SYR: 12_500, JOR: 10_500, IRN: 30_000, OMN: 18_000, EGY: 28_000 };
 /** Small land that matters is cut finer: tile area, distance between seeds and border needed, for these nations. */
 const FINE = { PSE: { area: 1_100, seedKm: 14, contact: 1, least: 2 } };
-const MAX_TILES = 8;
+const MAX_TILES = 16;
+/** Zones that are real provinces: each grows inside its own borders (scripts/data, from Natural Earth). */
+const PROVINCES = { SAU: JSON.parse(readFileSync('scripts/data/sau-provinces.json', 'utf8')).provinces };
 /** Shared border (in raster cell edges, ~4 km each) below which two tiles do not touch. */
 const MIN_CONTACT_CELLS = 11;
 /** Zone cities further apart than this get waypoint tiles on the road between them. */
@@ -85,6 +89,16 @@ const nearest = (point, list, pos) => {
   return best;
 };
 
+/** The province of every cell; a cell just off the coast or the frontier belongs to the nearest one. */
+function provinceOfCells(cells, zones, provinces) {
+  const labels = new Map();
+  zones.forEach((z, zi) => {
+    for (const [x, y] of rasterize(provinces[z.id].map((ring) => [ring]))) labels.set(`${x},${y}`, zi);
+  });
+  const known = cells.filter(([x, y]) => labels.has(`${x},${y}`));
+  return cells.map((cell) => labels.get(`${cell[0]},${cell[1]}`) ?? labels.get(`${known[nearest(at(cell), known, at)]}`));
+}
+
 const tiles = [];
 const cellTile = new Map(); // "x,y" -> tile index
 const land3d = await relief(rivers, STEP);
@@ -103,12 +117,19 @@ const parts = SPLIT.flatMap((id) => {
 
 for (const { id, c, zones, polygons } of parts) {
   const cells = rasterize(polygons);
-  const zoneOfCell = cells.map((cell) => nearest(at(cell), zones, (z) => [z.lng, z.lat]));
+  // Each zone of these is one piece of land: real provinces, or land grown from its city along mountains and rivers.
+  const provinces = Boolean(AREA[id]);
+  const zoneOfCell = PROVINCES[id]
+    ? provinceOfCells(cells, zones, PROVINCES[id])
+    : provinces
+      ? growTiles(cells, zones.map((z) => ({ zone: z, point: [z.lng, z.lat], main: true })), land3d, STEP, false)
+      : cells.map((cell) => nearest(at(cell), zones, (z) => [z.lng, z.lat]));
 
   const seeds = [];
   zones.forEach((z) => seeds.push({ zone: z, point: [z.lng, z.lat], main: true }));
   // Waypoints on long roads between neighbouring cities of the same country.
   zones.forEach((a) => {
+    if (provinces) return; // Filled each by itself below.
     for (const bid of a.landNeighbors) {
       const b = graph.byId.get(bid);
       if (b.countryIndex !== c || a.id >= b.id) continue;
@@ -128,11 +149,11 @@ for (const { id, c, zones, polygons } of parts) {
     const own = cells.filter((_, i) => zoneOfCell[i] === zi);
     const area = own.reduce((s, cell) => s + (STEP * KM_PER_DEG) ** 2 * Math.cos((at(cell)[1] * Math.PI) / 180), 0);
     const fine = FINE[id];
-    const want = Math.max(fine?.least ?? 1, Math.min(MAX_TILES, Math.round(area / (fine?.area ?? TILE_AREA_KM2))));
+    const want = Math.max(fine?.least ?? (provinces ? 2 : 1), Math.min(MAX_TILES, Math.round(area / (fine?.area ?? AREA[id] ?? TILE_AREA_KM2))));
     const sample = own.filter((_, i) => fine || i % 7 === 0).map(at);
     while (seeds.filter((s) => s.zone === z).length < want && sample.length > 0) {
       let best = null;
-      let bestD = fine?.seedKm ?? 40;
+      let bestD = fine?.seedKm ?? (AREA[id] ? 25 : 40);
       for (const p of sample) {
         const d = Math.min(...seeds.map((s) => km(p, s.point)));
         if (d > bestD) [bestD, best] = [d, p];
@@ -145,7 +166,15 @@ for (const { id, c, zones, polygons } of parts) {
   const first = tiles.length;
   const serial = new Map();
   const members = seeds.map(() => []);
-  const grown = growTiles(cells, seeds, land3d, STEP);
+  const grown = new Array(cells.length);
+  if (!provinces) growTiles(cells, seeds, land3d, STEP).forEach((s, i) => (grown[i] = s));
+  else {
+    zones.forEach((z, zi) => {
+      const own = cells.map((_, i) => i).filter((i) => zoneOfCell[i] === zi);
+      const mine = seeds.map((_, i) => i).filter((i) => seeds[i].zone === z);
+      growTiles(own.map((i) => cells[i]), mine.map((i) => seeds[i]), land3d, STEP).forEach((s, k) => (grown[own[k]] = mine[s]));
+    });
+  }
   cells.forEach((cell, i) => members[grown[i]].push(cell));
   const labels = new Map();
   seeds.forEach((s, i) => {
@@ -257,21 +286,27 @@ for (const t of tiles) {
 // `<zoneId>.<n>`. Seas not listed here are one tile each.
 const SEA = [
   ['arabian_gulf', 51.2, 26.9, ['arabian_gulf.2', 'arabian_gulf.3', 'arabian_gulf.4']],
-  ['arabian_gulf.2', 49.4, 29.0, []],
+  ['arabian_gulf.2', 49.4, 29.0, ['arabian_gulf.6']],
+  ['arabian_gulf.6', 48.7, 29.45, []],
   ['arabian_gulf.3', 50.6, 27.9, ['arabian_gulf.2']],
   ['arabian_gulf.4', 53.2, 25.7, ['arabian_gulf.5']],
   ['arabian_gulf.5', 54.9, 25.9, ['strait_of_hormuz']],
   ['strait_of_hormuz', 56.6, 25.8, ['strait_of_hormuz.2']],
   ['strait_of_hormuz.2', 57.8, 24.8, ['strait_of_hormuz.3']],
-  ['strait_of_hormuz.3', 59.9, 23.4, ['indian_ocean', 'bab_el_mandeb.3']],
+  ['strait_of_hormuz.3', 59.9, 23.4, ['indian_ocean', 'strait_of_hormuz.4']],
+  ['strait_of_hormuz.4', 59.6, 20.6, ['indian_ocean', 'bab_el_mandeb.4']],
   ['red_sea', 38.2, 21.4, ['red_sea.3', 'red_sea.4']],
-  ['red_sea.2', 34.0, 27.1, ['red_sea.3', 'mediterranean.2']],
+  ['red_sea.2', 34.0, 27.1, ['red_sea.6', 'mediterranean.2']],
+  ['red_sea.6', 35.3, 25.9, ['red_sea.3']],
   ['red_sea.3', 36.4, 24.6, []],
-  ['red_sea.4', 40.0, 18.4, ['red_sea.5']],
-  ['red_sea.5', 41.7, 15.6, ['bab_el_mandeb']],
+  ['red_sea.4', 39.6, 19.2, ['red_sea.7']],
+  ['red_sea.7', 40.7, 17.2, ['red_sea.5']],
+  ['red_sea.5', 41.7, 15.6, ['red_sea.8']],
+  ['red_sea.8', 42.6, 14.1, ['bab_el_mandeb']],
   ['bab_el_mandeb', 44.2, 12.6, ['bab_el_mandeb.2']],
   ['bab_el_mandeb.2', 45.8, 12.2, ['bab_el_mandeb.3']],
-  ['bab_el_mandeb.3', 49.5, 13.2, ['indian_ocean']],
+  ['bab_el_mandeb.3', 49.0, 13.0, ['indian_ocean', 'bab_el_mandeb.4']],
+  ['bab_el_mandeb.4', 53.4, 15.0, ['indian_ocean']],
   ['mediterranean', 22.5, 34.8, ['atlantic', 'black_sea', 'mediterranean.3', 'mediterranean.4']],
   ['mediterranean.2', 31.8, 32.0, ['mediterranean.3', 'mediterranean.5']],
   ['mediterranean.3', 28.3, 33.4, ['mediterranean.4']],

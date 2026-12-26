@@ -11,7 +11,7 @@ import { clamp, findWar, rel } from '../util';
 export type BorderClash = string | { with: string; force: number };
 
 /** Where each clash of the tree files happens. ISIS is not a nation on the map. */
-const CLASH_ZONE: Record<string, string> = { YEM: 'SAU_asir', ISIS: 'IRQ_mosul', ISR: 'IRN_isfahan' };
+const CLASH_ZONES: Record<string, readonly string[]> = { YEM: ['SAU_asir', 'SAU_jazan', 'SAU_najran'], ISIS: ['IRQ_mosul'], ISR: ['IRN_isfahan'] };
 const CLASH_ORGANIZATION = 25;
 const CLASH_STRENGTH = 12;
 
@@ -19,7 +19,7 @@ const CLASH_STRENGTH = 12;
 export function borderClash(w: WorldState, c: number, clash: BorderClash): void {
   const { with: other, force } = typeof clash === 'string' ? { with: clash, force: 1 } : clash;
   for (const div of w.divisions[c]) {
-    if (div.zoneId !== CLASH_ZONE[other]) continue;
+    if (!CLASH_ZONES[other]?.includes(div.zoneId)) continue;
     div.organization = Math.round(clamp(div.organization - CLASH_ORGANIZATION * force, 0, 100) * 10) / 10;
     // A clash thins a division but does not wipe it out.
     div.strength = Math.round(Math.max(Math.min(div.strength, 10), div.strength - CLASH_STRENGTH * force) * 10) / 10;

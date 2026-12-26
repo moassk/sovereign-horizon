@@ -51,13 +51,21 @@ interface RawZoneSeed {
 
 /** 4–8 historical strategic land zones per core nation (SAU, ARE, IRN, IRQ, EGY, TUR, USA, RUS, CHN). */
 const CORE_NATION_ZONES: Readonly<Record<string, readonly RawZoneSeed[]>> = {
+  // The thirteen provinces, each on its real seat. The ids of the first six are older than the provinces.
   SAU: [
-    { slug: 'riyadh', nameAr: 'الرياض (الوسطى)', lng: 46.7, lat: 24.7, terrain: 'urban', hasPort: false, hasAirbase: true },
-    { slug: 'eastern', nameAr: 'المنطقة الشرقية والظهران', lng: 50.1, lat: 26.3, terrain: 'coastal', hasPort: true, hasAirbase: true },
-    { slug: 'jeddah', nameAr: 'جدة ومكة (الحجاز)', lng: 39.2, lat: 21.5, terrain: 'coastal', hasPort: true, hasAirbase: true },
-    { slug: 'tabuk', nameAr: 'تبوك (الشمال الغربي)', lng: 36.6, lat: 28.4, terrain: 'desert', hasPort: false, hasAirbase: true },
-    { slug: 'north_border', nameAr: 'الحدود الشمالية وحفر الباطن', lng: 45.9, lat: 28.4, terrain: 'desert', hasPort: false, hasAirbase: false },
-    { slug: 'asir', nameAr: 'عسير وجازان (الجنوب)', lng: 42.5, lat: 18.2, terrain: 'mountain', hasPort: true, hasAirbase: true },
+    { slug: 'riyadh', nameAr: 'منطقة الرياض', lng: 46.7, lat: 24.7, terrain: 'urban', hasPort: false, hasAirbase: true },
+    { slug: 'eastern', nameAr: 'المنطقة الشرقية', lng: 50.0, lat: 26.35, terrain: 'coastal', hasPort: true, hasAirbase: true },
+    { slug: 'jeddah', nameAr: 'منطقة مكة المكرمة', lng: 39.25, lat: 21.5, terrain: 'coastal', hasPort: true, hasAirbase: true },
+    { slug: 'tabuk', nameAr: 'منطقة تبوك', lng: 36.6, lat: 28.4, terrain: 'desert', hasPort: true, hasAirbase: true },
+    { slug: 'north_border', nameAr: 'منطقة الحدود الشمالية', lng: 41.02, lat: 30.95, terrain: 'desert', hasPort: false, hasAirbase: false },
+    { slug: 'asir', nameAr: 'منطقة عسير', lng: 42.5, lat: 18.25, terrain: 'mountain', hasPort: false, hasAirbase: true },
+    { slug: 'madinah', nameAr: 'منطقة المدينة المنورة', lng: 39.6, lat: 24.47, terrain: 'desert', hasPort: true, hasAirbase: true },
+    { slug: 'qassim', nameAr: 'منطقة القصيم', lng: 43.97, lat: 26.33, terrain: 'desert', hasPort: false, hasAirbase: false },
+    { slug: 'hail', nameAr: 'منطقة حائل', lng: 41.7, lat: 27.52, terrain: 'desert', hasPort: false, hasAirbase: false },
+    { slug: 'jouf', nameAr: 'منطقة الجوف', lng: 40.2, lat: 29.97, terrain: 'desert', hasPort: false, hasAirbase: false },
+    { slug: 'jazan', nameAr: 'منطقة جازان', lng: 42.6, lat: 16.95, terrain: 'coastal', hasPort: true, hasAirbase: false },
+    { slug: 'najran', nameAr: 'منطقة نجران', lng: 44.2, lat: 17.5, terrain: 'desert', hasPort: false, hasAirbase: false },
+    { slug: 'baha', nameAr: 'منطقة الباحة', lng: 41.47, lat: 20.02, terrain: 'mountain', hasPort: false, hasAirbase: false },
   ],
   ARE: [
     { slug: 'abudhabi', nameAr: 'أبوظبي', lng: 54.4, lat: 24.5, terrain: 'urban', hasPort: true, hasAirbase: true },
@@ -177,6 +185,17 @@ const NON_CORE_ZONE_POINTS: Readonly<Record<string, ReadonlyArray<readonly [numb
   MNE: [[19.26, 42.44]], XKX: [[20.87, 42.57]], TTO: [[-61.51, 10.67]], SSD: [[31.58, 4.85]],
 };
 
+/** Nations whose zones touch as on a real map, instead of a ring around the capital. */
+const REAL_BORDERS: Readonly<Record<string, ReadonlyArray<readonly [string, string]>>> = {
+  SAU: [
+    ['riyadh', 'eastern'], ['riyadh', 'qassim'], ['riyadh', 'hail'], ['riyadh', 'madinah'], ['riyadh', 'jeddah'], ['riyadh', 'asir'], ['riyadh', 'najran'],
+    ['eastern', 'north_border'], ['eastern', 'hail'], ['eastern', 'qassim'], ['eastern', 'najran'],
+    ['jeddah', 'madinah'], ['jeddah', 'baha'], ['jeddah', 'asir'], ['asir', 'baha'], ['asir', 'jazan'], ['asir', 'najran'],
+    ['madinah', 'tabuk'], ['madinah', 'hail'], ['madinah', 'qassim'], ['qassim', 'hail'], ['tabuk', 'hail'], ['tabuk', 'jouf'],
+    ['jouf', 'hail'], ['jouf', 'north_border'], ['north_border', 'hail'],
+  ],
+};
+
 /** Borders of small, broken-up land that the nearest pair of zones alone does not cover. */
 const EXTRA_LAND_LINKS: ReadonlyArray<readonly [string, string]> = [
   ['PSE_gaza', 'ISR_coast'],
@@ -186,6 +205,14 @@ const EXTRA_LAND_LINKS: ReadonlyArray<readonly [string, string]> = [
   ['PSE_hebron', 'ISR_capital'],
   ['PSE_capital', 'JOR_capital'],
   ['PSE_nablus', 'JOR_capital'],
+  // The long borders of Saudi Arabia, which two pairs of zones do not cover.
+  ['SAU_jazan', 'YEM_capital'],
+  ['SAU_najran', 'YEM_capital'],
+  ['SAU_najran', 'YEM_frontier'],
+  ['SAU_eastern', 'YEM_frontier'],
+  ['SAU_eastern', 'IRQ_basra'],
+  ['SAU_jouf', 'JOR_capital'],
+  ['SAU_tabuk', 'JOR_frontier'],
 ];
 
 /** Strategic sea-crossing pairs connecting coastal zones across named SeaZoneIds. */
@@ -247,7 +274,13 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
         seaLinks: [],
       }));
       // Connect internal zones in a connected chain + hub-to-capital links
-      for (let i = 0; i < created.length; i++) {
+      const real = REAL_BORDERS[d.countryId];
+      for (const [a, b] of real ?? []) {
+        const [x, y] = [a, b].map((slug) => created.find((z) => z.id === `${d.countryId}_${slug}`)!);
+        x.landNeighbors.push(y.id);
+        y.landNeighbors.push(x.id);
+      }
+      for (let i = 0; i < created.length && !real; i++) {
         // Land that does not touch the rest of its nation (Gaza) has no road to it.
         if (core[i].apart) continue;
         if (i > 0) {

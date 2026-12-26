@@ -86,7 +86,7 @@ describe('the stock', () => {
     const arm = deployTrainedDivision(w, sau, 'armored_bde', 'د');
     const attack = (id: number) => computeSideCombatPower(w, sau, [id], 'plains', true, false, false);
     const defence = (id: number) => computeSideCombatPower(w, sau, [id], 'plains', false, false, false);
-    const eta = () => marchEtaDays(w, { ...arm, targetZoneId: 'SAU_jeddah', path: ['SAU_jeddah'], moveProgress: 0 })!;
+    const eta = () => marchEtaDays(w, { ...arm, targetZoneId: 'SAU_jeddah', path: ['SAU_riyadh.2', 'SAU_riyadh.3', 'SAU_riyadh.2', 'SAU_riyadh.3', 'SAU_jeddah'], moveProgress: 0 })!;
     w.resourceStockpile[oil] = 50;
     const wet = { inf: attack(inf.id), arm: attack(arm.id), hold: defence(arm.id), eta: eta() };
     w.resourceStockpile[oil] = 0;

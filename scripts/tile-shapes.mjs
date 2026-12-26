@@ -78,9 +78,10 @@ const ROAD_SHARE = 0.65;
 
 /**
  * Gives every cell the index of its seed. Seeds keep their order; those that are not a city drift
- * towards the middle of their land, and each seed's speed is tuned until the sizes are even.
+ * towards the middle of their land, and each seed's speed is tuned until the sizes are even. With
+ * `even` false every seed grows at one speed from where it is: the land nearest to each city.
  */
-export function growTiles(cells, seeds, { rugged, isRiver }, step) {
+export function growTiles(cells, seeds, { rugged, isRiver }, step, even = true) {
   const index = new Map(cells.map(([x, y], i) => [`${x},${y}`, i]));
   const n = cells.length;
   const next = cells.map(([x, y]) => SIDES.map(([dx, dy]) => index.get(`${x + dx},${y + dy}`) ?? -1));
@@ -179,6 +180,10 @@ export function growTiles(cells, seeds, { rugged, isRiver }, step) {
       area[s] += cos[i];
       mid[s][0] += (cells[i][0] + 0.5) * step * cos[i];
       mid[s][1] += (cells[i][1] + 0.5) * step * cos[i];
+    }
+    if (!even) {
+      best = { uneven: 0, label };
+      break;
     }
     // Speeds swing around the right value: keep the most even round once the seeds stand still.
     const uneven = area.reduce((sum, v, k) => sum + Math.abs(Math.log((v + 1) / (want[k] + 1))), 0);

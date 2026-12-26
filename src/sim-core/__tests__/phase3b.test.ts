@@ -43,7 +43,8 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     const irqZones = getCountryStrategicZones(irq);
     const fjiZones = getCountryStrategicZones(fji);
     expect(sauZones.length).toBeGreaterThanOrEqual(4);
-    expect(sauZones.length).toBeLessThanOrEqual(8);
+    // The thirteen provinces (N3.5).
+    expect(sauZones.length).toBe(13);
     expect(irqZones.length).toBeGreaterThanOrEqual(4);
     expect(fjiZones.length).toBeGreaterThanOrEqual(1);
     expect(fjiZones.length).toBeLessThanOrEqual(3);
@@ -54,7 +55,8 @@ describe('Phase 3-B — Theater Zones, Frontlines, Battle Bubbles, Naval Fleets/
     const res = moveDivision(w, sau, div.id, dest.id);
     expect(res.ok).toBe(true);
     expect(div.targetZoneId).toBe(dest.id);
-    runDays(w, 12);
+    // The way from the edge of the country to the capital crosses more tiles since N3.5.
+    runDays(w, 20);
     expect(div.zoneId).toBe(dest.id);
     expect(div.targetZoneId).toBeNull();
 

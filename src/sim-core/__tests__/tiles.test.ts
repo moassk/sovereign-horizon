@@ -74,7 +74,7 @@ describe('3D2.1 — land tiles', () => {
 
   it('splits large zones into several tiles and marks river crossings', () => {
     expect(getZoneTiles('SAU_riyadh').length).toBeGreaterThanOrEqual(4);
-    expect(getZoneTiles('SAU_riyadh').length).toBeLessThanOrEqual(8);
+    expect(getZoneTiles('SAU_riyadh').length).toBeLessThanOrEqual(16);
     expect(tiles.some((t) => t.riverNeighbors.length > 0)).toBe(true);
   });
 

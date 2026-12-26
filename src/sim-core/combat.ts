@@ -92,13 +92,14 @@ export const RETREAT_LOSS = 0.08;
 const HOPELESS_RATIO = 0.68;
 const WORN_ORGANIZATION = 0.35;
 
-/** The neighbouring tile a beaten side falls back to: the emptiest one with the fewest enemies beside it. */
+/** The neighbouring tile a beaten side falls back to: one that is no trap, then the emptiest with the fewest enemies beside it. */
 function retreatTile(w: WorldState, c: number, from: LandTile): string | undefined {
   const crowd = (id: string) => w.divisions[c].filter((d) => divisionTileId(d) === id).length;
   const enemies = (id: string) => getTile(id)!.neighbors.filter((n) => findWar(w, c, getTileOwner(w, n)) !== undefined).length;
+  const trap = (id: string) => (isDivisionEncircled(w, c, { zoneId: getTile(id)!.zoneId, tileId: id }) ? 1 : 0);
   return from.neighbors
     .filter((n) => getTileOwner(w, n) === c)
-    .sort((a, b) => crowd(a) + enemies(a) - crowd(b) - enemies(b) || (a < b ? -1 : 1))[0];
+    .sort((a, b) => trap(a) - trap(b) || crowd(a) + enemies(a) - crowd(b) - enemies(b) || (a < b ? -1 : 1))[0];
 }
 
 /** An AI army under hopeless pressure leaves before it is broken, if a way out is open; it never leaves its capital. */
@@ -456,6 +457,22 @@ export function computeFlankingBonus(w: WorldState, battle: ActiveBattle): numbe
 
 /** Tiles are a fraction of a zone, so a step between them takes a fraction of the time. */
 export const TILE_STEP_SPEEDUP = 5;
+/** The step between two tiles of the first map, in km: finer tiles are crossed faster, so a road takes as long as before. */
+const USUAL_STEP_KM = 200;
+
+const stepShares = new Map<string, number>();
+/** 1 for a usual step, more for a short one. */
+function shortStep(from: string, to: string): number {
+  const key = `${from}>${to}`;
+  let share = stepShares.get(key);
+  if (share === undefined) {
+    const [a, b] = [getTile(from)?.center, getTile(to)?.center];
+    const km = a && b ? Math.hypot((a[0] - b[0]) * Math.cos(((a[1] + b[1]) * Math.PI) / 360), a[1] - b[1]) * 111 : USUAL_STEP_KM;
+    share = clamp(USUAL_STEP_KM / Math.max(1, km), 0.7, 2.5);
+    stepShares.set(key, share);
+  }
+  return share;
+}
 
 /** Sea tiles a troop transport passes between two shores, both ends counted. */
 export function seaVoyageTiles(fromZoneId: string, toZoneId: string): number {
@@ -491,13 +508,14 @@ function marchDailyStep(
   next: LandTile,
   fromZoneId: string,
   supplyStatus: number,
+  fromTileId: string = divisionTileId(div),
 ): number {
   // Ships do not care for the ground: loading, one day for each sea tile, unloading.
   if (div.moveSeaZoneId) return Math.ceil(1000 / voyageDays(fromZoneId, next.zoneId)) / 10;
   const speedMul = TERRAIN_MOVE_SPEED_MUL[next.terrain] * clamp(supplyStatus / 100, 0.4, 1);
   const traitSpeed =
     div.generalId === null ? 0 : (getEffectiveGeneralBonuses(w, c, div.generalId)?.speedBonusPct ?? 0);
-  const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
+  const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP * shortStep(fromTileId, next.id) : 1;
   // The train only helps while the line ahead stays in friendly hands.
   const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
   return dryMultiplier(w, c, div.stats, DRY_SPEED_LOSS) * 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
@@ -508,13 +526,15 @@ export function marchEtaDays(w: WorldState, div: DivisionUnit): number | null {
   if (!div.targetZoneId) return null;
   let days = 0;
   let from = div.zoneId;
+  let fromTile = divisionTileId(div);
   let progress = div.moveProgress;
   for (const id of div.path?.length ? div.path : [div.targetZoneId]) {
     const next = getTile(id);
     if (!next) return null;
     const supply = computeDivisionSupplyStatus(w, div.countryIndex, from);
-    days += Math.max(1, Math.ceil((100 - progress) / marchDailyStep(w, div.countryIndex, div, next, from, supply)));
+    days += Math.max(1, Math.ceil((100 - progress) / marchDailyStep(w, div.countryIndex, div, next, from, supply, fromTile)));
     from = next.zoneId;
+    fromTile = next.id;
     progress = 0;
   }
   return days;
