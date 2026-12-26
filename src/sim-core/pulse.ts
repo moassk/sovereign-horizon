@@ -7,6 +7,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { resolveDatedCrisis } from './datedCrises';
 import { changeCorruption } from './corruption';
 import { resolveOffer } from './offers';
 import { shiftGauge } from './palestineState';
@@ -95,7 +96,7 @@ export function computeGdpRanks(w: WorldState): Int16Array {
 }
 
 /** Choices put to the player's own nation: its tree, a crisis at home, an offer or a call to war. */
-const ADDRESSED_CHOICE = /^(tree|crisis|offer|warcall|ceasefire|peaceoffer|dilemma|recession)[:_]/;
+const ADDRESSED_CHOICE = /^(dated|tree|crisis|offer|warcall|ceasefire|peaceoffer|dilemma|recession)[:_]/;
 
 /**
  * True only when the news concerns the player's nation (it is a party, or an ally or a neighbour of
@@ -984,6 +985,8 @@ export function resolveNewspaperChoice(
         resolveWorldWarChoice(w, c, choiceId);
       } else if (choiceId.startsWith('warcall:')) {
         resolveWarCall(w, c, choiceId);
+      } else if (choiceId.startsWith('dated:')) {
+        resolveDatedCrisis(w, c, choiceId);
       } else if (choiceId.startsWith('offer:')) {
         resolveOffer(w, c, choiceId);
       } else if (choiceId.startsWith('peaceoffer:')) {

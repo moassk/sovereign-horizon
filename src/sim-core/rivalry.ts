@@ -3,6 +3,7 @@
  * historical event brought (Iraq in 2003) is part of the story and wakes up nobody.
  */
 import { RIVALRIES } from '../data/rivalries';
+import { crisisAwake } from './datedCrises';
 import type { WorldState } from './types';
 import { adjustWorldTension, clamp } from './util';
 
@@ -40,8 +41,10 @@ export function rivalHeat(w: WorldState, a: number, b: number): number {
   const depth = rivalryDepth(w, a, b);
   if (depth === 0) return 0;
   const awake = clamp((rivalTension(w) - RIVALRY_TENSION.wakes) / (RIVALRY_TENSION.full - RIVALRY_TENSION.wakes), 0, 1);
+  // A crisis between the two wakes them up whatever the rest of the world does.
+  const roused = Math.max(awake, crisisAwake(w, a, b));
   const cold = clamp((40 - w.relations[a * w.n + b]) / 50, 0, 1);
-  return depth * awake * cold;
+  return depth * roused * cold;
 }
 
 /** Runs a dated historical event: the tension it brings is written down as part of the story. */

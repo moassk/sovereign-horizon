@@ -16,6 +16,7 @@ import { makeSubject } from './subjects';
 import { sendDivisionHome } from './homecoming';
 import { changeIraqRegime, lossesAreToCoalition } from './systems/iraq';
 import { endWar } from './actions';
+import { endLimitedWar } from './datedCrises';
 import { recordSpoils } from './warSummary';
 import { emitEvent, setCause } from './causality';
 import { adjustWorldTension } from './diplomacyWar';
@@ -157,6 +158,10 @@ export function openPeaceConference(
   if (loserIndex < 0 || loserIndex >= w.n) return null;
   if (lossesAreToCoalition(w, loserIndex)) {
     changeIraqRegime(w);
+    return null;
+  }
+  if (primaryWar?.limitedUntilDay !== undefined) {
+    endLimitedWar(w, primaryWar);
     return null;
   }
   if (primaryVictorIndex !== undefined && mayNotLose(w, loserIndex, primaryVictorIndex)) return null;

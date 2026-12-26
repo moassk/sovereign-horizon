@@ -509,6 +509,8 @@ export interface War {
   contributions?: Record<number, WarContribution>;
   /** Losses of each nation in this war's division battles (absent until the first battle). */
   casualties?: Record<number, BattleLosses>;
+  /** A war with a limited aim (datedCrises.ts) stops on this day, or when one side is beaten: nobody is conquered. */
+  limitedUntilDay?: number;
   /** The last day a battle began in it. */
   lastBattleDay?: number;
 }
@@ -2190,6 +2192,8 @@ export interface WorldState {
   nextCasusBelliId: number;
   defensiveGuarantees: DefensiveGuarantee[];
   nextGuaranteeId: number;
+  /** Dated crises under way, and the ones that have had their day. */
+  datedCrises: { open: { id: string; untilDay: number; awake: number; nextDay: number }[]; done: string[] };
   peaceConferences: PeaceConference[];
   /** Factories in ruins on occupied land, by zone. */
   warRuins: Record<string, WarRuin>;

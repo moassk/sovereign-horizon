@@ -1067,3 +1067,19 @@
   - `collapses`: `0` → `0`
   - Civilian and military factories of tier 1 in 2010: `45.8` → `92.4`
 - **Reason:** Requested by the user on 2026-12-26 (N2.1 to N2.4). Nations work on several projects at once, so they build about twice as much.
+
+## N3.1 to N3.4 - attrition, army sense, after the war, dated crises
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `4.65`
+  - `avgAlliancesFormed`: `18.1` → `17.95`
+  - `avgSanctionsImposed`: `19.8` → `20.5`
+  - `avgWorldGdpT`: `53.64` → `53.41`
+  - `avgStability`: `80.3` → `80`
+  - `avgOilPriceUsd`: `32.6` → `31.1`
+  - `avgMaxInflationPct`: `8.3` → `8.5`
+  - `worldTensionPerYear`: `[10,14.3,10.3,23.8,10.3,10.1,10.4,9.7,10.1,9.9]` → `[11.7,14.8,10.2,16.8,10.1,9.6,11.4,9.5,12.8,9.7]`
+  - `collapses`: `0` → `0`
+- **Reason:** Requested by the user on 2026-12-26 (message 3). Four dated crises can end in a war of limited aim. The rules of `warRisk.ts` did not change.

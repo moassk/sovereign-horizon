@@ -344,6 +344,7 @@ export function createWorld(
     nextCasusBelliId: 1,
     defensiveGuarantees: [],
     nextGuaranteeId: 1,
+    datedCrises: { open: [], done: [] },
     peaceConferences: [],
     warRuins: {},
     warSummaries: [],

@@ -33,6 +33,7 @@ import {
 import { weeklyEquipmentProductionTick } from './equipment';
 import { weeklyRuinsTick } from './warRuins';
 import { weeklyWarAttritionTick } from './warAttrition';
+import { dailyDatedCrisesTick } from './datedCrises';
 import { dailyPowerTick } from './power';
 import { dailyFuelTick } from './fuel';
 import { dailyImportTick } from './imports';
@@ -108,6 +109,7 @@ export function stepDay(w: WorldState): void {
   dailyShadowWarTick(w);
   dailyWarTick(w);
   dailyWorldWarTick(w);
+  dailyDatedCrisesTick(w);
   dailyIndependenceTick(w);
   dailyPeaceConferenceTick(w);
   dailyMercenaryBankruptcyCheck(w);
