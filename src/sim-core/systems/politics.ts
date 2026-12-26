@@ -1,6 +1,7 @@
 /**
  * MONTHLY TICK — Domestic stability, war weariness, diplomatic drift, and causal events.
  */
+import { changeCorruption } from '../corruption';
 import { researchValue } from '../researchValues';
 import { emitEvent, getCause, setCause } from '../causality';
 import { debtBurden } from '../economy';
@@ -45,7 +46,7 @@ export function monthlyPoliticsTick(w: WorldState): void {
 
     // Security & Anti-Corruption pillar governs monthly administrative corruption drift
     const corruptionDelta = secLevel === 2 ? -0.75 : secLevel === 0 ? 0.45 : -0.05;
-    w.corruption[i] = clamp(w.corruption[i] + corruptionDelta, 0, 100);
+    changeCorruption(w, i, corruptionDelta);
 
     const prevStab = w.stability[i];
     const inflPainMul = welLevel === 2 ? 0.65 : welLevel === 0 ? 1.2 : 1.0;

@@ -676,8 +676,11 @@ export interface GovDecisionView {
   id: string;
   nameAr: string;
   category: GovDecisionCategory;
-  /** Political power. */
+  /** Political power today: 25% more for each repeat. */
   cost: number;
+  /** The first price, and the days without the decision after which it holds again. */
+  baseCost?: number;
+  baseCostInDays?: number;
   days: number;
   cooldownDays: number;
   effectsAr: string;
@@ -2155,6 +2158,8 @@ export interface WorldState {
   govDecisions: { country: number; id: string; endsDay: number }[];
   /** `country:decision` -> the day it may be taken again. */
   govReadyDay: Record<string, number>;
+  /** How often a government repeated a decision, and the last day, by country and id. */
+  govUses: Record<string, { count: number; day: number }>;
   /** USD billions still owed on government loans, by country index. */
   loans: Record<number, number>;
   /** By country. */

@@ -4,7 +4,7 @@
  */
 import type { WorldState } from './types';
 
-export const PLAIN_STATE_KEYS = ['actionCooldowns', 'lastOilShockPrice', 'stabilityWarned', 'victoryStart', 'victoryEnabled', 'scriptedTension', 'worldWar', 'victoryHold', 'frontPlans', 'nextFrontPlanId', 'devMode', 'devUsed', 'devReveal', 'devJob', 'devScenario', 'govDecisions', 'govReadyDay', 'loans', 'research', 'aiPlans', 'upkeepWage', 'cashAccrual', 'moneyWarned', 'palestine', 'tensionLog', 'tensionRoutine', 'peaceOffers', 'devIgnoreTreeDates', 'powerShortDays', 'powerPriority', 'plants', 'gasStopPct', 'builtSince2000'] as const;
+export const PLAIN_STATE_KEYS = ['actionCooldowns', 'lastOilShockPrice', 'stabilityWarned', 'victoryStart', 'victoryEnabled', 'scriptedTension', 'worldWar', 'victoryHold', 'frontPlans', 'nextFrontPlanId', 'devMode', 'devUsed', 'devReveal', 'devJob', 'devScenario', 'govDecisions', 'govReadyDay', 'govUses', 'loans', 'research', 'aiPlans', 'upkeepWage', 'cashAccrual', 'moneyWarned', 'palestine', 'tensionLog', 'tensionRoutine', 'peaceOffers', 'devIgnoreTreeDates', 'powerShortDays', 'powerPriority', 'plants', 'gasStopPct', 'builtSince2000'] as const;
 
 export type PlainState = Pick<WorldState, (typeof PLAIN_STATE_KEYS)[number]>;
 

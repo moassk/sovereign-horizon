@@ -462,9 +462,18 @@ export function refreshDailyPoliticalPowerGain(w: WorldState, milPowers?: Float6
   }
 }
 
+export const MAX_POLITICAL_POWER = 2000;
+/** Above this a government that saves instead of deciding gains less each day, down to nothing at the ceiling. */
+export const EASY_POLITICAL_POWER = 1000;
+
+/** 0..1: the part of the daily gain that is kept with this much already saved. */
+export const savingShare = (saved: number): number =>
+  Math.min(1, Math.max(0, (MAX_POLITICAL_POWER - saved) / (MAX_POLITICAL_POWER - EASY_POLITICAL_POWER)));
+
 export function dailyPoliticalPowerTick(w: WorldState): void {
   for (let i = 0; i < w.n; i++) {
-    w.politicalPower[i] = r2(clamp(w.politicalPower[i] + w.dailyPoliticalPowerGain[i], 0, 2000));
+    const gain = w.dailyPoliticalPowerGain[i];
+    w.politicalPower[i] = r2(clamp(w.politicalPower[i] + (gain > 0 ? gain * savingShare(w.politicalPower[i]) : gain), 0, MAX_POLITICAL_POWER));
   }
 }
 

@@ -1,4 +1,5 @@
 /** Repeatable government decisions: what they cost, what they change, and when they are open. */
+import { campaignCut, changeCorruption, corruptionFloor } from './corruption';
 import { withTensionSource } from './worldTension';
 import { GOV_DECISIONS, type GovDecision, type GovNeed } from '../data/govDecisions';
 import type { TreeEffects } from '../data/trees';
@@ -13,7 +14,7 @@ import { addRelation, clamp } from './util';
 export const MAX_GOV_DECISIONS = 2;
 
 /** Effects of these decisions that the decision trees do not have. */
-export const GOV_EFFECT_KEYS = ['corruption', 'warWeariness', 'manpowerPct', 'armyXp', 'relationsNeighbours'] as const;
+export const GOV_EFFECT_KEYS = ['corruption', 'corruptionCampaign', 'warWeariness', 'manpowerPct', 'armyXp', 'relationsNeighbours'] as const;
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const keyOf = (c: number, id: string) => `${c}:${id}`;
@@ -21,12 +22,24 @@ const keyOf = (c: number, id: string) => `${c}:${id}`;
 export const govDecisionsOf = (w: WorldState, c: number): GovDecision[] =>
   GOV_DECISIONS.filter((d) => !d.nations || d.nations.includes(w.ids[c]));
 
+/** Each repeat costs this much more than the time before; after two years without it the price is the first one again. */
+export const REPEAT_COST = 0.25;
+export const REPEAT_FORGOTTEN_DAYS = 730;
+
+function timesRepeated(w: WorldState, c: number, id: string): number {
+  const used = w.govUses[keyOf(c, id)];
+  return used && w.day - used.day < REPEAT_FORGOTTEN_DAYS ? used.count : 0;
+}
+
+/** Political power the decision costs today. */
+export const govCost = (w: WorldState, c: number, d: GovDecision): number => Math.round(d.cost * Math.pow(1 + REPEAT_COST, timesRepeated(w, c, d.id)));
+
 /** USD billions paid on the first day. */
 export const govMoneyB = (w: WorldState, c: number, d: GovDecision): number =>
   r2((Math.max(0, -Number(d.once?.treasuryPctGdp ?? 0)) * w.gdpBillions[c]) / 100);
 
 const NEEDS: Record<GovNeed, { value: (w: WorldState, c: number) => number; textAr: (n: number) => string }> = {
-  corruptionAbove: { value: (w, c) => w.corruption[c], textAr: (n) => `الفساد الإداري منخفض. يفتح إذا تجاوز ${n}%.` },
+  corruptionAbove: { value: (w, c) => w.corruption[c] - corruptionFloor(c), textAr: (n) => `الفساد قريب من أدنى حد في دولتك. تفتح الحملة إذا زاد عن الحد أكثر من ${n} نقاط.` },
   warWearinessAbove: { value: (w, c) => w.warWeariness[c], textAr: (n) => `لا يوجد إرهاق حرب كافٍ. يفتح إذا تجاوز ${n}%.` },
   inflationAbove: { value: (w, c) => w.inflation[c], textAr: (n) => `التضخم منخفض. يفتح إذا تجاوز ${n}%.` },
   debtAbove: { value: (w, c) => w.debtToGdp[c], textAr: (n) => `الدين منخفض. يفتح إذا تجاوز ${n}% من الناتج.` },
@@ -44,8 +57,9 @@ export function govBlockAr(w: WorldState, c: number, d: GovDecision): string | n
   for (const [need, limit] of Object.entries(d.needs ?? {}) as [GovNeed, number][]) {
     if (NEEDS[need].value(w, c) <= limit) return NEEDS[need].textAr(limit);
   }
-  if (w.politicalPower[c] < d.cost) {
-    return `القوة السياسية غير كافية (المطلوب ${d.cost}، المتوفر ${Math.floor(w.politicalPower[c])}).`;
+  const cost = govCost(w, c, d);
+  if (w.politicalPower[c] < cost) {
+    return `القوة السياسية غير كافية (المطلوب ${cost}، المتوفر ${Math.floor(w.politicalPower[c])}).`;
   }
   const money = govMoneyB(w, c, d);
   if (money > 0 && w.treasury[c] < money) return `الخزينة لا تكفي (المطلوب ${money} مليار $).`;
@@ -57,7 +71,8 @@ export function enactGovDecision(w: WorldState, c: number, id: string): { ok: bo
   if (!d) return { ok: false, reasonAr: 'هذا القرار غير متاح لدولتك.' };
   const reasonAr = govBlockAr(w, c, d);
   if (reasonAr) return { ok: false, reasonAr };
-  w.politicalPower[c] = r2(w.politicalPower[c] - d.cost);
+  w.politicalPower[c] = r2(w.politicalPower[c] - govCost(w, c, d));
+  w.govUses[keyOf(c, id)] = { count: timesRepeated(w, c, id) + 1, day: w.day };
   w.treasury[c] = r2(w.treasury[c] - govMoneyB(w, c, d));
   w.govDecisions.push({ country: c, id, endsDay: w.day + d.days });
   w.govReadyDay[keyOf(c, id)] = w.day + Math.max(d.days, d.cooldownDays);
@@ -68,7 +83,8 @@ function applyOnce(w: WorldState, c: number, effects: TreeEffects): void {
   const rest: TreeEffects = {};
   for (const [key, value] of Object.entries(effects)) {
     const n = value as number;
-    if (key === 'corruption') w.corruption[c] = clamp(w.corruption[c] + n, 0, 100);
+    if (key === 'corruptionCampaign') changeCorruption(w, c, -campaignCut(w, c));
+    else if (key === 'corruption') changeCorruption(w, c, n);
     else if (key === 'warWeariness') w.warWeariness[c] = clamp(w.warWeariness[c] + n, 0, 100);
     else if (key === 'armyXp') addArmyXp(w, c, n);
     else if (key === 'manpowerPct') {
@@ -95,6 +111,7 @@ export function dailyGovDecisionsTick(w: WorldState): void {
     if (isWorthLogging(w, g.country)) emitEvent(w, 'policy_change', g.country, -1, [getCause(w, g.country, CAUSE_SLOT.focus)], d.cost, d.nameAr);
   }
   for (const [key, day] of Object.entries(w.govReadyDay)) if (day <= w.day) delete w.govReadyDay[key];
+  for (const [key, used] of Object.entries(w.govUses)) if (w.day - used.day >= REPEAT_FORGOTTEN_DAYS) delete w.govUses[key];
 }
 
 const EFFECT_AR: Record<string, [label: string, unit: string]> = {
@@ -112,6 +129,7 @@ const signed = (n: number, unit: string) => `${n > 0 ? '+' : '-'}${Math.abs(n)}$
 export function govEffectsAr(w: WorldState, c: number, d: GovDecision): string {
   const words = (effects: TreeEffects): string[] =>
     Object.entries(effects).flatMap(([key, value]) => {
+      if (key === 'corruptionCampaign') return [`-${campaignCut(w, c)} فساد إداري (10% مما فوق ${corruptionFloor(c)}%)`];
       if (key === 'treasuryPctGdp') {
         const n = r2((Number(value) * w.gdpBillions[c]) / 100);
         return [`${signed(n, '')} مليار $ ${n < 0 ? 'تُدفع عند البدء' : 'للخزينة'}`];
@@ -137,7 +155,9 @@ export function buildGovDecisions(w: WorldState, c: number): GovDecisionView[] {
       id: d.id,
       nameAr: d.nameAr,
       category: d.category,
-      cost: d.cost,
+      cost: govCost(w, c, d),
+      baseCost: d.cost,
+      ...(timesRepeated(w, c, d.id) > 0 ? { baseCostInDays: REPEAT_FORGOTTEN_DAYS - (w.day - w.govUses[keyOf(c, d.id)].day) } : {}),
       days: d.days,
       cooldownDays: d.cooldownDays,
       effectsAr: govEffectsAr(w, c, d),

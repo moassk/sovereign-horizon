@@ -106,7 +106,7 @@ describe('P1.11 — Mercenaries 30-day grace period & GDP-scaled cash upkeep', (
 
     const saved = exportWorldState(w);
     expect(saved.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(54);
+    expect(SAVE_VERSION).toBe(55);
 
     const restored = importWorldState(JSON.parse(JSON.stringify(saved)));
     expect(restored.mercenaryContracts[0].unpaidDays).toBe(10);

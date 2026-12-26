@@ -1,6 +1,7 @@
 /**
  * DAILY TICK — Focus Tree progression & completion effects + CausalEvent emission.
  */
+import { changeCorruption } from '../corruption';
 import { withTensionSource } from '../worldTension';
 import { asHistory } from '../rivalry';
 import { dayToDate } from '../calendar';
@@ -152,7 +153,7 @@ export function completeActiveDecision(w: WorldState, c: number): boolean {
     }
     if (fx.internalSecurity || fx.bureaucraticEfficiency) {
       const corrCut = ((fx.internalSecurity ?? 0) + (fx.bureaucraticEfficiency ?? 0)) * 28;
-      w.corruption[c] = clamp(w.corruption[c] - corrCut, 0, 100);
+      changeCorruption(w, c, -corrCut);
     }
     if (fx.politicalPowerChange) {
       w.politicalPower[c] = Math.round(clamp(w.politicalPower[c] + fx.politicalPowerChange * 120, 0, 2000) * 100) / 100;

@@ -294,6 +294,7 @@ export function createWorld(
     actionCooldowns: {},
     govDecisions: [],
     govReadyDay: {},
+    govUses: {},
     loans: {},
     aiPlans: defs.map(() => null),
     research: defs.map((d) => ({ done: startingResearch(d.countryId), finished: 0, active: [], speed: 0, scholarships: 0, classes: [] })),

@@ -3,6 +3,7 @@
  * debt, a new ruler, a tense border, a war next door. Chance only decides the month. Big ones near
  * the player ask for a decision; small ones are plain news. No crisis starts a war.
  */
+import { changeCorruption } from './corruption';
 import { COUNTRIES } from '../data/countries';
 import type { GeoRegion } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
@@ -197,7 +198,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
         effectsAr: () => '+2 استقرار · +3 فساد · -6 علاقات مع أمريكا وبريطانيا وفرنسا',
         apply: (w, c) => {
           addStability(w, c, 2);
-          w.corruption[c] = clamp(w.corruption[c] + 3, 0, 100);
+          changeCorruption(w, c, 3);
           for (const id of ['USA', 'GBR', 'FRA']) if (w.index[id] !== c) addRelation(w, c, w.index[id], -6);
           return 0.7;
         },
@@ -259,7 +260,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
         descAr: 'يهدأ الصراع، ويزيد الفساد.',
         effectsAr: () => '+3 فساد · الصراع يخف إلى الثلث',
         apply: (w, c) => {
-          w.corruption[c] = clamp(w.corruption[c] + 3, 0, 100);
+          changeCorruption(w, c, 3);
           return 0.33;
         },
       },
@@ -270,7 +271,7 @@ const DEFS: Record<CrisisKind, CrisisDef> = {
         effectsAr: () => '-4 استقرار · -3 فساد · الصراع ينتهي',
         apply: (w, c) => {
           addStability(w, c, -4);
-          w.corruption[c] = clamp(w.corruption[c] - 3, 0, 100);
+          changeCorruption(w, c, -3);
           return 0;
         },
       },

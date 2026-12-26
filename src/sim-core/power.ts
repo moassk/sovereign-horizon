@@ -114,6 +114,8 @@ export function getPowerEfficiency(w: WorldState, c: number): number {
 export function dailyPowerTick(w: WorldState): void {
   for (let c = 0; c < w.n; c++) {
     const before = w.powerShortDays[c];
+    // The others are looked at once a week while they have enough: their grids change slowly.
+    if (before === 0 && c !== w.player && w.day % 7 !== c % 7) continue;
     const short = isShort(powerSupply(w, c), powerDemand(w, c));
     w.powerShortDays[c] = short ? before + 1 : 0;
     if (!isWorthLogging(w, c)) continue;

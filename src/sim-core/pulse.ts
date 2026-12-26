@@ -7,6 +7,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { changeCorruption } from './corruption';
 import { resolveOffer } from './offers';
 import { shiftGauge } from './palestineState';
 import { resolvePeaceOffer } from './peaceOffers';
@@ -865,7 +866,7 @@ export function resolveNewspaperChoice(
     }
     case 'dilemma_opec_diversify': {
       w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.35, -4, 10);
-      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      changeCorruption(w, c, -4);
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
       break;
     }
@@ -880,7 +881,7 @@ export function resolveNewspaperChoice(
     }
     case 'dilemma_pse_institutions': {
       shiftGauge(w, 'institutions', 3, true);
-      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      changeCorruption(w, c, -4);
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
       break;
     }
@@ -914,7 +915,7 @@ export function resolveNewspaperChoice(
       if (lev.dominantSupplierId && w.index[lev.dominantSupplierId] !== undefined) {
         addRelation(w, c, w.index[lev.dominantSupplierId], 5);
       }
-      w.corruption[c] = clamp(w.corruption[c] - 5, 0, 100);
+      changeCorruption(w, c, -5);
       w.drones[c] += 20;
       break;
     }
@@ -933,7 +934,7 @@ export function resolveNewspaperChoice(
     }
     case 'dilemma_geo_reform': {
       w.baseGrowthPct[c] = clamp(w.baseGrowthPct[c] + 0.4, -4, 10);
-      w.corruption[c] = clamp(w.corruption[c] - 5, 0, 100);
+      changeCorruption(w, c, -5);
       w.debtToGdp[c] = clamp(w.debtToGdp[c] + 2.0, 0, 300);
       break;
     }
@@ -945,7 +946,7 @@ export function resolveNewspaperChoice(
     }
     case 'recession_austerity': {
       w.debtToGdp[c] = clamp(w.debtToGdp[c] - 2.2, 0, 300);
-      w.corruption[c] = clamp(w.corruption[c] - 4, 0, 100);
+      changeCorruption(w, c, -4);
       w.stability[c] = clamp(w.stability[c] - 2.5, 0, 100);
       break;
     }

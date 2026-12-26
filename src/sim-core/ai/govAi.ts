@@ -1,6 +1,6 @@
 /** The AI's government decisions and loans: the need of the month first, by simple rules. */
 import { computeCashflow } from '../economy';
-import { enactGovDecision, govBlockAr, govDecisionsOf } from '../govDecisions';
+import { enactGovDecision, govBlockAr, govCost, govDecisionsOf } from '../govDecisions';
 import { LOAN_GDP_SHARES, loanDebtB, MAX_LOANS_GDP_SHARE, repayLoan, takeLoan } from '../loans';
 import type { WorldState } from '../types';
 import { threat } from './assess';
@@ -46,7 +46,7 @@ export function aiGovernment(w: WorldState, c: number, atWar: boolean): void {
   const open = govDecisionsOf(w, c);
   for (const id of wishes(w, c, atWar)) {
     const d = open.find((x) => x.id === id);
-    if (!d || w.politicalPower[c] < d.cost + PP_RESERVE || govBlockAr(w, c, d) !== null) continue;
+    if (!d || w.politicalPower[c] < govCost(w, c, d) + PP_RESERVE || govBlockAr(w, c, d) !== null) continue;
     enactGovDecision(w, c, id);
     return;
   }

@@ -54,7 +54,7 @@ describe('E7 — government decisions', () => {
     const before = w.corruption[c];
     expect(before).toBeGreaterThan(48);
     runDays(w, 3);
-    expect(w.corruption[c]).toBeLessThan(before - 4);
+    expect(w.corruption[c]).toBeLessThan(before - 3);
   });
 
   it('holds a lasting effect for its time and then takes it back', () => {

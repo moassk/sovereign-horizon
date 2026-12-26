@@ -3,6 +3,7 @@
  *
  * ZERO React/DOM/MapLibre imports, ZERO Math.random() (uses deterministic Mulberry32 PRNG).
  */
+import { changeCorruption } from './corruption';
 import { COUNTRIES } from '../data/countries';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
@@ -289,7 +290,7 @@ export function launchCyberOperation(
   switch (opType) {
     case 'INTEL_LEAK': {
       w.stability[target] = clamp(w.stability[target] - 2.5, 0, 100);
-      w.corruption[target] = clamp(w.corruption[target] + 2.0, 0, 100);
+      changeCorruption(w, target, 2.0);
       for (const nb of w.adjacency[target]) {
         if (nb !== actor) addRelation(w, target, nb, -6);
       }
