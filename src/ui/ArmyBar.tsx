@@ -113,7 +113,10 @@ export function ArmyBar() {
 
   return (
     <div
-      className={`pointer-events-none fixed bottom-2 z-25 flex flex-col items-center gap-1.5 *:pointer-events-auto ${stripPlace(drawerOpen, battleOpen)}`}
+      className={`pointer-events-none fixed bottom-2 z-25 flex flex-col gap-1.5 *:pointer-events-auto ${
+        // With nothing open on the right the bar leaves the middle of the map free.
+        drawerOpen || battleOpen ? 'items-center' : 'items-start'
+      } ${stripPlace(drawerOpen, battleOpen)}`}
       dir="rtl"
     >
       {frontDrawMode && (

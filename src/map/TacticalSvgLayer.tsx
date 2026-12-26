@@ -9,9 +9,14 @@ import {
   ensureMinArrowLength,
   ensureMinFrontSpan,
   frontPlanStyle,
+  thinOut,
+  type ScreenPoint,
   type LngLatPoint,
 } from './frontPlanDraw';
 import type { SceneMarker } from './markerScene';
+import { frontPlanLines, holderLookup } from './frontierLines';
+import { divisionTileId } from '../sim-core/theater';
+import { useSimStore } from '../ui/store';
 import { markerKey, project, type MovementArrowItem } from './tacticalOverlayHelpers';
 
 export interface TacticalSvgLayerProps {
@@ -47,6 +52,14 @@ export function TacticalSvgLayer({
   movementArrows,
   markers,
 }: TacticalSvgLayerProps) {
+  const zoneControl = useSimStore((s) => s.zoneControl);
+  const tileControl = useSimStore((s) => s.tileControl);
+  const holder = holderLookup(zoneControl, tileControl);
+  // Where our divisions stand face to face with an enemy, along the real border.
+  const standing = [...new Set((playerDetail?.divisions ?? []).map(divisionTileId))];
+  const contacts = [...new Set(frontlineSegments.map((s) => s.b.countryIndex))].flatMap((enemy) =>
+    frontPlanLines(standing, enemy, holder),
+  );
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full">
       {/* Fog of war over enemy ground that nothing of ours is watching */}
@@ -149,7 +162,17 @@ export function TacticalSvgLayer({
       </defs>
 
       {/* Active frontline border highlights (thick cyan line with dark outline for satellite readability) */}
-      {frontlineSegments.map((seg) => {
+      {contacts.map((line, i) => {
+        const pts = line.map(([lng, lat]) => project(map, lng, lat)).filter((p): p is ScreenPoint => p !== null);
+        const points = pts.map((p) => `${p.x},${p.y}`).join(' ');
+        return (
+          <g key={`contact-${i}`} data-frontline-border="" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points={points} stroke="#020617" strokeWidth="8" strokeOpacity="0.85" />
+            <polyline points={points} stroke="#38bdf8" strokeWidth="3.5" />
+          </g>
+        );
+      })}
+      {(contacts.length > 0 ? [] : frontlineSegments).map((seg) => {
         const p1 = project(map, seg.a.lng, seg.a.lat);
         const p2 = project(map, seg.b.lng, seg.b.lat);
         if (!p1 || !p2) return null;
@@ -225,8 +248,14 @@ export function TacticalSvgLayer({
           .map((tid) => getTile(tid)?.center)
           .map((c) => (c ? project(map, c[0], c[1]) : null))
           .filter((p): p is { x: number; y: number } => p !== null);
-        const drawPts = ensureMinFrontSpan(fPts, 52);
-        const toothed = buildToothedFrontPath(drawPts, 8, 14);
+        // Along the real border where the tiles have a shape; from tile to tile where they have none.
+        const border = frontPlanLines(plan.frontTiles, plan.targetIndex, holder).map((line) =>
+          thinOut(line.map(([lng, lat]) => project(map, lng, lat)).filter((p): p is ScreenPoint => p !== null), 18),
+        );
+        const toothed = (border.length > 0 ? border : [ensureMinFrontSpan(fPts, 52)])
+          .map((pts) => buildToothedFrontPath(pts, 7, 14))
+          .join(' ')
+          .trim();
         const startC = getTile(plan.arrowStart)?.center;
         const endC = getTile(plan.arrowEnd)?.center;
         const pStart = startC ? project(map, startC[0], startC[1]) : null;
