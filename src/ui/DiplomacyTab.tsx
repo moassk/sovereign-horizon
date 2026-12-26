@@ -536,7 +536,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-slate-100">{CASUS_BELLI_DEFS[justifyingCb.type].nameAr}</span>
                         <span className="font-mono text-[11px] text-amber-300">
-                          {justifyingCb.daysDone}/{daysAr(justifyingCb.durationDays)}
+                          {Math.floor(justifyingCb.daysDone)}/{daysAr(justifyingCb.durationDays)}
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -694,7 +694,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
                       }
                       onMouseLeave={() => setHoverInfo(null)}
                       onClick={() => {
-                        setPending(surpriseWarAction(playerCountry, countryIndex, playerDetail?.warJoiners?.[countryIndex]));
+                        setPending(surpriseWarAction(playerCountry, countryIndex, playerDetail?.warJoiners?.[countryIndex], surpriseTension));
                       }}
                       className="flex w-full items-center justify-between rounded-lg border border-rose-500/60 bg-rose-600/20 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-600/30 disabled:cursor-not-allowed disabled:opacity-45"
                     >
