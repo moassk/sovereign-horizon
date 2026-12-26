@@ -129,6 +129,10 @@ export const PANELS_AR = {
     gasStopSaved: (pct: number) => `محطات البنزين تتوقف تحت ${pct}%`,
     choose: 'اختر من 4 أنواع',
   },
+  pp: {
+    slower: (pct: number) => `رصيدك فوق 1000 نقطة: الكسب أقل ${pct}%`,
+    repeated: (base: number, days: number) => `الأصل ${base}، ترجع بعد ${daysAr(days)}`,
+  },
   fuel: {
     title: 'وقود الجيش',
     perMonth: (v: number) => `يصرف ${v.toFixed(1)} في الشهر`,
