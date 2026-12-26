@@ -447,8 +447,10 @@ export function getBuildingCombatBonuses(w: WorldState, c: number): {
   };
 }
 
+/** @deprecated The old estimate of the UI counts with it; use `playerDetail.construction`. */
+export const FACTORIES_PER_PROJECT = 5;
 /** Most civilian factories that can work on one project at the same time. */
-export const FACTORIES_PER_PROJECT = BUILD_RULES.maxFactoriesPerProject;
+export const MAX_FACTORIES_PER_PROJECT = BUILD_RULES.maxFactoriesPerProject;
 
 /** The one place that says what a building costs in money, in USD billions. */
 export function buildingPriceB(w: WorldState, c: number, type: BuildingType): number {
@@ -483,7 +485,7 @@ export function projectCrews(w: WorldState, c: number): number[] {
   let open = active.filter((item) => item.factories === undefined).length;
   active.forEach((item, i) => {
     if (item.factories !== undefined) return;
-    crews[i] = Math.min(FACTORIES_PER_PROJECT, Math.ceil(free / open));
+    crews[i] = Math.min(MAX_FACTORIES_PER_PROJECT, Math.ceil(free / open));
     free -= crews[i];
     open--;
   });
@@ -498,8 +500,8 @@ export function setProjectFactories(w: WorldState, c: number, itemId: number, fa
     delete item.factories;
     return { ok: true };
   }
-  if (!Number.isInteger(factories) || factories < 1 || factories > FACTORIES_PER_PROJECT) {
-    return { ok: false, reasonAr: `المشروع يعمل عليه من 1 إلى ${FACTORIES_PER_PROJECT} مصانع.` };
+  if (!Number.isInteger(factories) || factories < 1 || factories > MAX_FACTORIES_PER_PROJECT) {
+    return { ok: false, reasonAr: `المشروع يعمل عليه من 1 إلى ${MAX_FACTORIES_PER_PROJECT} مصانع.` };
   }
   item.factories = factories;
   return { ok: true };
@@ -713,7 +715,7 @@ export function buildConstructionView(w: WorldState, c: number): ConstructionVie
     projectLimit: projectLimit(w, c),
     factories,
     factoriesFree: factories - crews.reduce((a, b) => a + b, 0),
-    maxFactoriesPerProject: FACTORIES_PER_PROJECT,
+    maxFactoriesPerProject: MAX_FACTORIES_PER_PROJECT,
     extraFactoryPct: BUILD_RULES.extraFactory * 100,
     pointsPerFactory: Math.round(points * 100) / 100,
     pricesB: Object.fromEntries(BUILDING_TYPES.map((t) => [t, buildingPriceB(w, c, t)])) as Record<BuildingType, number>,
