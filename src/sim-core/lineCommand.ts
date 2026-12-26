@@ -161,12 +161,13 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
   const capital = capitalZoneId(c);
   const guard = Math.min(CAPITAL_GUARD, Math.max(1, Math.floor(army.length / 4)));
   // Enemies in sight of a post, shared among the posts they threaten; a capital and a city are worth more.
+  // All that stand before the capital count against it: a siege is answered while it gathers, not once it storms.
   const facing = new Map<string, number>();
   for (const e of enemies) {
     for (const d of w.divisions[e]) {
       if (!viewer.seesDivision(d)) continue;
       const posts = (getTile(divisionTileId(d))?.neighbors ?? []).filter((t) => onBorder.has(t));
-      for (const t of posts) facing.set(t, (facing.get(t) ?? 0) + d.strength / 100 / posts.length);
+      for (const t of posts) facing.set(t, (facing.get(t) ?? 0) + d.strength / 100 / (t === capital ? 1 : posts.length));
     }
   }
   /** How many divisions a post still wants. */

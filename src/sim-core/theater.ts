@@ -211,7 +211,10 @@ const EXTRA_LAND_LINKS: ReadonlyArray<readonly [string, string]> = [
   ['SAU_najran', 'YEM_frontier'],
   ['SAU_eastern', 'YEM_frontier'],
   ['SAU_eastern', 'IRQ_basra'],
+  ['SAU_north_border', 'IRQ_basra'],
+  ['SAU_eastern', 'OMN_frontier'],
   ['SAU_jouf', 'JOR_capital'],
+  ['SAU_jouf', 'JOR_frontier'],
   ['SAU_tabuk', 'JOR_frontier'],
 ];
 
@@ -427,6 +430,8 @@ function buildStrategicZoneGraph(): StrategicZoneGraph {
   for (const [sz, ports] of portBySeaZone.entries()) {
     const hub = ports[0];
     for (let i = 1; i < ports.length; i++) {
+      // Neighbours by land need no ferry, and a ferry would erase their border.
+      if (hub.landNeighbors.includes(ports[i].id)) continue;
       addSeaLink(hub.id, ports[i].id, sz);
     }
   }
@@ -803,18 +808,18 @@ export function isFrontZone(w: WorldState, c: number, enemy: number, zoneId: str
   return getStrategicZoneById(zoneId)?.landNeighbors.some((n) => getZoneOwner(w, n) === enemy) ?? false;
 }
 
-/** First step of the shortest way over `c`'s own ground from `from` to its front against `enemy`. */
-function stepTowardFront(w: WorldState, c: number, enemy: number, from: string): string | null {
+/** The nearest zone of `c`'s front against `enemy` that can be reached from `from` over its own ground. */
+function nearestFrontZone(w: WorldState, c: number, enemy: number, from: string): string | null {
   const seen = new Set([from]);
-  let layer: Array<[string, string | null]> = [[from, null]];
+  let layer = [from];
   while (layer.length > 0) {
-    const next: Array<[string, string | null]> = [];
-    for (const [zoneId, first] of layer) {
+    const next: string[] = [];
+    for (const zoneId of layer) {
       for (const n of getStrategicZoneById(zoneId)?.landNeighbors ?? []) {
         if (seen.has(n) || getZoneOwner(w, n) !== c) continue;
+        if (isFrontZone(w, c, enemy, n)) return n;
         seen.add(n);
-        if (isFrontZone(w, c, enemy, n)) return first ?? n;
-        next.push([n, first ?? n]);
+        next.push(n);
       }
     }
     layer = next;
@@ -834,8 +839,9 @@ export function dailyStrandedDivisionTick(w: WorldState): void {
         if ((div.entrenchDays ?? 0) < MAX_IDLE_OFF_FRONT_DAYS || isFrontZone(w, c, enemy, div.zoneId)) continue;
         if (getTile(divisionTileId(div))?.neighbors.some((n) => getTileOwner(w, n) === enemy)) continue;
         if (w.activeBattles.some((b) => b.defenderIndex === c && b.zoneId === div.zoneId)) continue;
-        const step = stepTowardFront(w, c, enemy, div.zoneId);
-        if (step) moveDivision(w, c, div.id, step, false);
+        // The whole way in one march: no week of rest in every zone it crosses.
+        const goal = nearestFrontZone(w, c, enemy, div.zoneId);
+        if (goal) moveDivision(w, c, div.id, goal, false);
       }
     }
   }

@@ -55,15 +55,30 @@ function place(d: DivisionUnit, tileId: string) {
   d.zoneId = getTile(tileId)!.zoneId;
 }
 
+/** The zones that touch a zone on the tile map. */
+function zonesAround(zoneId: string): string[] {
+  const around = new Set(getZoneTiles(zoneId).flatMap((t) => t.neighbors.map((n) => getTile(n)!.zoneId)));
+  around.delete(zoneId);
+  return [...around];
+}
+
 /** Surrounds the defender: every neighbouring zone belongs to the attacker. */
 function encircle(f: ReturnType<typeof front>) {
-  for (const n of f.zone.landNeighbors) f.w.zoneControl[n] = f.sau;
+  for (const n of [...f.zone.landNeighbors, ...zonesAround(f.zone.id)]) f.w.zoneControl[n] = f.sau;
+}
+
+/** Moves the battle from the city, on the edge of its zone, to a tile open on four sides or more. */
+function openGround(f: ReturnType<typeof front>): readonly string[] {
+  const tile = getZoneTiles(f.zone.id).reduce((a, b) => (b.neighbors.length > a.neighbors.length ? b : a));
+  place(f.defender, tile.id);
+  f.battle.tileId = tile.id;
+  return tile.neighbors;
 }
 
 describe('P3C2.1 — flanking and surrender', () => {
   it('gives rising bonuses from 1, 2, 3 and 4 directions', () => {
     const f = front();
-    const around = getTile(f.zone.id)!.neighbors;
+    const around = openGround(f);
     expect(around.length).toBeGreaterThanOrEqual(4);
     const bonuses = [1, 2, 3, 4].map((directions) => {
       f.attackers.forEach((d, i) => place(d, around[Math.min(i, directions - 1)]));
@@ -74,7 +89,8 @@ describe('P3C2.1 — flanking and surrender', () => {
 
   it('is cancelled when the defender has more than twice the strength', () => {
     const f = front();
-    f.attackers.forEach((d, i) => place(d, getTile(f.zone.id)!.neighbors[i]));
+    const around = openGround(f);
+    f.attackers.forEach((d, i) => place(d, around[i]));
     for (const d of f.attackers) d.strength = 1;
     expect(computeFlankingBonus(f.w, f.battle)).toBe(0);
   });
@@ -98,8 +114,8 @@ describe('P3C2.1 — flanking and surrender', () => {
     const f = front();
     // Friendly pocket next door with no capital or port: still encircled.
     encircle(f);
-    const pocket = 'IRQ_erbil'; // borders only the battle zone and the lost capital
-    expect(f.zone.landNeighbors).toContain(pocket);
+    const pocket = 'IRQ_erbil'; // borders only the battle zone, other lost zones and neutrals
+    expect(zonesAround(f.zone.id)).toContain(pocket);
     delete f.w.zoneControl[pocket];
     // The attacker already holds the other tiles of the zone, so winning the city flips it.
     for (const t of getZoneTiles(f.zone.id)) if (!t.main) f.w.tileControl[t.id] = f.sau;

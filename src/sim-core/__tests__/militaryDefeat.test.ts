@@ -44,21 +44,22 @@ describe('P1.4 military defeat rules', () => {
 
   it('losing <75% of non-capital zones is NOT defeat, while >=75% IS defeat', () => {
     const w = createWorld(20000101);
-    const sau = COUNTRY_INDEX_BY_ID['SAU']; // 6 zones
+    const sau = COUNTRY_INDEX_BY_ID['SAU']; // 13 zones
     const irq = COUNTRY_INDEX_BY_ID['IRQ'];
     w.player = sau;
 
     const zones = getCountryStrategicZones(sau);
     expect(zones.length).toBeGreaterThanOrEqual(4);
 
-    // Lose 4/6 = 66.7% (<75%), keeping capital
-    for (let i = 1; i <= zones.length - 2; i++) {
+    // The largest loss still under 75% (9 of 13 = 69%), keeping the capital
+    const under = Math.ceil(zones.length * 0.75) - 1;
+    for (let i = 1; i <= under; i++) {
       w.zoneControl[zones[i].id] = irq;
     }
     expect(evaluatePlayerMilitaryDefeat(w, sau)).toBe(false);
 
-    // Lose 5/6 = 83.3% (>=75%), even with capital still held
-    w.zoneControl[zones[zones.length - 1].id] = irq;
+    // One zone more (10 of 13 = 77%) is defeat, even with the capital still held
+    w.zoneControl[zones[under + 1].id] = irq;
     expect(evaluatePlayerMilitaryDefeat(w, sau)).toBe(true);
   });
 
