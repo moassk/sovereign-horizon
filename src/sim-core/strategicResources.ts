@@ -10,8 +10,7 @@ import { buildingPower } from './power';
 import { ARMY_RESERVE, armyFuelPerMonth, collectAbroad, monthlyOilStockChange } from './fuel';
 import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
-import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
-import { getTile } from '../data/tiles';
+import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner, capitalLatitude } from './theater';
 import { getEquipmentCount } from './equipment';
 import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
@@ -230,7 +229,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     // Burned from the stock: the armed forces and the gas plants.
     const fuelBurned = armyFuelPerMonth(w, c, abroad).total + plantFuelPerMonth(w, c);
     const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
-    const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
+    const latitude = Math.abs(capitalLatitude(c));
     const climate = latitude > 50 || latitude < 25 ? 1 : 0;
     let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100) + fuelBurned;
     const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4 + army * 0.1) * warBurn;

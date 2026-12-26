@@ -6,7 +6,7 @@
 import { civilianFactoryPriceB } from '../data/buildRules';
 import { GAS_STOP_PCT, PLANT_DEFS, PLANT_KINDS, sunAt, windAt, type PlantKind } from '../data/powerPlants';
 import { UNLOCKED_BY } from '../data/research';
-import { getTile } from '../data/tiles';
+import { capitalLatitude } from './theater';
 import { getResourcePrice, getResourceStockpileCap } from './strategicResources';
 import { BUILDING_INDEX, BUILDING_TYPE_COUNT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX, type PlantView, type WorldState } from './types';
 
@@ -26,16 +26,9 @@ export function plantCounts(w: WorldState, c: number): PlantCounts {
   return out;
 }
 
-const latitudes = new Map<string, number>();
-function latitudeOf(countryId: string): number {
-  let lat = latitudes.get(countryId);
-  if (lat === undefined) latitudes.set(countryId, (lat = getTile(`${countryId}_capital`)?.center[1] ?? 35));
-  return lat;
-}
-
 /** Units one plant of a kind makes in this country, before research. */
-export function plantOutput(w: WorldState, c: number, kind: PlantKind): number {
-  const lat = latitudeOf(w.ids[c]);
+export function plantOutput(_w: WorldState, c: number, kind: PlantKind): number {
+  const lat = capitalLatitude(c);
   const place = kind === 'solar' ? sunAt(lat) : kind === 'wind' ? windAt(lat) : 1;
   return Math.round(PLANT_DEFS[kind].output * place * 100) / 100;
 }

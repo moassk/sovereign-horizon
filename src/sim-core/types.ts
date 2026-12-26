@@ -509,6 +509,8 @@ export interface War {
   contributions?: Record<number, WarContribution>;
   /** Losses of each nation in this war's division battles (absent until the first battle). */
   casualties?: Record<number, BattleLosses>;
+  /** The last day a battle began in it. */
+  lastBattleDay?: number;
 }
 
 export interface BattleLosses {
@@ -1400,6 +1402,8 @@ export interface DivisionUnit {
   entrenchDays?: number;
   /** Retreat shock: no organization recovery up to and including this day. */
   noRecoveryUntilDay?: number;
+  /** The last day it was driven off its ground: it recovers slowly for weeks, and not at all while the enemy is on its heels. */
+  retreatedDay?: number;
   /** Riding the railway until arrival (strategic redeployment). */
   byRail?: boolean;
   /** Terrain the division is trained for, and the training under way. */

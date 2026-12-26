@@ -343,7 +343,8 @@ export function initializeBuildingsForWorld(
     const supplyHub = Math.round(clamp(1 + (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0), 1, 5));
     const airbase = Math.round(clamp(1 + (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0), 1, 6));
     const navalBase = coastal ? Math.round(clamp(1 + (d.aiTier === 1 ? 2 : 0), 1, 5)) : 0;
-    const landFort = d.aiTier === 1 ? 2 : 1;
+    // Israel has lived behind fortified lines for decades.
+    const landFort = d.countryId === 'ISR' ? 5 : d.aiTier === 1 ? 2 : 1;
     const coastalFort = coastal ? (d.aiTier === 1 ? 2 : 1) : 0;
     const radar = Math.round(clamp(1 + ind + (d.aiTier === 1 ? 1 : 0), 1, 5));
     const antiAir = Math.round(clamp(1 + ind + (d.milSpendPct > 4 ? 1 : 0), 1, 5));

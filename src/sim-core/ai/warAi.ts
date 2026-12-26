@@ -11,7 +11,8 @@ import { commandLine } from '../lineCommand';
 import { getZoneSovereign } from '../theater';
 import { expeditionDivisions } from '../seaTransport';
 import type { DivisionUnit, WorldState } from '../types';
-import { findWar, isAdjacent, isAtWar } from '../util';
+import { findWar, isAdjacent, isAtWar, rel } from '../util';
+import { armyStats } from '../researchValues';
 import { computeForceUpkeep, isCreditRefused } from '../economy';
 import { enemiesAtWar } from './assess';
 import { mayInvest } from './plan';
@@ -65,11 +66,15 @@ const ARMY_BUDGET_SHARE = 0.95;
 const CORE_ARMY_SHARE = 0.8;
 
 /** Neighbours at war with this much more army than its own make a nation stand on the defensive. */
-export const OUTNUMBERED = 1.5;
+export const OUTNUMBERED = 1.2;
 
 /** Attacking on every border at once wears out the smaller army; it digs in and holds instead. */
 export function isOutnumbered(w: WorldState, c: number, enemies: readonly number[]): boolean {
-  const army = (n: number) => w.divisions[n].reduce((sum, d) => sum + d.strength * d.stats.totalBattalions, 0);
+  // Weapons count as much as numbers.
+  const army = (n: number) => {
+    const equipped = armyStats(w, n);
+    return w.divisions[n].reduce((sum, d) => sum + d.strength * (equipped(d.stats).softAttack + equipped(d.stats).defense), 0);
+  };
   const near = enemies.filter((e) => isAdjacent(w, c, e));
   // One enemy is a duel: there the odds of each battle decide.
   return near.length > 1 && near.reduce((sum, e) => sum + army(e), 0) > army(c) * OUTNUMBERED;
@@ -89,7 +94,7 @@ export function aiWarOrders(w: WorldState, c: number): void {
     for (const d of expeditionDivisions(w, c, enemy)) abroad.add(d);
     aiExpeditionOrders(w, c, enemy);
   }
-  commandLine(w, c, abroad.size > 0 ? w.divisions[c].filter((d) => !abroad.has(d)) : w.divisions[c], enemies, { goals, attack: !isOutnumbered(w, c, enemies) });
+  commandLine(w, c, abroad.size > 0 ? w.divisions[c].filter((d) => !abroad.has(d)) : w.divisions[c], enemies, { goals, attack: !isOutnumbered(w, c, enemies), cautious: enemies.filter((e) => isAdjacent(w, c, e)).length > 1 });
 }
 
 /** Holding conquered land costs money and calm: an AI that can no longer bear it lets the nations go. */
@@ -105,9 +110,25 @@ export function aiReleaseUnaffordableLands(w: WorldState, c: number): void {
   }
 }
 
-/** Daily orders for every AI nation at war. */
+/** A neighbour below these relations is watched, and one with this many divisions at the border is answered. */
+const WATCHED_RELATIONS = -20;
+
+/**
+ * Once a week in peace: divisions stand on the borders with neighbours that are no friends, as many as
+ * those have massed there and the army can spare, and some stay in the capital. No border with such a
+ * neighbour is left empty while a division is free.
+ */
+export function aiPeacePosture(w: WorldState, c: number): void {
+  const army = w.divisions[c].filter((d) => !d.isMercenary);
+  const watched = w.adjacency[c].filter((o) => o !== c && w.divisions[o].length > 0 && rel(w, c, o) <= WATCHED_RELATIONS);
+  if (army.length < 2 || watched.length === 0) return;
+  commandLine(w, c, army, watched, { attack: false });
+}
+
+/** Daily orders for every AI nation at war, and once a week for the others. */
 export function dailyAiWarTick(w: WorldState): void {
   const fighting = new Set(w.wars.flatMap((war) => [war.attacker, war.defender]));
+  for (let c = 0; c < w.n; c++) if (c !== w.player && !fighting.has(c) && (w.day + c) % 7 === 0) aiPeacePosture(w, c);
   for (const c of [...fighting].sort((a, b) => a - b)) {
     if (c !== w.player) aiWarOrders(w, c);
   }

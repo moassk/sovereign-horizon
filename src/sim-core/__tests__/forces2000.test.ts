@@ -50,8 +50,8 @@ const TABLE_B: Record<string, readonly [number, number, number]> = {
   TUR: [6, 12, 85],
   IRN: [4, 13, 75],
   IRQ: [6, 17, 60],
-  // Twelve since N1.2: the three active divisions and nine of reserves (docs/data/CLASSES_2000.md).
-  ISR: [7, 5, 90],
+  // Fifteen since N3.2: the three active divisions and the reserves (docs/data/CLASSES_2000.md).
+  ISR: [9, 6, 90],
   SYR: [5, 6, 55],
   JOR: [1, 3, 85],
   LBN: [0, 3, 50],

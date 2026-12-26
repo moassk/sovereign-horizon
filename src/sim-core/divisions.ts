@@ -65,6 +65,24 @@ export function orgRecoveryPerDay(div: Pick<DivisionUnit, 'targetZoneId' | 'entr
   return ORG_RECOVERY_PER_DAY * (1 + ENTRENCHED_RECOVERY_BONUS * Math.min(1, (div.entrenchDays ?? 0) / FULL_ENTRENCH_DAYS));
 }
 
+/** For this long after a retreat a division recovers at half the pace. */
+export const AFTER_RETREAT_DAYS = 20;
+const AFTER_RETREAT_SHARE = 0.5;
+
+const retreatedLately = (w: WorldState, div: DivisionUnit): boolean => div.retreatedDay !== undefined && w.day - div.retreatedDay < AFTER_RETREAT_DAYS;
+
+export const afterRetreat = (w: WorldState, div: DivisionUnit): number => (retreatedLately(w, div) ? AFTER_RETREAT_SHARE : 1);
+
+/** Driven off its ground and followed: an enemy division stands beside it. It gets no rest and no replacements. */
+export function isPursued(w: WorldState, div: DivisionUnit): boolean {
+  if (!retreatedLately(w, div)) return false;
+  const near = getTile(divisionTileId(div))?.neighbors ?? [];
+  return w.wars.some((x) => {
+    const enemy = x.attacker === div.countryIndex ? x.defender : x.defender === div.countryIndex ? x.attacker : -1;
+    return enemy >= 0 && w.divisions[enemy].some((d) => near.includes(divisionTileId(d)));
+  });
+}
+
 /** Share of a surrendered division's equipment that the winner can use. */
 export const CAPTURED_GEAR_SHARE = 0.4;
 /** Strength an encircled division loses in a day. */
@@ -445,7 +463,7 @@ export function getSpecialForcesStatus(
 
 /** Table B of docs/data/FORCES_2000.md: standing divisions on 1 January 2000. */
 export const STANDING_DIVISIONS_2000: Readonly<
-  Record<string, { armoured: number; infantry: number; strengthPct: number }>
+  Record<string, { armoured: number; infantry: number; strengthPct: number; experience?: number }>
 > = {
   USA: { armoured: 6, infantry: 7, strengthPct: 95 },
   RUS: { armoured: 5, infantry: 23, strengthPct: 60 },
@@ -456,8 +474,8 @@ export const STANDING_DIVISIONS_2000: Readonly<
   TUR: { armoured: 6, infantry: 12, strengthPct: 85 },
   IRN: { armoured: 4, infantry: 13, strengthPct: 75 },
   IRQ: { armoured: 6, infantry: 17, strengthPct: 60 },
-  // Three active divisions and the reserves it can call up within days.
-  ISR: { armoured: 7, infantry: 5, strengthPct: 90 },
+  // Three active divisions and the reserves it can call up within days, trained in many wars.
+  ISR: { armoured: 9, infantry: 6, strengthPct: 90, experience: 45 },
   // Neighbours of Israel and Saudi Arabia: large armies on paper, short of men and parts.
   SYR: { armoured: 5, infantry: 6, strengthPct: 55 },
   JOR: { armoured: 1, infantry: 3, strengthPct: 85 },
@@ -533,7 +551,7 @@ export function initializeDivisionsForWorld(
         generalId: null,
         strength,
         organization: infStats.organization,
-        experience: d.aiTier === 1 ? 20 : 10,
+        experience: table?.experience ?? (d.aiTier === 1 ? 20 : 10),
         stats: { ...infStats, equipmentCost: { ...infStats.equipmentCost }, terrainBonus: { ...infStats.terrainBonus } },
         createdDay: 0,
         zoneId: `${d.countryId}_capital`,
@@ -896,30 +914,29 @@ export function disbandDivision(w: WorldState, c: number, divisionId: number): b
 }
 
 /**
- * True when the division sits in a pocket of friendly zones that borders an enemy and holds
- * no supply source (own or allied capital, or a friendly port).
+ * True when the ground a division stands on is a pocket: friendly tiles that touch an enemy and hold no
+ * supply source (the city of a capital or of a port, its own or an ally's).
  */
-export function isDivisionEncircled(w: WorldState, c: number, div: Pick<DivisionUnit, 'zoneId'>): boolean {
-  const isFriendly = (owner: number) => mayCross(w, c, owner);
-  const seen = new Set<string>([div.zoneId]);
-  const open = [div.zoneId];
+export function isDivisionEncircled(w: WorldState, c: number, div: Pick<DivisionUnit, 'zoneId' | 'tileId'>): boolean {
+  const start = div.tileId ?? div.zoneId;
+  const seen = new Set<string>([start]);
+  const open = [start];
   let touchesEnemy = false;
   while (open.length > 0) {
-    const zone = getStrategicZoneById(open.pop()!);
-    if (!zone) continue;
-    const owner = getZoneOwner(w, zone.id);
-    const isCapital = isFriendly(owner) && getCountryStrategicZones(owner)[0]?.id === zone.id;
-    if (isFriendly(owner) && (isCapital || zone.hasPort)) return false;
-    for (const next of zone.landNeighbors) {
-      const nextOwner = getZoneOwner(w, next);
-      if (isFriendly(nextOwner)) {
+    const tile = getTile(open.pop()!);
+    if (!tile) continue;
+    const owner = getTileOwner(w, tile.id);
+    if (mayCross(w, c, owner) && tile.id === tile.zoneId) {
+      if (getStrategicZoneById(tile.zoneId)?.hasPort || getCountryStrategicZones(owner)[0]?.id === tile.zoneId) return false;
+    }
+    for (const next of tile.neighbors) {
+      const nextOwner = getTileOwner(w, next);
+      if (mayCross(w, c, nextOwner)) {
         if (!seen.has(next)) {
           seen.add(next);
           open.push(next);
         }
-      } else if (nextOwner >= 0 && findWar(w, c, nextOwner)) {
-        touchesEnemy = true;
-      }
+      } else if (nextOwner >= 0 && findWar(w, c, nextOwner)) touchesEnemy = true;
     }
   }
   return touchesEnemy;
@@ -928,8 +945,8 @@ export function isDivisionEncircled(w: WorldState, c: number, div: Pick<Division
 /** The enemy that closed the pocket: the one holding most of the zones around it. */
 function captorOf(w: WorldState, c: number, div: DivisionUnit): number {
   const held = new Map<number, number>();
-  for (const n of getStrategicZoneById(div.zoneId)?.landNeighbors ?? []) {
-    const owner = getZoneOwner(w, n);
+  for (const n of getTile(divisionTileId(div))?.neighbors ?? []) {
+    const owner = getTileOwner(w, n);
     if (owner !== c && findWar(w, c, owner)) held.set(owner, (held.get(owner) ?? 0) + 1);
   }
   return [...held].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? -1;
@@ -1062,7 +1079,7 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
         destroyDivision(w, c, i, 'استسلام', captorOf(w, c, div));
       } else if (div.strength <= 0) {
         destroyDivision(w, c, i);
-      } else if (div.strength < 100 && !div.isMercenary && !div.encircledDays && !fighting.has(div.id)) {
+      } else if (div.strength < 100 && !div.isMercenary && !div.encircledDays && !fighting.has(div.id) && !isPursued(w, div)) {
         reinforceDivision(w, c, div);
       }
     }

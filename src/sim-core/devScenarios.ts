@@ -2,7 +2,8 @@
  * Ready situations for testing (E13). Each starts a new campaign with a fixed seed and is built only
  * from developer commands, one step after another; a step may read what the last one left.
  */
-import { getStrategicZoneById, getCountryStrategicZones, getNationZones, getZoneOwner } from './theater';
+import { getTile, getZoneTiles } from '../data/tiles';
+import { getCountryStrategicZones, getNationZones, getZoneOwner } from './theater';
 import { capitulationProgress } from './peaceConference';
 import { createWorld } from './world';
 import { evaluateNemesis } from './ai/nemesis';
@@ -36,10 +37,15 @@ const occupyUntil = (winner: string, loser: string, capitalToo: boolean): Step =
   return orders;
 };
 
+/** Zones that touch a zone on the ground, tile by tile. */
+const touching = (zoneId: string): string[] => [
+  ...new Set(getZoneTiles(zoneId).flatMap((t) => t.neighbors.map((n) => getTile(n)!.zoneId)).filter((z) => z !== zoneId)),
+];
+
 /** An inland zone of the enemy, not its capital, that few of its own zones touch. */
 function pocketZone(w: WorldState, enemy: number): { zone: string; around: string[] } {
   const own = getCountryStrategicZones(enemy).slice(1).filter((z) => !z.hasPort);
-  const around = (z: string) => getStrategicZoneById(z)!.landNeighbors.filter((n) => getZoneOwner(w, n) === enemy);
+  const around = (z: string) => touching(z).filter((n) => getZoneOwner(w, n) === enemy);
   return own
     .map((z) => ({ zone: z.id, around: around(z.id) }))
     .filter((p) => p.around.length > 0)
@@ -119,8 +125,8 @@ const SCENARIOS: Partial<Record<DevScenarioId, Scenario>> = {
       (w) => pocketZone(w, id(w, 'IRQ')).around.map((zoneId) => ({ type: 'devSetZoneOwner', zoneId, nation: w.player, mode: 'occupied' })),
       (w) => {
         const irq = id(w, 'IRQ');
-        const pocket = getCountryStrategicZones(irq).slice(1).find((z) => !z.hasPort && getZoneOwner(w, z.id) === irq && z.landNeighbors.every((n) => getZoneOwner(w, n) !== irq))!;
-        const ring = pocket.landNeighbors.filter((n) => getZoneOwner(w, n) === w.player);
+        const pocket = getCountryStrategicZones(irq).slice(1).find((z) => !z.hasPort && getZoneOwner(w, z.id) === irq && touching(z.id).every((n) => getZoneOwner(w, n) !== irq))!;
+        const ring = touching(pocket.id).filter((n) => getZoneOwner(w, n) === w.player);
         return [
           { type: 'devAddDivision', nation: irq, templateId: infantry(w, irq), zoneId: pocket.id, count: 3 },
           ...ring.map((zoneId): Order => ({ type: 'devAddDivision', nation: w.player, templateId: infantry(w, w.player), zoneId, count: 5 })),

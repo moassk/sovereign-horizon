@@ -28,7 +28,7 @@ describe('an AI army in peace', () => {
     expect(w.divisions[isr].length).toBeLessThan(before);
     // Lean years stop at four fifths of the army of 2000, while the nation can still borrow.
     for (let m = 0; m < 24; m++) aiTrainDivision(w, isr);
-    expect(w.divisions[isr]).toHaveLength(10);
+    expect(w.divisions[isr]).toHaveLength(12);
   });
 
   it.each([1, 7, 20000101])('Israel has at least 8 divisions in 2010, seed %i', (seed) => {

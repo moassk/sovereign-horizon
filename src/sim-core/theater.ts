@@ -414,6 +414,11 @@ export function getCountryStrategicZones(countryIndex: number): StrategicZoneDef
   return getStrategicZoneGraph().byCountry[countryIndex] ?? [];
 }
 
+/** The zone, and city tile, of the capital: its id is `XXX_capital` for most nations, not for all. */
+export const capitalZoneId = (countryIndex: number): string | undefined => getCountryStrategicZones(countryIndex)[0]?.id;
+
+export const capitalLatitude = (countryIndex: number): number => getTile(capitalZoneId(countryIndex) ?? '')?.center[1] ?? 35;
+
 /**
  * Returns sorted unique country indices sharing a direct land border with `countryIndex`
  * in the strategic zone graph. Used for peacetime defensive frontline assignment.

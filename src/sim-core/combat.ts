@@ -6,6 +6,8 @@
  *   General + 50% Field Marshal bonuses, Close Air Support (CAS), and XP awards.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { capitalZoneId } from './theater';
+import { afterRetreat, isPursued } from './divisions';
 import { dailyFrontPlansTick } from './frontPlans';
 import { dailyOccupyOrdersTick } from './occupyOrders';
 import { treeBorderDefense } from './systems/treeValues';
@@ -84,6 +86,36 @@ export function getDefendingDivisionsOnTile(w: WorldState, countryIndex: number,
   return (w.divisions[countryIndex] ?? []).filter((d) => d.strength > 0 && divisionTileId(d) === tileId);
 }
 
+/** Strength lost by a division driven off its ground. */
+export const RETREAT_LOSS = 0.08;
+/** Under this much of the day's fight, and with this little organization left, a side that can still leave does. */
+const HOPELESS_RATIO = 0.68;
+const WORN_ORGANIZATION = 0.35;
+
+/** The neighbouring tile a beaten side falls back to: the emptiest one with the fewest enemies beside it. */
+function retreatTile(w: WorldState, c: number, from: LandTile): string | undefined {
+  const crowd = (id: string) => w.divisions[c].filter((d) => divisionTileId(d) === id).length;
+  const enemies = (id: string) => getTile(id)!.neighbors.filter((n) => findWar(w, c, getTileOwner(w, n)) !== undefined).length;
+  return from.neighbors
+    .filter((n) => getTileOwner(w, n) === c)
+    .sort((a, b) => crowd(a) + enemies(a) - crowd(b) - enemies(b) || (a < b ? -1 : 1))[0];
+}
+
+/** An AI army under hopeless pressure leaves before it is broken, if a way out is open; it never leaves its capital. */
+function givesGround(w: WorldState, battle: ActiveBattle, tile: LandTile, ratio: number): boolean {
+  const c = battle.defenderIndex;
+  if (c === w.player || ratio < HOPELESS_RATIO || tile.id === capitalZoneId(c)) return false;
+  let left = 0;
+  let full = 0;
+  for (const id of battle.defenderDivisionIds) {
+    const d = findDivision(w, c, id);
+    if (!d) continue;
+    left += d.organization;
+    full += d.stats.organization;
+  }
+  return left < full * WORN_ORGANIZATION && retreatTile(w, c, tile) !== undefined && !isDivisionEncircled(w, c, battle);
+}
+
 /** Creates or joins an `ActiveBattle` bubble at `zoneId`. */
 export function startOrJoinGroundBattle(
   w: WorldState,
@@ -132,6 +164,8 @@ export function startOrJoinGroundBattle(
     defenderCasualties: 0,
   };
   w.activeBattles.push(battle);
+  const war = findWar(w, attackerDiv.countryIndex, defenderIndex);
+  if (war) war.lastBattleDay = w.day;
   w.stats.battlesStarted++;
 
   const id = emitEvent(
@@ -207,6 +241,31 @@ export function divisionTerrainPenalties(w: WorldState, div: DivisionUnit, battl
   });
 }
 
+/** What tanks add to a division that is all tanks, on each ground: strong in the open, weak in streets and mountains. */
+export const TANK_GROUND: Record<ZoneTerrain, { attack: number; defense: number }> = {
+  plains: { attack: 0.15, defense: 0.05 },
+  desert: { attack: 0.08, defense: 0.05 },
+  coastal: { attack: 0.05, defense: 0 },
+  urban: { attack: -0.25, defense: -0.15 },
+  mountain: { attack: -0.2, defense: -0.15 },
+};
+/** What trained and equipped troops add where they belong, attacking or defending. */
+export const AT_HOME_BONUS = { specialists: 0.4, training: 0.03, kit: 0.05 } as const;
+
+/** Every kind of division has its own ground, and the right equipment helps on it. */
+export function armOnGround(div: DivisionUnit, terrain: ZoneTerrain, isAttacker: boolean, isAmphibious: boolean): number {
+  const armor = getArmorShare(div.stats);
+  let mul = 1 + armor * TANK_GROUND[terrain][isAttacker ? 'attack' : 'defense'];
+  const ground = terrain === 'mountain' ? 'mountain' : terrain === 'desert' ? 'desert' : isAmphibious || terrain === 'coastal' ? 'river' : null;
+  if (ground === null) return mul;
+  // Mountaineers in mountains, marines on shores: part of the bonus of their battalions.
+  const bonus = ground === 'mountain' ? div.stats.terrainBonus.mountain : ground === 'river' ? div.stats.terrainBonus.amphibious : 0;
+  mul += Math.max(0, bonus) * AT_HOME_BONUS.specialists;
+  if (div.terrainTraining === ground) mul += AT_HOME_BONUS.training;
+  if (div.terrainKit === ground) mul += AT_HOME_BONUS.kit;
+  return mul;
+}
+
 /** Computes effective deterministic combat score for a set of divisions in a battle. */
 export function computeSideCombatPower(
   w: WorldState,
@@ -260,6 +319,8 @@ export function computeSideCombatPower(
       if (battle) terrainMul *= 1 + treeBorderDefense(w, countryIndex, battle.zoneId) / 100;
     }
 
+    terrainMul *= armOnGround(div, terrain, isAttacker, isAmphibious);
+
     const officerMul = isAttacker
       ? 1 + (genBonus?.attackBonusPct ?? 0)
       : 1 + (genBonus?.defenseBonusPct ?? 0);
@@ -274,7 +335,9 @@ export function computeSideCombatPower(
     }
 
     const dry = isAttacker ? dryMultiplier(w, countryIndex, div.stats, DRY_ATTACK_LOSS) : 1;
-    total += dry * planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
+    // Troops that have seen battle fight better: up to a fifth more.
+    const veteran = 1 + clamp((div.experience - 10) * 0.003, 0, 0.2);
+    total += veteran * dry * planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
 
   return Math.max(0, total * moneyReadiness(w, countryIndex));
@@ -482,8 +545,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         div.entrenchDays = (div.entrenchDays ?? 0) + 1;
       }
 
-      if (div.targetZoneId && div.moveProgress < 100 && div.organization < div.stats.organization && getTileOwner(w, divisionTileId(div)) === c) {
-        div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div)));
+      if (div.targetZoneId && div.moveProgress < 100 && !isPursued(w, div) && div.organization < div.stats.organization && getTileOwner(w, divisionTileId(div)) === c) {
+        div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div) * afterRetreat(w, div)));
       }
 
       if (!div.targetZoneId) {
@@ -491,9 +554,9 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         const isDefending = w.activeBattles.some(
           (b) => b.defenderIndex === c && (b.tileId ?? b.zoneId) === divisionTileId(div),
         );
-        const shocked = div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay;
+        const shocked = (div.noRecoveryUntilDay !== undefined && w.day <= div.noRecoveryUntilDay) || isPursued(w, div);
         if (!isDefending && !shocked && div.organization < div.stats.organization) {
-          div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div)));
+          div.organization = r1(Math.min(div.stats.organization, div.organization + orgRecoveryPerDay(div) * afterRetreat(w, div)));
         }
         continue;
       }
@@ -707,7 +770,7 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
     addArmyXp(w, battle.defenderIndex, ARMY_XP_PER_BATTLE_DAY);
 
     // Check battle victory / defeat resolution
-    if (battle.progress >= 100 || defAliveOrg <= 0.1) {
+    if (battle.progress >= 100 || defAliveOrg <= 0.1 || givesGround(w, battle, battleTile, ratio)) {
       // Checked before the zone changes hands: an encircled defender has nowhere to retreat to.
       const trapped = isDivisionEncircled(w, battle.defenderIndex, battle);
       seizeTile(w, battleTile.id, battle.attackerIndex, battle.defenderIndex);
@@ -716,8 +779,8 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
         const d = findDivision(w, battle.attackerIndex, aid);
         if (d) enterTile(d, battleTile.id);
       }
-      // Retreat defeated defenders to a neighbouring tile they still hold.
-      const retreatTileId = battleTile.neighbors.find((n) => getTileOwner(w, n) === battle.defenderIndex);
+      // Retreat defeated defenders to a neighbouring tile they still hold: the one least crowded and farthest from the enemy.
+      const retreatTileId = retreatTile(w, battle.defenderIndex, battleTile);
       if (trapped) {
         for (const did of battle.defenderDivisionIds) surrenderDivision(w, battle.defenderIndex, did, battle.attackerIndex);
       } else if (retreatTileId) {
@@ -731,6 +794,11 @@ export function dailyTheaterAndCombatTick(w: WorldState): void {
             d.targetZoneId = null;
             d.moveProgress = 0;
             d.entrenchDays = 0;
+            d.retreatedDay = w.day;
+            // A hurried retreat leaves men and equipment behind.
+            const before = d.strength;
+            d.strength = r1(Math.max(Math.min(before, SHATTERED_STRENGTH), before * (1 - RETREAT_LOSS)));
+            if (war && !d.isMercenary) battle.defenderCasualties += recordBattleCasualties(w, war, battle.defenderIndex, d.stats, before, d.strength);
           }
         }
       }
