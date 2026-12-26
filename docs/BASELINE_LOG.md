@@ -1035,3 +1035,19 @@
   - `collapses`: `0` → `0`
 - **Reason:** Requested by the user. World tension always falls in peace and everyday friction adds at most 1.5 points a month (border incidents added 10 each time before); an AI alliance needs a danger that threatens both today; NATO has its 19 members and the GCC five; AI nations no longer dissolve divisions for the upkeep of ships and aircraft; effects on relations with Europe work (they matched no country before).
 - **Wars:** 2.15 → 2 in ten years. What is left are the two dated wars on Iraq; before, 3 more wars came in 20 runs (2 the AI chose itself), and none now, because the world is calm. NATO with 5 or with 19 members gives the same number (2). Below the hoped 3: logged, no war rule was loosened.
+
+## N1 - generations, classes of 2000, army fuel
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgAlliancesFormed`: `26.55` → `18.45`
+  - `avgSanctionsImposed`: `19.3` → `19.4`
+  - `avgFocusesCompleted`: `215.3` → `215.45`
+  - `avgWorldGdpT`: `52.65` → `52.15`
+  - `avgStability`: `80.3` → `79.7`
+  - `avgOilPriceUsd`: `38.1` → `37.4`
+  - `avgMaxInflationPct`: `7.7` → `7.9`
+  - `collapses`: `0` → `0`
+- **Reason:** Requested by the user on 2026-12-26 (N1.1 to N1.3). Fewer alliances: a nation that is no neighbour counts as a danger only when it is clearly stronger.

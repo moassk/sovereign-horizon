@@ -60,7 +60,7 @@ function completeTreeDecision(w: WorldState, c: number, node: TreeDecision): voi
   setCause(w, c, CAUSE_SLOT.focus, id);
   triggerDecisionDoneNewspaper(w, c, node.id, node.name, node.gives, id);
   // What the leaders of other nations decide in their trees is the story of the era; the player's choice is not.
-  withTensionSource({ actor: c, textAr: node.name }, () => {
+  withTensionSource({ actor: c, textAr: node.name, decision: true }, () => {
     if (c === w.player) applyTreeEffects(w, c, node.effects);
     else asHistory(w, () => applyTreeEffects(w, c, node.effects));
   });

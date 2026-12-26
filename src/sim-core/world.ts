@@ -1,4 +1,5 @@
 import { ADJACENCY } from '../data/adjacency';
+import { STARTING_FUEL } from './fuel';
 import { startingResearch } from '../data/research';
 import { calibrateUpkeep } from './upkeep';
 import { initialFactoryLines } from './production';
@@ -48,6 +49,7 @@ import {
   FLAG,
   GOV,
   STRATEGIC_RESOURCE_COUNT,
+  STRATEGIC_RESOURCE_INDEX,
   type CampaignMode,
   type MarketState,
   type WorldState,
@@ -203,7 +205,8 @@ export function createWorld(
     resourceCons: f64(n * STRATEGIC_RESOURCE_COUNT),
     resourceNet: f64(n * STRATEGIC_RESOURCE_COUNT),
     resourceDeficit: f64(n * STRATEGIC_RESOURCE_COUNT),
-    resourceStockpile: Float64Array.from(resourceBaseProd, (v) => Math.round(clamp(v * 0.6, 5, 80) * 100) / 100),
+    // Every army starts with some fuel in its tanks, whatever the country produces.
+    resourceStockpile: Float64Array.from(resourceBaseProd, (v, i) => Math.round(clamp(v * 0.6, i % STRATEGIC_RESOURCE_COUNT === STRATEGIC_RESOURCE_INDEX.oil ? STARTING_FUEL : 5, 80) * 100) / 100),
     resourceTrades: [],
     nextTradeContractId: 1,
 
