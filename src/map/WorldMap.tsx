@@ -347,7 +347,7 @@ export function WorldMap() {
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'tile'],
-          paint: { 'line-color': '#94a3b8', 'line-width': 0.45, 'line-dasharray': [3, 3], 'line-opacity': 0.14 },
+          paint: { 'line-color': '#94a3b8', 'line-width': 0.45, 'line-dasharray': [3, 3], 'line-opacity': 0.1 },
         },
         {
           id: 'zone-borders',
@@ -355,7 +355,7 @@ export function WorldMap() {
           source: 'tile-borders',
           minzoom: ZOOM_MIDDLE,
           filter: ['==', ['get', 'kind'], 'zone'],
-          paint: { 'line-color': '#cbd5e1', 'line-width': 0.75, 'line-opacity': 0.22 },
+          paint: { 'line-color': '#e2e8f0', 'line-width': ['interpolate', ['linear'], ['zoom'], ZOOM_MIDDLE, 0.7, 5, 1.6], 'line-opacity': 0.55 },
         },
         {
           // Every border is a thin light line over a wider dark one: readable on sand, forest and sea.
@@ -657,11 +657,11 @@ export function WorldMap() {
     if (!map || !loadedRef.current) return;
     const hasUnit = selectedDivisionIds.length > 0;
     if (map.getLayer('tile-borders')) {
-      map.setPaintProperty('tile-borders', 'line-opacity', hasUnit ? 0.26 : 0.14);
+      map.setPaintProperty('tile-borders', 'line-opacity', hasUnit ? 0.24 : 0.1);
       map.setPaintProperty('tile-borders', 'line-width', hasUnit ? 0.6 : 0.45);
     }
     if (map.getLayer('zone-borders')) {
-      map.setPaintProperty('zone-borders', 'line-opacity', hasUnit ? 0.36 : 0.22);
+      map.setPaintProperty('zone-borders', 'line-opacity', hasUnit ? 0.7 : 0.55);
     }
   }, [selectedDivisionIds.length]);
 
