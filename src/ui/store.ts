@@ -1,5 +1,5 @@
 import { importWorldState } from '../sim-core';
-import { QUICK_SAVE_SLOT, saveProblemAr, saveToSlot } from './saveLoad';
+import { QUICK_SAVE_SLOT, saveErrorReasonAr, saveProblemAr, saveToSlot } from './saveLoad';
 import { isolateNumbers } from '../i18n/numberFormat';
 import { create } from 'zustand';
 import { COUNTRIES, COUNTRY_INDEX_BY_ID } from '../data';
@@ -803,10 +803,15 @@ export const useSimStore = create<SimStore>((set, get) => ({
 
   async quickSave() {
     try {
-      saveToSlot(QUICK_SAVE_SLOT, await get().exportSave());
+      const st = get();
+      await saveToSlot(QUICK_SAVE_SLOT, await st.exportSave(), {
+        quickGuideDismissed: st.quickGuideDismissed,
+        guideProgress: st.guideProgress,
+        speed: st.speed,
+      });
       get().showToast(SHORTCUTS_AR.saved(QUICK_SAVE_SLOT));
-    } catch {
-      get().showToast(SHORTCUTS_AR.saveFailed);
+    } catch (err) {
+      get().showToast(`${SHORTCUTS_AR.saveFailed}: ${saveErrorReasonAr(err)}`);
     }
   },
 

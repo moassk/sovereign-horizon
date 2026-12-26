@@ -45,7 +45,9 @@ import {
   loadFromSlot,
   loadUiCompanion,
   parseSaveFile,
+  saveErrorReasonAr,
   saveToSlot,
+  type SaveSlotMeta,
 } from './saveLoad';
 import { useUnitLens } from './LensBar';
 import { VictoryPathsContent } from './VictoryPanel';
@@ -307,23 +309,38 @@ export function TopBar() {
   };
 
   const [overwriteSlot, setOverwriteSlot] = useState<{ slot: number; desc: string } | null>(null);
-  const slots = saveMenuOpen ? listSaveSlots() : [];
-  const autoSlots = saveMenuOpen ? listAutosaveSlots() : [];
+  const [slots, setSlots] = useState<Array<SaveSlotMeta | null>>([null, null, null]);
+  const [autoSlots, setAutoSlots] = useState<Array<SaveSlotMeta | null>>([null, null, null]);
+  const [saveListTick, setSaveListTick] = useState(0);
+
+  useEffect(() => {
+    if (!saveMenuOpen) return;
+    let active = true;
+    void Promise.all([listSaveSlots(), listAutosaveSlots()]).then(([manual, auto]) => {
+      if (!active) return;
+      setSlots(manual);
+      setAutoSlots(auto);
+    });
+    return () => {
+      active = false;
+    };
+  }, [saveMenuOpen, saveListTick]);
 
   const doSlotSave = async (slot: number) => {
     try {
       const st = useSimStore.getState();
       const data = await exportSave();
-      saveToSlot(slot, data, {
+      await saveToSlot(slot, data, {
         quickGuideDismissed: st.quickGuideDismissed,
         guideProgress: st.guideProgress,
         speed: st.speed,
       });
+      setSaveListTick((t) => t + 1);
       showToast(`تم الحفظ في الخانة ${slot}`);
       setOverwriteSlot(null);
       setSaveMenuOpen(false);
-    } catch {
-      showToast('تعذر حفظ اللعبة');
+    } catch (err) {
+      showToast(U9_AR.saveFailedWithReason(saveErrorReasonAr(err)));
     }
   };
 
@@ -335,10 +352,14 @@ export function TopBar() {
     void doSlotSave(slot);
   };
 
-  const loadWithCompanion = (save: ReturnType<typeof loadFromSlot>, companionKey: string) => {
+  const loadWithCompanion = async (
+    loader: () => Promise<Awaited<ReturnType<typeof loadFromSlot>>>,
+    companionKey: string,
+  ) => {
+    const save = await loader();
     if (!save) return;
     loadSave(save);
-    const ui = loadUiCompanion(companionKey);
+    const ui = await loadUiCompanion(companionKey);
     if (ui) {
       if (typeof ui.quickGuideDismissed === 'boolean' && ui.quickGuideDismissed) {
         useSimStore.getState().dismissQuickGuide();
@@ -712,7 +733,7 @@ export function TopBar() {
                           {meta && (
                             <button
                               type="button"
-                              onClick={() => loadWithCompanion(loadFromSlot(slot), `manual_${slot}`)}
+                              onClick={() => void loadWithCompanion(() => loadFromSlot(slot), `manual_${slot}`)}
                               className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25"
                             >
                               تحميل
@@ -766,7 +787,7 @@ export function TopBar() {
                           {meta && (
                             <button
                               type="button"
-                              onClick={() => loadWithCompanion(loadAutosaveSlot(slot), `auto_${slot}`)}
+                              onClick={() => void loadWithCompanion(() => loadAutosaveSlot(slot), `auto_${slot}`)}
                               className="shrink-0 rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25"
                             >
                               تحميل

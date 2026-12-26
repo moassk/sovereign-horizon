@@ -1336,6 +1336,13 @@ export const U7_AR = {
 export const U9_AR = {
   autosavesTitle: 'الحفظ التلقائي الشهري (3 خانات دوّارة)',
   autosaveSlot: (n: number) => `تلقائي ${n}`,
+  saveFailedWithReason: (reason: string) => `تعذر حفظ اللعبة: ${reason}`,
+  autosaveFailedWithReason: (reason: string) => `تعذر الحفظ التلقائي: ${reason}`,
+  continueLatestTitle: 'متابعة أحدث حفظ (يدوي أو تلقائي)',
+  saveErrQuota: 'مساحة التخزين ممتلئة (QuotaExceededError). حرّر بعض المساحة ثم أعد المحاولة.',
+  saveErrUnavailable: 'التخزين المحلي (IndexedDB) غير متاح أو محجوب في المتصفح.',
+  saveErrAborted: 'انقطعت عملية الكتابة في قاعدة البيانات (IndexedDB).',
+  saveErrUnknown: 'خطأ غير متوقع أثناء الكتابة في التخزين.',
   overwriteConfirmTitle: 'تأكيد استبدال الحفظ',
   overwriteConfirmBody: (slot: number, desc: string) =>
     `الخانة ${slot} تحتوي على حفظ (${desc}). هل تريد استبداله؟`,
