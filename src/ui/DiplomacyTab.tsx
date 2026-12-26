@@ -145,7 +145,7 @@ export function DiplomacyTab({ countryIndex, isPlayer }: DiplomacyTabProps) {
       ? DIPLOMACY_DISABLED_AR.needRelations(35, rel)
       : playerPp < PP_COSTS.formAlliance
         ? DIPLOMACY_DISABLED_AR.needPp(PP_COSTS.formAlliance, playerPp)
-        : null;
+        : (selectedDetail?.dealings?.allianceProblem ?? null);
 
   const liftSanctionsDisabledReason =
     playerPp < PP_COSTS.liftSanctions

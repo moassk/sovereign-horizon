@@ -165,7 +165,7 @@ export function DivisionDesigner({
               <Bidi>{T.support(draft.supportCompanies.length, MAX_SUPPORT_COMPANIES)}</Bidi>
             </div>
             <div className="space-y-1.5">
-              {SUPPORT.map(([type, label, Icon]) => {
+              {SUPPORT.filter(([type]) => !detail?.notResearched?.[type] || draft.supportCompanies.includes(type)).map(([type, label, Icon]) => {
                 const on = draft.supportCompanies.includes(type);
                 return (
                   <button

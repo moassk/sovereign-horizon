@@ -104,7 +104,7 @@ export function SelectionPanel({
     <div
       dir="rtl"
       data-panel="selection"
-      className="pointer-events-auto fixed top-[184px] left-3 z-30 flex max-h-[calc(100vh-310px)] w-[264px] flex-col gap-2 rounded-xl border border-gold/45 bg-surface/96 p-2.5 text-[11px] text-slate-200 shadow-xl"
+      className="pointer-events-auto fixed top-[184px] left-3 z-26 flex max-h-[calc(100vh-310px)] w-[264px] flex-col gap-2 rounded-xl border border-gold/45 bg-surface/96 p-2.5 text-[11px] text-slate-200 shadow-xl"
     >
       <div className="flex items-center justify-between font-bold text-amber-200">
         <span>{SELECTION_AR.title(divisions.length)}</span>

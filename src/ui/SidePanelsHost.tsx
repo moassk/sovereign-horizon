@@ -14,11 +14,12 @@ import {
 import { useState } from 'react';
 import { COUNTRIES } from '../data';
 import { CONSTRUCTION_UI_AR, SIDE_PANEL_AR } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { SidePanel } from './components/SidePanel';
 import { ConstructionPanel } from './ConstructionModal';
 import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
-import { ResourcesSection } from './InfluenceMarketModal';
+import { ResourcesSection } from './trade/ResourcesSection';
 import { MilitaryTab } from './MilitaryTab';
 import { DevPanel } from './panels/DevPanel';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
@@ -95,7 +96,7 @@ export function SidePanelsHost() {
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {CONSTRUCTION_UI_AR.title}
+              {PANELS_AR.build.tab}
             </button>
             <button
               type="button"

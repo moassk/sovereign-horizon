@@ -51,6 +51,8 @@ import {
   fmtNum,
   type HoverTooltipInfo,
 } from './DivisionDesignerModal';
+import { PANELS_AR } from '../i18n/panelsAr';
+import { Fold } from './components/Fold';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { deterrenceSignalAction, type PendingAction } from './confirmActions';
 import { AirAndNavalSection } from './panels/AirAndNavalSection';
@@ -507,55 +509,59 @@ export function MilitaryTab({ countryIndex, isPlayer, view = 'all' }: MilitaryTa
           )}
 
           {showProduction && (
-            <AirAndNavalSection
-              isPlayer={isPlayer}
-              isCoastal={isCoastal}
-              airMission={airMission}
-              setAirMission={setAirMission}
-              airTargetZoneId={airTargetZoneId}
-              setAirTargetZoneId={setAirTargetZoneId}
-              airCount={airCount}
-              setAirCount={setAirCount}
-              ownZones={ownZones}
-              warEnemyZones={warEnemyZones}
-              assignedAirTotal={assignedAirTotal}
-              airbaseCapacity={airbaseCapacity}
-              availAircraftForMission={availAircraftForMission}
-              availAirCapForMission={availAirCapForMission}
-              maxAssignableAir={maxAssignableAir}
-              countryAirAssignments={countryAirAssignments}
-              resolveAirZoneName={resolveAirZoneName}
-              handleAssignAirWing={handleAssignAirWing}
-              handleRecallAirWing={handleRecallAirWing}
-              countryFleets={countryFleets}
-              availFleetWarships={availFleetWarships}
-              availFleetTransports={availFleetTransports}
-              fleetSeaZoneId={fleetSeaZoneId}
-              setFleetSeaZoneId={setFleetSeaZoneId}
-              fleetMission={fleetMission}
-              setFleetMission={setFleetMission}
-              fleetWarshipsReq={fleetWarshipsReq}
-              setFleetWarshipsReq={setFleetWarshipsReq}
-              fleetTransportsReq={fleetTransportsReq}
-              setFleetTransportsReq={setFleetTransportsReq}
-              canDeployFleet={canDeployFleet}
-              handleDeployFleet={handleDeployFleet}
-              handleUpdateFleet={handleUpdateFleet}
-            />
+            <Fold title={PANELS_AR.production.army} open={view === 'all'}>
+              <AirAndNavalSection
+                isPlayer={isPlayer}
+                isCoastal={isCoastal}
+                airMission={airMission}
+                setAirMission={setAirMission}
+                airTargetZoneId={airTargetZoneId}
+                setAirTargetZoneId={setAirTargetZoneId}
+                airCount={airCount}
+                setAirCount={setAirCount}
+                ownZones={ownZones}
+                warEnemyZones={warEnemyZones}
+                assignedAirTotal={assignedAirTotal}
+                airbaseCapacity={airbaseCapacity}
+                availAircraftForMission={availAircraftForMission}
+                availAirCapForMission={availAirCapForMission}
+                maxAssignableAir={maxAssignableAir}
+                countryAirAssignments={countryAirAssignments}
+                resolveAirZoneName={resolveAirZoneName}
+                handleAssignAirWing={handleAssignAirWing}
+                handleRecallAirWing={handleRecallAirWing}
+                countryFleets={countryFleets}
+                availFleetWarships={availFleetWarships}
+                availFleetTransports={availFleetTransports}
+                fleetSeaZoneId={fleetSeaZoneId}
+                setFleetSeaZoneId={setFleetSeaZoneId}
+                fleetMission={fleetMission}
+                setFleetMission={setFleetMission}
+                fleetWarshipsReq={fleetWarshipsReq}
+                setFleetWarshipsReq={setFleetWarshipsReq}
+                fleetTransportsReq={fleetTransportsReq}
+                setFleetTransportsReq={setFleetTransportsReq}
+                canDeployFleet={canDeployFleet}
+                handleDeployFleet={handleDeployFleet}
+                handleUpdateFleet={handleUpdateFleet}
+              />
+            </Fold>
           )}
 
           {/* Defense Industry (L0-L3) & Real Tank Showcase */}
           {showProduction && (
-            <DefenseIndustrySection
-              isPlayer={isPlayer}
-              industryLevel={industryLevel}
-              activeTank={activeTank}
-              hasCustomTank={Boolean(detail?.customTank)}
-              leverage={leverage}
-              quote={quote}
-              onOpenTankCustomizer={() => setTankCustomizerOpen(true)}
-              onUpgradeIndustry={handleUpgradeIndustry}
-            />
+            <Fold title={PANELS_AR.production.industry} open={view === 'all'}>
+              <DefenseIndustrySection
+                isPlayer={isPlayer}
+                industryLevel={industryLevel}
+                activeTank={activeTank}
+                hasCustomTank={Boolean(detail?.customTank)}
+                leverage={leverage}
+                quote={quote}
+                onOpenTankCustomizer={() => setTankCustomizerOpen(true)}
+                onUpgradeIndustry={handleUpgradeIndustry}
+              />
+            </Fold>
           )}
 
           {/* Ammo Economy L1 Stockpiles */}
@@ -598,158 +604,160 @@ export function MilitaryTab({ countryIndex, isPlayer, view = 'all' }: MilitaryTa
 
           {/* Strategic Munitions & Nuclear Deterrence */}
           {showProduction && (
-          <section className="space-y-2 rounded-xl border border-rose-500/35 bg-slate-900/85 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
-                <Radiation size={14} className="text-rose-400" />
-                <span>الذخائر الاستراتيجية والردع النووي</span>
-              </div>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
-                  escalation >= 3
-                    ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
-                    : escalation >= 2
-                      ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                      : 'border-slate-700 bg-slate-800/80 text-slate-300'
-                }`}
-              >
-                {ESCALATION_STAGE_LABELS_AR[escalation]} ({escalation}/4)
-              </span>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/65 p-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">احتياطي الذخائر الاستراتيجية</span>
-                <strong
-                  className={
-                    strategicMunitions >= 50
-                      ? 'text-emerald-300'
-                      : strategicMunitions >= 25
-                        ? 'text-amber-300'
-                        : 'text-rose-400'
-                  }
-                ><Bidi>
-                  {strategicMunitions}%
-                </Bidi></strong>
-              </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    strategicMunitions >= 50
-                      ? 'bg-emerald-400'
-                      : strategicMunitions >= 25
-                        ? 'bg-amber-400'
-                        : 'bg-rose-400'
+            <Fold title={PANELS_AR.production.nuclear} open={view === 'all'}>
+            <section className="space-y-2 rounded-xl border border-rose-500/35 bg-slate-900/85 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-200">
+                  <Radiation size={14} className="text-rose-400" />
+                  <span>الذخائر الاستراتيجية والردع النووي</span>
+                </div>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                    escalation >= 3
+                      ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
+                      : escalation >= 2
+                        ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                        : 'border-slate-700 bg-slate-800/80 text-slate-300'
                   }`}
-                  style={{ width: `${Math.min(100, Math.max(0, strategicMunitions))}%` }}
-                />
+                >
+                  {ESCALATION_STAGE_LABELS_AR[escalation]} ({escalation}/4)
+                </span>
               </div>
+
+              <div className="rounded-lg border border-slate-800 bg-slate-950/65 p-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">احتياطي الذخائر الاستراتيجية</span>
+                  <strong
+                    className={
+                      strategicMunitions >= 50
+                        ? 'text-emerald-300'
+                        : strategicMunitions >= 25
+                          ? 'text-amber-300'
+                          : 'text-rose-400'
+                    }
+                  ><Bidi>
+                    {strategicMunitions}%
+                  </Bidi></strong>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      strategicMunitions >= 50
+                        ? 'bg-emerald-400'
+                        : strategicMunitions >= 25
+                          ? 'bg-amber-400'
+                          : 'bg-rose-400'
+                    }`}
+                    style={{ width: `${Math.min(100, Math.max(0, strategicMunitions))}%` }}
+                  />
+                </div>
+                {isPlayer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sendCommand(
+                        { type: 'stockpileStrategicMunitions', country: countryIndex },
+                        'تم تعزيز مخزون الذخائر الاستراتيجية والاعتراضية',
+                      );
+                    }}
+                    className="mt-2 w-full rounded-md border border-amber-500/40 bg-amber-500/12 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/22"
+                  ><Bidi>
+                    تخزين استراتيجي (+12% ذخائر · +18 صواريخ · +1.4% دين)
+                  </Bidi></button>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>عقيدة الردع المعتمدة</span>
+                  <span className="font-bold text-slate-200">{DETERRENCE_DOCTRINE_LABELS_AR[doctrine]}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {DETERRENCE_DOCTRINES.map((doc) => {
+                    const active = doctrine === doc;
+                    const canPick =
+                      isPlayer &&
+                      !active &&
+                      (doc === 'CONVENTIONAL_ONLY' ||
+                        (doc === 'THRESHOLD_AMBIGUITY' && (detail?.canAdoptThreshold ?? false)) ||
+                        (doc === 'SECOND_STRIKE_DOCTRINE' && (detail?.canAdoptSecondStrike ?? false)));
+                    const shortLabel =
+                      doc === 'CONVENTIONAL_ONLY'
+                        ? 'تقليدي'
+                        : doc === 'THRESHOLD_AMBIGUITY'
+                          ? 'عتبة غامضة'
+                          : 'ضربة ثانية';
+                    return (
+                      <button
+                        key={doc}
+                        type="button"
+                        disabled={!canPick}
+                        title={
+                          active
+                            ? MILITARY_TAB_AR.doctrineActive
+                            : canPick
+                              ? DETERRENCE_DOCTRINE_LABELS_AR[doc]
+                              : doc === 'THRESHOLD_AMBIGUITY'
+                                ? MILITARY_TAB_AR.thresholdNeeds
+                                : MILITARY_TAB_AR.secondStrikeNeeds
+                        }
+                        onClick={() => {
+                          sendCommand(
+                            { type: 'setDeterrenceDoctrine', country: countryIndex, doctrine: doc },
+                            `تم اعتماد عقيدة: ${DETERRENCE_DOCTRINE_LABELS_AR[doc]}`,
+                          );
+                        }}
+                        className={`rounded-md border px-1.5 py-1.5 text-[11px] font-bold transition ${
+                          active
+                            ? 'border-rose-400/70 bg-rose-500/20 text-rose-100'
+                            : canPick
+                              ? 'border-slate-700 bg-slate-900 text-slate-300 hover:border-rose-400/50 hover:text-rose-200'
+                              : 'border-slate-800 bg-slate-950/50 text-slate-500 opacity-60'
+                        }`}
+                      >
+                        {shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {isPlayer && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sendCommand(
-                      { type: 'stockpileStrategicMunitions', country: countryIndex },
-                      'تم تعزيز مخزون الذخائر الاستراتيجية والاعتراضية',
-                    );
-                  }}
-                  className="mt-2 w-full rounded-md border border-amber-500/40 bg-amber-500/12 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/22"
-                ><Bidi>
-                  تخزين استراتيجي (+12% ذخائر · +18 صواريخ · +1.4% دين)
-                </Bidi></button>
+                <div className="flex gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={!canSignal}
+                    title={canSignal ? undefined : MILITARY_TAB_AR.noSignalTarget}
+                    onClick={() => {
+                      if (signalTarget >= 0) setPending(deterrenceSignalAction(playerCountry, signalTarget));
+                    }}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Flame size={12} />
+                    <span>إشارة ردع</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={escalation === 0}
+                    title={escalation === 0 ? MILITARY_TAB_AR.noEscalation : undefined}
+                    onClick={() => {
+                      sendCommand(
+                        {
+                          type: 'deescalateCrisis',
+                          country: playerCountry,
+                          target: signalTarget >= 0 ? signalTarget : -1,
+                        },
+                        'تم فتح قناة تهدئة دبلوماسية لخفض التصعيد',
+                      );
+                    }}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 px-2 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <span>خفض التصعيد</span>
+                  </button>
+                </div>
               )}
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>عقيدة الردع المعتمدة</span>
-                <span className="font-bold text-slate-200">{DETERRENCE_DOCTRINE_LABELS_AR[doctrine]}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {DETERRENCE_DOCTRINES.map((doc) => {
-                  const active = doctrine === doc;
-                  const canPick =
-                    isPlayer &&
-                    !active &&
-                    (doc === 'CONVENTIONAL_ONLY' ||
-                      (doc === 'THRESHOLD_AMBIGUITY' && (detail?.canAdoptThreshold ?? false)) ||
-                      (doc === 'SECOND_STRIKE_DOCTRINE' && (detail?.canAdoptSecondStrike ?? false)));
-                  const shortLabel =
-                    doc === 'CONVENTIONAL_ONLY'
-                      ? 'تقليدي'
-                      : doc === 'THRESHOLD_AMBIGUITY'
-                        ? 'عتبة غامضة'
-                        : 'ضربة ثانية';
-                  return (
-                    <button
-                      key={doc}
-                      type="button"
-                      disabled={!canPick}
-                      title={
-                        active
-                          ? MILITARY_TAB_AR.doctrineActive
-                          : canPick
-                            ? DETERRENCE_DOCTRINE_LABELS_AR[doc]
-                            : doc === 'THRESHOLD_AMBIGUITY'
-                              ? MILITARY_TAB_AR.thresholdNeeds
-                              : MILITARY_TAB_AR.secondStrikeNeeds
-                      }
-                      onClick={() => {
-                        sendCommand(
-                          { type: 'setDeterrenceDoctrine', country: countryIndex, doctrine: doc },
-                          `تم اعتماد عقيدة: ${DETERRENCE_DOCTRINE_LABELS_AR[doc]}`,
-                        );
-                      }}
-                      className={`rounded-md border px-1.5 py-1.5 text-[11px] font-bold transition ${
-                        active
-                          ? 'border-rose-400/70 bg-rose-500/20 text-rose-100'
-                          : canPick
-                            ? 'border-slate-700 bg-slate-900 text-slate-300 hover:border-rose-400/50 hover:text-rose-200'
-                            : 'border-slate-800 bg-slate-950/50 text-slate-500 opacity-60'
-                      }`}
-                    >
-                      {shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {isPlayer && (
-              <div className="flex gap-1.5 pt-0.5">
-                <button
-                  type="button"
-                  disabled={!canSignal}
-                  title={canSignal ? undefined : MILITARY_TAB_AR.noSignalTarget}
-                  onClick={() => {
-                    if (signalTarget >= 0) setPending(deterrenceSignalAction(playerCountry, signalTarget));
-                  }}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1.5 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Flame size={12} />
-                  <span>إشارة ردع</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={escalation === 0}
-                  title={escalation === 0 ? MILITARY_TAB_AR.noEscalation : undefined}
-                  onClick={() => {
-                    sendCommand(
-                      {
-                        type: 'deescalateCrisis',
-                        country: playerCountry,
-                        target: signalTarget >= 0 ? signalTarget : -1,
-                      },
-                      'تم فتح قناة تهدئة دبلوماسية لخفض التصعيد',
-                    );
-                  }}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 px-2 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/22 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <span>خفض التصعيد</span>
-                </button>
-              </div>
-            )}
-          </section>
+            </section>
+            </Fold>
           )}
         </div>
       )}

@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   ArrowLeftRight,
   Award,
   Factory,
@@ -8,62 +7,19 @@ import {
   Hammer,
   Handshake,
   Landmark,
-  Lightbulb,
   Lock,
-  Newspaper,
   Package,
   Scale,
   Shield,
-  Swords,
-  Truck,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MENU_STRIP_AR } from '../i18n/ar';
 import { PANELS_AR } from '../i18n/panelsAr';
 import { Bidi } from '../i18n/numberFormat';
-import { INTERNAL_COLLAPSE_DAYS, type CountryDetailView, type NewspaperEvent } from '../sim-core';
-import { useUnitLens } from './LensBar';
+import { AlertsBar } from './alerts/AlertsBar';
 import { useSimStore, type SidePanelId } from './store';
 
-export interface MenuStripAlertState {
-  noFocus: boolean;
-  idleFactories: boolean;
-  idleDivisionIds: number[];
-  lowSupplyCount: number;
-  lowSupply: boolean;
-  unreadNewsCount: number;
-}
-
-/** Computes the 5 non-pausing alerts displayed beside the menu strip. */
-export function menuStripAlerts(
-  detail: CountryDetailView | null,
-  newsInbox: NewspaperEvent[],
-): MenuStripAlertState {
-  if (!detail) {
-    return {
-      noFocus: false,
-      idleFactories: false,
-      idleDivisionIds: [],
-      lowSupplyCount: 0,
-      lowSupply: false,
-      unreadNewsCount: newsInbox.length,
-    };
-  }
-  const idleDivisionIds = detail.divisions
-    .filter((d) => d.generalId === null && !d.targetZoneId)
-    .map((d) => d.id);
-  const lowSupplyCount = detail.divisions.filter((d) => d.supplyStatus < 60).length;
-  const supplyPct = detail.supplyThroughput <= 1.5 ? detail.supplyThroughput * 100 : detail.supplyThroughput;
-  return {
-    noFocus: !detail.activeFocus,
-    idleFactories:
-      detail.buildQueue.length === 0 && detail.buildingSlotsUsed < detail.buildingSlotsMax,
-    idleDivisionIds,
-    lowSupplyCount,
-    lowSupply: lowSupplyCount > 0 || supplyPct < 60,
-    unreadNewsCount: newsInbox.length,
-  };
-}
+export { menuStripAlerts, type MenuStripAlertState } from './menuStripAlerts';
 
 interface MenuItemProps {
   icon: ReactNode;
@@ -110,51 +66,13 @@ function MenuButton({ icon, label, tip, active, locked, badge, onClick }: MenuIt
   );
 }
 
-interface AlertButtonProps {
-  icon: ReactNode;
-  label: string;
-  count?: number;
-  tone: 'amber' | 'rose' | 'gold' | 'sky';
-  onClick: () => void;
-}
-
-const ALERT_TONE: Record<AlertButtonProps['tone'], string> = {
-  amber: 'border-tension-amber/70 bg-tension-amber/15 text-amber-300 hover:bg-tension-amber/30',
-  rose: 'border-contested-red/70 bg-contested-red/15 text-rose-300 hover:bg-contested-red/30',
-  gold: 'border-gold/75 bg-gold/18 text-amber-200 hover:bg-gold/30',
-  sky: 'border-sky-400/60 bg-sky-500/15 text-sky-200 hover:bg-sky-500/30',
-};
-
-function AlertButton({ icon, label, count, tone, onClick }: AlertButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className={`flex h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-bold transition duration-150 ${ALERT_TONE[tone]}`}
-    >
-      {icon}
-      {count !== undefined && count > 0 && (
-        <span className="font-mono text-[11px] tabular-nums">
-          <Bidi>{count}</Bidi>
-        </span>
-      )}
-    </button>
-  );
-}
-
 /**
  * 40 px secondary menu strip sitting directly under the 56 px top bar.
- * Houses the 10 primary nation-management entries on the right and 5 non-pausing
- * alert icons on the left.
+ * Houses the primary nation-management entries on the right and the alerts on the left.
  */
 export function MenuStrip() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
-  const fields = useSimStore((s) => s.fields);
-  const victory = useSimStore((s) => s.victory);
-  const newsInbox = useSimStore((s) => s.newsInbox);
   const focusTreeOpen = useSimStore((s) => s.focusTreeOpen);
   const influenceMarketOpen = useSimStore((s) => s.influenceMarketOpen);
   const activeSidePanel = useSimStore((s) => s.activeSidePanel);
@@ -164,23 +82,12 @@ export function MenuStrip() {
   const setInfluenceMarketOpen = useSimStore((s) => s.setInfluenceMarketOpen);
   const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
   const selectCountry = useSimStore((s) => s.selectCountry);
-  const selectDivisions = useSimStore((s) => s.selectDivisions);
-  const setUnitLens = useUnitLens((s) => s.setLens);
-  const setNewsInboxOpen = useSimStore((s) => s.setNewsInboxOpen);
 
   const activeFocus = playerDetail?.activeFocus;
   const focusPct = activeFocus
     ? Math.round((activeFocus.daysDone / Math.max(1, activeFocus.durationDays)) * 100)
     : null;
-  const alerts = menuStripAlerts(playerDetail, newsInbox);
-  const stability = Math.round(fields.stability[playerCountry] ?? 100);
-  const stabilityWarn = stability <= 20;
-  const collapseDaysLeft =
-    stability < 10
-      ? Math.max(0, INTERNAL_COLLAPSE_DAYS - (victory.lowStabilityDays ?? 0))
-      : null;
   const M = MENU_STRIP_AR.items;
-  const A = MENU_STRIP_AR.alerts;
 
   const toggleSidePanel = (panel: SidePanelId) => {
     if (panel === 'diplomacy' && selectedCountry === null) {
@@ -283,64 +190,7 @@ export function MenuStrip() {
         />
       </div>
 
-      {/* Left (RTL end): 5 non-pausing alert icons */}
-      <div
-        aria-label={MENU_STRIP_AR.alertsLabel}
-        className="flex shrink-0 items-center gap-1.5"
-      >
-        {stabilityWarn && (
-          <AlertButton
-            icon={<AlertTriangle size={13} />}
-            label={A.lowStability(stability, collapseDaysLeft)}
-            count={collapseDaysLeft !== null ? collapseDaysLeft : undefined}
-            tone="rose"
-            onClick={() => setActiveSidePanel('policies')}
-          />
-        )}
-        {alerts.noFocus && (
-          <AlertButton
-            icon={<Lightbulb size={13} />}
-            label={A.noFocus}
-            tone="amber"
-            onClick={() => setFocusTreeOpen(true)}
-          />
-        )}
-        {alerts.idleFactories && (
-          <AlertButton
-            icon={<Hammer size={13} />}
-            label={A.idleFactories}
-            tone="amber"
-            onClick={() => setActiveSidePanel('construction')}
-          />
-        )}
-        {alerts.idleDivisionIds.length > 0 && (
-          <AlertButton
-            icon={<Swords size={13} />}
-            label={A.idleDivisions(alerts.idleDivisionIds.length)}
-            count={alerts.idleDivisionIds.length}
-            tone="sky"
-            onClick={() => selectDivisions(alerts.idleDivisionIds, null)}
-          />
-        )}
-        {alerts.lowSupply && (
-          <AlertButton
-            icon={<Truck size={13} />}
-            label={A.lowSupply(alerts.lowSupplyCount)}
-            count={alerts.lowSupplyCount > 0 ? alerts.lowSupplyCount : undefined}
-            tone="rose"
-            onClick={() => setUnitLens('supply')}
-          />
-        )}
-        {alerts.unreadNewsCount > 0 && (
-          <AlertButton
-            icon={<Newspaper size={13} />}
-            label={A.unreadNews(alerts.unreadNewsCount)}
-            count={alerts.unreadNewsCount}
-            tone="gold"
-            onClick={() => setNewsInboxOpen(true)}
-          />
-        )}
-      </div>
+      <AlertsBar />
     </nav>
   );
 }

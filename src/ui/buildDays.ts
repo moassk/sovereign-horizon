@@ -39,3 +39,13 @@ export function queueDays(
     });
   }
 }
+
+/** Factories working on each project of the queue today. */
+export function crewsOf(projects: number, factories: number, perProject: number = FACTORIES_PER_PROJECT): number[] {
+  let free = Math.max(0, factories);
+  return Array.from({ length: projects }, () => {
+    const crew = Math.min(free, perProject);
+    free -= crew;
+    return crew;
+  });
+}

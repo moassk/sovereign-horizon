@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Newspaper, PauseCircle, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { PauseCircle, X } from 'lucide-react';
 import { COUNTRIES } from '../data';
-import { formatSimDateAr, NEWS_AR, U9_AR, UI_AR } from '../i18n/ar';
+import { formatSimDateAr, NEWS_AR, UI_AR } from '../i18n/ar';
 import type { NewspaperCategory, NewspaperEvent } from '../sim-core';
 import { PANELS_AR } from '../i18n/panelsAr';
 import { ESCAPE_PRIORITY, registerKey } from './keyboard';
@@ -111,35 +111,22 @@ export function NewspaperModal() {
   const wars = useSimStore((s) => s.wars);
   const speed = useSimStore((s) => s.speed);
   const setSpeed = useSimStore((s) => s.setSpeed);
-  const [cornerNotice, setCornerNotice] = useState<NewspaperEvent | null>(null);
 
   const decision = active && newsNeedsDecision(active) ? active : null;
   const current = reading ? inbox[0] : undefined;
 
-  // Ordinary news goes behind the icon at once (plus a brief non-pausing corner notice).
-  // E1 sends decision_done_ and stability_warning_ as single-button news; those already have
-  // dedicated UI cards (FocusCompleteCard & StabilityWarningModal), so skip the duplicate corner notice.
+  // Ordinary news goes behind the icon of the alerts bar at once. The stability warning has its own window.
   useEffect(() => {
     if (!active || newsNeedsDecision(active) || phase !== 'playing') return;
     const key = active.key ?? '';
-    const hasDedicatedCard = key.startsWith('decision_done_') || key.startsWith('stability_warning_');
     if (!key.startsWith('stability_warning_')) {
       fileNews(active);
-    }
-    if (!hasDedicatedCard) {
-      setCornerNotice(active);
     }
     const only = active.choices[0];
     if (only) {
       sendCommand({ type: 'resolveNewspaperChoice', country: playerCountry, eventId: active.id, choiceId: only.id });
     }
   }, [active?.id, phase]);
-
-  useEffect(() => {
-    if (!cornerNotice) return;
-    const t = setTimeout(() => setCornerNotice(null), 5000);
-    return () => clearTimeout(t);
-  }, [cornerNotice?.id]);
 
   useEffect(() => {
     if (inbox.length === 0) setReading(false);
@@ -173,22 +160,6 @@ export function NewspaperModal() {
 
   return (
     <>
-      {cornerNotice && !open && (
-        <button
-          type="button"
-          dir="rtl"
-          onClick={() => {
-            setCornerNotice(null);
-            setReading(true);
-          }}
-          className="fixed top-[104px] left-24 z-30 flex max-w-xs items-center gap-2 rounded-xl border border-gold/55 bg-surface/96 px-3 py-2 text-right text-[11px] shadow-xl backdrop-blur-md transition hover:border-gold"
-        >
-          <Newspaper size={14} className="shrink-0 text-gold" />
-          <span className="truncate font-bold text-slate-100">
-            {U9_AR.newsCornerPrefix} {cornerNotice.headlineAr}
-          </span>
-        </button>
-      )}
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 p-4 backdrop-blur-sm"
