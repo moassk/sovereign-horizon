@@ -4,10 +4,8 @@
  * electricity. What the army burns is also part of the oil the nation needs, so it is bought like
  * any other oil; a nation cut off from oil lives on its stock until that is gone.
  */
-import { getDeployedFleetShips } from './naval';
 import { emitEvent, getCause, isWorthLogging, setCause } from './causality';
-import { getEquipmentCount } from './equipment';
-import { CAUSE_SLOT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX, type DivisionStats, type DivisionUnit, type FuelView, type WorldState } from './types';
+import { CAUSE_SLOT, EQUIPMENT_INDEX, EQUIPMENT_TYPE_COUNT, STRATEGIC_RESOURCE_COUNT, STRATEGIC_RESOURCE_INDEX, type DivisionStats, type DivisionUnit, type EquipmentType, type FuelView, type WorldState } from './types';
 import { getArmorShare } from './divisions';
 
 /** Units of oil a month, at rest. */
@@ -58,20 +56,39 @@ export interface FuelUse {
   total: number;
 }
 
+/** What is away from home and burns more: collected once for all nations. */
+interface Abroad {
+  inBattle: ReadonlySet<number>;
+  flying: Float64Array;
+  warships: Float64Array;
+  transportShips: Float64Array;
+}
+
+export function collectAbroad(w: WorldState): Abroad {
+  const flying = new Float64Array(w.n);
+  const warships = new Float64Array(w.n);
+  const transportShips = new Float64Array(w.n);
+  for (const a of w.airAssignments ?? []) flying[a.countryIndex] += a.fighters + a.casBombers;
+  for (const f of w.fleets ?? []) {
+    warships[f.countryIndex] += f.warships;
+    transportShips[f.countryIndex] += f.transportShips;
+  }
+  return { inBattle: divisionsInBattle(w), flying, warships, transportShips };
+}
+
 /** Oil the armed forces of a nation burn in a month at the pace of today. */
-export function armyFuelPerMonth(w: WorldState, c: number, inBattle: ReadonlySet<number> = divisionsInBattle(w)): FuelUse {
+export function armyFuelPerMonth(w: WorldState, c: number, abroad: Abroad = collectAbroad(w)): FuelUse {
   let divisions = 0;
   for (const d of w.divisions?.[c] ?? []) {
-    divisions += divisionFuelPerMonth(d) * (inBattle.has(d.id) ? BATTLE_FUEL : d.targetZoneId ? MARCH_FUEL : 1);
+    divisions += divisionFuelPerMonth(d) * (abroad.inBattle.has(d.id) ? BATTLE_FUEL : d.targetZoneId ? MARCH_FUEL : 1);
   }
-  let flying = 0;
-  for (const a of w.airAssignments ?? []) if (a.countryIndex === c) flying += a.fighters + a.casBombers;
-  const planes = getEquipmentCount(w, c, 'fighters') + getEquipmentCount(w, c, 'multirole') + getEquipmentCount(w, c, 'casBombers') + getEquipmentCount(w, c, 'transportPlanes');
+  const stock = (type: EquipmentType) => w.equipmentStockpile[c * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX[type]];
+  const flying = abroad.flying[c];
+  const planes = stock('fighters') + stock('multirole') + stock('casBombers') + stock('transportPlanes');
   const aircraft = (Math.max(planes, flying) + flying * (MISSION_FUEL - 1)) * FUEL_RATES.aircraft;
-  const atSea = w.fleets ? getDeployedFleetShips(w, c) : { warships: 0, transportShips: 0 };
   const ships =
-    (Math.max(getEquipmentCount(w, c, 'warships'), atSea.warships) + atSea.warships * (AT_SEA_FUEL - 1)) * FUEL_RATES.warship +
-    (Math.max(getEquipmentCount(w, c, 'transportShips'), atSea.transportShips) + atSea.transportShips * (AT_SEA_FUEL - 1)) * FUEL_RATES.transportShip;
+    (Math.max(stock('warships'), abroad.warships[c]) + abroad.warships[c] * (AT_SEA_FUEL - 1)) * FUEL_RATES.warship +
+    (Math.max(stock('transportShips'), abroad.transportShips[c]) + abroad.transportShips[c] * (AT_SEA_FUEL - 1)) * FUEL_RATES.transportShip;
   return { divisions, aircraft, ships, total: divisions + aircraft + ships };
 }
 
@@ -84,12 +101,12 @@ export const dryMultiplier = (w: WorldState, c: number, stats: DivisionStats, lo
 
 /** Each day the armed forces take their fuel out of the stock. */
 export function dailyFuelTick(w: WorldState): void {
-  const inBattle = divisionsInBattle(w);
+  const abroad = collectAbroad(w);
   for (let c = 0; c < w.n; c++) {
     const i = oilIndex(c);
     const before = w.resourceStockpile[i];
     if (before <= 0) continue;
-    const left = before - armyFuelPerMonth(w, c, inBattle).total / DAYS_PER_MONTH;
+    const left = before - armyFuelPerMonth(w, c, abroad).total / DAYS_PER_MONTH;
     w.resourceStockpile[i] = left > 0 ? Math.round(left * 10_000) / 10_000 : 0;
     if (left <= 0 && w.divisions[c].length > 0 && isWorthLogging(w, c)) {
       const id = emitEvent(w, 'fuel_depleted', c, -1, [getCause(w, c, CAUSE_SLOT.war)], 0, 'نفد وقود الجيش');

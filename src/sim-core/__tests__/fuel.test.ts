@@ -4,7 +4,7 @@ import { computeSideCombatPower, marchEtaDays } from '../combat';
 import { createDiffTracker } from '../diff';
 import { deployTrainedDivision } from '../divisions';
 import { getPowerEfficiency } from '../construction';
-import { ARMY_RESERVE, armyFuelPerMonth, BATTLE_FUEL, dailyFuelTick, divisionFuelPerMonth, MARCH_FUEL, monthlyOilStockChange, STARTING_FUEL } from '../fuel';
+import { ARMY_RESERVE, armyFuelPerMonth, BATTLE_FUEL, collectAbroad, dailyFuelTick, divisionFuelPerMonth, MARCH_FUEL, monthlyOilStockChange, STARTING_FUEL } from '../fuel';
 import { createWorld, exportWorldState, hashWorld, importWorldState, runDays, stepDay } from '../index';
 import { getResourceDeficitPenalty, recomputeStrategicResources } from '../strategicResources';
 import { STRATEGIC_RESOURCE_COUNT, type WorldState } from '../types';
@@ -33,7 +33,7 @@ describe('what the army burns', () => {
     const rest = armyFuelPerMonth(w, sau).divisions;
     d.targetZoneId = 'SAU_jeddah';
     expect(armyFuelPerMonth(w, sau).divisions).toBeCloseTo(rest * MARCH_FUEL, 5);
-    expect(armyFuelPerMonth(w, sau, new Set([d.id])).divisions).toBeCloseTo(rest * BATTLE_FUEL, 5);
+    expect(armyFuelPerMonth(w, sau, { ...collectAbroad(w), inBattle: new Set([d.id]) }).divisions).toBeCloseTo(rest * BATTLE_FUEL, 5);
     const parked = armyFuelPerMonth(w, sau).aircraft;
     w.airAssignments.push({ id: 1, countryIndex: sau, targetZoneId: 'IRQ_basra', mission: 'airSuperiority', fighters: 50, casBombers: 0 });
     expect(armyFuelPerMonth(w, sau).aircraft).toBeGreaterThan(parked * 1.5);

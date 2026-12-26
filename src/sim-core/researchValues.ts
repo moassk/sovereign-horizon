@@ -40,13 +40,6 @@ export function lockedByResearch(w: WorldState, c: number, thing: BuildingType |
 /** 1 plus the effect as a share. */
 export const researchMul = (w: WorldState, c: number, key: ResearchEffectKey): number => 1 + researchValue(w, c, key) / 100;
 
-/** 0..1: the part of a stat of a division that comes from its armor or artillery battalions. */
-function shareFrom(stats: DivisionStats, type: 'armor' | 'artillery', stat: 'softAttack' | 'hardAttack' | 'defense'): number {
-  const def = BATTALION_DEFS[type];
-  const battalions = stats.equipmentCost[type] / def.equipment[type];
-  return Math.min(1, (battalions * def[stat]) / Math.max(1, stats[stat]));
-}
-
 /** What the generations and the single improvements of a nation are worth to each arm. */
 interface Gear {
   infantryAttack: number;
@@ -64,7 +57,20 @@ const COMPANY_SHARE = 0.07;
 const GEAR_OF_COMPANY = 22;
 const MAX_COMPANIES = 4;
 
+/** Worked out once for each list of finished items, like `known`; a national tank changes the old ones. */
+const gears = new WeakMap<readonly string[], { length: number; national: boolean; gear: Gear }>();
+
 function gearOf(w: WorldState, c: number): Gear {
+  const done = w.research[c].done;
+  const national = Boolean(w.customTankStats[c]);
+  const memo = gears.get(done);
+  if (memo && memo.length === done.length && memo.national === national) return memo.gear;
+  const gear = workOutGear(w, c);
+  gears.set(done, { length: done.length, national, gear });
+  return gear;
+}
+
+function workOutGear(w: WorldState, c: number): Gear {
   const arms = researchMul(w, c, 'smallArms');
   const vehicles = researchMul(w, c, 'vehicles');
   const old = w.customTankStats[c] ? 0 : researchValue(w, c, 'oldTanks') / 100;
@@ -92,17 +98,23 @@ export function armyStats(w: WorldState, c: number): (stats: DivisionStats) => P
 }
 
 function withGear(g: Gear, stats: DivisionStats): Pick<DivisionStats, 'softAttack' | 'hardAttack' | 'defense'> {
-  const support = 1 + g.perCompany * Math.min(MAX_COMPANIES, stats.equipmentCost.supportGear / GEAR_OF_COMPANY);
-  const mix = (stat: 'softAttack' | 'hardAttack' | 'defense', infantry: number, armor: number, guns: number): number => {
-    const a = shareFrom(stats, 'armor', stat);
-    const g2 = Math.min(1 - a, shareFrom(stats, 'artillery', stat));
-    return stats[stat] * (infantry * (1 - a - g2) + armor * a + guns * g2) * support;
-  };
+  const e = stats.equipmentCost;
+  const tanks = e.armor / BATTALION_DEFS.armor.equipment.armor;
+  const guns = e.artillery / BATTALION_DEFS.artillery.equipment.artillery;
+  const support = 1 + g.perCompany * Math.min(MAX_COMPANIES, e.supportGear / GEAR_OF_COMPANY);
   return {
-    softAttack: mix('softAttack', g.infantryAttack, g.tankAttack, g.guns),
-    hardAttack: mix('hardAttack', g.infantryAntiArmor, g.tankAttack, g.guns),
-    defense: mix('defense', g.infantryDefense, g.tankDefense, g.guns),
+    softAttack: mix(stats.softAttack, tanks * BATTALION_DEFS.armor.softAttack, guns * BATTALION_DEFS.artillery.softAttack, g.infantryAttack, g.tankAttack, g.guns) * support,
+    hardAttack: mix(stats.hardAttack, tanks * BATTALION_DEFS.armor.hardAttack, guns * BATTALION_DEFS.artillery.hardAttack, g.infantryAntiArmor, g.tankAttack, g.guns) * support,
+    defense: mix(stats.defense, tanks * BATTALION_DEFS.armor.defense, guns * BATTALION_DEFS.artillery.defense, g.infantryDefense, g.tankDefense, g.guns) * support,
   };
+}
+
+/** A stat of a division when its infantry, tanks and guns are each multiplied by their own number. */
+function mix(whole: number, fromTanks: number, fromGuns: number, infantryMul: number, tankMul: number, gunMul: number): number {
+  const base = Math.max(1, whole);
+  const a = Math.min(1, fromTanks / base);
+  const b = Math.min(1 - a, fromGuns / base);
+  return whole * (infantryMul * (1 - a - b) + tankMul * a + gunMul * b);
 }
 
 /** Everything still locked for a nation, with the reason. */

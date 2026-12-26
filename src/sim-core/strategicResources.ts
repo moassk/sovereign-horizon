@@ -5,7 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { ARMY_RESERVE, armyFuelPerMonth, divisionsInBattle, monthlyOilStockChange } from './fuel';
+import { ARMY_RESERVE, armyFuelPerMonth, collectAbroad, monthlyOilStockChange } from './fuel';
 import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
@@ -189,7 +189,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     exported[p.partner * STRATEGIC_RESOURCE_COUNT + ri] += p.amount;
   }
 
-  const inBattle = divisionsInBattle(w);
+  const abroad = collectAbroad(w);
   for (let c = 0; c < n; c++) {
     const off = c * STRATEGIC_RESOURCE_COUNT;
     const compMul = getCompanyBonuses(w, c).resourceExtractionMul * researchMul(w, c, 'extraction');
@@ -225,7 +225,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     const warBurn = 1 + w.warExposure[c] * 0.45;
     // Needs also follow the army, the population and the climate.
     const army = w.divisions?.[c]?.length ?? 0;
-    const armyFuel = armyFuelPerMonth(w, c, inBattle).total;
+    const armyFuel = armyFuelPerMonth(w, c, abroad).total;
     const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
     const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
     const climate = latitude > 50 || latitude < 25 ? 1 : 0;
