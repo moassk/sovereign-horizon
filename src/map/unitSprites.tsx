@@ -285,6 +285,41 @@ export function CountryMiniFlag({
           <line x1="4.5" y1="8.2" x2="13.5" y2="8.2" stroke="#f8fafc" strokeWidth="1" strokeLinecap="round" />
         </svg>
       );
+    case 'ETH':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="4" fill="#078930" />
+          <rect y="4" width="18" height="4" fill="#FCDD09" />
+          <rect y="8" width="18" height="4" fill="#DA121A" />
+          <circle cx="9" cy="6" r="2.9" fill="#0F47AF" />
+          <path d="M9 3.9l.6 1.5h1.5l-1.2 1 .5 1.5L9 7l-1.4.9.5-1.5-1.2-1h1.5Z" fill="#FCDD09" />
+        </svg>
+      );
+    case 'ERI':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="6" fill="#12AD2B" />
+          <rect y="6" width="18" height="6" fill="#4189DD" />
+          <path d="M0 0 L18 6 L0 12 Z" fill="#EA0437" />
+          <circle cx="5" cy="6" r="1.7" fill="none" stroke="#FFC726" strokeWidth="0.7" />
+        </svg>
+      );
+    case 'LBN':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#EE161F" />
+          <rect y="3" width="18" height="6" fill="#f8fafc" />
+          <path d="M9 3.4 L11.6 7.8 H9.5 V8.7 H8.5 V7.8 H6.4 Z" fill="#00A850" />
+        </svg>
+      );
+    case 'GEO':
+      return (
+        <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
+          <rect width="18" height="12" fill="#f8fafc" />
+          <path d="M7.8 0h2.4v12H7.8ZM0 4.8h18v2.4H0Z" fill="#E8112D" />
+          <path d="M3.5 1.5h.8v1h1v.8h-1v1h-.8v-1h-1v-.8h1ZM13.5 1.5h.8v1h1v.8h-1v1h-.8v-1h-1v-.8h1ZM3.5 8h.8v1h1v.8h-1v1h-.8v-1h-1V9h1ZM13.5 8h.8v1h1v.8h-1v1h-.8v-1h-1V9h1Z" fill="#E8112D" />
+        </svg>
+      );
     case 'PSE':
       return (
         <svg viewBox="0 0 18 12" className={className} aria-hidden="true">
