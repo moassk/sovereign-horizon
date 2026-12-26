@@ -35,6 +35,13 @@ Every command answers `COMMAND_RESULT` with `{ id, ok: true }` or `{ id, ok: fal
 ### Who may join a bloc ✅ (F7)
 `proposeBlocMotion` with `INVITE_MEMBER` now also works for `opec_plus`. NATO takes European nations (not RUS, BLR), USA, CAN and TUR; the GCC takes Gulf states; OPEC+ takes oil exporters. `blocRuleProblem(world, blocId, country)` gives the Arabic reason or null, and `canProposeBlocMotion` includes it.
 
+### An alliance the player asks for ✅ (N1)
+It needs a common danger now, or relations of 60 and more (35 stays the lowest in any case). `selectedDetail.dealings.allianceProblem` is the Arabic reason of the refusal, or null when the country would sign; political power is not part of it. The same text comes back in `lastCommandError.messageAr`.
+
+```json
+{ "allianceProblem": "ترفض التحالف: لا يوجد خطر مشترك يهددكما اليوم، وعلاقتكما 50. تقبل إذا ظهر خطر مشترك أو وصلت العلاقة إلى 60." }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 
