@@ -81,6 +81,16 @@ export function buildToothedFrontPath(
   return d;
 }
 
+/** Drops points closer than `gap` pixels to the last one kept, so that a jagged border reads as one line. */
+export function thinOut(points: readonly ScreenPoint[], gap: number): ScreenPoint[] {
+  const out: ScreenPoint[] = [];
+  points.forEach((p, i) => {
+    const last = out[out.length - 1];
+    if (!last || i === points.length - 1 || Math.hypot(p.x - last.x, p.y - last.y) >= gap) out.push(p);
+  });
+  return out;
+}
+
 /**
  * Ensures a polyline or vector stays clearly visible on the map even at far zoom levels
  * by enforcing a minimum screen-pixel span around its midpoint (for fronts) or from start (for arrows).
@@ -142,8 +152,8 @@ export function frontPlanStyle(state: FrontPlan['state']): {
         arrowStroke: '#ef4444',
         outlineStroke: '#020617',
         dasharray: 'none',
-        width: 7,
-        arrowWidth: 12,
+        width: 5.5,
+        arrowWidth: 9.5,
         labelAr: FRONT_PLAN_AR.states.attacking,
       };
     case 'paused':
@@ -152,8 +162,8 @@ export function frontPlanStyle(state: FrontPlan['state']): {
         arrowStroke: '#fb7185',
         outlineStroke: '#020617',
         dasharray: '3 6',
-        width: 5.5,
-        arrowWidth: 9.5,
+        width: 5,
+        arrowWidth: 9,
         labelAr: FRONT_PLAN_AR.states.paused,
       };
     case 'preparing':
@@ -163,8 +173,8 @@ export function frontPlanStyle(state: FrontPlan['state']): {
         arrowStroke: '#f97316',
         outlineStroke: '#020617',
         dasharray: '10 5',
-        width: 6.5,
-        arrowWidth: 11,
+        width: 5.5,
+        arrowWidth: 9.5,
         labelAr: FRONT_PLAN_AR.states.preparing,
       };
   }

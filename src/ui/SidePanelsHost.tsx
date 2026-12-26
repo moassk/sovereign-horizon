@@ -25,7 +25,7 @@ import { DevPanel } from './panels/DevPanel';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
 import { GovDecisionsAndLoansPanel } from './panels/GovDecisionsAndLoansPanel';
 import { PalestinePanel } from './panels/PalestinePanel';
-import { ResearchPanel } from './panels/ResearchPanel';
+import { ResearchWindow } from './panels/ResearchPanel';
 import { useSimStore, type SidePanelId } from './store';
 
 const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
@@ -55,6 +55,8 @@ export function SidePanelsHost() {
   const [constructionTab, setConstructionTab] = useState<'construction' | 'companies'>('construction');
 
   if (phase !== 'playing' || !active) return null;
+
+  if (active === 'research') return <ResearchWindow />;
 
   const diploTarget = selectedCountry ?? playerCountry;
   const targetName =
@@ -135,8 +137,6 @@ export function SidePanelsHost() {
       )}
 
       {active === 'armyList' && <GeneralArmyListPanel />}
-
-      {active === 'research' && <ResearchPanel />}
 
       {active === 'palestine' && <PalestinePanel />}
 
