@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { buildingPower } from './power';
 import { ARMY_RESERVE, armyFuelPerMonth, collectAbroad, monthlyOilStockChange } from './fuel';
 import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
@@ -15,7 +16,7 @@ import type { DefenseIndustryLevel } from '../data/profiles/extendedTypes';
 import type { CountryMetadata } from '../data/types';
 import { emitEvent, getCause, setCause } from './causality';
 import { getCompanyBonuses } from './companies';
-import { getAvailableCivilianFactories, getBuildingCount, getPowerEfficiency } from './construction';
+import { getAvailableCivilianFactories, getBuildingCount } from './construction';
 import {
   CAUSE_SLOT,
   STRATEGIC_RESOURCES,
@@ -193,27 +194,27 @@ export function recomputeStrategicResources(w: WorldState): void {
   for (let c = 0; c < n; c++) {
     const off = c * STRATEGIC_RESOURCE_COUNT;
     const compMul = getCompanyBonuses(w, c).resourceExtractionMul * researchMul(w, c, 'extraction');
-    const pwr = getPowerEfficiency(w, c);
+    // Wells and mines of the country go on; what was built beside them needs electricity.
     const warMul = 1 - clamp(w.warDamage[c], 0, 0.45) * 0.55;
-    const refineries = getBuildingCount(w, c, 'refinery');
-    const extractors = getBuildingCount(w, c, 'extractionSite');
+    const refineries = Math.max(0, getBuildingCount(w, c, 'refinery') - 1) * buildingPower(w, c, 'refinery');
+    const extractors = Math.max(0, getBuildingCount(w, c, 'extractionSite') - 1) * buildingPower(w, c, 'extractionSite');
     const milFac = getBuildingCount(w, c, 'militaryFactory');
     const civFac = getBuildingCount(w, c, 'civilianFactory');
     const dock = getBuildingCount(w, c, 'navalDockyard');
     const ind = w.industryLevel[c];
 
     // Production: base + building additions, scaled by energyMining company, power & war damage
-    let oilProd = (w.resourceBaseProd[off + 0] + Math.max(0, refineries - 1) * 6) * compMul * pwr * warMul;
+    let oilProd = (w.resourceBaseProd[off + 0] + refineries * 6) * compMul * warMul;
     // Historical Iraq sanctioned oil cap while UNSC embargo is active
     const core = CORE_RESOURCE_BASELINES_2000[w.ids[c]];
     if (core?.sanctionedOilCap !== undefined && hasActiveUnscMeasure(w, c, 'ARMS_EMBARGO_SANCTIONS')) {
       oilProd = Math.min(oilProd, core.sanctionedOilCap);
     }
     oilProd *= 1 + treeValue(w, c, 'oilProduction') / 100;
-    const steelProd = (w.resourceBaseProd[off + 1] + Math.max(0, extractors - 1) * 4) * compMul * pwr * warMul;
-    const alumProd = (w.resourceBaseProd[off + 2] + Math.max(0, extractors - 1) * 3) * compMul * pwr * warMul;
-    const chromProd = (w.resourceBaseProd[off + 3] + Math.max(0, extractors - 1) * 2.5) * compMul * pwr * warMul;
-    const rareProd = (w.resourceBaseProd[off + 4] + Math.max(0, extractors - 1) * 1.5) * compMul * pwr * warMul;
+    const steelProd = (w.resourceBaseProd[off + 1] + extractors * 4) * compMul * warMul;
+    const alumProd = (w.resourceBaseProd[off + 2] + extractors * 3) * compMul * warMul;
+    const chromProd = (w.resourceBaseProd[off + 3] + extractors * 2.5) * compMul * warMul;
+    const rareProd = (w.resourceBaseProd[off + 4] + extractors * 1.5) * compMul * warMul;
 
     w.resourceProd[off + 0] = r2(oilProd);
     w.resourceProd[off + 1] = r2(steelProd);

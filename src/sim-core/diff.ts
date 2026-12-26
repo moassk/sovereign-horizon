@@ -48,7 +48,6 @@ import {
   getCountryBuildingsRecord,
   getEffectiveBuildingSlotsMax,
   buildConstructionView,
-  getPowerEfficiency,
   getSupplyThroughput,
   isCoastalCountry,
 } from './construction';
@@ -59,7 +58,8 @@ import { buildPalestineView, type PalestineView } from './palestineView';
 import type { SupportCompanyType } from './types';
 import { buildFuelView } from './fuel';
 import { getResourceStockpileCap } from './strategicResources';
-import type { ConstructionView, FuelView } from './types';
+import { buildPowerView, getPowerEfficiency } from './power';
+import type { ConstructionView, FuelView, PowerView } from './types';
 import { buildResearchView } from './research';
 import { listNotResearched } from './researchValues';
 import { buildMoneyTrouble } from './moneyTrouble';
@@ -257,6 +257,7 @@ export interface CountryDetailView {
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
   construction?: ConstructionView;
+  power?: PowerView;
   fuel?: FuelView;
   /** Buildings and support companies the nation cannot order yet, with the research each needs. */
   notResearched?: Partial<Record<BuildingType | SupportCompanyType, string>>;
@@ -717,6 +718,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = buildResearchView(w, w.player);
+  detail.power = buildPowerView(w, w.player);
   detail.construction = buildConstructionView(w, w.player);
   detail.fuel = buildFuelView(w, w.player, getResourceStockpileCap(w, w.player));
   detail.notResearched = listNotResearched(w, w.player);

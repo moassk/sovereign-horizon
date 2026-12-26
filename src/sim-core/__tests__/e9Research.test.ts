@@ -3,7 +3,7 @@ import { createDiffTracker, createWorld, enqueueCommand, flushCommands, exportWo
 import { RESEARCH_BY_ID, RESEARCH_EFFECT_KEYS, RESEARCH_ITEMS, type ResearchItem } from '../../data/research';
 import { getAirSuperiority, missionAircraft } from '../air';
 import { computeSideCombatPower } from '../combat';
-import { getPowerEfficiency } from '../construction';
+import { powerSupply } from '../power';
 import { deployTrainedDivision } from '../divisions';
 import { addEquipment } from '../equipment';
 import { getCountryMaxManpower } from '../manpower';
@@ -228,7 +228,7 @@ describe('E9 — one effect of each category', () => {
     const { w, sau } = saudi();
     const [a, b] = compare(w, sau, 'health_national', () => getCountryMaxManpower(w, sau));
     expect(b / a).toBeCloseTo(1.03, 3);
-    const [c, d] = compare(w, sau, 'power_gas', () => getPowerEfficiency(w, sau));
+    const [c, d] = compare(w, sau, 'power_gas', () => powerSupply(w, sau));
     expect(d).toBeGreaterThan(c);
     const twin = saudi().w;
     twin.research[sau].done.push('ind_automation');

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { RESEARCH_BY_ID, RESEARCH_ITEMS } from '../../data/research';
 import { computeSideCombatPower } from '../combat';
-import { getPowerEfficiency, getQueueBuildingQuote } from '../construction';
+import { powerDemand, powerSupply } from '../power';
+import { getQueueBuildingQuote } from '../construction';
 import { createDiffTracker } from '../diff';
 import { deployTrainedDivision } from '../divisions';
 import { createWorld, enqueueCommand, flushCommands, runDays } from '../index';
@@ -59,11 +60,14 @@ describe('generations', () => {
     const { w, sau } = saudi();
     recomputeStrategicResources(w);
     const oil = () => w.resourceProd[sau * STRATEGIC_RESOURCE_COUNT];
-    const [oilBefore, powerBefore] = [oil(), getPowerEfficiency(w, sau)];
+    const spare = () => powerSupply(w, sau) - powerDemand(w, sau);
+    const [oilBefore, powerBefore] = [oil(), spare()];
+    const demandBefore = powerDemand(w, sau);
     w.research[sau].done.push('gen_industry_1995');
     recomputeStrategicResources(w);
     expect(oil()).toBeGreaterThan(oilBefore * 1.079);
-    expect(getPowerEfficiency(w, sau)).toBeGreaterThan(powerBefore);
+    expect(spare()).toBeGreaterThan(powerBefore);
+    expect(powerDemand(w, sau)).toBeLessThan(demandBefore);
 
     const days = (faster: boolean) => {
       const s = saudi();

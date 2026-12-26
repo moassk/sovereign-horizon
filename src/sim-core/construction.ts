@@ -4,7 +4,8 @@
  * railway/supply hub logistics, coastal restrictions, and defensive structures.
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
-import { lockedByResearch, researchMul, researchValue } from './researchValues';
+import { buildingPower } from './power';
+import { lockedByResearch, researchMul } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
 import { leasedFactories } from './leases';
@@ -203,7 +204,7 @@ export const BUILDING_DEFS: Readonly<Record<BuildingType, BuildingDef>> = {
     treasuryCostB: 1.4,
     usesSlot: true,
     coastalOnly: false,
-    maxCount: 30,
+    maxCount: 300,
     powerDemand: 0,
   },
   fuelMunitionsSilo: {
@@ -317,6 +318,9 @@ export function getEffectiveBuildingSlotsMax(w: WorldState, c: number): number {
   return base + railwayBonus + infraBonus + constructionGeneration(w, c) * BUILD_RULES.slotsPerGeneration;
 }
 
+const PLANT_OUTPUT = 6;
+const STARTING_POWER_MARGIN = 1.08;
+
 /** Computes initial Year-2000 buildings and base slot cap for each country deterministically. */
 export function initializeBuildingsForWorld(
   defs: readonly CountryMetadata[],
@@ -342,8 +346,6 @@ export function initializeBuildingsForWorld(
     const coastalFort = coastal ? (d.aiTier === 1 ? 2 : 1) : 0;
     const radar = Math.round(clamp(1 + ind + (d.aiTier === 1 ? 1 : 0), 1, 5));
     const antiAir = Math.round(clamp(1 + ind + (d.milSpendPct > 4 ? 1 : 0), 1, 5));
-    const powerDemand = civ * 1.0 + mil * 1.2 + dock * 1.1 + refinery * 0.9 + extraction * 0.8 + radar * 0.7;
-    const powerPlant = Math.round(clamp(Math.ceil(powerDemand / 5.5), 1, 30));
     const silo = Math.round(clamp(1 + (d.aiTier === 1 ? 2 : d.aiTier === 2 ? 1 : 0), 1, 6));
 
     buildings[base + BUILDING_INDEX.civilianFactory] = civ;
@@ -359,8 +361,11 @@ export function initializeBuildingsForWorld(
     buildings[base + BUILDING_INDEX.coastalFort] = coastalFort;
     buildings[base + BUILDING_INDEX.radar] = radar;
     buildings[base + BUILDING_INDEX.antiAir] = antiAir;
-    buildings[base + BUILDING_INDEX.powerPlant] = powerPlant;
     buildings[base + BUILDING_INDEX.fuelMunitionsSilo] = silo;
+    // The grid of 2000 carries what stands, with a little to spare.
+    const demand = BUILDING_TYPES.reduce((sum, t) => sum + buildings[base + BUILDING_INDEX[t]] * BUILDING_DEFS[t].powerDemand, 0);
+    const powerPlant = Math.max(1, Math.ceil((demand * STARTING_POWER_MARGIN) / PLANT_OUTPUT));
+    buildings[base + BUILDING_INDEX.powerPlant] = powerPlant;
 
     const usedSlots = civ + mil + dock + refinery + extraction + powerPlant + silo;
     const spareSlots = d.aiTier === 1 ? 16 : d.aiTier === 2 ? 10 : 6;
@@ -370,37 +375,16 @@ export function initializeBuildingsForWorld(
   return { buildings, buildingSlotsMax };
 }
 
-/** Index and demand of every building type that draws power. */
-const POWER_USERS = BUILDING_TYPES.map((type, i) => [i, BUILDING_DEFS[type].powerDemand] as const).filter(([, each]) => each > 0);
-
-/**
- * Power grid efficiency (0.55 .. 1.15) driving factory & radar performance.
- * Vulnerable to active `GRID_DISRUPTION` cyber operations (mitigated by `techComms` company resilience).
- */
-export function getPowerEfficiency(w: WorldState, c: number): number {
-  if (!w.buildings || c < 0 || c >= w.n) return 1.0;
-  const base = c * BUILDING_TYPE_COUNT;
-  const plants = w.buildings[base + BUILDING_INDEX.powerPlant];
-  let demand = treeValue(w, c, 'powerDemand');
-  for (const [i, each] of POWER_USERS) demand += w.buildings[base + i] * each;
-  demand *= 1 - researchValue(w, c, 'powerUse') / 100;
-  const baseCapacity = Math.max(4, plants * 6.0) * researchMul(w, c, 'power') + treeValue(w, c, 'power');
-  const gridDisrupted =
-    w.shadowOps?.some((op) => op.active && op.targetIndex === c && op.type === 'GRID_DISRUPTION') ?? false;
-  const disruptionPenalty = gridDisrupted ? 0.35 * (1 - getCompanyBonuses(w, c).cyberResilience) * (1 - researchValue(w, c, 'gridDamage') / 100) : 0;
-  const effectiveCapacity = baseCapacity * (1 - disruptionPenalty);
-  if (demand <= 0.1) return 1.05;
-  const ratio = effectiveCapacity / demand;
-  return Math.round(clamp(0.55 + ratio * 0.45, 0.55, 1.15) * 100) / 100;
-}
+/** Buildings of a type that have electricity to work with today. */
+const powered = (w: WorldState, c: number, type: BuildingType): number => getBuildingCount(w, c, type) * buildingPower(w, c, type);
 
 /**
  * Border supply throughput multiplier (0.75 .. 1.45) driven by railwayLevel + supplyHub + constructionLogistics company.
  */
 export function getSupplyThroughput(w: WorldState, c: number): number {
   if (!w.buildings || c < 0 || c >= w.n) return 1.0;
-  const railway = getBuildingCount(w, c, 'railwayLevel');
-  const hub = getBuildingCount(w, c, 'supplyHub');
+  const railway = powered(w, c, 'railwayLevel');
+  const hub = powered(w, c, 'supplyHub');
   const compMul = getCompanyBonuses(w, c).supplyEfficiencyMul;
   const raw = (0.8 + railway * 0.045 + hub * 0.055) * compMul;
   return Math.round(clamp(raw, 0.75, 1.45) * 100) / 100;
@@ -427,13 +411,12 @@ export function getBuildingCombatBonuses(w: WorldState, c: number): {
       siloStorageMul: 1,
     };
   }
-  const pwr = getPowerEfficiency(w, c);
-  const airbase = getBuildingCount(w, c, 'airbase');
-  const navalBase = getBuildingCount(w, c, 'navalBase');
-  const landFort = getBuildingCount(w, c, 'landFort');
-  const coastalFort = getBuildingCount(w, c, 'coastalFort');
-  const radar = getBuildingCount(w, c, 'radar');
-  const antiAir = getBuildingCount(w, c, 'antiAir');
+  const airbase = powered(w, c, 'airbase');
+  const navalBase = powered(w, c, 'navalBase');
+  const landFort = powered(w, c, 'landFort');
+  const coastalFort = powered(w, c, 'coastalFort');
+  const radar = powered(w, c, 'radar');
+  const antiAir = powered(w, c, 'antiAir');
   const silo = getBuildingCount(w, c, 'fuelMunitionsSilo');
 
   return {
@@ -441,8 +424,8 @@ export function getBuildingCombatBonuses(w: WorldState, c: number): {
     navalBaseProjectionBonus: clamp(navalBase * 0.04, 0, 0.25),
     landFortDefenseBonus: clamp(landFort * 0.04, 0, 0.35),
     coastalFortDefenseBonus: clamp(coastalFort * 0.05, 0, 0.35),
-    radarIntelBonus: clamp(radar * 3.5 * pwr, 0, 32),
-    antiAirInterceptBonus: clamp(antiAir * 0.06 + radar * 0.025 * pwr, 0, 0.55),
+    radarIntelBonus: clamp(radar * 3.5, 0, 32),
+    antiAirInterceptBonus: clamp(antiAir * 0.06 + radar * 0.025, 0, 0.55),
     siloStorageMul: 1 + clamp(silo * 0.12, 0, 1.8),
   };
 }
@@ -654,6 +637,8 @@ export function getAvailableCivilianFactories(w: WorldState, c: number): number 
   return Math.max(1, totalCiv - allocated);
 }
 
+const LOGGED_ABROAD = 5;
+
 /** A project of the queue, by default the first one, is finished and stands. */
 export function completeQueuedBuilding(w: WorldState, c: number, place = 0): void {
   const [head] = w.buildQueue[c].splice(place, 1);
@@ -663,8 +648,13 @@ export function completeQueuedBuilding(w: WorldState, c: number, place = 0): voi
   if (w.buildings[bIdx] < def.maxCount) {
     w.buildings[bIdx]++;
     if (head.type === 'civilianFactory') w.gdpBillions[c] += CIVILIAN_FACTORY_GDP_B;
+    // Remembered only where age decides who keeps the light on (power.ts).
+    else if (def.powerDemand > 0 && head.type !== 'militaryFactory') w.builtSince2000[c].push(BUILDING_INDEX[head.type]);
   }
   w.stats.buildingsCompleted++;
+  // The world finishes hundreds of buildings a year: far away only every fifth of a kind is written down.
+  const near = c === w.player || (w.player >= 0 && w.adjacency[c].includes(w.player));
+  if (!near && w.buildings[bIdx] % LOGGED_ABROAD !== 0) return;
   const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], def.nameAr);
   setCause(w, c, CAUSE_SLOT.gdp, id);
 }
@@ -681,7 +671,7 @@ export function buildPointsPerDay(w: WorldState, c: number): number {
     BUILD_RULES.pointsPerFactory *
     researchMul(w, c, 'buildSpeed') *
     (1 + treeValue(w, c, 'workforce') / 100) *
-    getPowerEfficiency(w, c) *
+    buildingPower(w, c, 'civilianFactory') *
     getCompanyBonuses(w, c).buildSpeedMul *
     (1 - clamp(w.warDamage[c], 0, 0.45) * 0.5) *
     (1 - clamp(deficitSum / 80, 0, 0.35)) *

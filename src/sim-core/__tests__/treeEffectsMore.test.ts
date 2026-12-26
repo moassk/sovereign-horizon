@@ -3,7 +3,7 @@ import { boundToStayAllied, breakAlliance, endWar, imposeSanctions, startWar } f
 import { joinWarOrAsk } from '../callToWar';
 import { computeSideCombatPower } from '../combat';
 import { applyCommands } from '../commands';
-import { getPowerEfficiency } from '../construction';
+import { powerDemand, powerSupply } from '../power';
 import { computeCashflow } from '../economy';
 import { createWorld, runDays } from '../index';
 import { BASE_RENT_SLOTS, rentCapacity } from '../leases';
@@ -78,12 +78,13 @@ describe('tree effects that used to say "soon"', () => {
 
   it('moves the power grid both ways', () => {
     const { w, sau } = setup();
-    const before = getPowerEfficiency(w, sau);
+    const spare = () => powerSupply(w, sau) - powerDemand(w, sau);
+    const before = spare();
     applyTreeEffects(w, sau, { powerDemand: 20 });
-    const strained = getPowerEfficiency(w, sau);
+    const strained = spare();
     expect(strained).toBeLessThan(before);
     applyTreeEffects(w, sau, { power: 20 });
-    expect(getPowerEfficiency(w, sau)).toBeGreaterThan(strained);
+    expect(spare()).toBeGreaterThan(strained);
   });
 
   it('builds faster with a larger workforce', () => {

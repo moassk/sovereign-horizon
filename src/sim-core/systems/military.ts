@@ -1,12 +1,12 @@
 /**
  * WEEKLY TICK — Defense industry: missile, drone, and interceptor production.
  */
+import { buildingPower } from '../power';
 import { getDefenseBlocAirUpkeepDiscount } from '../blocs';
 import { getCompanyBonuses } from '../companies';
 import {
   getBuildingCombatBonuses,
   getBuildingCount,
-  getPowerEfficiency,
 } from '../construction';
 import { getCyberEconomicModifiers } from '../shadowWar';
 import { STANDING_DIVISIONS_2000 } from '../divisions';
@@ -74,7 +74,7 @@ export function militaryProductionTick(w: WorldState): void {
     const eff = effectiveMilBudget(w, c);
     const units = targetUnits(w, c);
     const comp = getCompanyBonuses(w, c);
-    const pwr = getPowerEfficiency(w, c);
+    const pwr = buildingPower(w, c, 'militaryFactory');
     const milFacBoost = 1 + clamp(getBuildingCount(w, c, 'militaryFactory') * 0.03, 0, 0.75);
     const deficitMul = 1 - getResourceDeficitPenalty(w, c);
     const siloMul = getBuildingCombatBonuses(w, c).siloStorageMul;

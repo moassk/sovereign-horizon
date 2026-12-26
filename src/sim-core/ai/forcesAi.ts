@@ -4,7 +4,8 @@
  */
 import { buildZoneWork, ZONE_WORK_DEFS } from '../construction';
 import { assignAirMission, getAirbaseCapacity, recallAirMission } from '../air';
-import { getAvailableCivilianFactories, getBuildingCount, getPowerEfficiency, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
+import { powerDemand, POWER_RULES, powerSupply } from '../power';
+import { BUILDING_DEFS, getAvailableCivilianFactories, getBuildingCount, getQueueBuildingQuote, projectLimit, queueBuilding } from '../construction';
 import {
   dismissMercenaryContract,
   getActiveMercenaryContracts,
@@ -26,7 +27,6 @@ import { aiTerrainPrep } from './terrainAi';
 /** Cash the AI keeps back: it builds only with this many times the price in hand. */
 const BUILD_CASH_FACTOR = 4;
 const RACE_CASH_FACTOR = 2.5;
-const LOW_POWER = 0.9;
 /** Factories the AI wants on each project before it opens another. */
 const FAIR_CREW = 3;
 
@@ -37,12 +37,25 @@ function aiBuild(w: WorldState, c: number, atWar: boolean): void {
   while (w.buildQueue[c].length < wanted && aiBuildOne(w, c, atWar));
 }
 
+/** Electricity runs short with what is under construction: the plant is started before that. */
+function needsPlant(w: WorldState, c: number): boolean {
+  let demand = powerDemand(w, c);
+  let supply = powerSupply(w, c);
+  for (const q of w.buildQueue[c]) {
+    demand += BUILDING_DEFS[q.type].powerDemand;
+    if (q.type === 'powerPlant') supply += POWER_RULES.plantOutput;
+  }
+  return supply < demand + POWER_MARGIN;
+}
+/** Units of electricity the AI wants to spare: about two factories. */
+const POWER_MARGIN = 2.5;
+
 function aiBuildOne(w: WorldState, c: number, atWar: boolean): boolean {
   const fighters = getEquipmentCount(w, c, 'fighters');
   const coming = (type: BuildingType) => w.buildQueue[c].filter((q) => q.type === type).length;
   const wants: BuildingType[] = [];
   // Factories without electricity are worth less than a power plant.
-  if (getPowerEfficiency(w, c) < LOW_POWER && coming('powerPlant') === 0) wants.push('powerPlant');
+  if (needsPlant(w, c)) wants.push('powerPlant');
   if (atWar || threat(w, c) > 0.75) {
     if (fighters > getAirbaseCapacity(w, c) && coming('airbase') === 0) wants.push('airbase');
     if (coming('militaryFactory') === 0) wants.push('militaryFactory');

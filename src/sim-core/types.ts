@@ -361,6 +361,7 @@ export type CausalEventKind =
   | 'front_shift'
   | 'ammo_depleted'
   | 'fuel_depleted'
+  | 'power_shortage'
   | 'interceptors_depleted'
   | 'ai_policy_stabilize'
   | 'victory_achieved'
@@ -1181,6 +1182,21 @@ export interface BuildQueueItem {
   factories?: number;
 }
 
+export interface PowerView {
+  production: number;
+  consumption: number;
+  surplus: number;
+  level: 'enough' | 'mild' | 'heavy' | 'deep';
+  shortDays: number;
+  /** Days before a shortage has an effect; null while there is enough. */
+  graceDaysLeft: number | null;
+  textAr: string;
+  /** `each` and `total` in units of electricity; `workingPct` is how well they work today. */
+  users: { type: BuildingType; count: number; each: number; total: number; workingPct: number }[];
+  /** The full order in which buildings keep their power. */
+  priority: BuildingType[];
+}
+
 export interface ConstructionView {
   /** Projects worked on at the same time; the rest of the queue waits. */
   projectLimit: number;
@@ -1601,6 +1617,8 @@ export type PlayerCommand =
   | { type: 'deescalateCrisis'; country: number; target: number }
   | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
+  /** Buildings that keep their electricity first, in this order; those left out follow in the usual one. */
+  | { type: 'setPowerPriority'; country: number; order: BuildingType[] }
   /** 1 to 10 civilian factories on a project of the queue; null: an even share again. */
   | { type: 'setProjectFactories'; country: number; itemId: number; factories: number | null }
   | {
@@ -1910,6 +1928,12 @@ export interface WorldState {
   buildings: Uint16Array; // length n * 15
   buildingSlotsMax: Uint16Array; // length n
   buildQueue: BuildQueueItem[][]; // length n
+  /** Days in a row without enough electricity, by nation. */
+  powerShortDays: number[];
+  /** What keeps its power first in a deep shortage; empty: the usual order. */
+  powerPriority: BuildingType[][];
+  /** Power users other than factories finished since 2000, oldest first, as building indexes. */
+  builtSince2000: number[][];
   nextBuildItemId: number;
 
   companies: Uint8Array; // length n * 4 (levels 1..3)

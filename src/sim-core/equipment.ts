@@ -13,7 +13,8 @@ import { canProduceLocally, EFFICIENCY_PER_WEEK, lineShare, NAVAL_ITEMS, UPKEEP_
 import { tankProductionMul } from './industry';
 import type { CountryMetadata } from '../data/types';
 import { getCompanyBonuses } from './companies';
-import { getBuildingCount, getPowerEfficiency, isCoastalCountry } from './construction';
+import { getBuildingCount, isCoastalCountry } from './construction';
+import { buildingPower } from './power';
 import { getConscriptionModifiers } from './manpower';
 import { getResourceDeficitPenalty } from './strategicResources';
 import {
@@ -371,7 +372,7 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const milFac = getBuildingCount(w, c, 'militaryFactory');
     const dock = getBuildingCount(w, c, 'navalDockyard');
     const ind = w.industryLevel[c] ?? 0;
-    const pwr = getPowerEfficiency(w, c);
+    const pwr = buildingPower(w, c, 'militaryFactory');
     const compMul = getCompanyBonuses(w, c).equipmentQualityMul;
     const conscriptionMul = getConscriptionModifiers(w, c).factoryOutputMul;
     const deficitMul = 1 - getResourceDeficitPenalty(w, c);
@@ -408,7 +409,7 @@ export function weeklyEquipmentProductionTick(w: WorldState): void {
     const casProd = r1(landEff * 0.24 * airResMul * airTechScale);
     const tPlaneProd = r1(landEff * 0.14 * airResMul * airTechScale);
 
-    const navalEff = dock * (1 + ind * 0.12) * pwr * compMul * conscriptionMul * deficitMul * steelMul * warMul * researchMul(w, c, 'factories');
+    const navalEff = dock * (1 + ind * 0.12) * buildingPower(w, c, 'navalDockyard') * compMul * conscriptionMul * deficitMul * steelMul * warMul * researchMul(w, c, 'factories');
     const tShipProd = r1(navalEff * 0.35);
     const warshipProd = r1(navalEff * 0.22);
 

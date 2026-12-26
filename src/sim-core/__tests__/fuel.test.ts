@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeSideCombatPower, marchEtaDays } from '../combat';
 import { createDiffTracker } from '../diff';
 import { deployTrainedDivision } from '../divisions';
-import { getPowerEfficiency } from '../construction';
+import { powerDemand } from '../power';
 import { ARMY_RESERVE, armyFuelPerMonth, BATTLE_FUEL, collectAbroad, dailyFuelTick, divisionFuelPerMonth, MARCH_FUEL, monthlyOilStockChange, STARTING_FUEL } from '../fuel';
 import { createWorld, exportWorldState, hashWorld, importWorldState, runDays, stepDay } from '../index';
 import { getResourceDeficitPenalty, recomputeStrategicResources } from '../strategicResources';
@@ -46,13 +46,13 @@ describe('what the army burns', () => {
 
   it('comes out of the oil stock every day and has nothing to do with electricity', () => {
     const { w, sau, oil } = saudi();
-    const power = getPowerEfficiency(w, sau);
+    const power = powerDemand(w, sau);
     const before = w.resourceStockpile[oil];
     const month = armyFuelPerMonth(w, sau).total;
     for (let i = 0; i < 30; i++) dailyFuelTick(w);
     expect(before - w.resourceStockpile[oil]).toBeCloseTo(month, 2);
     w.resourceStockpile[oil] = 0;
-    expect(getPowerEfficiency(w, sau)).toBe(power);
+    expect(powerDemand(w, sau)).toBe(power);
   });
 });
 

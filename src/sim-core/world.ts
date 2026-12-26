@@ -213,6 +213,9 @@ export function createWorld(
     buildings,
     buildingSlotsMax,
     buildQueue: Array.from({ length: n }, () => []),
+    powerShortDays: Array.from({ length: n }, () => 0),
+    powerPriority: Array.from({ length: n }, () => []),
+    builtSince2000: Array.from({ length: n }, () => []),
     nextBuildItemId: 1,
 
     companies: createInitialCompanies(n),

@@ -97,6 +97,7 @@ import {
 } from './tradeInfluence';
 import { allianceProblem } from './ai/alliances';
 import { PP_COSTS } from './economy';
+import { setPowerPriority } from './power';
 import { findWar, hasSanctions, isAllied } from './util';
 import type { WorldState } from './types';
 import { endAccess } from './access';
@@ -494,6 +495,12 @@ export function applyCommands(w: WorldState): void {
           () => orderBuilding(w, c, cmd.buildingType, { max: cmd.max, toTop: cmd.toTop, factories: cmd.factories }).length > 0,
           () => getQueueBuildingQuote(w, c, cmd.buildingType).reasonAr ?? 'تعذر إضافة المشروع إلى الطابور',
         );
+        break;
+      case 'setPowerPriority':
+      {
+        const result = setPowerPriority(w, c, cmd.order);
+        if (!result.ok) refuse(w, c, 'POWER_PRIORITY_REJECTED', result.reasonAr);
+      }
         break;
       case 'setProjectFactories':
       {
