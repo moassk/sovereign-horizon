@@ -1051,3 +1051,19 @@
   - `avgMaxInflationPct`: `7.7` → `7.9`
   - `collapses`: `0` → `0`
 - **Reason:** Requested by the user on 2026-12-26 (N1.1 to N1.3). Fewer alliances: a nation that is no neighbour counts as a danger only when it is clearly stronger.
+
+## N2 - construction, electricity, four plants, corruption floor
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `2` → `2`
+  - `avgAlliancesFormed`: `18.45` → `18.1`
+  - `avgSanctionsImposed`: `19.4` → `19.8`
+  - `avgWorldGdpT`: `52.15` → `53.64`
+  - `avgStability`: `79.7` → `80.3`
+  - `avgOilPriceUsd`: `37.4` → `32.6`
+  - `avgMaxInflationPct`: `7.9` → `8.3`
+  - `collapses`: `0` → `0`
+  - Civilian and military factories of tier 1 in 2010: `45.8` → `92.4`
+- **Reason:** Requested by the user on 2026-12-26 (N2.1 to N2.4). Nations work on several projects at once, so they build about twice as much.
