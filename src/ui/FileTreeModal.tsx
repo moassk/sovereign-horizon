@@ -1,6 +1,7 @@
 /** Unified draggable, zoomable decision tree canvas: all branches + satellites side by side. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Lock, Search, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { choiceFrames } from './choiceFrames';
 import { NATION_TREES, type NationTree, type TreeDecision } from '../data/trees';
 import { COUNTRIES, getCountryProfile } from '../data';
 import { getNationContentPack } from '../sim-core';
@@ -395,21 +396,33 @@ export function FileTreeModal() {
 
               <svg width={totalWidth} height={totalHeight} className="pointer-events-none absolute inset-0">
                 {groups.map((members) => {
-                  const pts = members.map((m) => nodePos.get(m.id)!);
-                  const left = Math.min(...pts.map((p) => p.x)) - 7;
-                  const top = Math.min(...pts.map((p) => p.y)) - 7;
+                  const cards = members.map((m) => ({ id: m.id, ...nodePos.get(m.id)! }));
+                  const { frames, bridges } = choiceFrames(cards, [...nodePos].map(([id, p]) => ({ id, ...p })), NODE_W, NODE_H);
                   return (
-                    <rect
-                      key={members[0].id}
-                      x={left}
-                      y={top}
-                      width={Math.max(...pts.map((p) => p.x)) + NODE_W + 7 - left}
-                      height={Math.max(...pts.map((p) => p.y)) + NODE_H + 7 - top}
-                      rx={14}
-                      fill="none"
-                      stroke="#D4A13E"
-                      strokeDasharray="7 6"
-                    />
+                    <g key={members[0].id} data-choice="" fill="none" stroke="#D4A13E" strokeDasharray="7 6">
+                      {frames.map((f) => (
+                        <rect key={f.x} {...f} rx={14} />
+                      ))}
+                      {bridges.map((b) => (
+                        <g key={b.x1}>
+                          <path d={`M ${b.x1 - 14} ${b.y} H ${b.x2 + 14}`} />
+                          <text
+                            x={(b.x1 + b.x2) / 2 + 44}
+                            y={b.y + 4}
+                            textAnchor="middle"
+                            fontSize="12"
+                            fontWeight="800"
+                            fill="#fde68a"
+                            stroke="#161B22"
+                            strokeWidth="8"
+                            strokeDasharray="none"
+                            paintOrder="stroke"
+                          >
+                            {TREE_AR.or}
+                          </text>
+                        </g>
+                      ))}
+                    </g>
                   );
                 })}
                 {links.map(({ from, to, any }) => {
