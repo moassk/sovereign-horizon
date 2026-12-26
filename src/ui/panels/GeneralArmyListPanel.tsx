@@ -2,7 +2,6 @@ import { GripVertical, Shield } from 'lucide-react';
 import { COUNTRIES } from '../../data';
 import { FRONT_PLAN_AR, PLAIN_LABEL_AR, STAFF_AR } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
-import { divisionStatusLabelAr } from '../../map/frontPlanDraw';
 import {
   DIVISION_ICON_TONE,
   DivisionIconSvg,
@@ -12,6 +11,7 @@ import {
   UnitSprite,
 } from '../../map/unitSprites';
 import { MAX_DIVISIONS_PER_GENERAL } from '../../sim-core';
+import { divisionState } from '../divisionState';
 import { officerName } from '../commanderCard';
 import { useSimStore } from '../store';
 
@@ -32,6 +32,7 @@ const TYPE_LABEL_AR: Record<string, string> = {
 export function GeneralArmyListPanel() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const playerDetail = useSimStore((s) => s.playerDetail);
+  const day = useSimStore((s) => s.day);
   const selectedGeneralId = useSimStore((s) => s.selectedGeneralId);
   const selectedDivisionIds = useSimStore((s) => s.selectedDivisionIds);
   const selectDivisions = useSimStore((s) => s.selectDivisions);
@@ -146,10 +147,7 @@ export function GeneralArmyListPanel() {
             const orgPct = Math.round(Math.max(0, Math.min(100, (div.organization / Math.max(1, div.stats.organization)) * 100)));
             const strPct = Math.round(Math.max(0, Math.min(100, div.strength)));
             const liveStatus = statusMap.get(div.id);
-            const statusText = divisionStatusLabelAr(
-              liveStatus?.status ?? (div.targetZoneId ? 'moving' : 'ready'),
-              liveStatus?.daysToFull,
-            );
+            const state = divisionState(div, liveStatus, day);
             const active = selectedSet.has(div.id);
 
             return (
@@ -174,8 +172,8 @@ export function GeneralArmyListPanel() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-bold text-slate-100">{div.nameAr}</span>
-                    <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-sky-200">
-                      <Bidi>{statusText}</Bidi>
+                    <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold">
+                      <span className={state.tone}><Bidi>{state.text}</Bidi></span>
                     </span>
                   </div>
                   {/* Green organization bar + Amber strength bar */}

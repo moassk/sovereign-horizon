@@ -2,6 +2,10 @@
 import type { ResearchBranch } from '../sim-core';
 import { countAr, daysAr } from './ar';
 
+/** «2 مدني و1 عسكري», without the kind that is absent. */
+const factoriesAr = (civil: number, military: number) =>
+  [civil > 0 ? `${civil} مدني` : '', military > 0 ? `${military} عسكري` : ''].filter(Boolean).join(' و');
+
 export const PANELS_AR = {
   effect: 'الأثر',
   on: 'مفعّل',
@@ -58,6 +62,8 @@ export const PANELS_AR = {
     assigned: (name: string) => `تم إسناد الفرقة إلى ${name}`,
     details: 'تفاصيل القائد والفرق',
     dragHint: 'اسحب الفرقة إلى أي جنرال لتكون تحت قيادته.',
+    encircled: (days: number) => `محاصرة منذ ${daysAr(days)}`,
+    retreated: 'منسحبة، تتعافى ببطء',
     draw: 'خطة على الخريطة',
     org: 'التنظيم',
     strength: 'القوة',
@@ -267,6 +273,24 @@ export const PANELS_AR = {
     rule: 'تستسلم الدولة إذا سقطت عاصمتها ومعها 65% من مناطقها، أو 75% منها بلا العاصمة.',
     surrender: 'قربها من الاستسلام',
     losses: 'الخسائر',
+    artillery: 'مدافع مفقودة',
+    gaveUp: 'استسلمت',
+    lasted: (from: string, to: string, days: string) => `من ${from} إلى ${to}، ${days}.`,
+    toSpoils: 'التالي: الغنائم',
+    spoilsTitle: 'الغنائم، الأهم أولًا',
+    noSpoils: 'انتهت الحرب بلا غنائم.',
+    back: 'رجوع إلى الخسائر',
+    done: 'إنهاء',
+    finished: 'حروبك المنتهية',
+    ruined: (civil: number, military: number) => `مصانع مدمرة: ${factoriesAr(civil, military)}`,
+    repaired: (civil: number, military: number) => `مصانع أُصلحت: ${factoriesAr(civil, military)}`,
+    repair: (cost: string) => `أصلحها (${cost})`,
+    repairing: (days: string) => `يكتمل الإصلاح بعد ${days}`,
+    repairStarted: 'بدأ إصلاح المصانع',
+    working: 'المصانع والشركات تعمل لك',
+    companies: (v: string) => `دخل الشركات ${v} في السنة`,
+    resourcesIn: (days: string) => `موارد المنطقة تبدأ بعد ${days}`,
+    resourcesNow: 'موارد المنطقة تصل إليك',
     tanks: 'دبابات مفقودة',
     aircraft: 'طائرات مفقودة',
     ships: 'سفن مفقودة',

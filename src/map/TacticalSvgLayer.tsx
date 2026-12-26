@@ -248,15 +248,18 @@ export function TacticalSvgLayer({
       {lens === 'army' &&
         (playerDetail?.frontPlans ?? []).map((plan, idx) => {
         const style = frontPlanStyle(plan.state);
-        const fPts = plan.frontTiles
+        // After a peace the tiles of the line may belong to the other side again: they are no front of ours.
+        const own = plan.frontTiles.filter((id) => holder(id) === plan.countryIndex);
+        const fPts = own
           .map((tid) => getTile(tid)?.center)
           .map((c) => (c ? project(map, c[0], c[1]) : null))
           .filter((p): p is { x: number; y: number } => p !== null);
         // Along the real border where the tiles have a shape; from tile to tile where they have none.
-        const border = frontPlanLines(plan.frontTiles, plan.targetIndex, holder).map((line) =>
+        const border = frontPlanLines(own, plan.targetIndex, holder).map((line) =>
           thinOut(line.map(([lng, lat]) => project(map, lng, lat)).filter((p): p is ScreenPoint => p !== null), 18),
         );
-        const toothed = (border.length > 0 ? border : [ensureMinFrontSpan(fPts, 52)])
+        const shaped = own.some((id) => getTile(id)?.polygon);
+        const toothed = (shaped ? border : [ensureMinFrontSpan(fPts, 52)])
           .map((pts) => buildToothedFrontPath(pts, 7, 14))
           .join(' ')
           .trim();

@@ -6,6 +6,7 @@ import type { WarReport, WarSideReport } from '../sim-core/warReport';
 import { formatRange } from './IntelSection';
 import { OccupationPanel } from './OccupationPanel';
 import { PANELS_AR } from '../i18n/panelsAr';
+import { useWarSummary } from './WarSummaryWindow';
 import { useWarWindow } from './WarWindow';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
@@ -129,6 +130,8 @@ export function WarsDrawer() {
   const setWarsOpen = useSimStore((s) => s.setWarsOpen);
 
   const openWar = useWarWindow((s) => s.open);
+  const openSummary = useWarSummary((s) => s.open);
+  const summaries = useSimStore((s) => s.playerDetail?.warSummaries) ?? [];
 
   if (!warsOpen) return null;
 
@@ -247,6 +250,23 @@ export function WarsDrawer() {
         )}
 
         <OccupationPanel />
+
+        {summaries.length > 0 && (
+          <div className="space-y-1 border-t border-border pt-2.5 text-[11px]">
+            <div className="font-bold text-amber-200">{PANELS_AR.war.finished}</div>
+            {summaries.map((s) => (
+              <button
+                key={s.warId}
+                type="button"
+                onClick={() => openSummary(s.warId)}
+                className="flex w-full justify-between gap-2 rounded-md border border-border bg-panel px-2 py-1.5 text-right font-bold text-slate-100 hover:border-gold/60"
+              >
+                <span className="truncate">{s.resultAr}</span>
+                <span className="shrink-0 font-normal text-slate-400">{formatSimDateAr(s.endDay)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

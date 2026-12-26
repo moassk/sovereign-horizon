@@ -13,6 +13,8 @@ import {
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { InstantTooltip, type InstantTooltipInfo } from './components/InstantTooltip';
 import { lootAction, scorchedEarthAction, type PendingAction } from './confirmActions';
+import { OccupiedIndustry } from './panels/OccupiedIndustry';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { useSimStore } from './store';
 import { Bidi } from '../i18n/numberFormat';
 
@@ -175,6 +177,16 @@ export function OccupationPanel() {
               <div className={`mt-1.5 text-[11px] ${z.output > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                 <Bidi>{OCCUPATION_OUTPUT_AR.line(z.output)}</Bidi>
               </div>
+            )}
+
+            {z.isForeignOccupied && (
+              <OccupiedIndustry
+                view={playerDetail?.occupiedIndustry?.find((o) => o.zoneId === z.zoneId)}
+                treasury={fields.treasury[playerCountry] ?? 0}
+                onRepair={() =>
+                  sendCommand({ type: 'repairOccupied', country: playerCountry, zoneId: z.zoneId }, PANELS_AR.war.repairStarted)
+                }
+              />
             )}
 
             <div className="mt-2 grid grid-cols-2 gap-1.5">

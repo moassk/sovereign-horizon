@@ -9,6 +9,7 @@ import { computeDivisionStats, type FrontPlan } from '../../sim-core';
 import { attackProblem } from '../ArmyBar';
 import { CommanderCard } from '../army/CommanderCard';
 import { missingForTraining, trainableNow } from '../designer/trainingNeeds';
+import { divisionState } from '../divisionState';
 import { stockLine } from '../stockNeeds';
 
 const plan = (targetIndex: number) => ({ id: 1, targetIndex, generalIds: [2] }) as unknown as FrontPlan;
@@ -56,6 +57,16 @@ describe('N2: army', () => {
     expect(line.monthsToFill).toBe(Math.ceil((need - 15) / line.perMonth));
     const idle = { divisions: [division(1)], equipmentStockpile: {}, equipmentWeeklyProd: {} } as never;
     expect(stockLine(idle, 'armor').monthsToFill).toBeNull();
+  });
+
+  it('puts a pocket before a retreat, and a retreat before the usual status', () => {
+    const ready = { divisionId: 1, status: 'ready', daysToFull: 0 } as never;
+    const fighting = { divisionId: 1, status: 'fighting', daysToFull: 9 } as never;
+    const unit = (over: object) => ({ targetZoneId: null, ...over }) as never;
+    expect(divisionState(unit({ encircledDays: 3, retreatedDay: 99 }), ready, 100).text).toContain('محاصرة');
+    expect(divisionState(unit({ retreatedDay: 90 }), ready, 100).text).toContain('منسحبة');
+    expect(divisionState(unit({ retreatedDay: 80 }), ready, 100).text).toBe('جاهزة');
+    expect(divisionState(unit({ retreatedDay: 90 }), fighting, 100).text).toContain('اشتباك');
   });
 
   it('names what training still lacks', () => {
