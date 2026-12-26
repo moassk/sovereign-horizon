@@ -484,6 +484,7 @@ export const STANDING_DIVISIONS_2000: Readonly<
   KWT: { armoured: 1, infantry: 1, strengthPct: 80 },
   OMN: { armoured: 0, infantry: 2, strengthPct: 85 },
   QAT: { armoured: 0, infantry: 1, strengthPct: 80 },
+  BHR: { armoured: 0, infantry: 1, strengthPct: 65 },
   // The other large armies of the time.
   IND: { armoured: 4, infantry: 22, strengthPct: 75 },
   PAK: { armoured: 3, infantry: 14, strengthPct: 80 },

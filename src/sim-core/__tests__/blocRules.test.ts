@@ -15,10 +15,10 @@ const befriendAll = (w: WorldState, blocId: BlocId, id: string) => {
 };
 
 describe('the members of the blocs in 2000', () => {
-  it('counts five Gulf states and nineteen members of NATO', () => {
+  it('counts six Gulf states and nineteen members of NATO', () => {
     const w = createWorld(1);
     const ids = (b: BlocId) => getBlocById(w, b)!.members.map((m) => w.ids[m]).sort();
-    expect(ids('gcc_shield')).toEqual(['ARE', 'KWT', 'OMN', 'QAT', 'SAU']);
+    expect(ids('gcc_shield')).toEqual(['ARE', 'BHR', 'KWT', 'OMN', 'QAT', 'SAU']);
     expect(ids('gcc_shield')).toEqual([...GCC_2000].sort());
     expect(NATO_2000).toHaveLength(19);
     expect(ids('nato')).toEqual([...NATO_2000].sort());

@@ -60,6 +60,7 @@ import { initializeTreasuryAndPoliticalPower } from './economy';
 import { calibrateUpkeep } from './upkeep';
 import { SUBJECT } from './subjectRules';
 import { repairTiles } from './mapUpgrade';
+import { addMissingNations } from './nationUpgrade';
 import { startingResearch } from '../data/research';
 import { exportPlainState, importPlainState, type PlainState } from './plainState';
 import { newsNeedsDecision } from './pulse';
@@ -67,7 +68,7 @@ import { recomputeStrategicResources } from './strategicResources';
 import { skipPastTreeEvents } from './systems/treeEvents';
 import { createWorld } from './world';
 
-export const SAVE_VERSION = 60;
+export const SAVE_VERSION = 61;
 /** Oldest save version importWorldState still reads. */
 export const MIN_SAVE_VERSION = 2;
 
@@ -539,6 +540,8 @@ export function importWorldState(data: SerializedWorldState): WorldState {
     throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');
   }
   const w = createWorld(data.seed, undefined, data.campaignMode ?? 'historical');
+  // Before version 61 Bahrain was not on the map.
+  if (data.gdpBillions.length < w.n) data = addMissingNations(data, exportWorldState(w));
   // Saves from before the weapon classes hold a shorter arsenal: refused rather than half-loaded.
   if (data.equipmentStockpile && data.equipmentStockpile.length !== w.equipmentStockpile.length) {
     throw new Error('ملف الحفظ قديم أو غير متوافق مع هذا الإصدار.');

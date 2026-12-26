@@ -23,7 +23,7 @@ export const FACTORIES_2000: Readonly<Record<string, readonly [civilian: number,
   ISR: [11, 9], JPN: [35, 8], IND: [18, 11], BRA: [16, 7], ITA: [19, 8], KOR: [15, 9],
   TUR: [12, 7], EGY: [9, 6], IRN: [10, 7], PAK: [7, 6], PRK: [5, 7], UKR: [9, 8],
   // Saudi Arabia, Israel and their neighbours.
-  SAU: [12, 5], ARE: [8, 2], KWT: [5, 1], QAT: [4, 1], OMN: [4, 1], IRQ: [7, 4], SYR: [5, 3], JOR: [3, 2], LBN: [3, 1], YEM: [3, 1],
+  SAU: [12, 5], ARE: [8, 2], KWT: [5, 1], QAT: [4, 1], BHR: [3, 1], OMN: [4, 1], IRQ: [7, 4], SYR: [5, 3], JOR: [3, 2], LBN: [3, 1], YEM: [3, 1],
 };
 
 const CLASS_OUTPUT: Record<PowerClass, number> = { 1: 0.71, 2: 0.62, 3: 0.56 };

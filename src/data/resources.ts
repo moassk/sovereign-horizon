@@ -35,6 +35,7 @@ export const RESOURCES: readonly ResourceDef[] = [
       IDN: 0.018,
       OMN: 0.014,
       QAT: 0.012,
+      BHR: 0.0025,
     },
   },
   {

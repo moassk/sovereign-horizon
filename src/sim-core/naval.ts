@@ -120,6 +120,7 @@ export function primarySeaZoneForCountry(countryId: string, geoRegion: string): 
     case 'SAU':
     case 'ARE':
     case 'QAT':
+    case 'BHR':
     case 'KWT':
     case 'IRQ':
       return 'arabian_gulf';
