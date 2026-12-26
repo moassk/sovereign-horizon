@@ -98,7 +98,8 @@ export function markerKey(d: SceneMarker['data']): string {
     case 'battle':
       return `btl-${d.battle.id}`;
     case 'counter':
-      return `div-${d.stack.ownerIndex}-${d.stack.zone.id}`;
+      // Near zoom splits a stack, so one zone can hold several counters of one nation.
+      return `div-${d.stack.ownerIndex}-${d.stack.zone.id}-${d.stack.divs[0]?.id ?? 0}`;
     case 'name':
       return 'name';
     case 'target':

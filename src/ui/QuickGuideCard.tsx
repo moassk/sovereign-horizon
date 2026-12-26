@@ -15,9 +15,11 @@ export function QuickGuideCard() {
   const setLedgerOpen = useSimStore((s) => s.setLedgerOpen);
   const setCommandWindow = useSimStore((s) => s.setCommandWindow);
 
+  const selecting = useSimStore((s) => s.selectedDivisionIds.length > 0);
   const [collapsed, setCollapsed] = useState(false);
 
-  if (dismissed || causalityOpen) return null;
+  // The list of selected divisions takes this place while it is open.
+  if (dismissed || causalityOpen || selecting) return null;
 
   const pickedFocus =
     guide.pickedFocus ||

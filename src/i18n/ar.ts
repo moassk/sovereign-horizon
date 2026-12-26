@@ -434,6 +434,7 @@ export const REQUESTS_AR = {
 } as const;
 
 export const DIPLOMACY_DISABLED_AR = {
+  wait: (days: number) => `متاح بعد ${daysAr(days)}`,
   relationsFull: 'العلاقة في أعلى مستوى، ولا يمكن رفعها أكثر',
   needPp: (required: number, available: number) =>
     `تحتاج إلى ${ppAr(required)} (المتوفر: ${Math.floor(available)})`,
@@ -1107,7 +1108,7 @@ export const MENU_STRIP_AR = {
   items: {
     policies: { label: 'القرارات السياسية', tip: 'السياسة والقرارات الحكومية والميزانية (P)' },
     tree: { label: 'الشجرة', tip: 'شجرة القرارات الوطنية (1)' },
-    research: { label: 'الأبحاث', tip: 'الأبحاث والتقنية — قريبًا (مغلق حاليًا)' },
+    research: { label: 'الأبحاث', tip: 'الأبحاث والتقنية: اختر بحثًا وتابع أيامه' },
     diplomacy: { label: 'الدبلوماسية', tip: 'الدبلوماسية والعلاقات الدولية (4)' },
     trade: { label: 'التجارة', tip: 'التجارة والموارد والنفوذ الاقتصادي (I)' },
     construction: { label: 'البناء', tip: 'البناء والمصانع والشركات (2)' },
@@ -1170,6 +1171,7 @@ export const SIDE_PANEL_AR = {
     commanders: 'القادة والخبرة',
     armyList: 'قائمة فرق الجيش',
     research: 'الأبحاث والتطوير',
+    palestine: 'طريق التحرر',
     dev: 'لوحة المطور',
   },
   conscription: {

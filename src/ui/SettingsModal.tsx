@@ -7,12 +7,14 @@ import {
   Sliders,
   Sparkles,
   Terminal,
+  Trophy,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { DEV_UI_AR, TREE_AR, MAP_CONTROLS_AR } from '../i18n/ar';
 import { GRAPHICS_AR, HUD_AR, SHORTCUTS_AR } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { useGraphicsStore } from '../map/WorldMap';
 import { playUiSfx } from './audio';
 import { useSimStore, type PortraitRenderMode } from './store';
@@ -32,6 +34,7 @@ export function SettingsModal() {
   const playerCountry = useSimStore((s) => s.playerCountry);
   const devMode = useSimStore((s) => Boolean(s.playerDetail?.dev?.mode));
   const sendCommand = useSimStore((s) => s.sendCommand);
+  const victoryEnabled = useSimStore((s) => s.victoryEnabled);
   const setActiveSidePanel = useSimStore((s) => s.setActiveSidePanel);
   const campaignMode = useSimStore((s) => s.campaignMode);
   const seed = useSimStore((s) => s.seed);
@@ -248,6 +251,40 @@ export function SettingsModal() {
                   {devMode ? 'مفعّل' : 'معطّل'}
                 </button>
               </div>
+            </div>
+          </section>
+
+          {/* Victory conditions or free play; may change during the campaign */}
+          <section className="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-100">
+                  <Trophy size={15} className="text-gold" />
+                  <span>{PANELS_AR.victory.title}</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {phase === 'playing' ? PANELS_AR.victory.desc : PANELS_AR.victory.whilePlaying}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={victoryEnabled}
+                disabled={phase !== 'playing'}
+                onClick={() =>
+                  sendCommand(
+                    { type: 'setVictoryConditions', country: playerCountry, enabled: !victoryEnabled },
+                    victoryEnabled ? PANELS_AR.victory.nowFree : PANELS_AR.victory.nowOn,
+                  )
+                }
+                className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-40 ${
+                  victoryEnabled
+                    ? 'border-gold/60 bg-gold/20 text-amber-100'
+                    : 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+                }`}
+              >
+                {victoryEnabled ? PANELS_AR.victory.on : PANELS_AR.victory.free}
+              </button>
             </div>
           </section>
 

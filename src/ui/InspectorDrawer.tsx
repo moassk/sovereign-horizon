@@ -22,6 +22,7 @@ import {
 import { COUNTRIES, getCountryProfile, getFocusNode } from '../data';
 import { formatGdpAr, formatPct, WINDOWS_AR, GEO_REGION_AR, PLAIN_LABEL_AR, TIER_LABEL_AR, UI_AR, daysAr } from '../i18n/ar';
 import { dayToDate, getNationContentPack } from '../sim-core';
+import { ministersInOffice } from './ministers';
 import { CrisisList } from './CrisisList';
 import { DiplomacyTab } from './DiplomacyTab';
 import { LeaderPortrait } from './components/LeaderPortrait';
@@ -91,6 +92,7 @@ export function InspectorDrawer() {
       contentPack?.decisionTree.find((d) => d.id === activeFocus.focusId)?.name ??
       getFocusNode(def.countryId, activeFocus.focusId)?.nameAr
     : undefined;
+  const ministers = ministersInOffice(def.countryId, dayToDate(day).year, detail?.activeMinisters ?? []);
   const totalFocusNodes = getNationDecisionCount(def.countryId);
 
   const gdp = fields.gdpBillions[selected];
@@ -370,7 +372,7 @@ export function InspectorDrawer() {
                         )}
                       </div>
                     </div>
-                    {detail.activeMinisters.slice(0, 2).map((min) => (
+                    {ministers.map((min) => (
                       <div
                         key={min.id}
                         className="flex items-center gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/65 px-2.5 py-1.5 text-xs"

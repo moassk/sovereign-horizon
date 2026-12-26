@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Award,
   Factory,
+  Flag,
   FlaskConical,
   Hammer,
   Handshake,
@@ -13,15 +14,17 @@ import {
 import { useState } from 'react';
 import { COUNTRIES } from '../data';
 import { CONSTRUCTION_UI_AR, SIDE_PANEL_AR } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { SidePanel } from './components/SidePanel';
 import { ConstructionPanel } from './ConstructionModal';
 import { DiplomacyTab } from './DiplomacyTab';
 import { EconomyPolicyTab } from './EconomyPolicyTab';
-import { ResourcesSection } from './InfluenceMarketModal';
+import { ResourcesSection } from './trade/ResourcesSection';
 import { MilitaryTab } from './MilitaryTab';
 import { DevPanel } from './panels/DevPanel';
 import { GeneralArmyListPanel } from './panels/GeneralArmyListPanel';
 import { GovDecisionsAndLoansPanel } from './panels/GovDecisionsAndLoansPanel';
+import { PalestinePanel } from './panels/PalestinePanel';
 import { ResearchPanel } from './panels/ResearchPanel';
 import { useSimStore, type SidePanelId } from './store';
 
@@ -36,6 +39,7 @@ const PANEL_ICONS: Record<SidePanelId, React.ReactNode> = {
   commanders: <Award size={16} className="text-gold" />,
   armyList: <Shield size={16} className="text-sky-300" />,
   research: <FlaskConical size={16} className="text-cyan-300" />,
+  palestine: <Flag size={16} className="text-emerald-300" />,
   dev: <Terminal size={16} className="text-amber-300" />,
 };
 
@@ -92,7 +96,7 @@ export function SidePanelsHost() {
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {CONSTRUCTION_UI_AR.title}
+              {PANELS_AR.build.tab}
             </button>
             <button
               type="button"
@@ -133,6 +137,8 @@ export function SidePanelsHost() {
       {active === 'armyList' && <GeneralArmyListPanel />}
 
       {active === 'research' && <ResearchPanel />}
+
+      {active === 'palestine' && <PalestinePanel />}
 
       {active === 'dev' && <DevPanel />}
     </SidePanel>

@@ -14,6 +14,7 @@ import {
 import { COUNTRIES } from '../../data';
 import { DEV_UI_AR, formatSimDateAr } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
+import { PANELS_AR } from '../../i18n/panelsAr';
 import {
   DEV_SCENARIO_IDS,
   getCountryStrategicZones,
@@ -98,6 +99,7 @@ export function DevPanel() {
   const devOn = Boolean(dev?.mode);
   const devUsed = Boolean(dev?.used);
   const revealOn = Boolean(dev?.reveal);
+  const ignoreDates = Boolean(dev?.ignoreTreeDates);
   const job = dev?.job ?? null;
 
   const [targetNation, setTargetNation] = useState<number>(selectedCountry ?? playerCountry);
@@ -645,6 +647,28 @@ export function DevPanel() {
             }`}
           >
             {revealOn ? 'الضباب مكشوف' : 'كشف الضباب'}
+          </button>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-slate-300">{PANELS_AR.dev.ignoreDates}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ignoreDates}
+            disabled={!devOn}
+            onClick={() =>
+              sendCommand(
+                { type: 'devIgnoreTreeDates', country: playerCountry, on: !ignoreDates },
+                ignoreDates ? PANELS_AR.dev.datesBack : PANELS_AR.dev.datesIgnored,
+              )
+            }
+            className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-bold disabled:opacity-40 ${
+              ignoreDates
+                ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-100'
+                : 'border-border bg-surface text-slate-300'
+            }`}
+          >
+            {ignoreDates ? PANELS_AR.on : PANELS_AR.off}
           </button>
         </div>
         {selectedDetail?.aiInsight && (

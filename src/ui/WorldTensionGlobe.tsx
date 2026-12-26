@@ -1,24 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Flame, Globe2, ShieldAlert, ShieldCheck, X } from 'lucide-react';
-import { formatCausalEventAr, formatSimDateAr } from '../i18n/ar';
+import { countryNameAr, formatSimDateAr } from '../i18n/ar';
+import { PANELS_AR } from '../i18n/panelsAr';
 import { WORLD_TENSION_THRESHOLDS } from '../sim-core';
 import { useSimStore } from './store';
 import { Bidi, isolateNumbers } from '../i18n/numberFormat';
-
-const TENSION_EVENT_KINDS = new Set([
-  'war_declared',
-  'casus_belli_started',
-  'casus_belli_ready',
-  'surprise_war_penalty',
-  'guarantee_issued',
-  'coalition_intervention',
-  'peace_conference_opened',
-  'peace_conference_finalized',
-  'zone_looted',
-  'scorched_earth',
-  'mercenary_hired',
-  'sanctions_imposed',
-]);
 
 /**
  * Compact HOI4-style circular World Tension indicator (0%–100%)
@@ -30,7 +16,7 @@ export function WorldTensionGlobe() {
   const [hovered, setHovered] = useState(false);
 
   const worldTension = useSimStore((s) => s.worldTension);
-  const events = useSimStore((s) => s.events);
+  const causes = useSimStore((s) => s.tensionCauses);
   const warsCount = useSimStore((s) => s.wars.length);
   const guaranteesCount = useSimStore((s) => s.defensiveGuarantees.filter((g) => g.active).length);
 
@@ -65,21 +51,13 @@ export function WorldTensionGlobe() {
     };
   }, [pct]);
 
-  const recentDrivers = useMemo(() => {
-    const out = [];
-    for (let i = events.length - 1; i >= 0 && out.length < 5; i--) {
-      if (TENSION_EVENT_KINDS.has(events[i].kind)) out.push(events[i]);
-    }
-    return out;
-  }, [events]);
-
   const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - pct / 100);
 
   return (
     <div
-      className="fixed top-[104px] left-3 z-25 flex flex-col items-start gap-2"
+      className={`fixed top-[104px] left-3 flex ${open ? 'z-40' : 'z-25'} flex-col items-start gap-2`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -120,11 +98,13 @@ export function WorldTensionGlobe() {
         <span className="mt-0.5 text-[11px] font-bold text-slate-400">التوتر</span>
       </button>
 
+      <WorldWarStrip />
+
       {/* Expandable Drivers & Thresholds Popover */}
       {open && (
         <div
           dir="rtl"
-          className="fixed top-[380px] left-3 max-h-[calc(100vh-490px)] w-[252px] overflow-y-auto rounded-xl border border-slate-700/80 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md"
+          className="absolute top-0 left-[72px] max-h-[calc(100vh-230px)] w-[300px] overflow-y-auto rounded-xl border border-slate-700/80 bg-[#0b1120]/96 p-3 text-right shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <div className="flex items-center gap-1.5">
@@ -134,7 +114,7 @@ export function WorldTensionGlobe() {
                   التوتر العالمي: <span className={palette.text}><Bidi>{pct}%</Bidi></span>
                 </div>
                 <div className="text-[11px] text-slate-400"><Bidi>
-                  {palette.label} · {warsCount} حروب نشطة · {guaranteesCount} ضمانات
+                  {PANELS_AR.tension.summary(palette.label, warsCount, guaranteesCount)}
                 </Bidi></div>
               </div>
             </div>
@@ -149,9 +129,41 @@ export function WorldTensionGlobe() {
             )}
           </div>
 
+          {/* Why it moved: the real change of each step, newest first */}
+          <div className="mt-2">
+            <div className="mb-1 text-[11px] font-bold text-slate-300">{PANELS_AR.tension.title}</div>
+            {causes.length === 0 ? (
+              <div className="text-[11px] text-slate-400">{PANELS_AR.tension.none}</div>
+            ) : (
+              <ul className="space-y-1">
+                {causes.map((c, i) => {
+                  const names = [c.actor, c.target].filter((x) => x >= 0).map(countryNameAr);
+                  return (
+                    <li
+                      key={`${c.day}-${c.reason}-${i}`}
+                      className="flex items-start gap-2 rounded border border-border bg-panel/80 px-2 py-1 text-[11px]"
+                    >
+                      <strong
+                        className={`w-9 shrink-0 text-left font-mono tabular-nums ${c.amount > 0 ? 'text-rose-300' : 'text-emerald-300'}`}
+                      >
+                        <Bidi>{`${c.amount > 0 ? '+' : ''}${Math.round(c.amount * 10) / 10}`}</Bidi>
+                      </strong>
+                      <span className="min-w-0 flex-1 leading-snug">
+                        <span className="text-slate-100"><Bidi>{c.textAr}</Bidi></span>
+                        <span className="block text-slate-400">
+                          <Bidi>{[names.join(' · '), formatSimDateAr(c.day)].filter(Boolean).join(' · ')}</Bidi>
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
           {/* Threshold Unlocks */}
-          <div className="mt-2 space-y-1 text-[11px]">
-            <div className="font-bold text-slate-300">عتبات التصعيد والتحالفات</div>
+          <div className="mt-2.5 space-y-1 border-t border-slate-800 pt-2 text-[11px]">
+            <div className="font-bold text-slate-300">{PANELS_AR.tension.thresholds}</div>
             <div
               className={`flex items-center justify-between rounded-md border px-2 py-1 ${
                 pct >= WORLD_TENSION_THRESHOLDS.guaranteeUnlock
@@ -193,27 +205,29 @@ export function WorldTensionGlobe() {
             </div>
           </div>
 
-          {/* Recent Drivers */}
-          <div className="mt-2.5 border-t border-slate-800 pt-2">
-            <div className="mb-1 text-[11px] font-bold text-slate-300">أحدث مسببات التوتر</div>
-            {recentDrivers.length === 0 ? (
-              <div className="text-[11px] text-slate-500">لا توجد أحداث تصعيد حديثة مسجّلة.</div>
-            ) : (
-              <div className="max-h-36 space-y-1 overflow-y-auto">
-                {recentDrivers.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="rounded border border-slate-800/80 bg-slate-900/70 px-2 py-1 text-[11px] text-slate-200"
-                  >
-                    <div className="text-[11px] text-slate-400">{formatSimDateAr(ev.day)}</div>
-                    <div className="leading-snug">{formatCausalEventAr(ev)}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The two or three blocs of a world war, with the player's side marked. */
+function WorldWarStrip() {
+  const war = useSimStore((s) => s.worldWar);
+  if (!war.active) return null;
+  return (
+    <div
+      dir="rtl"
+      className="absolute top-0 left-[76px] w-max max-w-[190px] rounded-lg border border-contested-red/60 bg-surface/95 px-2.5 py-1.5 text-[11px] shadow-2xl"
+    >
+      <div className="font-bold text-rose-300">{PANELS_AR.worldWar.title}</div>
+      {war.blocs.map((b, i) => (
+        <div key={b.leader} title={b.members.map(countryNameAr).join('، ')} className="text-slate-200">
+          <Bidi>{`${b.nameAr} (${b.members.length})`}</Bidi>
+          {i === war.playerBloc && <strong className="mr-1 text-amber-200">{PANELS_AR.worldWar.yours}</strong>}
+        </div>
+      ))}
+      {war.playerBloc < 0 && <div className="text-slate-400">{PANELS_AR.worldWar.aside}</div>}
     </div>
   );
 }
