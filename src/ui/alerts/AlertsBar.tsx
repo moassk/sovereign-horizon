@@ -22,7 +22,7 @@ import { PANELS_AR } from '../../i18n/panelsAr';
 import { INTERNAL_COLLAPSE_DAYS } from '../../sim-core';
 import { useUnitLens } from '../LensBar';
 import { menuStripAlerts } from '../menuStripAlerts';
-import { useBuildTab } from '../panels/PowerPanel';
+import { useBuildTab } from '../buildTab';
 import { useSimStore } from '../store';
 import { buildAlerts, type Alert, type AlertId } from './buildAlerts';
 

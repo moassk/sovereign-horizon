@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('maplibre-gl', () => ({ Map: class {}, LngLat: class {}, setWorkerUrl: () => {} }));
 
 import { buildAlerts } from '../alerts/buildAlerts';
+import { bestOf } from '../panels/PlantCards';
 import { moveInOrder, PowerPanel } from '../panels/PowerPanel';
 
 const power = (over: object = {}) =>
@@ -22,6 +23,13 @@ const power = (over: object = {}) =>
   }) as never;
 
 describe('M3: electricity', () => {
+  it('marks the plant that wins a row, and nobody on a tie', () => {
+    const plants = [{ kind: 'gas', output: 11, priceB: 1 }, { kind: 'wind', output: 6, priceB: 1 }] as never;
+    expect(bestOf(plants, (p) => p.output, false)).toBe('gas');
+    expect(bestOf(plants, (p) => p.output, true)).toBe('wind');
+    expect(bestOf(plants, (p) => p.priceB, true)).toBeNull();
+  });
+
   it('moves one building in the order and keeps every other', () => {
     expect(moveInOrder(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
     expect(moveInOrder(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);

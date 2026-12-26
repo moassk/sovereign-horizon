@@ -5,6 +5,7 @@ import { Bidi } from '../i18n/numberFormat';
 import { PANELS_AR } from '../i18n/panelsAr';
 import { UnitSprite } from '../map/unitSprites';
 import { BUILDING_DEFS, type BuildingType, type CountryDetailView } from '../sim-core';
+import { useBuildTab } from './buildTab';
 import { crewOfNew, daysWith } from './buildDays';
 import { useSimStore } from './store';
 
@@ -51,14 +52,14 @@ function Picture({ type, className }: { type: BuildingType; className: string })
 }
 
 /** Why a building cannot be ordered now, or null. The engine checks the same things again. */
-export function buildProblem(type: BuildingType, detail: CountryDetailView | null, treasury: number): string | null {
+export function buildProblem(type: BuildingType, detail: CountryDetailView | null, treasury: number, priceB?: number): string | null {
   const def = BUILDING_DEFS[type];
   if (def.coastalOnly && detail && !detail.isCoastal) return T.noCoast;
   const ordered = (detail?.buildQueue ?? []).filter((q) => q.type === type).length;
   if ((detail?.buildings[type] ?? 0) + ordered >= def.maxCount) return T.maxReached;
   if ((detail?.buildQueue.length ?? 0) >= MAX_QUEUE) return T.queueFull;
   if (def.usesSlot && (detail?.buildingSlotsUsed ?? 0) >= (detail?.buildingSlotsMax ?? 0)) return T.noSlot;
-  const price = detail?.construction?.pricesB[type] ?? def.treasuryCostB;
+  const price = priceB ?? detail?.construction?.pricesB[type] ?? def.treasuryCostB;
   if (treasury < price) return T.noMoney(moneyAr(price, 1));
   return null;
 }
@@ -116,6 +117,7 @@ export function BuildSection({
   const view = detail?.construction;
   const max = view?.maxFactoriesPerProject ?? 10;
   const limit = view?.projectLimit ?? MAX_QUEUE;
+  const setTab = useBuildTab((s) => s.setTab);
   const points = view?.pointsPerFactory ?? 0;
   /** Factories asked for on the next project; null: an even share. */
   const [chosen, setChosen] = useState<number | null>(null);
@@ -163,7 +165,9 @@ export function BuildSection({
                 <Picture type={item.type} className="h-10 w-14 shrink-0 rounded" />
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2 font-bold">
-                    <span className="truncate text-slate-100">{BUILDING_DEFS[item.type].nameAr}</span>
+                    <span className="truncate text-slate-100">
+                      {detail?.power?.plants?.find((p) => p.kind === item.plant)?.nameAr ?? BUILDING_DEFS[item.type].nameAr}
+                    </span>
                     <span className={left === null ? 'text-amber-300' : 'text-sky-200'}>
                       <Bidi>{left === null ? (waitsTurn ? T.waitsTurn : T.waiting) : daysAr(left)}</Bidi>
                     </span>
@@ -232,7 +236,8 @@ export function BuildSection({
                     title={[T.owned(detail?.buildings[type] ?? 0, def.maxCount), def.descAr, problem].filter(Boolean).join('\n')}
                     aria-label={T.add(def.nameAr)}
                     onClick={() =>
-                      sendCommand(
+                      // There are four kinds of power plants: the choice is made on their own tab.
+                      type === 'powerPlant' && detail?.power?.plants ? setTab('power') : sendCommand(
                         { type: 'queueBuilding', country: countryIndex, buildingType: type, ...(chosen === null ? {} : { factories: chosen }) },
                         `تمت إضافة ${def.nameAr} إلى المشاريع`,
                       )
@@ -252,7 +257,7 @@ export function BuildSection({
                       ) : (
                         <>
                           <span className="block text-amber-300"><Bidi>{moneyAr(view?.pricesB[type] ?? def.treasuryCostB, 1)}</Bidi></span>
-                          <span className="block text-slate-400"><Bidi>{eta === null ? (queue.length >= limit ? T.waitsTurn : T.waiting) : daysAr(eta)}</Bidi></span>
+                          <span className="block text-slate-400"><Bidi>{type === 'powerPlant' ? PANELS_AR.plants.choose : eta === null ? (queue.length >= limit ? T.waitsTurn : T.waiting) : daysAr(eta)}</Bidi></span>
                         </>
                       )}
                     </span>

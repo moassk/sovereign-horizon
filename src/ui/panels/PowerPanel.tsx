@@ -1,19 +1,14 @@
 import { AlertTriangle, ArrowDown, ArrowUp, GripVertical, Zap } from 'lucide-react';
 import { useState } from 'react';
-import { create } from 'zustand';
 import { daysAr } from '../../i18n/ar';
 import { Bidi } from '../../i18n/numberFormat';
 import { PANELS_AR } from '../../i18n/panelsAr';
 import { BUILDING_DEFS, type BuildingType, type CountryDetailView } from '../../sim-core';
 import { useSimStore } from '../store';
+import { PlantCards } from './PlantCards';
 
 const T = PANELS_AR.power;
 const n1 = (v: number) => `${Math.round(v * 10) / 10}`;
-
-/** Which tab the construction panel shows; the electricity alert opens it on its own tab. */
-export const useBuildTab = create<{ tab: 'construction' | 'companies' | 'power'; setTab: (tab: 'construction' | 'companies' | 'power') => void }>(
-  (set) => ({ tab: 'construction', setTab: (tab) => set({ tab }) }),
-);
 
 /** The order after moving the building at `from` to the place of the one at `to`. */
 export function moveInOrder<T>(order: readonly T[], from: number, to: number): T[] {
@@ -26,6 +21,7 @@ export function moveInOrder<T>(order: readonly T[], from: number, to: number): T
 /** Electricity: what is made, what is used, what is left, and who keeps working when it runs short. */
 export function PowerPanel({ power }: { power: NonNullable<CountryDetailView['power']> }) {
   const country = useSimStore((s) => s.playerCountry);
+  const detail = useSimStore((s) => s.playerDetail);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const [dragged, setDragged] = useState<number | null>(null);
   const top = Math.max(1, power.production, power.consumption);
@@ -71,6 +67,8 @@ export function PowerPanel({ power }: { power: NonNullable<CountryDetailView['po
           <Bidi>{power.graceDaysLeft > 0 ? T.grace(daysAr(power.graceDaysLeft)) : T.graceOver}</Bidi>
         </p>
       )}
+
+      {detail && <PlantCards detail={detail} plants={power.plants ?? []} gasStopPct={power.gasStopPct} />}
 
       <section>
         <h3 className="text-xs font-bold text-amber-100">{T.order}</h3>
