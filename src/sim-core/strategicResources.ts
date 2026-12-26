@@ -5,6 +5,7 @@
  * powered by Civilian Factories + Treasury (strictly blocked by sanctions/embargoes/war).
  * ZERO React/DOM/MapLibre imports, ZERO Math.random().
  */
+import { ARMY_RESERVE, armyFuelPerMonth, divisionsInBattle, monthlyOilStockChange } from './fuel';
 import { researchMul, researchValue } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { getCountryStrategicZones, getStrategicZoneById, getZoneOwner } from './theater';
@@ -188,6 +189,7 @@ export function recomputeStrategicResources(w: WorldState): void {
     exported[p.partner * STRATEGIC_RESOURCE_COUNT + ri] += p.amount;
   }
 
+  const inBattle = divisionsInBattle(w);
   for (let c = 0; c < n; c++) {
     const off = c * STRATEGIC_RESOURCE_COUNT;
     const compMul = getCompanyBonuses(w, c).resourceExtractionMul * researchMul(w, c, 'extraction');
@@ -223,10 +225,11 @@ export function recomputeStrategicResources(w: WorldState): void {
     const warBurn = 1 + w.warExposure[c] * 0.45;
     // Needs also follow the army, the population and the climate.
     const army = w.divisions?.[c]?.length ?? 0;
+    const armyFuel = armyFuelPerMonth(w, c, inBattle).total;
     const people = Math.min(6, (w.populationM?.[c] ?? 0) / 100);
     const latitude = Math.abs(getTile(`${w.ids[c]}_capital`)?.center[1] ?? 35);
     const climate = latitude > 50 || latitude < 25 ? 1 : 0;
-    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + army * 0.15 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100);
+    let oilCons = (civFac * 0.9 + milFac * 1.5 + dock * 1.2 + ind * 3 + people + climate) * warBurn * (1 - researchValue(w, c, 'oilUse') / 100) + armyFuel;
     const steelCons = (civFac * 0.7 + milFac * 2.1 + dock * 1.8 + ind * 4 + army * 0.1) * warBurn;
     // An oil exporter is never short of its own oil in peacetime.
     if (w.resourceBaseProd[off] >= OIL_EXPORTER_OUTPUT && w.warExposure[c] === 0) {
@@ -460,7 +463,8 @@ export function getResourceDeficitPenalty(w: WorldState, c: number): number {
   for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
     const deficit = w.resourceDeficit[off + ri];
     // Stockpiles buffer against immediate deficits
-    const bufferedDeficit = Math.max(0, deficit - w.resourceStockpile[off + ri] * 0.25);
+    const stock = Math.max(0, w.resourceStockpile[off + ri] - (ri === STRATEGIC_RESOURCE_INDEX.oil ? ARMY_RESERVE : 0));
+    const bufferedDeficit = Math.max(0, deficit - stock * 0.25);
     totalDeficit += bufferedDeficit;
     totalCons += w.resourceCons[off + ri];
   }
@@ -518,7 +522,7 @@ export function monthlyStrategicResourcesTick(w: WorldState): void {
     const off = c * STRATEGIC_RESOURCE_COUNT;
     for (let ri = 0; ri < STRATEGIC_RESOURCE_COUNT; ri++) {
       const idx = off + ri;
-      const delta = w.resourceNet[idx] * 0.25;
+      const delta = ri === STRATEGIC_RESOURCE_INDEX.oil ? monthlyOilStockChange(w, c) : w.resourceNet[idx] * 0.25;
       w.resourceStockpile[idx] = r2(clamp(w.resourceStockpile[idx] + delta, 0, cap));
     }
   }

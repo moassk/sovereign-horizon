@@ -49,6 +49,13 @@ It needs a common danger now, or relations of 60 and more (35 stays the lowest i
 { "notResearched": { "radar": "يحتاج بحث: محطات الرادار", "medical": "يحتاج بحث: منظار ليلي ومستشفى ميداني" } }
 ```
 
+### `playerDetail.fuel` ✅ (N1)
+Oil the armed forces burn in a month at the pace of today, taken from the oil stock every day. `monthsLeft` is null while the oil that arrives covers it. `outOfFuel` slows armored divisions and weakens their attack.
+
+```json
+{ "stock": 57.2, "capacity": 220, "armyPerMonth": 1.7, "divisions": 1, "aircraft": 0.2, "ships": 0.5, "monthsLeft": null, "outOfFuel": false, "textAr": "النفط الواصل يغطي وقود الجيش." }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 

@@ -360,6 +360,7 @@ export type CausalEventKind =
   | 'war_ended'
   | 'front_shift'
   | 'ammo_depleted'
+  | 'fuel_depleted'
   | 'interceptors_depleted'
   | 'ai_policy_stabilize'
   | 'victory_achieved'
@@ -789,6 +790,20 @@ export interface ResearchView {
   /** What the next slot needs; absent when all are open. */
   nextSlotAr?: string;
   scholarships?: { level: number; maxLevel: number; yearlyCostB: number; abroad: number; textAr: string };
+}
+
+/** Fuel of the armed forces: oil units, the stock and what a month burns at the pace of today. */
+export interface FuelView {
+  stock: number;
+  capacity: number;
+  armyPerMonth: number;
+  divisions: number;
+  aircraft: number;
+  ships: number;
+  /** Until the stock is empty; null while the oil that arrives covers the army. */
+  monthsLeft: number | null;
+  outOfFuel: boolean;
+  textAr: string;
 }
 
 export interface WorldWarBloc {
