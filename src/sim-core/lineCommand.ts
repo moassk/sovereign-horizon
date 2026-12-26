@@ -273,7 +273,7 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
     const leaving = new Map<string, number>();
     const canLeave = (d: DivisionUnit) => {
       const from = divisionTileId(d);
-      if (!options.cautious && from !== capital && getTile(from)!.neighbors.every((n) => n === plan.tile || !(plan.ratio >= 3 ? threat(n) : enemies.includes(getTileOwner(w, n))))) return true;
+      if (!options.cautious && from !== capital && getTile(from)!.neighbors.every((n) => n === plan.tile || !(plan.defence > 0 && plan.ratio >= 3 ? threat(n) : enemies.includes(getTileOwner(w, n))))) return true;
       const gone = leaving.get(from) ?? 0;
       if (onBorder.has(from) && holders.get(from)! - gone <= (from === capital ? guard : 1)) return false;
       if (options.cautious && onBorder.has(from) && need(from) + gone > -1) return false;
