@@ -56,6 +56,9 @@ import { isCountryDemilitarized } from './diplomacyWar';
 import { getSpecialForcesStatus } from './divisions';
 import { buildPalestineView, type PalestineView } from './palestineView';
 import type { SupportCompanyType } from './types';
+import { buildFuelView } from './fuel';
+import { getResourceStockpileCap } from './strategicResources';
+import type { FuelView } from './types';
 import { buildResearchView } from './research';
 import { listNotResearched } from './researchValues';
 import { buildMoneyTrouble } from './moneyTrouble';
@@ -252,6 +255,7 @@ export interface CountryDetailView {
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
+  fuel?: FuelView;
   /** Buildings and support companies the nation cannot order yet, with the research each needs. */
   notResearched?: Partial<Record<BuildingType | SupportCompanyType, string>>;
   /** Only for a player who leads Palestine (E14). */
@@ -711,6 +715,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = buildResearchView(w, w.player);
+  detail.fuel = buildFuelView(w, w.player, getResourceStockpileCap(w, w.player));
   detail.notResearched = listNotResearched(w, w.player);
   detail.palestine = buildPalestineView(w);
   detail.warReports = w.wars.map((war) => buildWarReport(w, war));

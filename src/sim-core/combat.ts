@@ -10,6 +10,7 @@ import { dailyFrontPlansTick } from './frontPlans';
 import { dailyOccupyOrdersTick } from './occupyOrders';
 import { treeBorderDefense } from './systems/treeValues';
 import { dailyHomecomingTick } from './homecoming';
+import { DRY_ATTACK_LOSS, DRY_SPEED_LOSS, dryMultiplier } from './fuel';
 import { researchedStats, researchMul, researchValue } from './researchValues';
 import { weaponCover, weaponMultiplier } from './weapons';
 import { hasZoneWork } from './construction';
@@ -272,7 +273,8 @@ export function computeSideCombatPower(
       for (const t of divisionTerrainPenalties(w, div, battle)) terrainMul *= 1 - t.penaltyPct / 100;
     }
 
-    total += planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
+    const dry = isAttacker ? dryMultiplier(w, countryIndex, div.stats, DRY_ATTACK_LOSS) : 1;
+    total += dry * planMul * baseStat * strFrac * orgFrac * supFrac * terrainMul * officerMul * entrenchMul;
   }
 
   return Math.max(0, total * moneyReadiness(w, countryIndex));
@@ -435,7 +437,7 @@ function marchDailyStep(
   const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP : 1;
   // The train only helps while the line ahead stays in friendly hands.
   const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
-  return 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
+  return dryMultiplier(w, c, div.stats, DRY_SPEED_LOSS) * 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
 }
 
 /** Days until a marching division reaches the end of its path, if nothing stops it on the way. */

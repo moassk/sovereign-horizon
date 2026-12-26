@@ -68,6 +68,8 @@ const REASONS: Record<string, readonly [Kind, string]> = {
 export interface TensionSource {
   actor?: number;
   target?: number;
+  /** A decision of a government: from an AI nation it is everyday friction, unlike a dated event. */
+  decision?: boolean;
   /** Replaces the usual words of the reason, for example the name of a historical event. */
   textAr?: string;
 }
@@ -88,7 +90,8 @@ export function withTensionSource<T>(source: TensionSource, run: () => T): T {
 /** How much of `delta` still counts: everyday friction has one small monthly allowance for the whole world. */
 export function allowedTension(w: WorldState, delta: number, reason: string, source: TensionSource): number {
   const kind = REASONS[reason]?.[0] ?? 'event';
-  const everyday = kind === 'routine' || (kind === 'order' && (w.player < 0 || source.actor !== w.player));
+  const decidedByAi = reason === 'tree_event' && currentSource?.decision === true && currentSource.actor !== w.player;
+  const everyday = kind === 'routine' || decidedByAi || (kind === 'order' && (w.player < 0 || source.actor !== w.player));
   if (delta <= 0 || !everyday) return delta;
   const most = w.wars.length > 0 ? TENSION.routinePerMonthWar : TENSION.routinePerMonthPeace;
   const allowed = Math.max(0, Math.min(delta, most - w.tensionRoutine));
