@@ -12,6 +12,7 @@ import {
   Siren,
   Swords,
   Truck,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import { PANELS_AR } from '../../i18n/panelsAr';
 import { INTERNAL_COLLAPSE_DAYS } from '../../sim-core';
 import { useUnitLens } from '../LensBar';
 import { menuStripAlerts } from '../menuStripAlerts';
+import { useBuildTab } from '../panels/PowerPanel';
 import { useSimStore } from '../store';
 import { buildAlerts, type Alert, type AlertId } from './buildAlerts';
 
@@ -33,6 +35,7 @@ const ICON: Record<AlertId, LucideIcon> = {
   crisis: Siren,
   supply: Truck,
   fuel: Fuel,
+  power: Zap,
   stock: Package,
   tree: Lightbulb,
   research: FlaskConical,
@@ -116,7 +119,11 @@ export function AlertsBar() {
         return st.setFocusTreeOpen(true);
       case 'research':
         return st.setActiveSidePanel('research');
+      case 'power':
+        useBuildTab.getState().setTab('power');
+        return st.setActiveSidePanel('construction');
       case 'build':
+        useBuildTab.getState().setTab('construction');
         return st.setActiveSidePanel('construction');
       case 'divisions':
         return st.selectDivisions(menuStripAlerts(detail, newsInbox).idleDivisionIds, null);

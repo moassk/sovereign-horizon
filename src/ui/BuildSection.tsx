@@ -134,7 +134,7 @@ export function BuildSection({
             [T.together, `${Math.min(queue.length, limit)} من ${limit}`, queue.length < limit ? 'text-amber-300' : 'text-emerald-300', <Layers key="i" size={11} />],
             [T.free, `${view?.factoriesFree ?? 0} من ${view?.factories ?? 0}`, (view?.factoriesFree ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-300', <Factory key="i" size={11} />],
             [T.slots, `${(detail?.buildingSlotsMax ?? 0) - (detail?.buildingSlotsUsed ?? 0)}`, 'text-sky-300', <Building2 key="i" size={11} />],
-            [T.power, `${Math.round((detail?.powerEfficiency ?? 1) * 100)}%`, 'text-amber-300', <Zap key="i" size={11} />],
+            [detail?.power && detail.power.surplus < 0 ? T.powerShort : T.powerLeft, `${Math.round(Math.abs(detail?.power?.surplus ?? 0) * 10) / 10}`, (detail?.power?.surplus ?? 0) < 0 ? 'text-rose-300' : 'text-emerald-300', <Zap key="i" size={11} />],
           ] as const
         ).map(([label, value, tone, icon]) => (
           <div key={label} className="rounded-lg border border-border bg-panel/80 py-1.5">
