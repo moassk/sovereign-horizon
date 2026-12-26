@@ -14,7 +14,7 @@ import { COUNTRIES } from '../data/countries';
 import type { CountryMetadata, GeoRegion } from '../data/types';
 import { getAirSuperiority } from './air';
 import { emitEvent, getCause, setCause } from './causality';
-import { getSupplyThroughput, isCoastalCountry } from './construction';
+import { getBuildingCount, getSupplyThroughput, isCoastalCountry } from './construction';
 import { researchMul } from './researchValues';
 import { AIRDROP_MAX_RANGE_KM, evaluateAirdropConditions, isParatrooperDivision, STANDING_DIVISIONS_2000 } from './divisions';
 import { getEquipmentCount } from './equipment';
@@ -632,14 +632,34 @@ export function assignInitialDivisionZones(
   }
 }
 
-/** Computes deterministic division supply status (0..100) from railways, supply hubs, convoys, CAS & scorched-earth damage. */
-export function computeDivisionSupplyStatus(w: WorldState, c: number, zoneId: string): number {
+/** What the land can feed: a zone carries this many divisions of a nation, more with railways and supply hubs of the owner. */
+export const ZONE_CAPACITY = { base: 6, perTile: 0.25, undividedTiles: 40, perRailway: 1, perHub: 1.5, abroad: 0.5 } as const;
+/** Supply never falls under this share for crowding alone. */
+const LEAST_CROWDED_SUPPLY = 0.5;
+
+export function zoneCapacity(w: WorldState, c: number, zoneId: string): number {
+  const tiles = getZoneTiles(zoneId);
+  // Nations the map does not cut into tiles have few zones, each of them a vast land.
+  const size = tiles[0]?.polygon ? tiles.length : ZONE_CAPACITY.undividedTiles;
+  const works = getBuildingCount(w, c, 'railwayLevel') * ZONE_CAPACITY.perRailway + getBuildingCount(w, c, 'supplyHub') * ZONE_CAPACITY.perHub;
+  return Math.floor(ZONE_CAPACITY.base + size * ZONE_CAPACITY.perTile + works * (getStrategicZoneById(zoneId)?.countryIndex === c ? 1 : ZONE_CAPACITY.abroad));
+}
+
+export const divisionsInZone = (w: WorldState, c: number, zoneId: string): number => w.divisions[c].reduce((n, d) => n + (d.zoneId === zoneId ? 1 : 0), 0);
+
+/**
+ * Computes deterministic division supply status (0..100) from railways, supply hubs, convoys, crowding, CAS & scorched-earth damage.
+ * `crowd`: divisions of the nation in the zone, when the caller has counted them already.
+ */
+export function computeDivisionSupplyStatus(w: WorldState, c: number, zoneId: string, crowd = divisionsInZone(w, c, zoneId)): number {
   const throughput = getSupplyThroughput(w, c); // 0.75..1.45
   const zone = getStrategicZoneById(zoneId);
   const isOverseas = zone ? zone.countryIndex !== c && !w.adjacency[c]?.includes(zone.countryIndex) : false;
   const convoyEff = isOverseas ? getOverseasConvoyEfficiency(w, c) : 1.0;
   const logisticsDmg = getZoneTotalLogisticsDamage(w, zoneId);
-  const raw = 78 * throughput * convoyEff * (isOverseas ? overseasSupplyFactor(w, c, zoneId) : 1) * (1 - logisticsDmg);
+  const capacity = crowd > ZONE_CAPACITY.base ? zoneCapacity(w, c, zoneId) : crowd;
+  const room = crowd > capacity ? Math.max(LEAST_CROWDED_SUPPLY, capacity / crowd) : 1;
+  const raw = 78 * room * throughput * convoyEff * (isOverseas ? overseasSupplyFactor(w, c, zoneId) : 1) * (1 - logisticsDmg);
   return Math.round(clamp(raw, 10, 100));
 }
 

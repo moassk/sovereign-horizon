@@ -260,15 +260,20 @@ export function commandLine(w: WorldState, c: number, army: DivisionUnit[], enem
   plans.sort((a, b) => a.defence - b.defence || b.sides - a.sides || far.get(a.tile)! - far.get(b.tile)!);
   const quiet = Math.max(0, ...w.wars.filter((x) => x.attacker === c || x.defender === c).map((x) => w.day - (x.lastBattleDay ?? x.startDay)));
   const odds = AI_ATTACK_RATIO - (AI_ATTACK_RATIO - BOLD_RATIO) * Math.min(1, quiet / BOLD_AFTER_DAYS);
+  /** An enemy tile whose divisions could march into a post left empty: beaten ones cannot. */
+  const threat = (tile: string) => {
+    const owner = getTileOwner(w, tile);
+    return enemies.includes(owner) && w.divisions[owner].some((d) => divisionTileId(d) === tile && viewer.seesDivision(d) && d.organization >= d.stats.organization * MIN_ATTACK_ORGANIZATION);
+  };
   for (const plan of plans) {
     if (plan.ratio < odds) continue;
     if (isPocket(w, c, plan.tile, viewer.seesDivision)) continue;
-    // A post is given up only when the target is all it faces: the line then moves with it. Otherwise
+    // A post is given up only when the target is the only danger it faces: the line then moves with it. Otherwise
     // some divisions stay behind, more of them in the capital.
     const leaving = new Map<string, number>();
     const canLeave = (d: DivisionUnit) => {
       const from = divisionTileId(d);
-      if (!options.cautious && from !== capital && getTile(from)!.neighbors.every((n) => n === plan.tile || !enemies.includes(getTileOwner(w, n)))) return true;
+      if (!options.cautious && from !== capital && getTile(from)!.neighbors.every((n) => n === plan.tile || !(plan.ratio >= 3 ? threat(n) : enemies.includes(getTileOwner(w, n))))) return true;
       const gone = leaving.get(from) ?? 0;
       if (onBorder.has(from) && holders.get(from)! - gone <= (from === capital ? guard : 1)) return false;
       if (options.cautious && onBorder.has(from) && need(from) + gone > -1) return false;

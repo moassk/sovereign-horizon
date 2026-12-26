@@ -85,6 +85,9 @@ The four kinds (`regular`, `gas`, `solar`, `wind`) with what they make in this c
   "occupiedIndustry": [{ "zoneId": "IRQ_basra", "civilianFactories": 1, "militaryFactories": 0, "repairCostB": 0.46, "repairDaysLeft": null, "repaired": false, "working": false, "reasonAr": "مدمرة وتحتاج إصلاحًا", "companyIncomePerYearB": 0.08, "resourcesInDays": 310 }] }
 ```
 
+### `playerDetail.zoneCrowding` ✅ (N3.5)
+`Record<zoneId, { divisions, capacity }>`: المناطق التي فيها فرق اللاعب، كم فرقة فيها، وكم تتحمل. السكك ومراكز الإمداد ترفع السعة. إذا زاد `divisions` عن `capacity` ينقص إمداد الفرق هناك (إلى النصف كحد أدنى). مثال: `{ "SAU_jazan": { "divisions": 9, "capacity": 8 } }`.
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 

@@ -1062,10 +1062,12 @@ export function dailyDivisionLifecycleTick(w: WorldState): void {
       if (b.attackerIndex === c) b.attackerDivisionIds.forEach((id) => fighting.add(id));
       if (b.defenderIndex === c) b.defenderDivisionIds.forEach((id) => fighting.add(id));
     }
+    const crowd = new Map<string, number>();
+    for (const d of list) crowd.set(d.zoneId, (crowd.get(d.zoneId) ?? 0) + 1);
     for (let i = list.length - 1; i >= 0; i--) {
       const div = list[i];
       const encircled = atWar && isDivisionEncircled(w, c, div);
-      div.supplyStatus = encircled ? ENCIRCLED_SUPPLY : computeDivisionSupplyStatus(w, c, div.zoneId);
+      div.supplyStatus = encircled ? ENCIRCLED_SUPPLY : computeDivisionSupplyStatus(w, c, div.zoneId, crowd.get(div.zoneId));
       if (div.supplyStatus < OUT_OF_SUPPLY_THRESHOLD) {
         div.organization = r1(Math.max(0, div.organization - OUT_OF_SUPPLY_ORG_LOSS_PER_DAY));
       }

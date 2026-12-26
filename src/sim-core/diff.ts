@@ -59,6 +59,7 @@ import type { SupportCompanyType } from './types';
 import { buildFuelView } from './fuel';
 import { getResourceStockpileCap } from './strategicResources';
 import { buildPowerView, getPowerEfficiency } from './power';
+import { divisionsInZone, zoneCapacity } from './theater';
 import { buildOccupiedIndustry } from './warRuins';
 import { playerWarSummaries } from './warSummary';
 import type { ConstructionView, FuelView, OccupiedIndustryView, PowerView, WarSummary } from './types';
@@ -258,6 +259,8 @@ export interface CountryDetailView {
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
+  /** Zones where the player has divisions: how many, and how many the zone can feed. */
+  zoneCrowding?: Record<string, { divisions: number; capacity: number }>;
   /** Factories, companies and resources of the land the nation occupies. */
   occupiedIndustry?: OccupiedIndustryView[];
   /** Finished wars of the player, the latest first. */
@@ -726,6 +729,7 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.research = buildResearchView(w, w.player);
   detail.occupiedIndustry = buildOccupiedIndustry(w, w.player);
   detail.warSummaries = playerWarSummaries(w);
+  detail.zoneCrowding = Object.fromEntries([...new Set(w.divisions[w.player].map((d) => d.zoneId))].map((id) => [id, { divisions: divisionsInZone(w, w.player, id), capacity: zoneCapacity(w, w.player, id) }]));
   detail.power = buildPowerView(w, w.player);
   detail.construction = buildConstructionView(w, w.player);
   detail.fuel = buildFuelView(w, w.player, getResourceStockpileCap(w, w.player));

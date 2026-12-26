@@ -15,7 +15,7 @@ import { dailyHomecomingTick } from './homecoming';
 import { DRY_ATTACK_LOSS, DRY_SPEED_LOSS, dryMultiplier } from './fuel';
 import { researchedStats, researchMul, researchValue } from './researchValues';
 import { weaponCover, weaponMultiplier } from './weapons';
-import { hasZoneWork } from './construction';
+import { getBuildingCount, hasZoneWork } from './construction';
 import { addArmyXp, ARMY_XP_PER_BATTLE_DAY } from './terrainPrep';
 import { orgRecoveryPerDay, RAIL_SPEEDUP } from './divisions';
 import { isFriendly } from './fogOfWar';
@@ -500,6 +500,9 @@ function takeTile(w: WorldState, tileId: string, c: number, loser: number): void
   if (war && hasReachedZoneCapitulation(w, loser)) openPeaceConference(w, loser, war, c);
 }
 
+/** Speed on the march at home: 4% for each railway level after the first. */
+export const railwayMarch = (level: number): number => 1 + 0.04 * Math.max(0, Math.min(10, level) - 1);
+
 /** Progress (of 100) a division makes in a day towards the next tile. */
 function marchDailyStep(
   w: WorldState,
@@ -518,7 +521,9 @@ function marchDailyStep(
   const tileSpeed = getZoneTiles(next.zoneId).length > 1 ? TILE_STEP_SPEEDUP * shortStep(fromTileId, next.id) : 1;
   // The train only helps while the line ahead stays in friendly hands.
   const rail = div.byRail && isFriendly(w, c, getTileOwner(w, next.id)) ? RAIL_SPEEDUP : 1;
-  return dryMultiplier(w, c, div.stats, DRY_SPEED_LOSS) * 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
+  // Good railways and the roads beside them carry the nation's own army across its own land.
+  const works = getStrategicZoneById(next.zoneId)?.countryIndex === c && getTileOwner(w, next.id) === c ? railwayMarch(getBuildingCount(w, c, 'railwayLevel')) : 1;
+  return works * dryMultiplier(w, c, div.stats, DRY_SPEED_LOSS) * 18 * (div.stats.speed / 5) * speedMul * (1 + traitSpeed) * tileSpeed * rail;
 }
 
 /** Days until a marching division reaches the end of its path, if nothing stops it on the way. */
