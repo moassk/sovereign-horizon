@@ -7,10 +7,12 @@ import { divisionState } from './divisionState';
 import { DIVISION_ICON_TONE, DivisionIconSvg, getDivisionIconKind } from '../map/unitSprites';
 import { Bidi } from '../i18n/numberFormat';
 import { getStrategicZoneById, type DivisionUnit } from '../sim-core';
+import { zoneCrowds } from './crowding';
 import type { SeaTransportView } from '../sim-core/seaTransport';
 import { useSimStore } from './store';
 
 const T = PANELS_AR.army;
+const C = PANELS_AR.crowding;
 
 function Bar({ label, pct, tone }: { label: string; pct: number; tone: string }) {
   return (
@@ -170,6 +172,16 @@ export function SelectionPanel({
             </li>
           );
         })}
+      </ul>
+      <ul className="max-h-20 shrink-0 space-y-0.5 overflow-y-auto" title={C.hint}>
+        {zoneCrowds(detail, divisions).map((z) => (
+          <li key={z.zoneId} data-zone-crowd={z.zoneId} className="flex items-center justify-between gap-2 px-1">
+            <span className="truncate text-slate-300">{z.nameAr}</span>
+            <span className={`shrink-0 font-bold ${z.crowded ? 'text-orange-400' : 'text-slate-200'}`}>
+              <Bidi>{`${C.line(z.divisions, z.capacity)}${z.crowded ? ` · ${C.crowded}` : ''}`}</Bidi>
+            </span>
+          </li>
+        ))}
       </ul>
       <div className="flex shrink-0 items-center gap-1.5" title={T.draw}>
         {(['front', 'arrow'] as const).map((mode) => (

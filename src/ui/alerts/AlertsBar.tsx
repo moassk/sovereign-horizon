@@ -12,6 +12,7 @@ import {
   Siren,
   Swords,
   Truck,
+  Users,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import { Bidi } from '../../i18n/numberFormat';
 import { PANELS_AR } from '../../i18n/panelsAr';
 import { INTERNAL_COLLAPSE_DAYS } from '../../sim-core';
 import { useUnitLens } from '../LensBar';
+import { zoneCrowds } from '../crowding';
 import { menuStripAlerts } from '../menuStripAlerts';
 import { useBuildTab } from '../buildTab';
 import { useSimStore } from '../store';
@@ -34,6 +36,7 @@ const ICON: Record<AlertId, LucideIcon> = {
   money: Coins,
   crisis: Siren,
   supply: Truck,
+  crowded: Users,
   fuel: Fuel,
   power: Zap,
   stock: Package,
@@ -111,6 +114,10 @@ export function AlertsBar() {
         return st.selectCountry(st.playerCountry);
       case 'supply':
         return setUnitLens('supply');
+      case 'crowded': {
+        const full = new Set(zoneCrowds(detail).filter((z) => z.crowded).map((z) => z.zoneId));
+        return st.selectDivisions((detail?.divisions ?? []).filter((d) => full.has(d.zoneId)).map((d) => d.id), null);
+      }
       case 'fuel':
         return st.setInfluenceMarketOpen(true);
       case 'stock':

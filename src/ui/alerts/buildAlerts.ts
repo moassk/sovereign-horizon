@@ -3,6 +3,7 @@ import { PANELS_AR } from '../../i18n/panelsAr';
 import type { CountryDetailView, CrisisView, NewspaperEvent } from '../../sim-core';
 import { EQUIPMENT_DEFS } from '../../sim-core/equipment';
 import { EQUIPMENT_TYPES } from '../../sim-core/types';
+import { zoneCrowds } from '../crowding';
 import { menuStripAlerts } from '../menuStripAlerts';
 import { stockLine } from '../stockNeeds';
 
@@ -12,6 +13,7 @@ export type AlertId =
   | 'money'
   | 'crisis'
   | 'supply'
+  | 'crowded'
   | 'fuel'
   | 'power'
   | 'stock'
@@ -59,6 +61,10 @@ export function buildAlerts({ detail, newsInbox, stability, collapseDaysLeft, cr
   if (fuel?.outOfFuel) out.push({ id: 'fuel', tone: 'danger', text: T.noFuel });
   else if (fuel && fuel.monthsLeft !== null && fuel.monthsLeft < 3) out.push({ id: 'fuel', tone: 'warn', text: fuel.textAr });
   if (base.lowSupply) out.push({ id: 'supply', tone: 'danger', text: A.lowSupply(base.lowSupplyCount), count: base.lowSupplyCount || undefined });
+  const crowded = zoneCrowds(detail).filter((z) => z.crowded);
+  if (crowded.length > 0) {
+    out.push({ id: 'crowded', tone: 'warn', text: PANELS_AR.crowding.alert(crowded.map((z) => z.nameAr).join('، ')), count: crowded.length });
+  }
   if (detail) {
     const short = EQUIPMENT_TYPES.filter((t) => stockLine(detail, t).missing > 0);
     if (short.length > 0) out.push({ id: 'stock', tone: 'warn', text: T.missing(short.map((t) => EQUIPMENT_DEFS[t].nameAr).join('، ')), count: short.length });
