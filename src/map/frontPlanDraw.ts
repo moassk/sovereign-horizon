@@ -148,7 +148,8 @@ export function frontPlanStyle(state: FrontPlan['state']): {
   switch (state) {
     case 'attacking':
       return {
-        stroke: '#22c55e',
+        // Blue like every line of ours: a thick green one was taken for a stray model over Yemen.
+        stroke: '#7dd3fc',
         arrowStroke: '#ef4444',
         outlineStroke: '#020617',
         dasharray: 'none',

@@ -37,6 +37,17 @@ export interface TacticalSvgLayerProps {
   markers: readonly SceneMarker[];
 }
 
+/** Where an army name fits near its front without lying over a marker; nowhere when all is taken. */
+export function freeNamePlace(mid: ScreenPoint, name: string, markers: readonly SceneMarker[]): ScreenPoint | null {
+  const half = name.length * 3.4 + 4;
+  for (const dy of [-16, -40, -64, 28, 52]) {
+    const y = mid.y + dy;
+    const taken = markers.some(({ box: [x0, y0, x1, y1] }) => mid.x + half > x0 && mid.x - half < x1 && y + 4 > y0 && y - 12 < y1);
+    if (!taken) return { x: mid.x, y };
+  }
+  return null;
+}
+
 export function TacticalSvgLayer({
   map,
   playerDetail,
@@ -64,6 +75,8 @@ export function TacticalSvgLayer({
   const contacts = [...new Set(frontlineSegments.map((s) => s.b.countryIndex))].flatMap((enemy) =>
     frontPlanLines(standing, enemy, holder),
   );
+  // Written last, so that no arrow crosses an army name.
+  const planNames: Array<ScreenPoint & { id: number; name: string }> = [];
   return (
     <svg className="pointer-events-none absolute inset-0 h-full w-full">
       {/* Fog of war over enemy ground that nothing of ours is watching */}
@@ -248,6 +261,9 @@ export function TacticalSvgLayer({
       {lens === 'army' &&
         (playerDetail?.frontPlans ?? []).map((plan, idx) => {
         const style = frontPlanStyle(plan.state);
+        // In peace the plan only guards the border: a quiet thin line, no teeth, no arrow, no army name.
+        const inWar = enemies.has(plan.targetIndex);
+        const lineWidth = inWar ? style.width * (nearZoom ? 1 : 0.65) : 2;
         // After a peace the tiles of the line may belong to the other side again: they are no front of ours.
         const own = plan.frontTiles.filter((id) => holder(id) === plan.countryIndex);
         const fPts = own
@@ -260,7 +276,7 @@ export function TacticalSvgLayer({
         );
         const shaped = own.some((id) => getTile(id)?.polygon);
         const toothed = (shaped ? border : [ensureMinFrontSpan(fPts, 52)])
-          .map((pts) => buildToothedFrontPath(pts, 7, 14))
+          .map((pts) => buildToothedFrontPath(pts, inWar ? (nearZoom ? 7 : 5) : 0, 14))
           .join(' ')
           .trim();
         const startC = getTile(plan.arrowStart)?.center;
@@ -271,6 +287,9 @@ export function TacticalSvgLayer({
         const mid = fPts[Math.floor(fPts.length / 2)];
         const divCount =
           playerDetail?.divisions.filter((d) => d.generalId !== null && plan.generalIds.includes(d.generalId)).length ?? 0;
+        const name = FRONT_PLAN_AR.armyLabel(divCount, idx + 1);
+        const nameAt = inWar && mid ? freeNamePlace(mid, name, markers) : null;
+        if (nameAt) planNames.push({ id: plan.id, name, ...nameAt });
         const arrowMarkerId =
           plan.state === 'attacking'
             ? 'url(#sh-arrow-plan-attacking)'
@@ -285,7 +304,7 @@ export function TacticalSvgLayer({
                   d={toothed}
                   fill="none"
                   stroke={style.outlineStroke}
-                  strokeWidth={style.width + 6}
+                  strokeWidth={lineWidth + (nearZoom && inWar ? 6 : 3)}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeOpacity={0.94}
@@ -295,7 +314,7 @@ export function TacticalSvgLayer({
                   data-front-line=""
                   fill="none"
                   stroke={style.stroke}
-                  strokeWidth={style.width}
+                  strokeWidth={lineWidth}
                   strokeDasharray={style.dasharray === 'none' ? undefined : style.dasharray}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -303,8 +322,7 @@ export function TacticalSvgLayer({
                 />
               </>
             )}
-            {/* In peace the plan only guards the border: there is nothing to attack. */}
-            {pStart && pEnd && enemies.has(plan.targetIndex) && (
+            {pStart && pEnd && inWar && (
               <>
                 <line
                   x1={pStart.x}
@@ -330,21 +348,6 @@ export function TacticalSvgLayer({
                   markerEnd={arrowMarkerId}
                 />
               </>
-            )}
-            {mid && (
-              <text
-                x={mid.x}
-                y={mid.y - 16}
-                textAnchor="middle"
-                fill="#fde68a"
-                stroke="#020617"
-                strokeWidth="4.5"
-                paintOrder="stroke"
-                fontSize="12"
-                fontWeight="800"
-              >
-                {FRONT_PLAN_AR.armyLabel(divCount, idx + 1)}
-              </text>
             )}
           </g>
         );
@@ -436,6 +439,22 @@ export function TacticalSvgLayer({
           </g>
         );
       })}
+      {planNames.map((n) => (
+        <text
+          key={`plan-name-${n.id}`}
+          x={n.x}
+          y={n.y}
+          textAnchor="middle"
+          fill="#fde68a"
+          stroke="#020617"
+          strokeWidth="4.5"
+          paintOrder="stroke"
+          fontSize="12"
+          fontWeight="800"
+        >
+          {n.name}
+        </text>
+      ))}
     </svg>
   );
 }
