@@ -87,14 +87,16 @@ export function withTensionSource<T>(source: TensionSource, run: () => T): T {
   }
 }
 
+/** Is there a war that sets the world on edge? A short one of limited aim does not. */
+export const worldAtWar = (w: WorldState): boolean => w.wars.some((x) => x.limitedUntilDay === undefined);
+
 /** How much of `delta` still counts: everyday friction has one small monthly allowance for the whole world. */
 export function allowedTension(w: WorldState, delta: number, reason: string, source: TensionSource): number {
   const kind = REASONS[reason]?.[0] ?? 'event';
   const decidedByAi = reason === 'tree_event' && currentSource?.decision === true && currentSource.actor !== w.player;
   const everyday = kind === 'routine' || decidedByAi || (kind === 'order' && (w.player < 0 || source.actor !== w.player));
   if (delta <= 0 || !everyday) return delta;
-  // A short war of limited aim does not set the whole world on edge.
-  const most = w.wars.some((x) => x.limitedUntilDay === undefined) ? TENSION.routinePerMonthWar : TENSION.routinePerMonthPeace;
+  const most = worldAtWar(w) ? TENSION.routinePerMonthWar : TENSION.routinePerMonthPeace;
   const allowed = Math.max(0, Math.min(delta, most - w.tensionRoutine));
   w.tensionRoutine = Math.round((w.tensionRoutine + allowed) * 100) / 100;
   return allowed;

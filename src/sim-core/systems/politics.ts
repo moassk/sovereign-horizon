@@ -1,6 +1,7 @@
 /**
  * MONTHLY TICK — Domestic stability, war weariness, diplomatic drift, and causal events.
  */
+import { worldAtWar } from '../worldTension';
 import { changeCorruption } from '../corruption';
 import { researchValue } from '../researchValues';
 import { emitEvent, getCause, setCause } from '../causality';
@@ -22,7 +23,7 @@ export function monthlyPoliticsTick(w: WorldState): void {
 
   // Wars pull world tension towards their own level; without any it only falls (monthlyDiplomacyWarTick).
   w.tensionRoutine = 0;
-  if (w.wars.length > 0) {
+  if (worldAtWar(w)) {
     const playerTensionCool = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
     const activeWarLoad = Math.min(40, w.wars.length * 7);
     driftWorldTension(w, clamp(w.worldTension + (20 + activeWarLoad - playerTensionCool - w.worldTension) * 0.08, 5, 100), 'war_drift');

@@ -37,7 +37,7 @@ import {
 } from './util';
 
 import { driftWorldTension } from './rivalry';
-import { peaceTension, TENSION } from './worldTension';
+import { peaceTension, TENSION, worldAtWar } from './worldTension';
 
 export { adjustWorldTension, setWorldTension } from './util';
 
@@ -813,7 +813,7 @@ export function monthlyDiplomacyWarTick(w: WorldState): void {
   }
 
   // A month without any war always calms the world down.
-  if (w.wars.length === 0) {
+  if (!worldAtWar(w)) {
     const calmLeader = w.player >= 0 ? leaderBonuses(w, w.player).tensionReduction * 12 : 0;
     driftWorldTension(w, peaceTension(w.worldTension, Math.max(5, TENSION.peaceFloor - calmLeader)), 'peace_cooling');
   }
