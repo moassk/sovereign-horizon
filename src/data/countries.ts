@@ -188,6 +188,7 @@ MNE|499|الجبل الأسود|europe|3|1.1|48|8.0|60|-32|0.61|1.8|dem|west|b
 XKX|name:Kosovo|كوسوفو|europe|3|1.9|18|6.0|48|-32|1.8|1.2|hybrid|west|b
 TTO|780|ترينيداد وتوباغو|americas|3|8.2|36|3.6|72|56|1.3|0.8|dem|west|b
 SSD|728|جنوب السودان|africa|3|2.4|40|9.5|26|34|6.8|3.2|auth|none|a
+BHR|048|البحرين|mena|3|9.1|29|0.4|70|60|0.67|4.0|auth|gcc|m
 `;
 
 /** Iconic HOI4-inspired geopolitical tints for major & regional powers. */
@@ -213,6 +214,7 @@ const SIGNATURE_COLORS: Record<string, string> = {
   KWT: '#10b981', // Mint Emerald
   OMN: '#b45309', // Copper Amber
   QAT: '#881337', // Maroon
+  BHR: '#dc2626', // Flag Red
   YEM: '#7c2d12', // Highland Umber
   PAK: '#166534', // Crescent Green
   CAN: '#dc2626', // Maple Red

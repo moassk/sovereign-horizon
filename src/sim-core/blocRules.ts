@@ -7,8 +7,8 @@ import { STRATEGIC_RESOURCE_COUNT, type BlocId, type WorldState } from './types'
 export const NATO_2000 = [
   'USA', 'CAN', 'GBR', 'FRA', 'DEU', 'ITA', 'ESP', 'PRT', 'NLD', 'BEL', 'LUX', 'DNK', 'NOR', 'ISL', 'GRC', 'TUR', 'POL', 'CZE', 'HUN',
 ] as const;
-/** Gulf states of the cooperation council that are on the map (Bahrain is not yet). */
-export const GCC_2000 = ['SAU', 'ARE', 'KWT', 'QAT', 'OMN'] as const;
+/** The six states of the Gulf Cooperation Council. */
+export const GCC_2000 = ['SAU', 'ARE', 'KWT', 'QAT', 'OMN', 'BHR'] as const;
 
 const NATO_OUTSIDE_EUROPE: readonly string[] = ['USA', 'CAN', 'TUR'];
 const NEVER_NATO: readonly string[] = ['RUS', 'BLR'];

@@ -13,6 +13,7 @@ export const SEA_LINKS: ReadonlyArray<readonly [CountryId, CountryId, string]> =
   ['SAU', 'SDN', 'red_sea'],
   ['YEM', 'ERI', 'bab_el_mandeb'], ['YEM', 'DJI', 'bab_el_mandeb'], ['YEM', 'SOM', 'bab_el_mandeb'],
   ['IRN', 'SAU', 'arabian_gulf'], ['IRN', 'QAT', 'arabian_gulf'], ['IRN', 'KWT', 'arabian_gulf'],
+  ['IRN', 'BHR', 'arabian_gulf'], ['QAT', 'BHR', 'arabian_gulf'],
   ['IRN', 'ARE', 'strait_of_hormuz'], ['IRN', 'OMN', 'strait_of_hormuz'],
   ['TUR', 'CYP', 'mediterranean'], ['GRC', 'CYP', 'mediterranean'],
   ['ISR', 'CYP', 'mediterranean'], ['LBN', 'CYP', 'mediterranean'], ['ITA', 'TUN', 'mediterranean'],
@@ -33,6 +34,8 @@ export const SEA_LINKS: ReadonlyArray<readonly [CountryId, CountryId, string]> =
 export const LAND_ADJACENCY: Readonly<Record<CountryId, CountryId[]>> = withBorders(generated as Record<string, string[]>, [
   // The 110m map leaves out Gaza, and with it the border at Rafah.
   ['EGY', 'PSE'],
+  // An island, but the King Fahd Causeway (1986) carries an army across.
+  ['BHR', 'SAU'],
 ]);
 
 function withBorders(map: Record<string, string[]>, extra: ReadonlyArray<readonly [string, string]>): Record<string, string[]> {

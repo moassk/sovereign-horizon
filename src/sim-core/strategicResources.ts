@@ -44,6 +44,7 @@ export interface CoreResourceBaseline {
 export const CORE_RESOURCE_BASELINES_2000: Readonly<Record<string, CoreResourceBaseline>> = {
   SAU: { oil: 95, steel: 22, aluminum: 2, chromium: 3, rareEarths: 0, startTier: 0 },
   ARE: { oil: 55, steel: 8, aluminum: 48, chromium: 0, rareEarths: 0, startTier: 0 },
+  BHR: { oil: 6, steel: 2, aluminum: 30, chromium: 0, rareEarths: 0, startTier: 0 },
   IRN: { oil: 72, steel: 30, aluminum: 10, chromium: 22, rareEarths: 2, startTier: 1 },
   IRQ: { oil: 45, steel: 3, aluminum: 0, chromium: 0, rareEarths: 0, startTier: 0, sanctionedOilCap: 45 },
   EGY: { oil: 20, steel: 24, aluminum: 18, chromium: 2, rareEarths: 0, startTier: 1 },

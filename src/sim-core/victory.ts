@@ -54,6 +54,7 @@ const CHOKEPOINTS: Record<string, readonly SeaZoneId[]> = {
   ARE: ['strait_of_hormuz'],
   OMN: ['strait_of_hormuz'],
   QAT: ['strait_of_hormuz'],
+  BHR: ['strait_of_hormuz'],
   KWT: ['strait_of_hormuz'],
   YEM: ['bab_el_mandeb'],
   DJI: ['bab_el_mandeb'],

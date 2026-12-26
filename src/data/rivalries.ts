@@ -12,13 +12,13 @@ export interface Rivalry {
 
 /** The powers of Europe and the members of NATO that face Russia; the others come in as their allies. */
 const EUROPE = ['GBR', 'FRA', 'DEU', 'POL', 'NOR'];
-const GULF = ['SAU', 'ARE', 'KWT', 'QAT', 'OMN'];
+const GULF = ['SAU', 'ARE', 'KWT', 'QAT', 'OMN', 'BHR'];
 
 export const RIVALRIES: readonly Rivalry[] = [
   { a: ['USA', ...EUROPE], b: ['RUS'], depth: 0.6, noteAr: 'الغرب وروسيا' },
   { a: ['SYR', 'LBN', 'IRQ'], b: ['ISR'], depth: 1, noteAr: 'العرب وإسرائيل' },
   { a: ['SAU', 'YEM', 'LBY'], b: ['ISR'], depth: 0.5, noteAr: 'العرب وإسرائيل' },
-  { a: ['ARE', 'KWT', 'QAT', 'OMN', 'DZA', 'SDN', 'TUN', 'MAR'], b: ['ISR'], depth: 0.25, noteAr: 'العرب البعيدون وإسرائيل' },
+  { a: ['ARE', 'KWT', 'QAT', 'OMN', 'BHR', 'DZA', 'SDN', 'TUN', 'MAR'], b: ['ISR'], depth: 0.25, noteAr: 'العرب البعيدون وإسرائيل' },
   { a: ['EGY', 'JOR'], b: ['ISR'], depth: 0.35, noteAr: 'العرب وإسرائيل بعد معاهدتي السلام' },
   { a: ['IRQ'], b: ['IRN'], depth: 0.9, noteAr: 'العراق وإيران بعد حرب الثمانينيات' },
   { a: [...GULF, 'EGY', 'JOR', 'YEM'], b: ['IRN'], depth: 0.6, noteAr: 'العرب وإيران' },
