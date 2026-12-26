@@ -42,25 +42,8 @@ describe('Bahrain', () => {
   });
 });
 
-it('a save from before Bahrain opens with everything it held, and Bahrain as it stood in 2000', () => {
-  const w = createWorld(7);
-  w.player = w.index.SAU;
-  for (let i = 0; i < 40; i++) stepDay(w);
-  const old = withoutLast(exportWorldState(w));
-  expect(old.gdpBillions).toHaveLength(w.n - 1);
-  const back = importWorldState(JSON.parse(JSON.stringify(old)));
-  expect(back.n).toBe(w.n);
-  for (const c of [0, w.index.IRQ, BHR - 1]) {
-    expect(back.gdpBillions[c]).toBe(w.gdpBillions[c]);
-    expect(back.divisions[c]).toEqual(w.divisions[c]);
-    for (const o of [w.index.USA, BHR - 1]) expect(back.relations[c * w.n + o]).toBe(w.relations[c * w.n + o]);
-  }
-  const fresh = createWorld(7);
-  expect(back.gdpBillions[BHR]).toBe(fresh.gdpBillions[BHR]);
-  expect(back.relations[BHR * w.n + w.index.SAU]).toBe(fresh.relations[BHR * w.n + w.index.SAU]);
-  expect(back.blocs.find((b) => b.id === 'gcc_shield')!.members).toContain(BHR);
-  const ids = back.divisions.flat().map((d) => d.id);
-  expect(new Set(ids).size).toBe(ids.length);
-  for (let i = 0; i < 60; i++) stepDay(back);
-  expect(Number.isFinite(back.gdpBillions[BHR])).toBe(true);
+it('a save from before Bahrain is refused with a clear message, never half-loaded', () => {
+  const old = withoutLast(exportWorldState(createWorld(7)));
+  expect(old.gdpBillions).toHaveLength(BHR);
+  expect(() => importWorldState(JSON.parse(JSON.stringify(old)))).toThrow('ملف الحفظ قديم');
 });

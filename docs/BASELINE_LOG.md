@@ -1083,3 +1083,18 @@
   - `worldTensionPerYear`: `[10,14.3,10.3,23.8,10.3,10.1,10.4,9.7,10.1,9.9]` → `[11.7,14.8,10.2,16.8,10.1,9.6,11.4,9.5,12.8,9.7]`
   - `collapses`: `0` → `0`
 - **Reason:** Requested by the user on 2026-12-26 (message 3). Four dated crises can end in a war of limited aim. The rules of `warRisk.ts` did not change.
+
+## N3.5 and N3.6 - finer map, infrastructure, Bahrain, wider trees for Iraq and Iran
+
+- **Snapshot file:** `scripts/baseline-10y.json`
+- **Config:** 20 runs × 10y (3,650 days), invalidRuns: 0
+- **Before vs After:**
+  - `avgWarsStarted`: `4.65` → `4.65`
+  - `avgAlliancesFormed`: `17.95` → `18.25`
+  - `avgSanctionsImposed`: `20.5` → `19.05`
+  - `avgWorldGdpT`: `53.41` → `53.47`
+  - `avgStability`: `80` → `79.8`
+  - `avgOilPriceUsd`: `31.1` → `36.4`
+  - `avgMaxInflationPct`: `8.5` → `7.9`
+  - `collapses`: `0` → `0`
+- **Reason:** Requested by the user on 2026-12-26 (message 3, parts 5 and 6).
