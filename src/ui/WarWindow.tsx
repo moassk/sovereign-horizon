@@ -25,6 +25,9 @@ export const LOSS_ROWS: { label: string; of: (s: WarSideReport) => Figure; good?
   { label: U6_AR.war.killed, of: (s) => s.losses?.killed },
   { label: U6_AR.war.divisionsDestroyed, of: (s) => s.losses?.divisionsDestroyed },
   { label: U6_AR.war.equipmentLost, of: (s) => s.losses?.equipmentLost },
+  { label: T.tanks, of: (s) => s.losses?.tanks },
+  { label: T.aircraft, of: (s) => s.losses?.aircraft },
+  { label: T.ships, of: (s) => s.losses?.ships },
   { label: U6_AR.war.equipmentCaptured, of: (s) => s.losses?.equipmentCaptured, good: true },
   { label: U6_AR.war.recovered, of: (s) => s.losses?.recovered, good: true },
 ];
