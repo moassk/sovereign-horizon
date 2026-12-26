@@ -654,6 +654,8 @@ export function getAvailableCivilianFactories(w: WorldState, c: number): number 
   return Math.max(1, totalCiv - allocated);
 }
 
+const LOGGED_ABROAD = 5;
+
 /** A project of the queue, by default the first one, is finished and stands. */
 export function completeQueuedBuilding(w: WorldState, c: number, place = 0): void {
   const [head] = w.buildQueue[c].splice(place, 1);
@@ -665,6 +667,9 @@ export function completeQueuedBuilding(w: WorldState, c: number, place = 0): voi
     if (head.type === 'civilianFactory') w.gdpBillions[c] += CIVILIAN_FACTORY_GDP_B;
   }
   w.stats.buildingsCompleted++;
+  // The world finishes hundreds of buildings a year: far away only every fifth of a kind is written down.
+  const near = c === w.player || (w.player >= 0 && w.adjacency[c].includes(w.player));
+  if (!near && w.buildings[bIdx] % LOGGED_ABROAD !== 0) return;
   const id = emitEvent(w, 'building_completed', c, -1, [getCause(w, c, CAUSE_SLOT.gdp)], w.buildings[bIdx], def.nameAr);
   setCause(w, c, CAUSE_SLOT.gdp, id);
 }
