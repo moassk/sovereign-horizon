@@ -108,7 +108,7 @@ const SCENARIOS: Partial<Record<DevScenarioId, Scenario>> = {
           { type: 'devAddDivision', nation: irq, templateId: infantry(w, irq), zoneId: theirs, count: 30 },
         ];
       },
-      () => [{ type: 'devAdvance', days: 12 }],
+      () => [{ type: 'devAdvance', days: 10 }],
     ],
   },
   encirclement: {

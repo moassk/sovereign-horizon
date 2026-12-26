@@ -74,12 +74,12 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
     expect(getArmorShare(computeDivisionStats(armoredBrigade))).toBe(0.5);
   });
 
-  it('lets nine armor battalions beat nine infantry on plains, but not on desert without desert capability', () => {
+  it('lets nine armor battalions beat nine infantry on plains and on desert', () => {
     const plains = duel(nine('armor'), nine('infantry'), 'plains');
     expect(plains.attackerWon).toBe(true);
     expect(plains.days).toBeGreaterThan(6);
-    // P4.9: deserts take 60% off a heavy attack.
-    expect(duel(nine('armor'), nine('infantry'), 'desert').attackerWon).toBe(false);
+    // Decided by the user: deserts take 30% off a heavy attack, so tanks still win there.
+    expect(duel(nine('armor'), nine('infantry'), 'desert').attackerWon).toBe(true);
   });
 
   it('does not let them win in cities or mountains', () => {
@@ -90,9 +90,11 @@ describe('BAL.2 — breakthrough for attacking armor', () => {
 
   // F2, decided by the user: equal armies win 40 to 55% of their attacks on open ground. Six battalions
   // with armor now break six of infantry there, but not where the ground helps the defender.
-  it('breaks an infantry division on open ground only: desert, cities and mountains stop one armored brigade', () => {
-    expect(duel(armoredBrigade, infantryDivision, 'plains').attackerWon).toBe(true);
-    for (const terrain of ['desert', 'urban', 'mountain'] as const) {
+  it('breaks an infantry division on open ground, desert included: cities and mountains stop one armored brigade', () => {
+    for (const terrain of ['plains', 'desert'] as const) {
+      expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, true]);
+    }
+    for (const terrain of ['urban', 'mountain'] as const) {
       expect([terrain, duel(armoredBrigade, infantryDivision, terrain).attackerWon]).toEqual([terrain, false]);
     }
   });

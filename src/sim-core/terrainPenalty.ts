@@ -24,7 +24,7 @@ export type TerrainCapability =
 const BASE: Record<TerrainObstacle, readonly [number, number]> = {
   mountain: [30, 50],
   river: [30, 50],
-  desert: [50, 60],
+  desert: [20, 30],
 };
 const FLOOR: readonly [number, number] = [0, 10];
 
