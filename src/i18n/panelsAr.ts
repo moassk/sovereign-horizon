@@ -175,6 +175,7 @@ export const PANELS_AR = {
     outgoing: 'تصدير',
   },
   build: {
+    railway: 'السكك الحديدية، كل مستوى: +4% لسرعة جيشك في أرضك، وفرقة إضافية في كل منطقة',
     tab: 'البناء',
     queue: (n: number, max: number) => `المشاريع ${n} من ${max}`,
     empty: 'لا يوجد مشروع. اختر منشأة من الأسفل.',
@@ -216,6 +217,12 @@ export const PANELS_AR = {
     nuclear: 'الردع والذخائر الاستراتيجية',
     missing: (n: string) => `ناقص ${n}`,
     enough: 'المخزون يكفي',
+  },
+  crowding: {
+    line: (divisions: number, capacity: number) => `الفرق ${divisions} من ${capacity}`,
+    crowded: 'مزدحمة',
+    hint: 'فرقك في هذه المنطقة، وكم فرقة تكفيها إمداداتها. إذا زادت نقص إمدادها كلها. السكك ومراكز الإمداد ترفع العدد.',
+    alert: (zones: string) => `منطقة مزدحمة ينقص إمدادها: ${zones}. وزّع الفرق على مناطق أخرى`,
   },
   alerts: {
     title: 'التنبيهات',

@@ -223,6 +223,7 @@ export function BuildSection({
         return (
           <section key={cat.id}>
             <h3 className="mb-1 text-[11px] font-bold text-slate-200">{cat.titleAr}</h3>
+            {items.includes('railwayLevel') && <p className="mb-1 text-[11px] text-slate-400"><Bidi>{T.railway}</Bidi></p>}
             <div className={`grid gap-1.5 ${wide ? 'grid-cols-6' : 'grid-cols-3'}`}>
               {items.map((type) => {
                 const def = BUILDING_DEFS[type];
@@ -233,7 +234,7 @@ export function BuildSection({
                     key={type}
                     type="button"
                     disabled={!isPlayer || problem !== null}
-                    title={[T.owned(detail?.buildings[type] ?? 0, def.maxCount), def.descAr, problem].filter(Boolean).join('\n')}
+                    title={[T.owned(detail?.buildings[type] ?? 0, def.maxCount), def.descAr, type === 'railwayLevel' && T.railway, problem].filter(Boolean).join('\n')}
                     aria-label={T.add(def.nameAr)}
                     onClick={() =>
                       // There are four kinds of power plants: the choice is made on their own tab.
