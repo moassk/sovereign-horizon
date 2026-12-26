@@ -19,6 +19,8 @@ const DECIDE_EVERY = 10;
 const CHANCE_SWING = 0.5;
 const TENSION_WEIGHT = 0.3;
 const CALM_RELATIONS = 12;
+/** World tension a war of limited aim adds on its first day; another war adds 8. */
+const LIMITED_WAR_TENSION = 5;
 
 const byId = new Map(DATED_CRISES.map((c) => [c.id, c]));
 const nameAr = (c: number) => COUNTRIES[c].nameAr;
@@ -70,7 +72,7 @@ function goToWar(w: WorldState, crisis: DatedCrisis): boolean {
   const [a, t] = sidesOf(w, crisis);
   if (!canDeclareWar(w, a, t)) return false;
   const first = w.nextWarId;
-  if (!startWar(w, a, t, [], 0.8, false, { casusBelliType: 'borderDispute', reasonAr: crisis.reasonAr })) return false;
+  if (!startWar(w, a, t, [], 0.8, false, { casusBelliType: 'borderDispute', reasonAr: crisis.reasonAr, tensionOverrideDelta: LIMITED_WAR_TENSION })) return false;
   // Whoever came to help the same day fights the same limited war.
   for (const war of w.wars) if (war.id >= first) war.limitedUntilDay = w.day + crisis.warDays;
   close(w, crisis.id);
