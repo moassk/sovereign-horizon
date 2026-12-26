@@ -1,10 +1,11 @@
-import { Building2, Factory, Trash2, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Building2, Factory, Layers, Minus, Plus, Trash2, Zap } from 'lucide-react';
 import { daysAr, moneyAr } from '../i18n/ar';
 import { Bidi } from '../i18n/numberFormat';
 import { PANELS_AR } from '../i18n/panelsAr';
 import { UnitSprite } from '../map/unitSprites';
-import { BUILDING_DEFS, FACTORIES_PER_PROJECT, type BuildingType, type CountryDetailView } from '../sim-core';
-import { crewsOf, queueDays } from './buildDays';
+import { BUILDING_DEFS, type BuildingType, type CountryDetailView } from '../sim-core';
+import { crewOfNew, daysWith } from './buildDays';
 import { useSimStore } from './store';
 
 const T = PANELS_AR.build;
@@ -53,11 +54,48 @@ function Picture({ type, className }: { type: BuildingType; className: string })
 export function buildProblem(type: BuildingType, detail: CountryDetailView | null, treasury: number): string | null {
   const def = BUILDING_DEFS[type];
   if (def.coastalOnly && detail && !detail.isCoastal) return T.noCoast;
-  if ((detail?.buildings[type] ?? 0) >= def.maxCount) return T.maxReached;
+  const ordered = (detail?.buildQueue ?? []).filter((q) => q.type === type).length;
+  if ((detail?.buildings[type] ?? 0) + ordered >= def.maxCount) return T.maxReached;
   if ((detail?.buildQueue.length ?? 0) >= MAX_QUEUE) return T.queueFull;
   if (def.usesSlot && (detail?.buildingSlotsUsed ?? 0) >= (detail?.buildingSlotsMax ?? 0)) return T.noSlot;
-  if (treasury < def.treasuryCostB) return T.noMoney(moneyAr(def.treasuryCostB, 1));
+  const price = detail?.construction?.pricesB[type] ?? def.treasuryCostB;
+  if (treasury < price) return T.noMoney(moneyAr(price, 1));
   return null;
+}
+
+/** Minus and plus from 1 to 10, and «تلقائي» for an even share. */
+function FactoryStepper({
+  value,
+  auto,
+  max,
+  onChange,
+}: {
+  value: number;
+  auto: boolean;
+  max: number;
+  onChange: (factories: number | null) => void;
+}) {
+  const button = 'flex h-6 w-6 items-center justify-center rounded border border-border bg-panel text-slate-100 hover:border-gold/70 disabled:opacity-30';
+  return (
+    <span className="flex items-center gap-1">
+      <button type="button" aria-label={T.less} title={T.less} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))} className={button}>
+        <Minus size={12} />
+      </button>
+      <span className="w-6 text-center font-mono text-sm font-bold tabular-nums text-slate-50">{value}</span>
+      <button type="button" aria-label={T.moreFactories} title={T.moreFactories} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className={button}>
+        <Plus size={12} />
+      </button>
+      <button
+        type="button"
+        aria-pressed={auto}
+        title={T.autoTitle}
+        onClick={() => onChange(auto ? Math.max(1, value) : null)}
+        className={`h-6 rounded border px-1.5 text-[11px] font-bold ${auto ? 'border-gold bg-gold/20 text-amber-100' : 'border-border bg-panel text-slate-300 hover:border-gold/60'}`}
+      >
+        {T.auto}
+      </button>
+    </span>
+  );
 }
 
 /** The projects first, with the factories on each, then the buildings to choose from. */
@@ -65,32 +103,36 @@ export function BuildSection({
   countryIndex,
   isPlayer,
   detail,
-  factories,
-  pointsPerFactory,
   wide = false,
 }: {
   countryIndex: number;
   isPlayer: boolean;
   detail: CountryDetailView | null;
-  factories: number;
-  pointsPerFactory: number;
   wide?: boolean;
 }) {
   const treasury = useSimStore((s) => s.fields.treasury[countryIndex] ?? 0);
   const sendCommand = useSimStore((s) => s.sendCommand);
   const queue = detail?.buildQueue ?? [];
-  const days = queueDays(queue, factories, pointsPerFactory);
-  const crews = crewsOf(queue.length, factories);
-  const idle = Math.max(0, factories - crews.reduce((a, b) => a + b, 0));
+  const view = detail?.construction;
+  const max = view?.maxFactoriesPerProject ?? 10;
+  const limit = view?.projectLimit ?? MAX_QUEUE;
+  const points = view?.pointsPerFactory ?? 0;
+  /** Factories asked for on the next project; null: an even share. */
+  const [chosen, setChosen] = useState<number | null>(null);
+  /** A click on a project shows its new days at once; the engine's answer then takes over. */
+  const [asked, setAsked] = useState<Record<number, number>>({});
+  useEffect(() => setAsked({}), [view?.projects]);
+  const crewNext = view ? crewOfNew(view, chosen) : 0;
   const locked = new Set(Object.keys(detail?.notResearched ?? {}));
   const hidden = CATEGORIES.flatMap((c) => c.items).filter((b) => locked.has(b));
 
   return (
     <div className="space-y-2.5">
-      <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+      <div className="grid grid-cols-4 gap-1.5 text-center text-[11px]">
         {(
           [
-            [T.free, `${idle} من ${factories}`, idle > 0 ? 'text-amber-300' : 'text-emerald-300', <Factory key="i" size={11} />],
+            [T.together, `${Math.min(queue.length, limit)} من ${limit}`, queue.length < limit ? 'text-amber-300' : 'text-emerald-300', <Layers key="i" size={11} />],
+            [T.free, `${view?.factoriesFree ?? 0} من ${view?.factories ?? 0}`, (view?.factoriesFree ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-300', <Factory key="i" size={11} />],
             [T.slots, `${(detail?.buildingSlotsMax ?? 0) - (detail?.buildingSlotsUsed ?? 0)}`, 'text-sky-300', <Building2 key="i" size={11} />],
             [T.power, `${Math.round((detail?.powerEfficiency ?? 1) * 100)}%`, 'text-amber-300', <Zap key="i" size={11} />],
           ] as const
@@ -111,7 +153,11 @@ export function BuildSection({
         <div className="space-y-1.5">
           {queue.map((item, i) => {
             const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.cost)) * 100));
-            const left = days[i];
+            const project = view?.projects.find((p) => p.itemId === item.id);
+            const wanted = asked[item.id];
+            const crew = wanted ?? project?.factories ?? 0;
+            const waitsTurn = i >= limit;
+            const left = wanted !== undefined && !waitsTurn ? daysWith(wanted, item.cost - item.progress, points) : (project?.daysLeft ?? null);
             return (
               <div key={item.id} data-project className="flex items-center gap-2 rounded-md border border-border bg-surface/80 p-1.5">
                 <Picture type={item.type} className="h-10 w-14 shrink-0 rounded" />
@@ -119,16 +165,26 @@ export function BuildSection({
                   <div className="flex justify-between gap-2 font-bold">
                     <span className="truncate text-slate-100">{BUILDING_DEFS[item.type].nameAr}</span>
                     <span className={left === null ? 'text-amber-300' : 'text-sky-200'}>
-                      <Bidi>{left === null ? T.waiting : `~${daysAr(left)}`}</Bidi>
+                      <Bidi>{left === null ? (waitsTurn ? T.waitsTurn : T.waiting) : daysAr(left)}</Bidi>
                     </span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div className="h-full rounded-full bg-gold" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="mt-1 flex items-center gap-0.5" title={T.crew(crews[i])} aria-label={T.crew(crews[i])}>
-                    {Array.from({ length: FACTORIES_PER_PROJECT }, (_, k) => (
-                      <span key={k} className={`h-2 w-3 rounded-[2px] ${k < crews[i] ? 'bg-emerald-400' : 'bg-slate-700'}`} />
-                    ))}
+                  <div className="mt-1 flex items-center gap-2">
+                    {isPlayer && project ? (
+                      <FactoryStepper
+                        value={crew}
+                        auto={project.auto && wanted === undefined}
+                        max={max}
+                        onChange={(n) => {
+                          if (n !== null) setAsked({ ...asked, [item.id]: n });
+                          sendCommand({ type: 'setProjectFactories', country: countryIndex, itemId: item.id, factories: n });
+                        }}
+                      />
+                    ) : (
+                      <span className="text-slate-300"><Bidi>{T.crew(crew)}</Bidi></span>
+                    )}
                     <span className="mr-auto font-mono tabular-nums text-slate-400"><Bidi>{pct}%</Bidi></span>
                   </div>
                 </div>
@@ -149,6 +205,14 @@ export function BuildSection({
         </div>
       </section>
 
+      {isPlayer && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-gold/45 bg-gold/8 px-2.5 py-1.5 text-[11px]">
+          <span className="font-bold text-amber-100">{T.nextProject}</span>
+          <FactoryStepper value={chosen ?? Math.max(1, crewNext)} auto={chosen === null} max={max} onChange={setChosen} />
+        </div>
+      )}
+      <p className="text-[11px] text-slate-400"><Bidi>{T.rule(view?.extraFactoryPct ?? 15, limit)}</Bidi></p>
+
       {CATEGORIES.map((cat) => {
         const items = cat.items.filter((b) => !locked.has(b));
         if (items.length === 0) return null;
@@ -159,7 +223,7 @@ export function BuildSection({
               {items.map((type) => {
                 const def = BUILDING_DEFS[type];
                 const problem = buildProblem(type, detail, treasury);
-                const eta = queueDays([...queue, { cost: def.buildCost, progress: 0 }], factories, pointsPerFactory).at(-1) ?? null;
+                const eta = daysWith(crewNext, def.buildCost, points);
                 return (
                   <button
                     key={type}
@@ -169,7 +233,7 @@ export function BuildSection({
                     aria-label={T.add(def.nameAr)}
                     onClick={() =>
                       sendCommand(
-                        { type: 'queueBuilding', country: countryIndex, buildingType: type },
+                        { type: 'queueBuilding', country: countryIndex, buildingType: type, ...(chosen === null ? {} : { factories: chosen }) },
                         `تمت إضافة ${def.nameAr} إلى المشاريع`,
                       )
                     }
@@ -187,8 +251,8 @@ export function BuildSection({
                         <span className="block leading-tight text-rose-300"><Bidi>{problem}</Bidi></span>
                       ) : (
                         <>
-                          <span className="block text-amber-300"><Bidi>{moneyAr(def.treasuryCostB, 1)}</Bidi></span>
-                          <span className="block text-slate-400"><Bidi>{eta === null ? T.waiting : `~${daysAr(eta)}`}</Bidi></span>
+                          <span className="block text-amber-300"><Bidi>{moneyAr(view?.pricesB[type] ?? def.treasuryCostB, 1)}</Bidi></span>
+                          <span className="block text-slate-400"><Bidi>{eta === null ? (queue.length >= limit ? T.waitsTurn : T.waiting) : daysAr(eta)}</Bidi></span>
                         </>
                       )}
                     </span>
