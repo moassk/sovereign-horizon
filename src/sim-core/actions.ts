@@ -2,6 +2,7 @@
  * State-changing geopolitical, economic, focus, and military actions
  * shared by the player and 3-Tier AI. Every major action emits a CausalEvent.
  */
+import { recordWarEnd } from './warSummary';
 import { blocWarTooYoung, worldWarDefenders } from './worldWar';
 import { accessUntil, endAccess } from './access';
 import { treeNames } from './systems/treeValues';
@@ -517,6 +518,7 @@ export function endWar(
   const eventId = emitEvent(w, 'war_ended', a, d, [war.eventId, ...causes], outcomeCode);
 
   const winner = outcome === 'attacker' ? a : outcome === 'defender' ? d : -1;
+  recordWarEnd(w, war, winner);
   const loser = outcome === 'attacker' ? d : outcome === 'defender' ? a : -1;
   if (winner >= 0) {
     w.warsWon[winner] = Math.min(60000, w.warsWon[winner] + 1);

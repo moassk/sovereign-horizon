@@ -58,12 +58,17 @@ export interface ExpansionCostProfile {
   weeklyAdminCostBPerZone: number;
   totalWeeklyAdminCostB: number;
   weeklyResistancePressurePerZone: number;
+  /** Stability lost at home each week for all of it: the only cost of holding land besides the uprisings. */
+  weeklyStabilityCost: number;
+  /** @deprecated Always 0 since N3.3, like the administration cost. */
   weeklyWorldTensionPerZone: number;
   totalWeeklyWorldTension: number;
 }
 
 export const OUTPUT_GROWTH_PER_WEEK = 3;
 export const OUTPUT_LOSS_PER_WEEK = 8;
+/** Days an occupied zone is held before its resources begin to flow. */
+export const OUTPUT_AFTER_DAYS = 365;
 export const STRIKE_RESISTANCE = 50;
 export const REVOLT_RESISTANCE = 70;
 /** Building in an occupied zone waits until resistance is below this. */
@@ -125,6 +130,7 @@ export function getExpansionCostProfile(w: WorldState, countryIndex: number): Ex
       weeklyAdminCostBPerZone: 0,
       totalWeeklyAdminCostB: 0,
       weeklyResistancePressurePerZone: 0,
+      weeklyStabilityCost: 0,
       weeklyWorldTensionPerZone: 0,
       totalWeeklyWorldTension: 0,
     };
@@ -134,25 +140,19 @@ export function getExpansionCostProfile(w: WorldState, countryIndex: number): Ex
   const garrisonNeedPerZone = r2(1 + (count - 1) * 0.35);
   const totalGarrisonNeed = r2(garrisonNeedPerZone * count);
 
-  const gdpB = countryIndex >= 0 && countryIndex < w.n ? w.gdpBillions[countryIndex] : 50;
-  const baseAdminPerZone = clamp(gdpB * 0.00055, 0.05, 1.2);
-  const weeklyAdminCostBPerZone = r2(baseAdminPerZone * overextensionMultiplier);
-  const totalWeeklyAdminCostB = r2(weeklyAdminCostBPerZone * count);
-
   const weeklyResistancePressurePerZone = r1(Math.max(0, (overextensionMultiplier - 1) * 2.5));
-  const weeklyWorldTensionPerZone = r2(BASE_OCCUPATION_WEEKLY_TENSION_PER_ZONE * overextensionMultiplier);
-  const totalWeeklyWorldTension = r2(weeklyWorldTensionPerZone * count);
 
   return {
     occupiedZonesCount: count,
     overextensionMultiplier,
     garrisonNeedPerZone,
     totalGarrisonNeed,
-    weeklyAdminCostBPerZone,
-    totalWeeklyAdminCostB,
+    weeklyAdminCostBPerZone: 0,
+    totalWeeklyAdminCostB: 0,
     weeklyResistancePressurePerZone,
-    weeklyWorldTensionPerZone,
-    totalWeeklyWorldTension,
+    weeklyWorldTensionPerZone: 0,
+    totalWeeklyWorldTension: 0,
+    weeklyStabilityCost: weeklyStabilityCost(w, countryIndex),
   };
 }
 
@@ -688,7 +688,8 @@ export function weeklyOccupationTick(w: WorldState): void {
 
     // The fourth of the resource sources: occupied land yields slowly, and only while guarded. Strikes,
     // sabotage and revolt stop it where the guards are too few or resistance runs high.
-    const guarded = garrisonRatio >= 1 && state.resistance < STRIKE_RESISTANCE;
+    // The first year brings nothing: wells and mines were wrecked too.
+    const guarded = garrisonRatio >= 1 && state.resistance < STRIKE_RESISTANCE && w.day - (state.heldSinceDay ?? w.day) >= OUTPUT_AFTER_DAYS;
     state.output =
       state.resistance >= REVOLT_RESISTANCE
         ? 0
@@ -752,31 +753,19 @@ export function weeklyOccupationTick(w: WorldState): void {
 
   checkRebellions(w);
 
-  // Apply convex weekly administration cost and world tension per occupier (deterministic order)
-  const occupiers = Array.from(occupiedCountByCountry.keys()).sort((a, b) => a - b);
-  for (const occupier of occupiers) {
+  // What holding foreign land costs its occupier: calm at home, more for each zone and while people rise up (N3.3).
+  for (const occupier of [...occupiedCountByCountry.keys()].sort((a, b) => a - b)) {
     if (occupier < 0 || occupier >= w.n) continue;
-    const profile = getExpansionCostProfile(w, occupier);
-    if (profile.occupiedZonesCount <= 0) continue;
-
-    // Treasury administration cost (overflowing onto sovereign debt if treasury is depleted)
-    const prevTreasury = w.treasury[occupier];
-    w.treasury[occupier] = r2(Math.max(treasuryFloor(w, occupier), prevTreasury - profile.totalWeeklyAdminCostB));
-    if (prevTreasury < profile.totalWeeklyAdminCostB) {
-      const uncovered = profile.totalWeeklyAdminCostB - Math.max(0, prevTreasury);
-      const debtHit = clamp((uncovered / Math.max(10, w.gdpBillions[occupier])) * 100, 0, 1.5);
-      w.debtToGdp[occupier] = clamp(w.debtToGdp[occupier] + debtHit, 0, 300);
-    }
-
-    // Overextension administrative drag on Political Power when occupying multiple zones
-    if (profile.occupiedZonesCount > 1) {
-      const ppDrain = r2((profile.occupiedZonesCount - 1) * 0.14 * profile.overextensionMultiplier);
-      w.politicalPower[occupier] = r2(Math.max(0, w.politicalPower[occupier] - ppDrain));
-    }
-
-    // World tension rises faster per zone as total occupied territory expands
-    if (profile.totalWeeklyWorldTension > 0) {
-      adjustWorldTension(w, profile.totalWeeklyWorldTension, 'occupation', { actor: occupier });
-    }
+    w.stability[occupier] = clamp(w.stability[occupier] - weeklyStabilityCost(w, occupier), 0, 100);
   }
 }
+
+/** Stability an occupier loses in a week. */
+export function weeklyStabilityCost(w: WorldState, occupier: number): number {
+  const zones = getOccupiedZonesByCountry(w, occupier);
+  if (zones.length === 0) return 0;
+  const unrest = zones.reduce((sum, z) => sum + (w.zoneOccupation[z]?.resistance ?? 25), 0) / zones.length / 100;
+  return r2(Math.min(MAX_WEEKLY_STABILITY_COST, zones.length * STABILITY_PER_ZONE * getExpansionOverextensionMultiplier(zones.length) * (0.4 + unrest)));
+}
+const STABILITY_PER_ZONE = 0.12;
+const MAX_WEEKLY_STABILITY_COST = 1.2;

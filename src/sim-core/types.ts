@@ -630,6 +630,68 @@ export interface AnnexedZone {
   day: number;
 }
 
+/** Factories of one occupied zone, in ruins since it fell. */
+export interface WarRuin {
+  home: number;
+  occupier: number;
+  civilian: number;
+  military: number;
+  /** Null while nobody repairs them. */
+  repairDaysLeft: number | null;
+  repaired: boolean;
+  sinceDay: number;
+}
+
+export interface OccupiedIndustryView {
+  zoneId: string;
+  civilianFactories: number;
+  militaryFactories: number;
+  repairCostB: number;
+  repairDaysLeft: number | null;
+  repaired: boolean;
+  /** They and the companies there work for the occupier. */
+  working: boolean;
+  /** Why not yet. */
+  reasonAr?: string;
+  companyIncomePerYearB: number;
+  /** Days until the resources of the zone begin to flow; 0 when they do. */
+  resourcesInDays: number;
+}
+
+export interface WarSummarySide {
+  country: number;
+  killed: number;
+  recovered: number;
+  tanks: number;
+  artillery: number;
+  aircraft: number;
+  ships: number;
+  divisions: number;
+  captured: number;
+}
+
+export interface WarSpoil {
+  kind: 'subject' | 'land' | 'reparations' | 'demilitarized' | 'equipment';
+  /** Who got it. */
+  country: number;
+  value: number;
+  zoneId?: string;
+  textAr: string;
+}
+
+export interface WarSummary {
+  warId: number;
+  startDay: number;
+  endDay: number;
+  /** The attacker, then the defender. */
+  sides: [WarSummarySide, WarSummarySide];
+  /** The nation that surrendered; null for a peace. */
+  surrendered: number | null;
+  resultAr: string;
+  /** The most important first. */
+  spoils: WarSpoil[];
+}
+
 export type FrontPlanState = 'preparing' | 'attacking' | 'paused';
 
 /** A front line and its attack arrow, held by one general or, for several, by the field marshal. */
@@ -1656,6 +1718,8 @@ export type PlayerCommand =
   | { type: 'createResourceTrade'; country: number; exporter: number; resource: StrategicResourceId; amount: number }
   | { type: 'cancelResourceTrade'; country: number; contractId: number }
   /** Buildings that keep their electricity first, in this order; those left out follow in the usual one. */
+  /** Repairs the factories of an occupied zone. */
+  | { type: 'repairOccupied'; country: number; zoneId: string }
   | { type: 'setGasStop'; country: number; pct: number }
   | { type: 'setPowerPriority'; country: number; order: BuildingType[] }
   /** 1 to 10 civilian factories on a project of the queue; null: an even share again. */
@@ -2127,6 +2191,10 @@ export interface WorldState {
   defensiveGuarantees: DefensiveGuarantee[];
   nextGuaranteeId: number;
   peaceConferences: PeaceConference[];
+  /** Factories in ruins on occupied land, by zone. */
+  warRuins: Record<string, WarRuin>;
+  /** The last finished wars. */
+  warSummaries: WarSummary[];
   nextPeaceConferenceId: number;
   puppets: PuppetRelation[];
   warReparations: WarReparationTreaty[];

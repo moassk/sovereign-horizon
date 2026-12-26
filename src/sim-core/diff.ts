@@ -59,7 +59,9 @@ import type { SupportCompanyType } from './types';
 import { buildFuelView } from './fuel';
 import { getResourceStockpileCap } from './strategicResources';
 import { buildPowerView, getPowerEfficiency } from './power';
-import type { ConstructionView, FuelView, PowerView } from './types';
+import { buildOccupiedIndustry } from './warRuins';
+import { playerWarSummaries } from './warSummary';
+import type { ConstructionView, FuelView, OccupiedIndustryView, PowerView, WarSummary } from './types';
 import { buildResearchView } from './research';
 import { listNotResearched } from './researchValues';
 import { buildMoneyTrouble } from './moneyTrouble';
@@ -256,6 +258,10 @@ export interface CountryDetailView {
   /** Opening dates (yyyy-mm-dd) of the tree decisions that have one. */
   treeOpensOn?: Record<string, string>;
   research?: ResearchView;
+  /** Factories, companies and resources of the land the nation occupies. */
+  occupiedIndustry?: OccupiedIndustryView[];
+  /** Finished wars of the player, the latest first. */
+  warSummaries?: WarSummary[];
   construction?: ConstructionView;
   power?: PowerView;
   fuel?: FuelView;
@@ -718,6 +724,8 @@ function buildPlayerDetail(w: WorldState): CountryDetailView | null {
   detail.cooldowns = listCooldowns(w, w.player);
   detail.victoryProgress = buildVictoryProgress(w);
   detail.research = buildResearchView(w, w.player);
+  detail.occupiedIndustry = buildOccupiedIndustry(w, w.player);
+  detail.warSummaries = playerWarSummaries(w);
   detail.power = buildPowerView(w, w.player);
   detail.construction = buildConstructionView(w, w.player);
   detail.fuel = buildFuelView(w, w.player, getResourceStockpileCap(w, w.player));

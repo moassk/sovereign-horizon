@@ -7,6 +7,7 @@
 import { PLANT_DEFS, type PlantKind } from '../data/powerPlants';
 import { plantLockedAr, plantPriceB } from './plants';
 import { buildingPower } from './power';
+import { occupiedFactories } from './warRuins';
 import { lockedByResearch, researchMul } from './researchValues';
 import { treeValue } from './systems/treeValues';
 import { FREE_BUILD_RESISTANCE } from './occupation';
@@ -280,7 +281,7 @@ export function getBuildingCount(w: WorldState, c: number, type: BuildingType): 
   // A pledged factory works for the other country until the contract ends.
   if (type !== 'civilianFactory' && type !== 'militaryFactory') return built;
   const fromTree = type === 'civilianFactory' ? treeValue(w, c, 'civilianFactories') : 0;
-  return Math.max(0, built + pledgedFactories(w, c, type) + leasedFactories(w, c, type) + fromTree);
+  return Math.max(0, built + occupiedFactories(w, c, type) + pledgedFactories(w, c, type) + leasedFactories(w, c, type) + fromTree);
 }
 
 export function getCountryBuildingsRecord(w: WorldState, c: number): Record<BuildingType, number> {

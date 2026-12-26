@@ -24,10 +24,19 @@ describe('a year of war between two large nations', () => {
     const sides = ['RUS', 'CHN'].map((id) => c(w, id));
     const before = sides.map((x) => [getEquipmentCount(w, x, 'armor'), air(x), w.missiles[x]]);
     let made = 0;
-    for (let d = 0; d < 365 && w.wars.length > 0; d++) {
+    let days = 0;
+    for (; days < 365 && w.wars.length > 0; days++) {
+      // Neither side tires of it or breaks through: the question is what a whole year of war uses up.
+      w.tileControl = {};
+      w.zoneControl = {};
+      for (const x of sides) {
+        w.warWeariness[x] = 0;
+        w.stability[x] = 80;
+      }
       stepDay(w);
       if (w.day % 7 === 0) made += w.equipmentWeeklyProd[sides[1] * EQUIPMENT_TYPE_COUNT + EQUIPMENT_INDEX.armor];
     }
+    expect(days).toBe(365);
     expect(made).toBeGreaterThan(1000);
     sides.forEach((x, i) => {
       const after = [getEquipmentCount(w, x, 'armor'), air(x), w.missiles[x]];

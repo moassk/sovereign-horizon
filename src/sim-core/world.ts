@@ -345,6 +345,8 @@ export function createWorld(
     defensiveGuarantees: [],
     nextGuaranteeId: 1,
     peaceConferences: [],
+    warRuins: {},
+    warSummaries: [],
     nextPeaceConferenceId: 1,
     puppets: [],
     warReparations: [],

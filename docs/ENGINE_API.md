@@ -77,6 +77,14 @@ The four kinds (`regular`, `gas`, `solar`, `wind`) with what they make in this c
 { "kind": "gas", "nameAr": "محطة بنزين", "descAr": "الأسرع والأقوى، وتحرق من مخزون الوقود", "count": 2, "output": 11, "made": 22, "days": 150, "priceB": 0.58, "upkeepPerYearB": 0.069, "fuelPerMonth": 1.6, "costOfTenYearsB": 0.145, "running": true }
 ```
 
+### After a war ✅ (N3)
+`playerDetail.warSummaries`: the finished wars of the player, the latest first. `playerDetail.occupiedIndustry`: the ruined factories of each zone the player occupies; `repairOccupied` repairs them.
+
+```json
+{ "warSummaries": [{ "warId": 4, "startDay": 1190, "endDay": 1262, "sides": [{ "country": 137, "killed": 600, "recovered": 300, "tanks": 12, "artillery": 3, "aircraft": 2, "ships": 0, "divisions": 0, "captured": 40 }], "surrendered": 164, "resultAr": "استسلمت اليمن", "spoils": [{ "kind": "subject", "country": 137, "value": 1, "textAr": "اليمن تصير دولة تابعة للسعودية" }] }],
+  "occupiedIndustry": [{ "zoneId": "IRQ_basra", "civilianFactories": 1, "militaryFactories": 0, "repairCostB": 0.46, "repairDaysLeft": null, "repaired": false, "working": false, "reasonAr": "مدمرة وتحتاج إصلاحًا", "companyIncomePerYearB": 0.08, "resourcesInDays": 310 }] }
+```
+
 ### `annexedZones` ✅ (E0)
 `Record<zoneId, { owner, from, day }>`: land signed over in a treaty and still held by its new owner. No stripes, no old border. A zone that someone occupies later leaves the list.
 
